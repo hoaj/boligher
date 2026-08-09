@@ -122,7 +122,8 @@ async function handle(request: Request): Promise<Response> {
     if (matchesEtag(request.headers.get("if-none-match"), etag)) {
       return new Response(null, { status: 304, headers });
     }
-    return json({ filters, listings: await queryListings(filters) }, headers);
+    const { listings, matchCount } = await queryListings(filters);
+    return json({ filters, listings, matchCount }, headers);
   }
 
   if (url.pathname === "/api/facets") {

@@ -39,6 +39,14 @@ export const DEFAULT_FILTERS: Filters = {
 };
 
 /**
+ * The size a card actually prints: the room where one is stated, otherwise the
+ * whole home. Filtering and sorting must read the same expression, or a listing
+ * showing "108 kvm bolig" is invisible to "mindst 15 kvm" and unsortable by
+ * size — the filter would silently disagree with the number on screen.
+ */
+const DISPLAYED_SQM = "COALESCE(l.room_sqm, l.home_sqm)";
+
+/**
  * NULLS LAST rather than SQLite's `col IS NULL, col DESC` trick, and a
  * listing_group tiebreak so OFFSET paging can't repeat or skip a row when two
  * listings share a timestamp or a price.
@@ -47,10 +55,11 @@ const ORDER: Record<Filters["sort"], string> = {
   newest: "COALESCE(p.listed_at, p.posted_at) DESC",
   rent_asc: "l.rent_all_in ASC NULLS LAST",
   rent_desc: "l.rent_all_in DESC NULLS LAST",
-  sqm_desc: "l.room_sqm DESC NULLS LAST",
+  sqm_desc: `${DISPLAYED_SQM} DESC NULLS LAST`,
 };
 
 interface ListingRow {
+  match_count: number;
   id: string;
   data: unknown;
   derived: unknown;
@@ -79,7 +88,7 @@ const iso = (value: Date | string | null | undefined): string | null => {
   return value instanceof Date ? value.toISOString() : String(value);
 };
 
-export async function queryListings(f: Filters): Promise<unknown[]> {
+export async function queryListings(f: Filters): Promise<{ listings: unknown[]; matchCount: number }> {
   const params: unknown[] = [];
   // push returns the new length, which is exactly the 1-based $n this value gets.
   const bind = (value: unknown) => `$${params.push(value)}`;
@@ -107,15 +116,18 @@ export async function queryListings(f: Filters): Promise<unknown[]> {
   };
 
   if (f.rentMax !== null) nullable("l.rent_all_in", "<=", f.rentMax);
-  if (f.roomSqmMin !== null) nullable("l.room_sqm", ">=", f.roomSqmMin);
+  if (f.roomSqmMin !== null) nullable(DISPLAYED_SQM, ">=", f.roomSqmMin);
   // available_from is stored as an ISO text column, so `<=` sorts as dates do.
   if (f.availableFrom) nullable("l.available_from", "<=", f.availableFrom);
 
   if (f.search) {
     // ILIKE, not LIKE: SQLite's LIKE was case-insensitive, Postgres' is not.
     const like = bind(`%${f.search}%`);
+    // neighborhood_raw is printed on every card ("Godthåbsvej, Frederiksberg"),
+    // so a user searching the street they can see must match it.
     where.push(
-      `(p.text ILIKE ${like} OR l.data->>'title' ILIKE ${like} OR l.neighborhood ILIKE ${like})`,
+      `(p.text ILIKE ${like} OR l.data->>'title' ILIKE ${like} OR l.neighborhood ILIKE ${like}` +
+        ` OR l.data->>'neighborhood_raw' ILIKE ${like})`,
     );
   }
 
@@ -130,7 +142,10 @@ export async function queryListings(f: Filters): Promise<unknown[]> {
     SELECT
       l.listing_group AS id, l.data, l.derived,
       p.url, p.author_name, p.posted_at, p.listed_at, p.text,
-      c.copies, i.images
+      c.copies, i.images,
+      -- How many rows the filters actually match, so the header can say
+      -- "viser 20 af 47" without a second round trip.
+      count(*) OVER ()::int AS match_count
     FROM listings l
     JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
     LEFT JOIN LATERAL (
@@ -157,18 +172,25 @@ export async function queryListings(f: Filters): Promise<unknown[]> {
     params,
   );
 
-  return rows.map((r) => ({
+  return {
+    // count(*) OVER () is per-row and identical; zero rows means zero matches.
+    matchCount: rows[0]?.match_count ?? 0,
+    listings: rows.map((r) => ({
     id: r.id,
     url: r.url,
     author: r.author_name,
     postedAt: iso(r.posted_at),
     listedAt: iso(r.listed_at),
     copies: r.copies ?? 1,
-    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 400),
+    // Generous enough that a card with little extracted data still has
+    // something to show, bounded so one 5 KB kollektiv essay can't dominate a
+    // 200-listing payload. The frontend decides how much of it to reveal.
+    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 1200),
     ...asObject(r.data),
     derived: asObject(r.derived),
-    images: asArray(r.images),
-  }));
+      images: asArray(r.images),
+    })),
+  };
 }
 
 /** Facet counts for the sidebar, so empty options can be shown as disabled. */

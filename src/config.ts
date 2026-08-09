@@ -8,7 +8,7 @@ export const GROUP_URLS = [
 ];
 
 /** Posts per group per run. The actor bills ~$0.0026/post. */
-export const RESULTS_LIMIT = 10;
+export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 
 /**
  * Only fetch posts newer than this. Accepts "YYYY-MM-DD", an ISO timestamp,
