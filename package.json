@@ -1,0 +1,27 @@
+{
+  "name": "boligher",
+  "module": "src/scrape.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "seed": "bun run src/jobs/seed.ts",
+    "ingest": "bun run src/jobs/ingest.ts",
+    "extract": "bun run src/jobs/extract.ts",
+    "dev": "bun --hot src/web/server.ts",
+    
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@ai-sdk/deepinfra": "^3.0.28",
+    "@ai-sdk/openai-compatible": "^3.0.28",
+    "ai": "^7.0.58",
+    "apify-client": "^2.24.0",
+    "zod": "^4.4.3"
+  }
+}

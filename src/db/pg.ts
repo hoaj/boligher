@@ -1,0 +1,135 @@
+import { SQL } from "bun";
+
+const url = process.env.DATABASE_URL;
+if (!url) {
+  console.error("Missing DATABASE_URL. Locally: run under `railway run`, or export the TCP-proxy URL.");
+  process.exit(1);
+}
+
+/**
+ * Bun's native Postgres client — no driver dependency. `max` is deliberately
+ * small: the worker is a single process and the web service is read-mostly, so
+ * a big pool only burns Postgres connection slots.
+ */
+export const sql = new SQL({
+  url,
+  max: Number(process.env.PG_POOL_MAX ?? 5),
+  idleTimeout: 20,
+  connectionTimeout: 15,
+});
+
+/**
+ * Schema, applied on boot by both services. Every statement is idempotent, so
+ * this doubles as the migration story — there is no separate migration table to
+ * drift out of sync at this size.
+ *
+ * A deploy boots the web container and the cron worker at the same time, and
+ * `CREATE TABLE IF NOT EXISTS` is not safe against a concurrent creator: the
+ * loser dies on a duplicate key in pg_type. The advisory lock serialises the
+ * whole thing, and because DDL is transactional the loser wakes up to a schema
+ * that already exists and every statement no-ops.
+ */
+export async function migrate(): Promise<void> {
+  await sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${"boligher_migrate"}))`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS posts (
+        legacy_id       text PRIMARY KEY,
+        graph_id        text,
+        url             text NOT NULL,
+        group_url       text,
+        group_title     text,
+        author_name     text,
+        author_id       text,
+        posted_at       timestamptz NOT NULL,
+        listed_at       timestamptz,
+        text            text NOT NULL,
+        is_reshare      boolean NOT NULL DEFAULT false,
+        shared_from_url text,
+        comments_count  int NOT NULL DEFAULT 0,
+        likes_count     int NOT NULL DEFAULT 0,
+        content_hash    text NOT NULL,
+        listing_group   text,
+        first_seen_at   timestamptz NOT NULL DEFAULT now(),
+        last_seen_at    timestamptz NOT NULL DEFAULT now(),
+        raw             jsonb NOT NULL
+      )`;
+
+    await tx`CREATE INDEX IF NOT EXISTS idx_posts_hash ON posts(content_hash)`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_posts_group ON posts(listing_group)`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_posts_posted ON posts(posted_at DESC)`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS listings (
+        listing_group  text PRIMARY KEY REFERENCES posts(legacy_id) ON DELETE CASCADE,
+        extracted_at   timestamptz NOT NULL DEFAULT now(),
+        model          text NOT NULL,
+        schema_version int NOT NULL,
+        text_hash      text NOT NULL,
+        data           jsonb NOT NULL,
+        derived        jsonb NOT NULL
+      )`;
+
+    // Generated columns keep exactly one write path: the extractor writes `data`
+    // and `derived`, every filter reads a projection of them.
+    const generated: Array<[string, string, string]> = [
+      ["record_type", "text", "data->>'record_type'"],
+      ["neighborhood", "text", "data->>'neighborhood'"],
+      ["room_sqm", "double precision", "(data->>'room_sqm')::double precision"],
+      ["home_sqm", "double precision", "(data->>'home_sqm')::double precision"],
+      ["furnishing", "text", "data->>'furnishing'"],
+      ["gender", "text", "data->>'seeking_gender'"],
+      ["available_from", "text", "data->>'available_from'"],
+      ["rent_all_in", "double precision", "(derived->>'rent_all_in_dkk')::double precision"],
+      ["deposit_dkk", "double precision", "(derived->>'deposit_dkk')::double precision"],
+      ["is_expired", "boolean", "(derived->>'is_expired')::int::boolean"],
+      ["in_scope", "boolean", "(derived->>'in_scope')::int::boolean"],
+    ];
+    for (const [name, type, expr] of generated) {
+      await tx.unsafe(
+        `ALTER TABLE listings ADD COLUMN IF NOT EXISTS ${name} ${type} GENERATED ALWAYS AS (${expr}) STORED`,
+      );
+    }
+
+    await tx`CREATE INDEX IF NOT EXISTS idx_listings_scope ON listings(in_scope, is_expired)`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_listings_hood ON listings(neighborhood)`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS images (
+        hash        text PRIMARY KEY,
+        legacy_id   text NOT NULL REFERENCES posts(legacy_id) ON DELETE CASCADE,
+        position    int NOT NULL,
+        key         text NOT NULL,
+        content_type text NOT NULL,
+        bytes       int NOT NULL,
+        width       int,
+        height      int,
+        stored_at   timestamptz NOT NULL DEFAULT now()
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_images_post ON images(legacy_id, position)`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS ingest_state (
+        group_url       text PRIMARY KEY,
+        last_post_at    timestamptz,
+        last_run_at     timestamptz,
+        last_run_status text,
+        posts_seen      int NOT NULL DEFAULT 0
+      )`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS extraction_failures (
+        listing_group text PRIMARY KEY,
+        failed_at     timestamptz NOT NULL DEFAULT now(),
+        model         text NOT NULL,
+        error         text NOT NULL
+      )`;
+
+    // A failure only earns its cooldown against the exact input that failed, so
+    // the row has to carry what was attempted. Nullable: rows written before
+    // this existed read as "unknown" and are retried once.
+    await tx`ALTER TABLE extraction_failures ADD COLUMN IF NOT EXISTS schema_version int`;
+    await tx`ALTER TABLE extraction_failures ADD COLUMN IF NOT EXISTS text_hash text`;
+  });
+}

@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+
+# Pinned, never `latest`: a rebuild must not silently move the runtime under
+# code that was only ever executed on the 1.2 line locally. Bumping Bun is a
+# deliberate edit here, in both Dockerfiles at once.
+ARG BUN_VERSION=1.2.23
+
+FROM oven/bun:${BUN_VERSION}-slim AS deps
+WORKDIR /app
+COPY package.json bun.lock ./
+# --production drops @types/bun; nothing is compiled, so there is no build
+# output to carry forward — only node_modules crosses the stage boundary.
+RUN bun install --frozen-lockfile --production
+
+FROM oven/bun:${BUN_VERSION}-slim AS runtime
+WORKDIR /app
+
+# Railway injects PORT only when the variable is set on the service; this
+# default is what the healthcheck, EXPOSE and `railway domain --port` agree on.
+ENV NODE_ENV=production \
+    PORT=8080
+
+COPY --from=deps --chown=bun:bun /app/node_modules ./node_modules
+COPY --chown=bun:bun package.json bun.lock tsconfig.json ./
+COPY --chown=bun:bun src ./src
+COPY --chown=bun:bun public ./public
+
+# The oven/bun images ship an unprivileged `bun` user (uid 1000).
+USER bun
+
+EXPOSE 8080
+
+# Bun is the only HTTP client guaranteed to exist in the slim image, so the
+# probe uses it rather than adding curl or wget just to reach /health.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["bun", "--eval", "const r = await fetch('http://127.0.0.1:' + (process.env.PORT || 8080) + '/health'); process.exit(r.ok ? 0 : 1)"]
+
+CMD ["bun", "run", "src/web/server.ts"]

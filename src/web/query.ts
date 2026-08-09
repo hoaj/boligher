@@ -1,0 +1,235 @@
+import { sql } from "../db/pg";
+import { NEIGHBORHOODS } from "../schema";
+
+export interface Filters {
+  neighborhoods: string[];
+  types: string[];
+  rentMax: number | null;
+  roomSqmMin: number | null;
+  availableFrom: string | null;
+  furnishing: string[];
+  gender: string[];
+  /**
+   * Whether a listing with no value for an active numeric filter still shows.
+   * Defaults to true: with LLM extraction "unknown" is the most common value,
+   * and the previous version of this project silently hid those rows.
+   */
+  includeUnknown: boolean;
+  includeExpired: boolean;
+  search: string | null;
+  sort: "newest" | "rent_asc" | "rent_desc" | "sqm_desc";
+  limit: number;
+  offset: number;
+}
+
+export const DEFAULT_FILTERS: Filters = {
+  neighborhoods: [],
+  types: [],
+  rentMax: null,
+  roomSqmMin: null,
+  availableFrom: null,
+  furnishing: [],
+  gender: [],
+  includeUnknown: true,
+  includeExpired: false,
+  search: null,
+  sort: "newest",
+  limit: 200,
+  offset: 0,
+};
+
+/**
+ * NULLS LAST rather than SQLite's `col IS NULL, col DESC` trick, and a
+ * listing_group tiebreak so OFFSET paging can't repeat or skip a row when two
+ * listings share a timestamp or a price.
+ */
+const ORDER: Record<Filters["sort"], string> = {
+  newest: "COALESCE(p.listed_at, p.posted_at) DESC",
+  rent_asc: "l.rent_all_in ASC NULLS LAST",
+  rent_desc: "l.rent_all_in DESC NULLS LAST",
+  sqm_desc: "l.room_sqm DESC NULLS LAST",
+};
+
+interface ListingRow {
+  id: string;
+  data: unknown;
+  derived: unknown;
+  url: string;
+  author_name: string | null;
+  posted_at: Date | string;
+  listed_at: Date | string | null;
+  text: string | null;
+  copies: number | null;
+  images: unknown;
+}
+
+/** jsonb comes back parsed, but a driver upgrade returning text must not break the API. */
+const asObject = (value: unknown): Record<string, unknown> => {
+  if (typeof value === "string") return JSON.parse(value) as Record<string, unknown>;
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+};
+
+const asArray = (value: unknown): unknown[] => {
+  if (typeof value === "string") return JSON.parse(value) as unknown[];
+  return Array.isArray(value) ? value : [];
+};
+
+const iso = (value: Date | string | null | undefined): string | null => {
+  if (value == null) return null;
+  return value instanceof Date ? value.toISOString() : String(value);
+};
+
+export async function queryListings(f: Filters): Promise<unknown[]> {
+  const params: unknown[] = [];
+  // push returns the new length, which is exactly the 1-based $n this value gets.
+  const bind = (value: unknown) => `$${params.push(value)}`;
+
+  const where: string[] = ["l.in_scope"];
+  if (!f.includeExpired) where.push("NOT l.is_expired");
+
+  const oneOf = (column: string, values: string[]) => {
+    if (values.length) where.push(`${column} IN (${values.map((v) => bind(v)).join(",")})`);
+  };
+  oneOf("l.neighborhood", f.neighborhoods);
+  oneOf("l.record_type", f.types);
+  oneOf("l.furnishing", f.furnishing);
+  oneOf("l.gender", f.gender);
+
+  // Each numeric/date filter carries its own null escape hatch, so "max 8000 kr"
+  // never silently deletes every listing whose rent the model couldn't read.
+  const nullable = (column: string, op: string, value: string | number) => {
+    const placeholder = bind(value);
+    where.push(
+      f.includeUnknown
+        ? `(${column} IS NULL OR ${column} ${op} ${placeholder})`
+        : `(${column} IS NOT NULL AND ${column} ${op} ${placeholder})`,
+    );
+  };
+
+  if (f.rentMax !== null) nullable("l.rent_all_in", "<=", f.rentMax);
+  if (f.roomSqmMin !== null) nullable("l.room_sqm", ">=", f.roomSqmMin);
+  // available_from is stored as an ISO text column, so `<=` sorts as dates do.
+  if (f.availableFrom) nullable("l.available_from", "<=", f.availableFrom);
+
+  if (f.search) {
+    // ILIKE, not LIKE: SQLite's LIKE was case-insensitive, Postgres' is not.
+    const like = bind(`%${f.search}%`);
+    where.push(
+      `(p.text ILIKE ${like} OR l.data->>'title' ILIKE ${like} OR l.neighborhood ILIKE ${like})`,
+    );
+  }
+
+  const order = ORDER[f.sort] ?? ORDER.newest;
+  const limit = bind(Math.max(1, Math.trunc(f.limit)));
+  const offset = bind(Math.max(0, Math.trunc(f.offset)));
+
+  // Copies and images are LATERALs rather than follow-up queries: a card needs
+  // its thumbnails, and one round trip per listing is the whole latency budget.
+  const rows = await sql.unsafe<ListingRow[]>(
+    `
+    SELECT
+      l.listing_group AS id, l.data, l.derived,
+      p.url, p.author_name, p.posted_at, p.listed_at, p.text,
+      c.copies, i.images
+    FROM listings l
+    JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+    LEFT JOIN LATERAL (
+      -- The canonical post is one of the copies, so a zero here means its own
+      -- listing_group has gone stale rather than that the listing has no post.
+      SELECT GREATEST(count(*), 1)::int AS copies FROM posts x WHERE x.listing_group = l.listing_group
+    ) c ON true
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(
+        json_agg(
+          json_build_object('hash', im.hash, 'width', im.width, 'height', im.height)
+          ORDER BY im.position, im.hash
+        ),
+        '[]'::json
+      ) AS images
+      FROM images im
+      JOIN posts ip ON ip.legacy_id = im.legacy_id
+      WHERE ip.listing_group = l.listing_group
+    ) i ON true
+    WHERE ${where.join(" AND ")}
+    ORDER BY ${order}, l.listing_group DESC
+    LIMIT ${limit} OFFSET ${offset}
+    `,
+    params,
+  );
+
+  return rows.map((r) => ({
+    id: r.id,
+    url: r.url,
+    author: r.author_name,
+    postedAt: iso(r.posted_at),
+    listedAt: iso(r.listed_at),
+    copies: r.copies ?? 1,
+    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 400),
+    ...asObject(r.data),
+    derived: asObject(r.derived),
+    images: asArray(r.images),
+  }));
+}
+
+/** Facet counts for the sidebar, so empty options can be shown as disabled. */
+export async function facets(): Promise<unknown> {
+  const counts = await sql<Array<{ neighborhood: string; n: number }>>`
+    SELECT neighborhood, count(*)::int AS n FROM listings
+    WHERE in_scope AND NOT is_expired AND neighborhood IS NOT NULL
+    GROUP BY neighborhood ORDER BY n DESC`;
+
+  const [totals] = await sql<Array<Record<string, number>>>`
+    SELECT
+      count(*)::int AS total,
+      (count(*) FILTER (WHERE in_scope))::int AS in_scope,
+      -- in_scope still counts expired rows, so it can't be the denominator for
+      -- the default view — that one hides expired listings.
+      (count(*) FILTER (WHERE in_scope AND NOT is_expired))::int AS visible,
+      (count(*) FILTER (WHERE is_expired))::int AS expired,
+      (count(*) FILTER (WHERE rent_all_in IS NULL))::int AS unknown_rent,
+      (count(*) FILTER (WHERE room_sqm IS NULL))::int AS unknown_sqm
+    FROM listings`;
+
+  return { neighborhoods: counts, all: NEIGHBORHOODS, totals: totals ?? {} };
+}
+
+interface VersionRow {
+  listings_at: Date | string | null;
+  listings_n: number;
+  images_at: Date | string | null;
+  images_n: number;
+  posts_at: Date | string | null;
+  posts_n: number;
+}
+
+/**
+ * Basis for the /api/listings ETag. It has to cover every table the payload
+ * reads, not just `listings`: ingest stores images and refreshes posts on every
+ * run but only re-extracts when the text or SCHEMA_VERSION moves, so a listings-
+ * only basis served returning visitors a photoless payload forever.
+ *
+ * Each table contributes its newest timestamp and its row count, because a
+ * delete moves the count while leaving the max() where it was.
+ */
+export async function dataVersion(): Promise<string> {
+  // One round trip: the ETag is on the hot path for every listings request.
+  const [row] = await sql<VersionRow[]>`
+    SELECT
+      (SELECT max(extracted_at)  FROM listings) AS listings_at,
+      (SELECT count(*)::int      FROM listings) AS listings_n,
+      (SELECT max(stored_at)     FROM images)   AS images_at,
+      (SELECT count(*)::int      FROM images)   AS images_n,
+      (SELECT max(last_seen_at)  FROM posts)    AS posts_at,
+      (SELECT count(*)::int      FROM posts)    AS posts_n`;
+
+  const basis = [
+    iso(row?.listings_at) ?? "empty",
+    row?.listings_n ?? 0,
+    iso(row?.images_at) ?? "empty",
+    row?.images_n ?? 0,
+    iso(row?.posts_at) ?? "empty",
+    row?.posts_n ?? 0,
+  ].join("|");
+
+  return new Bun.CryptoHasher("sha256").update(basis).digest("hex").slice(0, 16);
+}

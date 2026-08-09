@@ -1,0 +1,26 @@
+# Reinstalled inside the image from bun.lock; a host copy would be the wrong
+# platform's binaries.
+node_modules
+
+# Legacy local store and scraped fixtures — megabytes of build context that the
+# deployed services never read.
+data/*.sqlite*
+data/*.json
+
+# Secrets live in Railway variables, never baked into a layer.
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+scratchpad
+
+out
+dist
+coverage
+*.tsbuildinfo
+*.log
+.DS_Store
+.idea
+.cache

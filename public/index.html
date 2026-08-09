@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
+<title>boligher — boligopslag i København</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+  /* Light is the base palette; the dark block below overrides tokens only, so
+     no colour has its single definition inside a media query. */
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --ink: #1b1c1f;
+    --muted: #6a6d76;
+    --faint: #93969e;
+    --line: #e3e5ea;
+    --line-strong: #ced2db;
+    --accent: #405fa5;
+    --accent-soft: #eef1f8;
+    --warn: #7a5c12;
+    --warn-bg: #fbf3dd;
+    --shadow: 0 1px 2px rgba(24, 28, 40, 0.05);
+    --radius: 12px;
+    --radius-sm: 8px;
+    /* Fallback until the script measures the real header; it wraps to two rows
+       on a narrow viewport, so anything sticking below it cannot hardcode this. */
+    --header-h: 52px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #1b1b1c;
+      --panel: #262627;
+      --ink: #eceae7;
+      --muted: #a3a19c;
+      --faint: #7c7a75;
+      --line: #37373a;
+      --line-strong: #4c4c4f;
+      --accent: #a5b4da;
+      --accent-soft: #2f3341;
+      --warn: #d7bd73;
+      --warn-bg: #2c2718;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px 12px;
+    flex-wrap: wrap;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .logo { display: block; height: 26px; width: auto; color: var(--ink); }
+  .logo .frame {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.1;
+    stroke-miterlimit: 10;
+    /* The mark is drawn at 647 units tall; at 26px the original 13-unit stroke
+       lands on half a pixel and greys out, so the hairline is pinned instead. */
+    vector-effect: non-scaling-stroke;
+  }
+  .logo .word { fill: currentColor; }
+  /* An h1 for the document outline; the reset below keeps it rendering as the
+     inline wordmark it replaced. */
+  .wordmark { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+  .summary { margin: 0; font-size: 13px; color: var(--muted); }
+  .summary::before { content: "·"; margin-right: 9px; color: var(--faint); }
+
+  /* ---------- layout ---------- */
+
+  main {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: clamp(18px, 2.4vw, 30px);
+    align-items: start;
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 72px;
+  }
+
+  #filters {
+    position: sticky;
+    top: var(--header-h);
+    max-height: calc(100vh - var(--header-h) - 21px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: grid;
+    gap: 13px;
+    padding-right: 2px;
+  }
+
+  /* ---------- filter controls ---------- */
+
+  fieldset {
+    margin: 0;
+    padding: 8px 14px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  legend {
+    padding: 0 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 0;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .check input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+  .check .count { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  /* Dimmed, not disabled: an område with no current matches is still reachable
+     with "Vis udløbne opslag" on, and a checked one must stay uncheckable-back. */
+  .check.is-empty { opacity: 0.5; }
+  .check.is-empty:has(:checked) { opacity: 1; }
+
+  .field { display: grid; gap: 5px; }
+  .field + .field { margin-top: 11px; }
+  .field > span { font-size: 12.5px; color: var(--muted); }
+
+  input[type="number"], input[type="search"], input[type="date"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+  }
+  input[type="search"] { -webkit-appearance: none; appearance: none; }
+  select { cursor: pointer; }
+
+  .hint { margin: 7px 0 0; font-size: 12px; line-height: 1.45; color: var(--faint); }
+
+  .btn {
+    padding: 9px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .filter-toggle { display: none; margin-left: auto; }
+
+  /* ---------- cards ---------- */
+
+  .cards {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(278px, 1fr));
+    /* Each card takes its natural height. Without this, a grid row stretches
+       every card to match its tallest sibling, opening a dead gap under the
+       short ones — a listing with a one-line excerpt sat under 200px of white. */
+    align-items: start;
+  }
+  .cards.is-loading { opacity: 0.45; }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.12s ease;
+  }
+  .card:hover, .card:focus-visible { border-color: var(--accent); }
+  .card:hover .card-title { color: var(--accent); }
+
+  .thumb {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--accent-soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* No 4:3 box for a card that has nothing to show in it: on a 375px screen the
+     kept ratio spent ~260px of scroll on an empty rectangle. */
+  .thumb.is-empty { aspect-ratio: auto; display: grid; place-items: center; padding: 9px 16px; }
+  .placeholder {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--accent);
+    opacity: 0.7;
+  }
+  .more-images {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-body { flex: 1; display: grid; align-content: start; gap: 8px; padding: 13px 15px 14px; }
+  .card-title { margin: 0; font-size: 15.5px; line-height: 1.35; font-weight: 600; letter-spacing: -0.005em; }
+  .place { margin: -2px 0 0; font-size: 13px; color: var(--muted); }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill.price { border-color: transparent; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .pill.unknown { border-style: dashed; color: var(--faint); }
+  .pill.expired { border-color: var(--warn); color: var(--warn); }
+
+  .excerpt {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .warn {
+    margin: 0;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 7px;
+    padding: 9px 15px 12px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .card-foot span + span::before { content: "·"; margin-right: 7px; }
+
+  .more-row { display: flex; justify-content: center; margin-top: 18px; }
+  .more-row:empty { display: none; }
+
+  /* ---------- states ---------- */
+
+  .notice {
+    grid-column: 1 / -1;
+    padding: 44px 24px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--muted);
+  }
+  .notice strong { display: block; margin-bottom: 6px; font-size: 16px; color: var(--ink); }
+  .notice p { margin: 0 auto; max-width: 46ch; font-size: 14px; }
+  .notice .btn { margin-top: 14px; }
+
+  /* ---------- narrow ---------- */
+
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .filter-toggle { display: inline-flex; }
+    .summary::before { content: none; }
+    #filters { display: none; position: static; max-height: none; overflow: visible; }
+    body.filters-open #filters { display: grid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 537 647" aria-hidden="true" focusable="false">
+      <path class="frame" d="m46.84,259.97V65.6c0-8.38,6.81-15.18,15.22-15.18h387.72c8.41,0,15.22,6.8,15.22,15.18v517.64c0,8.38-6.81,15.18-15.22,15.18H62.06c-8.41,0-15.22-6.8-15.22-15.18v-191.67"/>
+      <g class="word">
+        <path d="m143.82,226.98l-2.58,8.11h-21.93V100.59h26.53v50.85l1.11.37c5.53-6.26,14.92-10.69,26.72-10.69,24.87,0,44.4,21.19,44.4,47.9s-20.27,47.9-46.25,47.9c-12.71,0-20.82-3.68-28.01-9.95Zm2.03-52.14v34.82c5.53,3.5,13.45,5.53,22.66,5.53,12.71,0,23.03-10.87,23.03-26.16s-10.32-26.16-23.03-26.16c-9.21,0-17.87,3.13-22.66,11.98Z"/>
+        <path d="m279.98,141.12c29.3,0,51.04,21.19,51.04,47.9s-21.74,47.9-51.04,47.9-51.04-21.19-51.04-47.9,21.56-47.9,51.04-47.9Zm0,74.07c14.19,0,24.51-10.87,24.51-26.16s-10.32-26.16-24.51-26.16-24.5,11.06-24.5,26.16,10.13,26.16,24.5,26.16Z"/>
+        <path d="m157.27,392.65c-26.16,0-37.96-11.24-37.96-33.17v-103h26.53v100.05c0,8.48,4.79,12.34,13.27,12.9l-1.84,23.22Z"/>
+        <path d="m191.54,260.73c10.5,0,14.92,6.08,14.92,11.98,0,5.53-4.42,11.79-14.92,11.79-9.95,0-14.74-6.26-14.74-11.79,0-5.9,4.79-11.98,14.74-11.98Zm-13.08,38.14h26.53v92.12h-26.53v-92.12Z"/>
+        <path d="m296.38,383.26l-1.11-.37c-5.53,5.9-14.92,9.95-26.16,9.95-26.53,0-44.4-21.19-44.4-47.9s18.61-47.9,46.25-47.9c11.24,0,18.79,2.76,25.43,7.74v-5.9h26.53v93.23c0,26.35-23.03,43.11-49.75,43.11-12.53,0-23.03-1.11-34.09-5.34l3.69-20.64c8.47,3.32,18.06,4.24,28.93,4.24,13.27,0,24.69-8.29,24.69-21.37v-8.84Zm0-23.03v-36.11c-5.71-3.32-13.63-5.34-22.11-5.34-14.19,0-23.03,10.87-23.03,26.16s8.84,26.16,23.03,26.16c8.84,0,17.14-2.95,22.11-10.87Z"/>
+        <path d="m119.32,412.4h26.53v52.88l1.11.37c6.26-7.37,16.95-12.71,30.77-12.71,18.24,0,33.35,13.45,33.35,40.17v53.8h-26.53v-52.33c0-14-8.11-19.9-17.87-19.9-8.48,0-16.4,4.24-20.82,9.95v62.28h-26.53v-134.5Z"/>
+        <path d="m321.25,497.52v11.05h-65.41c1.84,12.71,9.95,18.24,27.27,18.42,9.76,0,19.16-1.84,27.08-5.53l4.61,19.35c-9.76,5.34-20.82,7.92-31.69,7.92-33.17,0-54.17-18.06-54.17-47.72,0-25.24,17.32-47.72,47.17-48.09,26.35,0,44.59,15.48,45.14,44.59Zm-64.67-6.26h37.96c-1.11-11.98-8.29-16.58-17.5-16.58-11.61,0-18.06,5.9-20.45,16.58Z"/>
+        <path d="m338.94,454.78h26.53v10.32l1.11.37c5.9-7.19,14.74-12.53,25.24-12.53h2.58v24.69h-4.42c-9.77,0-18.24,3.32-24.51,8.48v60.99h-26.53v-92.31Z"/>
+      </g>
+    </svg>
+    <h1 class="wordmark">boligher</h1>
+  </div>
+  <p class="summary" id="summary" aria-live="polite">indlæser…</p>
+  <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
+</header>
+
+<main>
+  <aside id="filters" aria-label="Filtre">
+    <fieldset>
+      <legend>Søg</legend>
+      <label class="field">
+        <span>Fritekst i opslag og område</span>
+        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Boligtype</legend>
+      <label class="check"><input type="checkbox" name="type" value="room_offer" data-label="værelse"><span>Værelse</span></label>
+      <label class="check"><input type="checkbox" name="type" value="home_offer" data-label="hel bolig"><span>Hel bolig</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Område</legend>
+      <div id="hoods"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Pris og størrelse</legend>
+      <label class="field">
+        <span>Maks. husleje inkl. faste udgifter (kr./md.)</span>
+        <input type="number" id="rentMax" min="0" step="500" inputmode="numeric" placeholder="fx 8000">
+      </label>
+      <label class="field">
+        <span>Mindste værelse (kvm)</span>
+        <input type="number" id="roomSqmMin" min="0" step="1" inputmode="numeric" placeholder="fx 12">
+      </label>
+      <label class="field">
+        <span>Indflytning senest</span>
+        <input type="date" id="availableFrom">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Møblering</legend>
+      <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret"><span>Umøbleret</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Visning</legend>
+      <label class="check"><input type="checkbox" id="includeUnknown" checked><span>Vis også opslag uden oplyst værdi</span></label>
+      <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
+      <p class="hint">Slår du den første fra, forsvinder hvert opslag, hvor modellen ikke kunne læse prisen — de fleste opslag oplyser ikke alt.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sortering</legend>
+      <div class="field">
+        <select id="sort" aria-label="Sortér opslag">
+          <option value="newest">Nyeste først</option>
+          <option value="rent_asc">Billigste først</option>
+          <option value="rent_desc">Dyreste først</option>
+          <option value="sqm_desc">Største værelse først</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <button type="button" class="btn" id="reset">Ryd filtre</button>
+  </aside>
+
+  <section aria-label="Opslag">
+    <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
+    <div class="cards" id="cards"></div>
+    <div class="more-row" id="more"></div>
+  </section>
+</main>
+
+<script type="module">
+/**
+ * Server contract this page is written against (owned by src/web/*):
+ *
+ *   GET /api/facets
+ *     { neighborhoods: [{ neighborhood: string, n: number }],   // in scope, not expired
+ *       all: string[],                                          // every known område
+ *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
+ *
+ *   GET /api/listings?<query params>
+ *     { filters, listings: [{ ...ExtractedListing,
+ *         id, url, author, postedAt, listedAt, copies, excerpt,
+ *         images: [{ hash, width, height }],
+ *         derived: Derived }] }
+ *
+ *   GET /img/<hash>  ->  the stored image bytes.
+ *
+ * The wire names are not the Filters field names — parseFilters() in
+ * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
+ * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
+ * roomSqmMin, availableFrom, q, sort, limit and offset are single;
+ * includeUnknown=0 and includeExpired=1 are the non-default spellings, so a
+ * default view carries an empty query string.
+ *
+ * The response carries no total for the filtered set, so paging is driven by
+ * "a full page came back" rather than by a count.
+ */
+
+const $ = (sel) => document.querySelector(sel);
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 1 });
+const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+
+const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"];
+
+const FURNISH = {
+  furnished: "møbleret",
+  partly_furnished: "delvist møbleret",
+  unfurnished: "umøbleret",
+  tenant_choice: "møblering valgfri",
+};
+
+const GENDER = {
+  woman: "søger kvinde",
+  man: "søger mand",
+  nonbinary: "søger non-binær",
+  woman_or_nonbinary: "søger kvinde/non-binær",
+  man_or_nonbinary: "søger mand/non-binær",
+};
+
+const WARN_TEXT = {
+  rent_scope_unclear: "Uklart om prisen dækker værelset eller hele boligen",
+  deposit_from_months: "Depositum er kun angivet i måneder",
+  unpriced_extras: "Har faste månedlige udgifter uden pris",
+  location_unconfirmed: "Området er læst ud fra en vej — ikke bekræftet",
+  bilingual_conflict: "Den danske og engelske tekst er uenige om et tal",
+  stock_photos: "Billederne er næppe af boligen",
+  home_not_yet_built: "Boligen findes ikke endnu",
+  self_contradictory: "Opslaget modsiger sig selv",
+  implausible_rent_per_sqm: "Prisen pr. kvm ser urealistisk ud",
+};
+
+/** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
+function parseDay(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+function shortDate(value) {
+  const date = parseDay(value);
+  if (!date) return null;
+  const text = dayFmt.format(date);
+  return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
+}
+
+function ageText(value) {
+  const at = Date.parse(value ?? "");
+  if (Number.isNaN(at)) return null;
+  const days = Math.floor((Date.now() - at) / 86400000);
+  if (days <= 0) return "i dag";
+  if (days === 1) return "i går";
+  if (days < 31) return `${days} dage siden`;
+  const months = Math.floor(days / 30);
+  return months < 12 ? `${months} mdr. siden` : "over et år siden";
+}
+
+const checked = (name) => Array.from(document.querySelectorAll(`input[name="${name}"]:checked`));
+const checkedValues = (name) => checked(name).map((box) => box.value);
+const checkedLabels = (name) => checked(name).map((box) => box.dataset.label ?? box.value);
+
+/** One page of listings. The server clamps its own limit to 500. */
+const PAGE_SIZE = 200;
+
+let totals = null;
+let inflight = null;
+/** Rows fetched and rendered for the current filters — also the next page's offset. */
+let offset = 0;
+
+/* ---------- filter state <-> URL ---------- */
+
+function currentParams() {
+  const p = new URLSearchParams();
+  for (const name of ["type", "neighborhood", "furnishing"]) {
+    for (const value of checkedValues(name)) p.append(name, value);
+  }
+  for (const [id, key] of [["#rentMax", "rentMax"], ["#roomSqmMin", "roomSqmMin"], ["#availableFrom", "availableFrom"]]) {
+    const value = $(id).value.trim();
+    if (value) p.set(key, value);
+  }
+  const q = $("#q").value.trim();
+  if (q) p.set("q", q);
+  if (!$("#includeUnknown").checked) p.set("includeUnknown", "0");
+  if ($("#includeExpired").checked) p.set("includeExpired", "1");
+  if ($("#sort").value !== "newest") p.set("sort", $("#sort").value);
+  return p;
+}
+
+function restore(p) {
+  for (const box of document.querySelectorAll('input[type="checkbox"][name]')) {
+    box.checked = p.getAll(box.name).includes(box.value);
+  }
+  $("#rentMax").value = p.get("rentMax") ?? "";
+  $("#roomSqmMin").value = p.get("roomSqmMin") ?? "";
+  $("#availableFrom").value = p.get("availableFrom") ?? "";
+  $("#q").value = p.get("q") ?? "";
+  $("#includeUnknown").checked = p.get("includeUnknown") !== "0";
+  $("#includeExpired").checked = p.get("includeExpired") === "1";
+  $("#sort").value = SORTS.includes(p.get("sort")) ? p.get("sort") : "newest";
+}
+
+function clearAll() {
+  for (const box of document.querySelectorAll('input[type="checkbox"][name]')) box.checked = false;
+  for (const id of ["#rentMax", "#roomSqmMin", "#availableFrom", "#q"]) $(id).value = "";
+  $("#includeUnknown").checked = true;
+  $("#includeExpired").checked = false;
+  $("#sort").value = "newest";
+}
+
+/**
+ * Every narrowing filter the user actually set, in the order worth relaxing
+ * first, so the empty state can name one instead of shrugging.
+ */
+function activeFilters() {
+  const out = [];
+  if (!$("#includeUnknown").checked) out.push("slå “Vis også opslag uden oplyst værdi” til");
+  if ($("#rentMax").value) out.push(`hæve maks. husleje (${nf.format(Number($("#rentMax").value))} kr.)`);
+  if ($("#roomSqmMin").value) out.push(`sænke mindste værelse (${$("#roomSqmMin").value} kvm)`);
+  if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
+  const hoods = checkedValues("neighborhood");
+  if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
+  const types = checkedLabels("type");
+  if (types.length) out.push(`fjerne boligtype (${types.join(", ")})`);
+  const furnishing = checkedLabels("furnishing");
+  if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
+  if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
+  return out;
+}
+
+/**
+ * The suggestions for the empty state. Hidden expired opslag are the one cause
+ * of emptiness the user never switched on, so the hint comes last — and it stays
+ * out of activeFilters(), or an untouched page would badge itself "Filtre (1)".
+ */
+function relaxable() {
+  const out = activeFilters();
+  if (!$("#includeExpired").checked) out.push("slå “Vis udløbne opslag” til");
+  return out;
+}
+
+/* ---------- rendering ---------- */
+
+const placeholder = () => el("span", "placeholder", "uden billede");
+
+function thumb(listing) {
+  const wrap = el("div", "thumb");
+  const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
+  const first = images[0];
+
+  if (!first) {
+    wrap.classList.add("is-empty");
+    wrap.append(placeholder());
+    return wrap;
+  }
+
+  const img = document.createElement("img");
+  img.src = `/img/${encodeURIComponent(first.hash)}`;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.alt = "";
+  if (Number.isFinite(first.width) && Number.isFinite(first.height)) {
+    img.width = first.width;
+    img.height = first.height;
+  }
+  // An expired or purged object must degrade to the typographic placeholder,
+  // never to the browser's broken-image glyph.
+  img.addEventListener("error", () => {
+    wrap.classList.add("is-empty");
+    wrap.replaceChildren(placeholder());
+  }, { once: true });
+
+  wrap.append(img);
+  if (images.length > 1) wrap.append(el("span", "more-images", `+${images.length - 1}`));
+  return wrap;
+}
+
+function pillsFor(listing, derived) {
+  const out = [];
+  const rent = derived.rent_all_in_dkk ?? listing.rent?.dkk ?? null;
+
+  if (derived.is_expired) out.push({ text: "udløbet", cls: "expired" });
+  if (rent != null) out.push({ text: `${nf.format(rent)} kr./md.`, cls: "price" });
+  else out.push({ text: "pris ikke oplyst", cls: "unknown" });
+
+  if (listing.room_sqm != null) out.push({ text: `${nf.format(listing.room_sqm)} kvm værelse` });
+  else if (listing.home_sqm != null) out.push({ text: `${nf.format(listing.home_sqm)} kvm bolig` });
+
+  if (derived.rent_per_sqm != null) out.push({ text: `${nf1.format(derived.rent_per_sqm)} kr./kvm` });
+
+  const from = shortDate(listing.available_from);
+  if (from) out.push({ text: `indflytning ${from}` });
+
+  const deadline = shortDate(listing.application_deadline);
+  if (deadline) out.push({ text: `frist ${deadline}` });
+
+  if (listing.household_size != null) {
+    out.push({ text: `${nf.format(listing.household_size)} ${listing.household_size === 1 ? "beboer" : "beboere"}` });
+  }
+  if (FURNISH[listing.furnishing]) out.push({ text: FURNISH[listing.furnishing] });
+  if (GENDER[listing.seeking_gender]) out.push({ text: GENDER[listing.seeking_gender] });
+  if (derived.deposit_dkk != null) out.push({ text: `depositum ${nf.format(derived.deposit_dkk)} kr.` });
+
+  return out;
+}
+
+/** Bump detection tolerates serialiser drift between the two timestamps. */
+function wasBumped(listing) {
+  const listed = Date.parse(listing.listedAt ?? "");
+  const posted = Date.parse(listing.postedAt ?? "");
+  return !Number.isNaN(listed) && !Number.isNaN(posted) && posted - listed > 60000;
+}
+
+function card(listing) {
+  const derived = listing.derived ?? {};
+  // The url comes from the scraper, so it is only ever put in an href after it
+  // proves to be http(s): a javascript: value would run in this origin on click.
+  // A listing without a usable link renders as a plain card instead.
+  const href = /^https?:\/\//i.test(String(listing.url ?? "")) ? String(listing.url) : null;
+  const a = document.createElement(href ? "a" : "div");
+  a.className = "card";
+  if (href) {
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+
+  a.append(thumb(listing));
+
+  const body = el("div", "card-body");
+  body.append(el("h2", "card-title", listing.title || "Uden titel"));
+
+  const raw = listing.neighborhood_raw ? String(listing.neighborhood_raw).replace(/\s+/g, " ").slice(0, 44) : "";
+  // The raw fragment is often just the bydel name again ("Nørrebro · Nørrebro"),
+  // or repeats it as a suffix ("Godthåbsvej, Frederiksberg") — only show it when
+  // it actually adds a street or a landmark.
+  const hood = listing.neighborhood ?? "";
+  const rawAdds = raw && hood && !new RegExp(`^${hood}$`, "i").test(raw.trim());
+  const place = [hood, rawAdds ? raw : ""].filter(Boolean).join(" · ");
+  if (place) body.append(el("p", "place", place));
+
+  const pills = el("div", "pills");
+  for (const pill of pillsFor(listing, derived)) pills.append(el("span", `pill ${pill.cls ?? ""}`.trim(), pill.text));
+  body.append(pills);
+
+  if (listing.excerpt) body.append(el("p", "excerpt", String(listing.excerpt).replace(/\s+/g, " ")));
+
+  const warnings = (derived.warnings ?? []).map((w) => WARN_TEXT[w]).filter(Boolean);
+  if (warnings.length) body.append(el("p", "warn", warnings.join(" · ")));
+
+  a.append(body);
+
+  const foot = el("div", "card-foot");
+  const bits = [];
+  if (listing.author) bits.push(String(listing.author));
+  const age = ageText(listing.listedAt ?? listing.postedAt);
+  if (age) bits.push(age);
+  if (wasBumped(listing)) {
+    const bumped = ageText(listing.postedAt);
+    if (bumped) bits.push(`bumpet ${bumped}`);
+  }
+  if (listing.copies > 1) bits.push(`slået op ${listing.copies} gange`);
+  for (const bit of bits) foot.append(el("span", null, bit));
+  if (bits.length) a.append(foot);
+
+  return a;
+}
+
+function notice(headline, body, buttonLabel, onClick) {
+  const box = el("div", "notice");
+  box.append(el("strong", null, headline));
+  box.append(el("p", null, body));
+  if (buttonLabel) {
+    const button = el("button", "btn", buttonLabel);
+    button.type = "button";
+    button.addEventListener("click", onClick);
+    box.append(button);
+  }
+  return box;
+}
+
+function emptyState() {
+  const suggestions = relaxable();
+  if (!suggestions.length) {
+    return notice(
+      "Ingen opslag endnu",
+      "Databasen er tom, eller ingen opslag er blevet klassificeret som boliger i København og omegn.",
+    );
+  }
+  const rest = suggestions.slice(1, 3);
+  const body =
+    `Prøv at ${suggestions[0]}.` +
+    (rest.length ? ` Ellers kan du ${rest.join(", eller ")}.` : "");
+  return notice("Ingen opslag matcher filtrene", body, "Ryd filtre", () => {
+    clearAll();
+    updateToggle();
+    load();
+  });
+}
+
+/**
+ * The denominator is the corpus the current visning can reach, not the filtered
+ * count — the listings endpoint returns no total. `visible` already leaves out
+ * the expired rows; `in_scope` is what "Vis udløbne opslag" adds back.
+ */
+function reachableTotal() {
+  const total = $("#includeExpired").checked ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
+  return typeof total === "number" ? total : null;
+}
+
+function updateSummary(shown, truncated) {
+  const summary = $("#summary");
+  if (shown == null) {
+    summary.textContent = "indlæser…";
+    return;
+  }
+  const total = reachableTotal();
+  if (truncated) {
+    summary.textContent =
+      total == null || total <= shown
+        ? `viser de første ${nf.format(shown)} opslag`
+        : `viser de første ${nf.format(shown)} af ${nf.format(total)} opslag`;
+    return;
+  }
+  summary.textContent =
+    total == null || shown >= total
+      ? `${nf.format(shown)} opslag vist`
+      : `${nf.format(shown)} af ${nf.format(total)} opslag vist`;
+}
+
+function updateToggle() {
+  const active = activeFilters().length;
+  $("#filterToggle").textContent = active ? `Filtre (${active})` : "Filtre";
+}
+
+function renderMore(label) {
+  const row = $("#more");
+  row.replaceChildren();
+  if (!label) return;
+  const button = el("button", "btn", label);
+  button.type = "button";
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    button.textContent = "Henter…";
+    load({ append: true });
+  });
+  row.append(button);
+}
+
+function render(listings, append) {
+  const cards = $("#cards");
+  if (!append) cards.replaceChildren();
+  // A full page is the only evidence of more rows behind it.
+  const truncated = listings.length === PAGE_SIZE;
+  updateSummary(offset, truncated);
+  if (!offset) {
+    cards.append(emptyState());
+    renderMore(null);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const listing of listings) frag.append(card(listing));
+  cards.append(frag);
+  renderMore(truncated ? "Hent flere" : null);
+}
+
+/* ---------- data ---------- */
+
+async function load({ append = false } = {}) {
+  const params = currentParams();
+  const qs = params.toString();
+  if (!append) {
+    // The address bar keeps the filters only: limit and offset are paging state,
+    // and a shared link should open at the first page.
+    history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+    updateToggle();
+    offset = 0;
+    renderMore(null);
+  }
+
+  const wire = new URLSearchParams(qs);
+  wire.set("limit", String(PAGE_SIZE));
+  if (offset) wire.set("offset", String(offset));
+
+  inflight?.abort();
+  const controller = new AbortController();
+  inflight = controller;
+
+  const cards = $("#cards");
+  cards.classList.add("is-loading");
+
+  try {
+    const res = await fetch(`/api/listings?${wire}`, { signal: controller.signal, headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const listings = Array.isArray(data.listings) ? data.listings : [];
+    offset += listings.length;
+    render(listings, append);
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    if (append) {
+      // Already-rendered cards outlive a failed page: only the button reverts.
+      $("#summary").textContent = "kunne ikke hente flere opslag";
+      renderMore("Prøv igen");
+      return;
+    }
+    $("#summary").textContent = "kunne ikke hente opslag";
+    cards.replaceChildren(
+      notice("Noget gik galt", "Opslagene kunne ikke hentes lige nu.", "Prøv igen", () => load()),
+    );
+  } finally {
+    if (inflight === controller) {
+      inflight = null;
+      cards.classList.remove("is-loading");
+    }
+  }
+}
+
+function hoodBox(name, count, isChecked) {
+  const label = el("label", "check");
+  if (count === 0) label.classList.add("is-empty");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.name = "neighborhood";
+  input.value = name;
+  input.checked = isChecked;
+  label.append(input, el("span", null, name), el("span", "count", count == null ? "" : nf.format(count)));
+  return label;
+}
+
+async function loadFacets(boot) {
+  const box = $("#hoods");
+  const wanted = boot.getAll("neighborhood").filter(Boolean);
+  try {
+    const res = await fetch("/api/facets", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    totals = data.totals ?? null;
+
+    const counts = new Map();
+    for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
+      if (row?.neighborhood) counts.set(row.neighborhood, Number(row.n) || 0);
+    }
+    // The counted områder first (the server sorts them by size), then the rest of
+    // the known list, then anything only the URL knows about. Every option gets a
+    // box even at zero, because the counts see neither expired nor out-of-scope
+    // rows — without one, currentParams() could not read the value back and the
+    // first replaceState would strip a shared link's filter.
+    const known = Array.isArray(data.all) ? data.all.filter((name) => typeof name === "string" && name) : [];
+    const names = [...new Set([...counts.keys(), ...known, ...wanted])];
+
+    box.replaceChildren();
+    if (!names.length) {
+      box.append(el("p", "hint", "Ingen områder endnu."));
+      return;
+    }
+    for (const name of names) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+  } catch {
+    // Same reason: without a box the område in the URL would be dropped silently,
+    // so the outage costs the counts and the browsing list, not the active filter.
+    box.replaceChildren(el("p", "hint", "Områder kunne ikke hentes."));
+    for (const name of wanted) box.append(hoodBox(name, null, true));
+  }
+}
+
+/* ---------- wiring ---------- */
+
+let timer;
+const debounced = () => {
+  clearTimeout(timer);
+  timer = setTimeout(load, 250);
+};
+
+// Checkboxes and selects fire `input` as well as `change`, so one delegated
+// listener covers the whole panel — including the område boxes added later.
+$("#filters").addEventListener("input", debounced);
+
+$("#reset").addEventListener("click", () => {
+  clearAll();
+  load();
+});
+
+$("#filterToggle").addEventListener("click", () => {
+  const open = document.body.classList.toggle("filters-open");
+  $("#filterToggle").setAttribute("aria-expanded", String(open));
+});
+
+// The header grows a row when the brand, the summary and the toggle stop fitting
+// on one line, so whatever sticks below it reads the measured height.
+const header = $(".site-header");
+new ResizeObserver(() => {
+  const height = Math.round(header.getBoundingClientRect().height);
+  if (height) document.documentElement.style.setProperty("--header-h", `${height}px`);
+}).observe(header);
+
+const boot = new URLSearchParams(location.search);
+restore(boot);
+await loadFacets(boot);
+await load();
+</script>
+</body>
+</html>

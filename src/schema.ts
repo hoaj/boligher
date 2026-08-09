@@ -1,0 +1,178 @@
+import { z } from "zod";
+
+/**
+ * Closed facet vocabulary. Kommune is looked up from this value in code
+ * (Skovlunde → Ballerup), so there is no separate municipality field.
+ */
+export const NEIGHBORHOODS = [
+  // Københavns Kommune
+  "Indre By", "Christianshavn", "Vesterbro", "Nørrebro", "Østerbro",
+  "Nordhavn", "Bispebjerg / Nordvest", "Brønshøj-Husum", "Vanløse", "Valby",
+  "Sydhavn", "Amager", "Islands Brygge", "Ørestad",
+  // Frederiksberg + inner ring
+  "Frederiksberg", "Hellerup", "Gentofte", "Lyngby-Taarbæk", "Gladsaxe",
+  "Herlev", "Skovlunde", "Ballerup", "Rødovre", "Glostrup", "Hvidovre",
+  "Brøndby", "Albertslund", "Vallensbæk", "Ishøj", "Høje-Taastrup",
+  "Tårnby", "Dragør",
+  // Commuter belt
+  "Rudersdal", "Furesø", "Egedal", "Hørsholm", "Greve", "Solrød",
+  "Roskilde", "Køge", "Helsingør", "Hillerød", "Frederikssund", "Malmø",
+  // Stated, but off the map
+  "Andet Danmark", "Uden for Danmark",
+] as const;
+
+export type Neighborhood = (typeof NEIGHBORHOODS)[number];
+
+export const RECORD_TYPES = [
+  "room_offer",
+  "home_offer",
+  "wanted",
+  "not_a_listing",
+  "not_housing",
+] as const;
+
+export const WARNINGS = [
+  "home_not_yet_built",
+  "rent_scope_unclear",
+  "deposit_from_months",
+  "unpriced_extras",
+  "location_unconfirmed",
+  "bilingual_conflict",
+  "stock_photos",
+  "self_contradictory",
+] as const;
+
+export const listingSchema = z.object({
+  record_type: z
+    .enum(RECORD_TYPES)
+    .describe(
+      "room_offer = a room in an occupied home is for rent. home_offer = a whole flat/house. " +
+        "wanted = a person looking for somewhere to live. not_a_listing = bump/comment, no dwelling described. " +
+        "not_housing = sailboat, andelsbolig sale, etc. Classify on the SUBJECT of søger/søges, never the verb.",
+    ),
+
+  neighborhood: z
+    .enum(NEIGHBORHOODS)
+    .nullable()
+    .describe(
+      "Exactly one value, or null if no place is stated at all. If a place IS stated but is off the list, " +
+        'use "Andet Danmark"/"Uden for Danmark" — never null. Read only from address and transport sentences, ' +
+        "never from resident bios (workplaces, hometowns, universities and commute targets are decoys).",
+    ),
+  neighborhood_raw: z
+    .string()
+    .nullable()
+    .describe("The verbatim address/street/station fragment the neighborhood was read from."),
+
+  room_sqm: z.number().nullable().describe("m² of the ROOM being let. Null unless written. Never divide a flat's area by a room count."),
+  home_sqm: z.number().nullable().describe("m² of the whole dwelling."),
+
+  rent: z.object({
+    dkk: z
+      .number()
+      .nullable()
+      .describe(
+        "Monthly rent in DKK for the advertised unit, single occupant. Anchor on husleje/lejen/leje/rent. " +
+          'REJECT any number following depositum, indskud, forudbetalt, indflytningspris, "i alt" or "Move-In-Price" — ' +
+          "the largest figure in a post is usually the move-in total, not the rent.",
+      ),
+    couple_dkk: z.number().nullable().describe("The distinct second price when the room is also offered to a couple."),
+    covers: z
+      .enum(["room", "whole_home", "unclear"])
+      .describe('"unclear" when a post gives a flat size, a room size and one unbound price. Do not guess from word order.'),
+  }),
+
+  monthly_extras: z
+    .array(
+      z.object({
+        label: z.string().describe('Verbatim: "internet", "strøm", "fælles madordning", "forbrug".'),
+        dkk: z.number().nullable().describe("Midpoint for a range. Null when compulsory but unpriced."),
+      }),
+    )
+    .describe("Compulsory recurring monthly costs NOT in the headline rent. [] when none stated."),
+
+  deposit: z
+    .object({
+      dkk: z.number().nullable().describe("Explicit kroner amount: depositum, indskud, or a refundable kollektiv andel."),
+      months: z.number().nullable().describe('Multiplier when that is all the post gives ("3 måneders husleje"). Do NOT multiply.'),
+    })
+    .nullable(),
+
+  prepaid_rent_months: z
+    .number()
+    .nullable()
+    .describe('Forudbetalt leje as a multiplier ("3 måneders forudbetalt leje"). Do NOT multiply. Never part of deposit.'),
+  prepaid_rent_dkk: z
+    .number()
+    .nullable()
+    .describe("Forudbetalt leje as an explicit kroner amount. Never part of deposit, never the rent."),
+
+  available_from: z.string().nullable().describe("ISO YYYY-MM-DD. The EARLIEST move-in the post allows."),
+  application_deadline: z.string().nullable().describe("ISO YYYY-MM-DD. The ansøgningsfrist — not the move-in date, not the interview date."),
+
+  tenancy: z.object({
+    term: z.enum(["open_ended", "fixed_term", "unknown"]),
+    min_stay_months: z.number().nullable().describe('Minimum expected stay, contractual or social ("mindst ét år").'),
+    end_date: z
+      .string()
+      .nullable()
+      .describe(
+        'ISO YYYY-MM-DD. When the lease/fremleje ENDS, if the post states an end ("1. maj til 1. september", ' +
+          '"frem til 31/12", "sublet until June"). A minimum stay is NOT an end date.',
+      ),
+  }),
+
+  seeking_gender: z
+    .enum(["any", "woman", "man", "nonbinary", "woman_or_nonbinary", "man_or_nonbinary"])
+    .describe('"any" = no gender rule stated.'),
+  age_range: z
+    .object({
+      min: z.number().nullable(),
+      max: z.number().nullable(),
+      is_soft: z.boolean().describe('true when the post softens the bounds ("med elastik i begge ender").'),
+    })
+    .nullable(),
+  restrictions: z
+    .array(
+      z.enum([
+        "no_children", "no_pets", "no_smoking_indoors", "no_couples",
+        "couples_welcome", "children_welcome", "pets_welcome",
+      ]),
+    )
+    .describe("Only rules the post STATES. Absence means unstated, never 'allowed'."),
+
+  household_size: z
+    .number()
+    .nullable()
+    .describe('People you would live with, counted from the OM OS/bio section. NEVER from "X-værelses".'),
+  shared_dinners_per_week: z
+    .number()
+    .nullable()
+    .describe('0 = "vi spiser ikke sammen", 7 = daily fællesspisning, 0.25 = a monthly fællesmiddag.'),
+
+  furnishing: z.enum(["furnished", "partly_furnished", "unfurnished", "tenant_choice", "unknown"]),
+  contact_email: z.string().nullable().describe("From the body's explicit instruction only — never from the post author."),
+  contact_phone: z
+    .string()
+    .nullable()
+    .describe('Verbatim phone number from the body ("+45 12 34 56 78", "12345678") — never from the post author.'),
+  contact_method: z
+    .enum(["email", "phone", "facebook", "unknown"])
+    .describe('The channel the post tells you to use. "facebook" = write here / PM / Messenger. "unknown" = no channel stated.'),
+
+  title: z
+    .string()
+    .describe(
+      "A neutral Danish headline you WRITE, max 70 chars, no emoji, no ALL CAPS. Describe the home: " +
+        'what is offered, where, and the standout fact — "Værelse på 16 kvm i delelejlighed på Frederiksberg". ' +
+        "Never quote a fragment of the post, never start mid-sentence, never use the poster's own headline verbatim, " +
+        "and never open with punctuation.",
+    ),
+
+  warnings: z.array(z.enum(WARNINGS)).describe("Model-observable doubt only."),
+});
+
+export type ExtractedListing = z.infer<typeof listingSchema>;
+
+/** Bump when the schema or prompt changes materially, so stale rows re-extract. */
+export const SCHEMA_VERSION = 3;

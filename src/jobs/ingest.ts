@@ -1,0 +1,132 @@
+import { ApifyClient } from "apify-client";
+import { ACTOR_ID, GROUP_URLS, RESULTS_LIMIT } from "../config";
+import { migrate } from "../db/pg";
+import { storePostImages } from "../images";
+import { mapLimit } from "../runner";
+import { extractPending } from "../extract-listings";
+import {
+  clusterListings,
+  getWatermark,
+  setWatermark,
+  upsertPosts,
+} from "../store";
+import type { FacebookGroupPost } from "../types";
+
+/**
+ * Facebook's feed order is not strictly chronological and a post can surface
+ * late, so each run re-asks for a window that overlaps what we already have.
+ * A duplicate costs nothing (it loses on the primary key); a missed post costs
+ * a whole day.
+ */
+const OVERLAP_HOURS = 6;
+
+/** First run for a group has no watermark — how far back to reach. */
+const COLD_START = "14 days";
+
+function sinceFor(watermark: Date | null): string {
+  if (!watermark) return COLD_START;
+  const from = new Date(watermark.getTime() - OVERLAP_HOURS * 3600_000);
+  return from.toISOString();
+}
+
+async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<FacebookGroupPost[]> {
+  const watermark = await getWatermark(groupUrl);
+  const since = sinceFor(watermark);
+  console.log(`[fetch] ${groupUrl}\n        since ${since}${watermark ? "" : " (cold start)"}`);
+
+  const run = await client.actor(ACTOR_ID).call({
+    startUrls: [{ url: groupUrl }],
+    resultsLimit: RESULTS_LIMIT,
+    viewOption: "CHRONOLOGICAL",
+    onlyPostsNewerThan: since,
+  });
+
+  if (run.status !== "SUCCEEDED") {
+    throw new Error(`Apify run ${run.id} ended ${run.status}`);
+  }
+
+  const { items } = await client.dataset<FacebookGroupPost>(run.defaultDatasetId).listItems();
+  console.log(`[fetch] ${items.length} posts returned`);
+  return items;
+}
+
+/**
+ * The newest post time we actually saw. Advancing the watermark on an empty
+ * result would be wrong — it would move the window forward past posts the
+ * actor simply hadn't indexed yet.
+ */
+function newestPostTime(posts: FacebookGroupPost[]): Date | null {
+  let newest: number | null = null;
+  for (const post of posts) {
+    const t = post.time ? Date.parse(post.time) : NaN;
+    if (Number.isFinite(t) && (newest === null || t > newest)) newest = t;
+  }
+  return newest === null ? null : new Date(newest);
+}
+
+async function main(): Promise<void> {
+  const startedAt = Date.now();
+  await migrate();
+
+  const token = process.env.APIFY_TOKEN;
+  if (!token) throw new Error("Missing APIFY_TOKEN");
+  const client = new ApifyClient({ token });
+
+  let totalNew = 0;
+  const freshPosts: FacebookGroupPost[] = [];
+
+  for (const groupUrl of GROUP_URLS) {
+    try {
+      const posts = await fetchGroup(client, groupUrl);
+      const stats = await upsertPosts(posts);
+      totalNew += stats.inserted;
+      console.log(
+        `[store] ${stats.inserted} new, ${stats.alreadyKnown} known, ` +
+          `${stats.duplicateListings} duplicate listings, ${stats.skipped} skipped`,
+      );
+
+      // Only advance the watermark on a run that actually returned posts, and
+      // only to a time we have durably stored.
+      const newest = newestPostTime(posts);
+      await setWatermark(groupUrl, newest, "ok", posts.length);
+      freshPosts.push(...posts);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[fetch] ${groupUrl} FAILED: ${message}`);
+      await setWatermark(groupUrl, null, `error: ${message.slice(0, 200)}`, 0);
+    }
+  }
+
+  const { groups } = await clusterListings();
+  console.log(`[cluster] ${groups} distinct listings`);
+
+  // Images are fetched before extraction because the CDN URLs expire in days;
+  // an extraction failure can be retried tomorrow, a missed image cannot.
+  let storedImages = 0;
+  await mapLimit(freshPosts, 4, async (post) => {
+    if (!post.legacyId) return;
+    try {
+      storedImages += await storePostImages(post.legacyId, post);
+    } catch (error) {
+      console.error(`[images] ${post.legacyId}: ${error instanceof Error ? error.message : error}`);
+    }
+  });
+  console.log(`[images] ${storedImages} stored`);
+
+  const { ok, failed } = await extractPending();
+
+  const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+  console.log(
+    `\n[done] ${elapsed}s · ${totalNew} new posts · ${storedImages} images · ` +
+      `${ok} extracted · ${failed} failed`,
+  );
+
+  if (failed > 0 && ok === 0 && totalNew > 0) {
+    // Every extraction failing while posts arrived means the model or its
+    // credentials are broken; fail the run so Railway surfaces it.
+    process.exit(1);
+  }
+}
+
+await main();
+process.exit(0);

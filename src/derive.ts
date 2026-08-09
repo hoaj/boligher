@@ -1,0 +1,171 @@
+import type { ExtractedListing, Neighborhood } from "./schema";
+
+/**
+ * Kommune per neighborhood, so "everything in Københavns Kommune" is one
+ * filter. Keyed on the enum value rather than a display string — the previous
+ * project kept two key conventions for the same map and it caused bugs.
+ */
+const KOMMUNE: Partial<Record<Neighborhood, string>> = {
+  "Indre By": "København", Christianshavn: "København", Vesterbro: "København",
+  "Nørrebro": "København", "Østerbro": "København", Nordhavn: "København",
+  "Bispebjerg / Nordvest": "København", "Brønshøj-Husum": "København",
+  "Vanløse": "København", Valby: "København", Sydhavn: "København",
+  Amager: "København", "Islands Brygge": "København", "Ørestad": "København",
+  Frederiksberg: "Frederiksberg", Hellerup: "Gentofte", Gentofte: "Gentofte",
+  Skovlunde: "Ballerup", Ballerup: "Ballerup",
+};
+
+/** Neighborhoods we consider "greater Copenhagen" for the in-scope gate. */
+const METRO = new Set<Neighborhood>([
+  "Indre By", "Christianshavn", "Vesterbro", "Nørrebro", "Østerbro", "Nordhavn",
+  "Bispebjerg / Nordvest", "Brønshøj-Husum", "Vanløse", "Valby", "Sydhavn",
+  "Amager", "Islands Brygge", "Ørestad", "Frederiksberg", "Hellerup", "Gentofte",
+  "Lyngby-Taarbæk", "Gladsaxe", "Herlev", "Skovlunde", "Ballerup", "Rødovre",
+  "Glostrup", "Hvidovre", "Brøndby", "Albertslund", "Vallensbæk", "Ishøj",
+  "Høje-Taastrup", "Tårnby", "Dragør",
+]);
+
+/**
+ * Band used to decide whether an ambiguous price buys the room or the whole
+ * home. Deliberately tight — it only has to separate a room rate from a
+ * whole-flat rate, which differ by roughly an order of magnitude.
+ */
+const PLAUSIBLE_KR_PER_SQM = { min: 150, max: 900 };
+
+/**
+ * Band used to flag a listing as suspicious, which is a different question and
+ * needs more headroom: a 10 m² room in Nordhavn genuinely runs near 1000 kr/m²
+ * because the fixed cost of a room does not shrink with its floor area.
+ */
+const CREDIBLE_KR_PER_SQM = { min: 90, max: 1400 };
+
+export interface Derived {
+  kommune: string | null;
+  rent_all_in_dkk: number | null;
+  deposit_dkk: number | null;
+  prepaid_rent_dkk: number | null;
+  /** Cash due at move-in: first month all-in, plus deposit, plus prepaid rent. */
+  move_in_cost_dkk: number | null;
+  rent_per_sqm: number | null;
+  /** What `rent.covers: "unclear"` was resolved to, and how. */
+  rent_covers_resolved: "room" | "whole_home" | null;
+  /** Stated dates beat the model's own `tenancy.term` label. */
+  lease_term_resolved: "open_ended" | "fixed_term" | "unknown";
+  duration_months: number | null;
+  is_expired: 0 | 1;
+  in_scope: 0 | 1;
+  /** Model warnings plus the ones only code can see. */
+  warnings: string[];
+}
+
+/**
+ * Whole months from start to end, rounding up once past the half-month mark, so
+ * "1. maj til 16. september" reads as the 4½-month sublet it is rather than 4.
+ * Null when a side is missing or the lease ends before it starts.
+ */
+function monthsBetween(startIso: string | null, endIso: string | null): number | null {
+  if (!startIso || !endIso) return null;
+  const startMs = Date.parse(startIso);
+  const endMs = Date.parse(endIso);
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) return null;
+
+  const start = new Date(startMs);
+  const anchorAt = (months: number) =>
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, start.getUTCDate());
+
+  let months =
+    (new Date(endMs).getUTCFullYear() - start.getUTCFullYear()) * 12 +
+    (new Date(endMs).getUTCMonth() - start.getUTCMonth());
+  // The calendar-month difference overshoots whenever the end day is earlier in
+  // the month than the start day (1. maj → 30. juni is not yet two full months),
+  // and again when a short month absorbs the anchor day (31. jan + 1 month).
+  while (months > 0 && anchorAt(months) > endMs) months--;
+
+  const leftoverDays = (endMs - anchorAt(months)) / 86_400_000;
+  return leftoverDays > 15 ? months + 1 : months;
+}
+
+export function derive(listing: ExtractedListing, now = new Date()): Derived {
+  // Widened to string[]: code appends warnings the model cannot see
+  // (implausible kr/m²), which are not part of the extraction enum.
+  const warnings: string[] = [...listing.warnings];
+
+  const extras = listing.monthly_extras.reduce((sum, e) => sum + (e.dkk ?? 0), 0);
+  const rentAllIn = listing.rent.dkk === null ? null : listing.rent.dkk + extras;
+  if (listing.monthly_extras.some((e) => e.dkk === null) && !warnings.includes("unpriced_extras")) {
+    warnings.push("unpriced_extras");
+  }
+
+  // The model reports deposit as either kroner or a multiplier; only here do we
+  // multiply, and only when both halves are actually present.
+  const depositDkk =
+    listing.deposit?.dkk ??
+    (listing.deposit?.months != null && listing.rent.dkk != null
+      ? listing.deposit.months * listing.rent.dkk
+      : null);
+
+  // Forudbetalt leje is real cash at move-in but never refundable deposit, so
+  // it is resolved the same way and kept in its own column.
+  const prepaidDkk =
+    listing.prepaid_rent_dkk ??
+    (listing.prepaid_rent_months != null && listing.rent.dkk != null
+      ? listing.prepaid_rent_months * listing.rent.dkk
+      : null);
+
+  // What a tenant actually has to have in the bank. Unknown rent makes the
+  // whole total meaningless, so it stays null rather than reporting a partial.
+  const moveInCost = rentAllIn === null ? null : rentAllIn + (depositDkk ?? 0) + (prepaidDkk ?? 0);
+
+  // Resolve an ambiguous price by plausibility rather than by word order:
+  // 9785 kr for a 108 m² Nordhavn flat is a quarter of market, so it's the room.
+  let resolved: Derived["rent_covers_resolved"] = null;
+  if (listing.rent.covers === "unclear" && rentAllIn !== null) {
+    const roomRate = listing.room_sqm ? rentAllIn / listing.room_sqm : null;
+    const homeRate = listing.home_sqm ? rentAllIn / listing.home_sqm : null;
+    const plausible = (r: number | null) =>
+      r !== null && r >= PLAUSIBLE_KR_PER_SQM.min && r <= PLAUSIBLE_KR_PER_SQM.max;
+    if (plausible(roomRate) && !plausible(homeRate)) resolved = "room";
+    else if (plausible(homeRate) && !plausible(roomRate)) resolved = "whole_home";
+  }
+
+  const covers = listing.rent.covers === "unclear" ? resolved : listing.rent.covers;
+  const sqm = covers === "whole_home" ? listing.home_sqm : (listing.room_sqm ?? listing.home_sqm);
+  const rentPerSqm = rentAllIn !== null && sqm ? Math.round((rentAllIn / sqm) * 10) / 10 : null;
+
+  if (rentPerSqm !== null && (rentPerSqm < CREDIBLE_KR_PER_SQM.min || rentPerSqm > CREDIBLE_KR_PER_SQM.max)) {
+    warnings.push("implausible_rent_per_sqm");
+  }
+
+  // A stated end date is evidence; tenancy.term is an assertion, and posts that
+  // spell out "1. maj til 1. september" still label themselves "open_ended".
+  const durationMonths = monthsBetween(listing.available_from, listing.tenancy.end_date);
+  const leaseTerm =
+    listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
+
+  // A listing dies at its deadline; failing that, at its move-in date.
+  const deadline = listing.application_deadline ?? listing.available_from;
+  const isExpired = deadline ? (Date.parse(deadline) < now.getTime() ? 1 : 0) : 0;
+
+  const inScope =
+    (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
+    listing.neighborhood !== null &&
+    METRO.has(listing.neighborhood) &&
+    !warnings.includes("home_not_yet_built")
+      ? 1
+      : 0;
+
+  return {
+    kommune: listing.neighborhood ? (KOMMUNE[listing.neighborhood] ?? listing.neighborhood) : null,
+    rent_all_in_dkk: rentAllIn,
+    deposit_dkk: depositDkk,
+    prepaid_rent_dkk: prepaidDkk,
+    move_in_cost_dkk: moveInCost,
+    rent_per_sqm: rentPerSqm,
+    rent_covers_resolved: resolved,
+    lease_term_resolved: leaseTerm,
+    duration_months: durationMonths,
+    is_expired: isExpired,
+    in_scope: inScope,
+    warnings,
+  };
+}
