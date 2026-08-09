@@ -241,6 +241,11 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
   await sql.begin(async (tx) => {
     await tx`
       UPDATE posts p SET listing_group = v.grp
+      -- Pass the array RAW. Bun already JSON-encodes a parameter bound to a
+      -- ::jsonb cast, so JSON.stringify()-ing it first double-encodes: the
+      -- value arrives as a jsonb *string* and Postgres answers "cannot call
+      -- jsonb_to_recordset on a non-array". This is also why the Dockerfiles
+      -- pin Bun — 1.2.23 serialises the raw array differently and fails here.
       FROM jsonb_to_recordset(${assignments}::jsonb) AS v(id text, grp text)
       WHERE p.legacy_id = v.id AND p.listing_group IS DISTINCT FROM v.grp
     `;

@@ -2,7 +2,7 @@
 
 # Keep in lockstep with Dockerfile.web — the two services share one lockfile and
 # one src tree, so a version skew between them would be a silent trap.
-ARG BUN_VERSION=1.2.23
+ARG BUN_VERSION=1.2.13
 
 FROM oven/bun:${BUN_VERSION}-slim AS deps
 WORKDIR /app

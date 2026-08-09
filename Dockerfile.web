@@ -1,9 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Pinned, never `latest`: a rebuild must not silently move the runtime under
-# code that was only ever executed on the 1.2 line locally. Bumping Bun is a
-# deliberate edit here, in both Dockerfiles at once.
-ARG BUN_VERSION=1.2.23
+# Pinned to the version this code is actually developed and tested against.
+# 1.2.23 was tried and reverted: it serialises a JS array bound to a `::jsonb`
+# parameter differently, and every batch write died with "cannot call
+# jsonb_to_recordset on a non-array" in production while passing locally. The
+# call sites now serialise explicitly, but the runtime still gets pinned to what
+# was tested. Bumping Bun is a deliberate edit here, in both Dockerfiles at once.
+ARG BUN_VERSION=1.2.13
 
 FROM oven/bun:${BUN_VERSION}-slim AS deps
 WORKDIR /app

@@ -16,9 +16,15 @@
     --panel: #ffffff;
     --ink: #1b1c1f;
     --muted: #6a6d76;
-    --faint: #93969e;
+    /* 4.68:1 on --panel. The old #93969e was 2.96:1, and it carried the two
+       strings this site most needs read: "Ingen pris fundet" and the age of a
+       post. Nothing decorative uses this token, so it has to clear AA. */
+    --faint: #71747c;
     --line: #e3e5ea;
-    --line-strong: #ced2db;
+    /* Border of every input, select and button. 3.24:1 on --panel, because a
+       control that shares its background with its container has nothing but
+       this line to say "you can type here" (WCAG 1.4.11). */
+    --line-strong: #8a8f9a;
     --accent: #405fa5;
     --accent-soft: #eef1f8;
     --warn: #7a5c12;
@@ -37,9 +43,9 @@
       --panel: #262627;
       --ink: #eceae7;
       --muted: #a3a19c;
-      --faint: #7c7a75;
+      --faint: #97948d;   /* 4.99:1 on --panel */
       --line: #37373a;
-      --line-strong: #4c4c4f;
+      --line-strong: #727378; /* 3.20:1 on --panel */
       --accent: #a5b4da;
       --accent-soft: #2f3341;
       --warn: #d7bd73;
@@ -59,6 +65,31 @@
   }
 
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* The first Tab used to land in the search box, 59 stops above the first
+     listing. This is the bypass for that. */
+  .skip {
+    position: absolute;
+    top: 0; left: -9999px;
+    z-index: 30;
+    padding: 11px 16px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+    border-radius: 0 0 var(--radius-sm) 0;
+    text-decoration: none;
+  }
+  .skip:focus { left: 0; }
 
   /* ---------- header ---------- */
 
@@ -86,11 +117,17 @@
     vector-effect: non-scaling-stroke;
   }
   .logo .word { fill: currentColor; }
+  /* At 26px the stacked "bo/lig/her" inside the frame is ~4px per line and its
+     counters fill in — three smudges repeating the wordmark 9px to the right.
+     Only the frame survives at header size; the full lockup is for the favicon. */
+  .site-header .logo .word { display: none; }
   /* An h1 for the document outline; the reset below keeps it rendering as the
      inline wordmark it replaced. */
   .wordmark { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
   .summary { margin: 0; font-size: 13px; color: var(--muted); }
-  .summary::before { content: "·"; margin-right: 9px; color: var(--faint); }
+  /* The "/ ''" is the alt text of generated content: the dot is drawn but not
+     spoken, so a polite announcement no longer opens with "bullet". */
+  .summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
 
   /* ---------- layout ---------- */
 
@@ -101,7 +138,7 @@
     align-items: start;
     max-width: 1460px;
     margin: 0 auto;
-    padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 72px;
+    padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 40px;
   }
 
   #filters {
@@ -111,7 +148,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     display: grid;
-    gap: 13px;
+    gap: 12px;
     padding-right: 2px;
   }
 
@@ -126,7 +163,7 @@
   }
   legend {
     padding: 0 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -137,20 +174,30 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 4px 0;
+    /* 9px top and bottom lifts the row from 30px to ~40px, and the 2px grid gap
+       on #hoods stops 46 gapless strips from swallowing a mis-tap. */
+    padding: 9px 0;
     font-size: 14px;
     cursor: pointer;
   }
-  .check input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+  .check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
   .check .count { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
-  /* Dimmed, not disabled: an område with no current matches is still reachable
-     with "Vis udløbne opslag" on, and a checked one must stay uncheckable-back. */
-  .check.is-empty { opacity: 0.5; }
-  .check.is-empty:has(:checked) { opacity: 1; }
+  /* An område with no current matches is still reachable with "Vis udløbne
+     opslag" on, so it stays selectable. It used to be opacity 0.5, which put the
+     label at 3.3:1 — the count alone now carries the state, in text. */
+  .check.is-empty > span:not(.count) { color: var(--muted); }
+  #hoods { display: grid; gap: 2px; }
+  #hoods details { margin-top: 4px; }
+  #hoods summary {
+    padding: 9px 0;
+    font-size: 13px;
+    color: var(--accent);
+    cursor: pointer;
+  }
 
   .field { display: grid; gap: 5px; }
-  .field + .field { margin-top: 11px; }
-  .field > span { font-size: 12.5px; color: var(--muted); }
+  .field + .field { margin-top: 12px; }
+  .field > span { font-size: 13px; color: var(--muted); }
 
   input[type="number"], input[type="search"], input[type="date"], select {
     width: 100%;
@@ -160,15 +207,19 @@
     background: var(--panel);
     color: var(--ink);
     font: inherit;
-    font-size: 14px;
+    /* 16px, not 14px: anything smaller makes iOS Safari zoom the whole page on
+       focus and leave it zoomed, so a tap on "Maks. husleje" hides the results
+       it is about to change. */
+    font-size: 16px;
   }
   input[type="search"] { -webkit-appearance: none; appearance: none; }
   select { cursor: pointer; }
 
-  .hint { margin: 7px 0 0; font-size: 12px; line-height: 1.45; color: var(--faint); }
+  .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
   .btn {
-    padding: 9px 13px;
+    padding: 10px 14px;
+    min-height: 44px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--panel);
@@ -181,20 +232,54 @@
 
   .filter-toggle { display: none; margin-left: auto; }
 
+  /* ---------- active filters ---------- */
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .chips:empty { display: none; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 4px 10px 4px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .chip::after { content: "✕"; font-size: 11px; color: var(--muted); }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip:hover::after { color: var(--accent); }
+  /* Not a filter the user set — a consequence of one. Dashed, like the unknown
+     values it is about. */
+  .chip.info { border-style: dashed; color: var(--muted); }
+  .chip.clear { padding-right: 12px; color: var(--muted); }
+  .chip.clear::after { content: none; }
+
   /* ---------- cards ---------- */
 
   .cards {
     display: grid;
     gap: 16px;
-    grid-template-columns: repeat(auto-fill, minmax(278px, 1fr));
+    /* 240px, not 278px: between 861px (where the sidebar returns) and 931px the
+       old floor collapsed the grid to one full-width column, so widening the
+       window showed fewer listings than 768px did. */
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     /* Each card takes its natural height. Without this, a grid row stretches
        every card to match its tallest sibling, opening a dead gap under the
        short ones — a listing with a one-line excerpt sat under 200px of white. */
     align-items: start;
   }
-  .cards.is-loading { opacity: 0.45; }
+  /* 0.7, not 0.45: at 0.45 the card titles measured 2.75:1 and the body text
+     1.8:1, so every 250ms debounce made the results the user is still reading
+     illegible. aria-busy carries the same news to a screen reader. */
+  .cards.is-loading { opacity: 0.7; }
 
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -203,31 +288,40 @@
     background: var(--panel);
     box-shadow: var(--shadow);
     color: inherit;
-    text-decoration: none;
     transition: border-color 0.12s ease;
   }
-  .card:hover, .card:focus-visible { border-color: var(--accent); }
+  .card:hover { border-color: var(--accent); }
   .card:hover .card-title { color: var(--accent); }
+  .card:has(.card-title a:focus-visible) {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
   .thumb {
     position: relative;
     aspect-ratio: 4 / 3;
+    /* .thumb is a flex item, so its automatic minimum size was the photo's
+       intrinsic height and the 4:3 box never applied: thumbs rendered 259-485px
+       tall and the card jumped ~475px when the image decoded (CLS 0.133 -> 0). */
+    min-height: 0;
     background: var(--accent-soft);
     border-bottom: 1px solid var(--line);
   }
   .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
   /* No 4:3 box for a card that has nothing to show in it: on a 375px screen the
-     kept ratio spent ~260px of scroll on an empty rectangle. */
-  .thumb.is-empty { aspect-ratio: auto; display: grid; place-items: center; padding: 9px 16px; }
-  .placeholder {
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--accent);
-    opacity: 0.7;
+     kept ratio spent ~260px of scroll on an empty rectangle. The label is a
+     footnote, not an announcement — it used to be the loudest thing on the card. */
+  .thumb.is-empty {
+    aspect-ratio: auto;
+    display: grid;
+    place-items: center;
+    padding: 6px 16px;
+    background: var(--bg);
   }
+  /* --muted, not --faint: this band sits on --bg rather than --panel, where
+     --faint measures 4.36:1 and falls just under AA. */
+  .placeholder { font-size: 12px; color: var(--muted); }
   .more-images {
     position: absolute;
     right: 8px;
@@ -236,13 +330,34 @@
     border-radius: 999px;
     background: rgba(0, 0, 0, 0.55);
     color: #fff;
-    font-size: 11.5px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
-  .card-body { flex: 1; display: grid; align-content: start; gap: 8px; padding: 13px 15px 14px; }
-  .card-title { margin: 0; font-size: 15.5px; line-height: 1.35; font-weight: 600; letter-spacing: -0.005em; }
-  .place { margin: -2px 0 0; font-size: 13px; color: var(--muted); }
+  .card-body { flex: 1; display: grid; align-content: start; gap: 8px; padding: 12px 16px 16px; }
+  .card-title { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; letter-spacing: -0.005em; }
+  .card-title a { color: inherit; text-decoration: none; }
+  /* The whole card stays clickable, but only the title is the link — so the
+     accessible name is the title, not 609 characters of pills and post text. */
+  .card-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .card-title a:focus-visible { outline: none; }
+  .place { margin: -4px 0 0; font-size: 14px; color: var(--muted); }
+
+  /* The two numbers this audience compares, in the same place on every card,
+     always both present — an unknown keeps its slot instead of vanishing. */
+  .figures { display: grid; gap: 1px; }
+  .rent {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .rent .note { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+  .rent.unknown { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .measure { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .measure.unknown { color: var(--faint); }
 
   .pills { display: flex; flex-wrap: wrap; gap: 5px; }
   .pill {
@@ -254,19 +369,26 @@
     color: var(--muted);
     white-space: nowrap;
   }
-  .pill.price { border-color: transparent; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .pill.unknown { border-style: dashed; color: var(--faint); }
+  .pill.unknown { border-style: dashed; }
   .pill.expired { border-color: var(--warn); color: var(--warn); }
 
+  /* Quoted from the post, unlike everything above it, which the model wrote.
+     The rule is the only thing that says so, and it costs no words. */
   .excerpt {
     margin: 0;
+    padding-left: 10px;
+    border-left: 2px solid var(--line);
     font-size: 13px;
+    line-height: 1.5;
     color: var(--muted);
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: var(--lines, 3);
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  /* A card the model could read almost nothing out of has the post text as its
+     only content, so it gets the emphasis the missing pills would have had. */
+  .card.is-sparse .excerpt { color: var(--ink); }
 
   .warn {
     margin: 0;
@@ -281,22 +403,35 @@
   .card-foot {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 7px;
-    padding: 9px 15px 12px;
+    align-items: baseline;
+    gap: 4px 8px;
+    padding: 9px 16px 12px;
     border-top: 1px solid var(--line);
     font-size: 12px;
     color: var(--faint);
   }
-  .card-foot span + span::before { content: "·"; margin-right: 7px; }
+  .card-foot span + span::before { content: "·" / ""; margin-right: 8px; }
+  .card-foot .ext { margin-left: auto; color: var(--muted); }
+  .card-foot .ext::before { content: none; }
 
-  .more-row { display: flex; justify-content: center; margin-top: 18px; }
+  /* ---------- skeleton ---------- */
+
+  .skel .thumb { background: var(--line); }
+  .skel .bar { height: 11px; border-radius: 999px; background: var(--line); }
+  .skel .bar.short { width: 45%; }
+  .skel .bar.medium { width: 70%; }
+  .cards.is-skeleton .card { animation: skel-pulse 1.4s ease-in-out infinite; }
+  @keyframes skel-pulse { 50% { opacity: 0.55; } }
+
+  .more-row { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+  .more-row [data-busy] { color: var(--muted); }
   .more-row:empty { display: none; }
 
   /* ---------- states ---------- */
 
   .notice {
     grid-column: 1 / -1;
-    padding: 44px 24px;
+    padding: 40px 24px;
     border: 1px dashed var(--line-strong);
     border-radius: var(--radius);
     text-align: center;
@@ -305,6 +440,17 @@
   .notice strong { display: block; margin-bottom: 6px; font-size: 16px; color: var(--ink); }
   .notice p { margin: 0 auto; max-width: 46ch; font-size: 14px; }
   .notice .btn { margin-top: 14px; }
+
+  /* ---------- footer ---------- */
+
+  .site-foot {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 20px clamp(16px, 3vw, 28px) 40px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .site-foot p { margin: 0; max-width: 78ch; font-size: 13px; line-height: 1.55; }
 
   /* ---------- narrow ---------- */
 
@@ -315,9 +461,26 @@
     #filters { display: none; position: static; max-height: none; overflow: visible; }
     body.filters-open #filters { display: grid; }
   }
+
+  /* A bright white floor plan on a near-black page is the eye strain the dark
+     palette exists to avoid; hover restores the photo so it can still be judged. */
+  @media (prefers-color-scheme: dark) {
+    .thumb img { filter: brightness(0.88); transition: filter 0.12s ease; }
+    .card:hover .thumb img { filter: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
+
+<a class="skip" href="#cards">Spring til opslagene</a>
 
 <header class="site-header">
   <div class="brand">
@@ -350,6 +513,38 @@
       </label>
     </fieldset>
 
+    <!-- Pris, størrelse og sortering are what this audience reaches for first, so
+         they sit above the 46-row område list rather than 1.600px below it. -->
+    <fieldset>
+      <legend>Pris og størrelse</legend>
+      <label class="field">
+        <span>Maks. husleje inkl. faste udgifter (kr./md.)</span>
+        <input type="number" id="rentMax" min="0" step="500" inputmode="numeric" placeholder="fx 8000">
+      </label>
+      <label class="field">
+        <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
+             the card prints — so the label cannot say "værelse". -->
+        <span>Mindste størrelse (kvm)</span>
+        <input type="number" id="roomSqmMin" min="0" step="1" inputmode="numeric" placeholder="fx 12">
+      </label>
+      <label class="field">
+        <span>Indflytning senest</span>
+        <input type="date" id="availableFrom">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sortering</legend>
+      <div class="field">
+        <select id="sort" aria-label="Sortér opslag">
+          <option value="newest">Nyeste først</option>
+          <option value="rent_asc">Billigste først</option>
+          <option value="rent_desc">Dyreste først</option>
+          <option value="sqm_desc">Største først (kvm)</option>
+        </select>
+      </div>
+    </fieldset>
+
     <fieldset>
       <legend>Boligtype</legend>
       <label class="check"><input type="checkbox" name="type" value="room_offer" data-label="værelse"><span>Værelse</span></label>
@@ -362,22 +557,6 @@
     </fieldset>
 
     <fieldset>
-      <legend>Pris og størrelse</legend>
-      <label class="field">
-        <span>Maks. husleje inkl. faste udgifter (kr./md.)</span>
-        <input type="number" id="rentMax" min="0" step="500" inputmode="numeric" placeholder="fx 8000">
-      </label>
-      <label class="field">
-        <span>Mindste værelse (kvm)</span>
-        <input type="number" id="roomSqmMin" min="0" step="1" inputmode="numeric" placeholder="fx 12">
-      </label>
-      <label class="field">
-        <span>Indflytning senest</span>
-        <input type="date" id="availableFrom">
-      </label>
-    </fieldset>
-
-    <fieldset>
       <legend>Møblering</legend>
       <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span></label>
       <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span></label>
@@ -386,21 +565,11 @@
 
     <fieldset>
       <legend>Visning</legend>
-      <label class="check"><input type="checkbox" id="includeUnknown" checked><span>Vis også opslag uden oplyst værdi</span></label>
+      <label class="check"><input type="checkbox" id="includeUnknown" checked><span>Vis også opslag, hvor pris eller størrelse mangler</span></label>
+      <!-- Directly under the checkbox it describes, and it names the real
+           mechanism: the flag only ever bites when a number filter is set. -->
+      <p class="hint" id="unknownHint">Dine tal-filtre (pris, kvm, indflytning) kan kun ramme opslag, hvor vi kunne læse tallet. Slår du fluebenet fra, skjuler vi også dem, hvor tallet mangler.</p>
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
-      <p class="hint">Slår du den første fra, forsvinder hvert opslag, hvor modellen ikke kunne læse prisen — de fleste opslag oplyser ikke alt.</p>
-    </fieldset>
-
-    <fieldset>
-      <legend>Sortering</legend>
-      <div class="field">
-        <select id="sort" aria-label="Sortér opslag">
-          <option value="newest">Nyeste først</option>
-          <option value="rent_asc">Billigste først</option>
-          <option value="rent_desc">Dyreste først</option>
-          <option value="sqm_desc">Største værelse først</option>
-        </select>
-      </div>
     </fieldset>
 
     <button type="button" class="btn" id="reset">Ryd filtre</button>
@@ -408,10 +577,15 @@
 
   <section aria-label="Opslag">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
-    <div class="cards" id="cards"></div>
+    <div class="chips" id="chips"></div>
+    <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
   </section>
 </main>
+
+<footer class="site-foot">
+  <p>Opslagene er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. Listen opdateres én gang i døgnet.</p>
+</footer>
 
 <script type="module">
 /**
@@ -423,7 +597,7 @@
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
  *
  *   GET /api/listings?<query params>
- *     { filters, listings: [{ ...ExtractedListing,
+ *     { filters, matchCount, listings: [{ ...ExtractedListing,
  *         id, url, author, postedAt, listedAt, copies, excerpt,
  *         images: [{ hash, width, height }],
  *         derived: Derived }] }
@@ -437,8 +611,10 @@
  * includeUnknown=0 and includeExpired=1 are the non-default spellings, so a
  * default view carries an empty query string.
  *
- * The response carries no total for the filtered set, so paging is driven by
- * "a full page came back" rather than by a count.
+ * matchCount is count(*) OVER () on the filtered set, so the header can say how
+ * many opslag the filters actually matched rather than how big the corpus is.
+ * It is read defensively: without it, paging falls back to "a full page came
+ * back" and the summary drops the denominator rather than inventing one.
  */
 
 const $ = (sel) => document.querySelector(sel);
@@ -451,10 +627,15 @@ const el = (tag, cls, text) => {
 };
 
 const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 1 });
 const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
 
 const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"];
+
+const SORT_LABEL = {
+  rent_asc: "billigste først",
+  rent_desc: "dyreste først",
+  sqm_desc: "største først",
+};
 
 const FURNISH = {
   furnished: "møbleret",
@@ -471,16 +652,20 @@ const GENDER = {
   man_or_nonbinary: "søger mand/non-binær",
 };
 
+/**
+ * These are caveats about our own reading of the post, not facts about the home,
+ * so they are phrased as guesses and the block is prefixed with "Bemærk:".
+ */
 const WARN_TEXT = {
   rent_scope_unclear: "Uklart om prisen dækker værelset eller hele boligen",
   deposit_from_months: "Depositum er kun angivet i måneder",
-  unpriced_extras: "Har faste månedlige udgifter uden pris",
-  location_unconfirmed: "Området er læst ud fra en vej — ikke bekræftet",
+  unpriced_extras: "Opslaget nævner faste udgifter, men ikke hvad de koster",
+  location_unconfirmed: "Området er gættet ud fra et vejnavn i opslaget",
   bilingual_conflict: "Den danske og engelske tekst er uenige om et tal",
   stock_photos: "Billederne er næppe af boligen",
-  home_not_yet_built: "Boligen findes ikke endnu",
+  home_not_yet_built: "Boligen er ikke bygget endnu",
   self_contradictory: "Opslaget modsiger sig selv",
-  implausible_rent_per_sqm: "Prisen pr. kvm ser urealistisk ud",
+  implausible_rent_per_sqm: "Prisen pr. kvm kunne ikke beregnes troværdigt",
 };
 
 /** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
@@ -518,6 +703,8 @@ let totals = null;
 let inflight = null;
 /** Rows fetched and rendered for the current filters — also the next page's offset. */
 let offset = 0;
+/** How many rows the current filters match server-side; null if the API omitted it. */
+let matchCount = null;
 
 /* ---------- filter state <-> URL ---------- */
 
@@ -559,15 +746,18 @@ function clearAll() {
   $("#sort").value = "newest";
 }
 
+const hasNumericFilter = () =>
+  Boolean($("#rentMax").value || $("#roomSqmMin").value || $("#availableFrom").value);
+
 /**
  * Every narrowing filter the user actually set, in the order worth relaxing
  * first, so the empty state can name one instead of shrugging.
  */
 function activeFilters() {
   const out = [];
-  if (!$("#includeUnknown").checked) out.push("slå “Vis også opslag uden oplyst værdi” til");
+  if (!$("#includeUnknown").checked) out.push("slå “Vis også opslag, hvor pris eller størrelse mangler” til");
   if ($("#rentMax").value) out.push(`hæve maks. husleje (${nf.format(Number($("#rentMax").value))} kr.)`);
-  if ($("#roomSqmMin").value) out.push(`sænke mindste værelse (${$("#roomSqmMin").value} kvm)`);
+  if ($("#roomSqmMin").value) out.push(`sænke mindste størrelse (${$("#roomSqmMin").value} kvm)`);
   if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
   const hoods = checkedValues("neighborhood");
   if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
@@ -590,9 +780,107 @@ function relaxable() {
   return out;
 }
 
+/* ---------- active filter chips ---------- */
+
+/**
+ * One removable chip per active facet, above the results. This is the only way
+ * to drop a single filter: the panel's own control is "Ryd filtre", which throws
+ * away the other six, and below 860px the panel is not even rendered — so
+ * without this row nothing on a phone names what is currently filtering.
+ */
+function chipsFor() {
+  const out = [];
+  const add = (label, undo, cls) => out.push({ label, undo, cls });
+
+  const q = $("#q").value.trim();
+  if (q) add(`“${q}”`, () => { $("#q").value = ""; });
+
+  for (const box of document.querySelectorAll('input[name="type"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
+    add(box.dataset.label ?? box.value, () => { box.checked = false; });
+  }
+
+  if ($("#rentMax").value) add(`maks. ${nf.format(Number($("#rentMax").value))} kr.`, () => { $("#rentMax").value = ""; });
+  if ($("#roomSqmMin").value) add(`mindst ${$("#roomSqmMin").value} kvm`, () => { $("#roomSqmMin").value = ""; });
+  if ($("#availableFrom").value) {
+    add(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`, () => { $("#availableFrom").value = ""; });
+  }
+  if (!$("#includeUnknown").checked) add("kun opslag med oplyste tal", () => { $("#includeUnknown").checked = true; });
+  if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
+  if (SORT_LABEL[$("#sort").value]) add(SORT_LABEL[$("#sort").value], () => { $("#sort").value = "newest"; });
+
+  // Not a filter the user set, but the reason a "maks. 6.000 kr." list still
+  // contains listings with no price at all. Its ✕ hides them.
+  if (hasNumericFilter() && $("#includeUnknown").checked) {
+    add("inkl. opslag uden tal", () => { $("#includeUnknown").checked = false; }, "info");
+  }
+
+  return out;
+}
+
+function renderChips() {
+  const row = $("#chips");
+  const chips = chipsFor();
+  row.replaceChildren();
+  if (!chips.length) return;
+
+  for (const chip of chips) {
+    const button = el("button", `chip ${chip.cls ?? ""}`.trim(), chip.label);
+    button.type = "button";
+    button.setAttribute("aria-label", `Fjern filter: ${chip.label}`);
+    button.addEventListener("click", () => { chip.undo(); load(); });
+    row.append(button);
+  }
+  if (chips.length > 1) {
+    const clear = el("button", "chip clear", "Ryd alle");
+    clear.type = "button";
+    clear.addEventListener("click", () => { clearAll(); load(); });
+    row.append(clear);
+  }
+}
+
+/* ---------- text ---------- */
+
+/** Post text arrives as raw Facebook markdown; "## **" wastes the clamped lines. */
+const cleanText = (raw) =>
+  String(raw ?? "")
+    .replace(/[*_`#>]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Extracted titles routinely start with a dropped name (", leder vores nye
+ * roomie") — a heading opening on a comma is the fastest way to read as slop.
+ */
+function cleanTitle(raw) {
+  const text = cleanText(raw).replace(/^[\s.,;:!?·\-–—"'“”(){}[\]/\\]+/, "").trim();
+  if (text.length < 3) return null;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Fallback title: the post's own opening clause, capped so it stays a heading. */
+function openingClause(text) {
+  if (!text) return null;
+  const stop = text.search(/[.!?\n]/);
+  const clause = (stop > 8 ? text.slice(0, stop) : text).slice(0, 70).trim();
+  return cleanTitle(clause);
+}
+
+/**
+ * How many lines of the post to show. The server sends up to 1.200 characters;
+ * a card with a photo and eight extracted facts needs three lines of it, and a
+ * card where the model found nothing but a name needs all of them — that is the
+ * card that otherwise renders as 200px of white space.
+ */
+function excerptLines(weight) {
+  if (weight <= 2) return 10;
+  if (weight <= 4) return 7;
+  if (weight <= 6) return 5;
+  return 3;
+}
+
 /* ---------- rendering ---------- */
 
-const placeholder = () => el("span", "placeholder", "uden billede");
+const placeholder = () => el("span", "placeholder", "ingen billeder");
 
 function thumb(listing) {
   const wrap = el("div", "thumb");
@@ -626,24 +914,75 @@ function thumb(listing) {
   return wrap;
 }
 
+/**
+ * The headline number. rent_all_in_dkk is computed — rent plus priced extras —
+ * and the user will see the bare rent when they open the Facebook post, so the
+ * card has to say which one it is printing.
+ */
+function rentLine(listing, derived, warnings) {
+  const base = listing.rent?.dkk ?? null;
+  const all = derived.rent_all_in_dkk ?? null;
+  const rent = all ?? base;
+  // "ikke oplyst" would be a claim about the post that we cannot back: all we
+  // know is that we did not find one.
+  if (rent == null) return { text: "Ingen pris fundet", unknown: true };
+  let note = null;
+  let detail = null;
+  if (base != null && all != null && all > base) {
+    // Short enough not to wrap in a 240px column — a wrapping note moves the kvm
+    // line to a different height on every card, which is what the fixed slots
+    // exist to prevent. The full sum is in the title.
+    note = "i alt";
+    // The breakdown belongs on the card, but not at the price's size — it would
+    // wrap and push the kvm line to a different height on every card.
+    detail = `${nf.format(base)} kr. husleje + ${nf.format(all - base)} kr. faste udgifter`;
+  }
+  if (warnings.includes("unpriced_extras")) {
+    note = "+ udgifter";
+    detail = "Opslaget nævner faste månedlige udgifter, men ikke hvad de koster";
+  }
+  return { text: `${nf.format(rent)} kr./md.`, note, detail };
+}
+
+/** Size and kr./kvm, in the same slot on every card, whether or not we have them. */
+function measureLine(listing, derived, warnings) {
+  const parts = [];
+  if (listing.room_sqm != null) parts.push(`${nf.format(listing.room_sqm)} kvm værelse`);
+  else if (listing.home_sqm != null) parts.push(`${nf.format(listing.home_sqm)} kvm bolig`);
+  // A rent-per-kvm the pipeline itself flags as implausible (a room price over a
+  // whole-flat area) is worse than none: "14,7 kr./kvm" next to "460 kr./kvm"
+  // reads as the bargain of the year. The warning line explains the gap.
+  if (derived.rent_per_sqm != null && !warnings.includes("implausible_rent_per_sqm")) {
+    parts.push(`${nf.format(derived.rent_per_sqm)} kr./kvm`);
+  }
+  if (!parts.length) return { text: "Ingen størrelse fundet", unknown: true };
+  return { text: parts.join(" · ") };
+}
+
 function pillsFor(listing, derived) {
   const out = [];
-  const rent = derived.rent_all_in_dkk ?? listing.rent?.dkk ?? null;
+  let usedDeadline = false;
+  let usedFrom = false;
 
-  if (derived.is_expired) out.push({ text: "udløbet", cls: "expired" });
-  if (rent != null) out.push({ text: `${nf.format(rent)} kr./md.`, cls: "price" });
-  else out.push({ text: "pris ikke oplyst", cls: "unknown" });
-
-  if (listing.room_sqm != null) out.push({ text: `${nf.format(listing.room_sqm)} kvm værelse` });
-  else if (listing.home_sqm != null) out.push({ text: `${nf.format(listing.home_sqm)} kvm bolig` });
-
-  if (derived.rent_per_sqm != null) out.push({ text: `${nf1.format(derived.rent_per_sqm)} kr./kvm` });
+  if (derived.is_expired) {
+    // "udløbet" asserts the listing is dead; is_expired is really "the deadline
+    // or the move-in date has passed", and those are different news.
+    const deadline = shortDate(listing.application_deadline);
+    const from = shortDate(listing.available_from);
+    if (deadline) { out.push({ text: `frist overskredet ${deadline}`, cls: "expired" }); usedDeadline = true; }
+    else if (from) { out.push({ text: `indflytning var ${from}`, cls: "expired" }); usedFrom = true; }
+    else out.push({ text: "udløbet", cls: "expired" });
+  }
 
   const from = shortDate(listing.available_from);
-  if (from) out.push({ text: `indflytning ${from}` });
+  if (from && !usedFrom) out.push({ text: `indflytning ${from}` });
+  // Only while an indflytning filter is running: then a card with no date is in
+  // the list because we could not read one, and that has to be visible. Off by
+  // default it would put a dashed pill on most cards for no decision.
+  else if (!usedFrom && $("#availableFrom").value) out.push({ text: "indflytning ikke fundet", cls: "unknown" });
 
   const deadline = shortDate(listing.application_deadline);
-  if (deadline) out.push({ text: `frist ${deadline}` });
+  if (deadline && !usedDeadline) out.push({ text: `frist ${deadline}` });
 
   if (listing.household_size != null) {
     out.push({ text: `${nf.format(listing.household_size)} ${listing.household_size === 1 ? "beboer" : "beboere"}` });
@@ -664,42 +1003,102 @@ function wasBumped(listing) {
 
 function card(listing) {
   const derived = listing.derived ?? {};
+  const article = el("article", "card");
+
   // The url comes from the scraper, so it is only ever put in an href after it
   // proves to be http(s): a javascript: value would run in this origin on click.
   // A listing without a usable link renders as a plain card instead.
   const href = /^https?:\/\//i.test(String(listing.url ?? "")) ? String(listing.url) : null;
-  const a = document.createElement(href ? "a" : "div");
-  a.className = "card";
-  if (href) {
-    a.href = href;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-  }
 
-  a.append(thumb(listing));
+  article.append(thumb(listing));
 
   const body = el("div", "card-body");
-  body.append(el("h2", "card-title", listing.title || "Uden titel"));
+
+  const text = cleanText(listing.excerpt);
+  const hood = listing.neighborhood ?? "";
+  const title =
+    cleanTitle(listing.title) ??
+    openingClause(text) ??
+    (hood ? `Boligopslag i ${hood}` : "Boligopslag");
+
+  const heading = el("h2", "card-title");
+  if (href) {
+    const link = el("a", null, title);
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    // The card is still clickable everywhere (the link is stretched over it in
+    // CSS), but the accessible name is now the title plus where it goes — not
+    // the 609-character concatenation of every pill and the whole post.
+    link.append(el("span", "sr-only", " — åbn opslaget på Facebook i en ny fane"));
+    heading.append(link);
+  } else {
+    heading.textContent = title;
+  }
+  body.append(heading);
 
   const raw = listing.neighborhood_raw ? String(listing.neighborhood_raw).replace(/\s+/g, " ").slice(0, 44) : "";
   // The raw fragment is often just the bydel name again ("Nørrebro · Nørrebro"),
   // or repeats it as a suffix ("Godthåbsvej, Frederiksberg") — only show it when
   // it actually adds a street or a landmark.
-  const hood = listing.neighborhood ?? "";
   const rawAdds = raw && hood && !new RegExp(`^${hood}$`, "i").test(raw.trim());
   const place = [hood, rawAdds ? raw : ""].filter(Boolean).join(" · ");
-  if (place) body.append(el("p", "place", place));
+  body.append(el("p", "place", place || "Område ikke fundet"));
 
-  const pills = el("div", "pills");
-  for (const pill of pillsFor(listing, derived)) pills.append(el("span", `pill ${pill.cls ?? ""}`.trim(), pill.text));
-  body.append(pills);
+  const warnings = Array.isArray(derived.warnings) ? derived.warnings : [];
+  const rent = rentLine(listing, derived, warnings);
+  const measure = measureLine(listing, derived, warnings);
 
-  if (listing.excerpt) body.append(el("p", "excerpt", String(listing.excerpt).replace(/\s+/g, " ")));
+  const figures = el("div", "figures");
+  const rentEl = el("p", `rent ${rent.unknown ? "unknown" : ""}`.trim(), rent.text);
+  if (rent.detail) rentEl.title = rent.detail;
+  if (rent.note) {
+    rentEl.append(document.createTextNode(" "));
+    rentEl.append(el("span", "note", rent.note));
+  }
+  figures.append(rentEl);
+  figures.append(el("p", `measure ${measure.unknown ? "unknown" : ""}`.trim(), measure.text));
+  body.append(figures);
 
-  const warnings = (derived.warnings ?? []).map((w) => WARN_TEXT[w]).filter(Boolean);
-  if (warnings.length) body.append(el("p", "warn", warnings.join(" · ")));
+  const pillList = pillsFor(listing, derived);
+  if (pillList.length) {
+    const pills = el("div", "pills");
+    for (const pill of pillList) pills.append(el("span", `pill ${pill.cls ?? ""}`.trim(), pill.text));
+    body.append(pills);
+  }
 
-  a.append(body);
+  // The extracted title is lifted off the top of the post, so the first clamped
+  // line was the headline again on 60% of cards.
+  let excerpt = text;
+  if (excerpt.toLowerCase().startsWith(title.toLowerCase())) {
+    excerpt = excerpt.slice(title.length).replace(/^[\s.,;:!?–—-]+/, "");
+  }
+
+  // How full the card already is decides how much of the post it shows.
+  const facts = pillList.filter((p) => p.cls !== "unknown").length
+    + (rent.unknown ? 0 : 2)
+    + (measure.unknown ? 0 : 1)
+    + (place ? 1 : 0);
+  const weight = facts + (listing.images?.length ? 3 : 0);
+  if (weight <= 2) article.classList.add("is-sparse");
+
+  if (excerpt.length > 20) {
+    const p = el("p", "excerpt", excerpt);
+    p.style.setProperty("--lines", String(excerptLines(weight)));
+    body.append(p);
+  }
+
+  // The pipeline resolves the scope on most cards; warning anyway fired this on
+  // three of four listings, which is how a warning stops being read.
+  const shown = warnings.filter((w) => {
+    if (w === "rent_scope_unclear" && derived.rent_covers_resolved != null) return false;
+    return Boolean(WARN_TEXT[w]);
+  });
+  if (shown.length) {
+    body.append(el("p", "warn", `Bemærk: ${shown.map((w) => WARN_TEXT[w]).join(" · ")}`));
+  }
+
+  article.append(body);
 
   const foot = el("div", "card-foot");
   const bits = [];
@@ -712,13 +1111,32 @@ function card(listing) {
   }
   if (listing.copies > 1) bits.push(`slået op ${listing.copies} gange`);
   for (const bit of bits) foot.append(el("span", null, bit));
-  if (bits.length) a.append(foot);
+  if (href) {
+    // Sighted users get the same warning the link's name carries: this leaves.
+    const ext = el("span", "ext", "Åbn på Facebook ↗");
+    ext.setAttribute("aria-hidden", "true");
+    foot.append(ext);
+  }
+  if (foot.childElementCount) article.append(foot);
 
-  return a;
+  return article;
+}
+
+function skeletonCard() {
+  const article = el("article", "card skel");
+  article.setAttribute("aria-hidden", "true");
+  article.append(el("div", "thumb"));
+  const body = el("div", "card-body");
+  body.append(el("div", "bar medium"), el("div", "bar short"), el("div", "bar"));
+  article.append(body);
+  return article;
 }
 
 function notice(headline, body, buttonLabel, onClick) {
   const box = el("div", "notice");
+  // Announced once after the count, so a screen reader hears the recovery advice
+  // and not just "0 opslag".
+  box.setAttribute("role", "status");
   box.append(el("strong", null, headline));
   box.append(el("p", null, body));
   if (buttonLabel) {
@@ -735,7 +1153,7 @@ function emptyState() {
   if (!suggestions.length) {
     return notice(
       "Ingen opslag endnu",
-      "Databasen er tom, eller ingen opslag er blevet klassificeret som boliger i København og omegn.",
+      "Vi har ingen boligopslag lige nu. Listen opdateres én gang i døgnet — prøv igen senere.",
     );
   }
   const rest = suggestions.slice(1, 3);
@@ -750,9 +1168,9 @@ function emptyState() {
 }
 
 /**
- * The denominator is the corpus the current visning can reach, not the filtered
- * count — the listings endpoint returns no total. `visible` already leaves out
- * the expired rows; `in_scope` is what "Vis udløbne opslag" adds back.
+ * Fallback denominator for a server that sends no matchCount: the corpus the
+ * current visning can reach, not the filtered count. `visible` already leaves
+ * out the expired rows; `in_scope` is what "Vis udløbne opslag" adds back.
  */
 function reachableTotal() {
   const total = $("#includeExpired").checked ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
@@ -765,12 +1183,19 @@ function updateSummary(shown, truncated) {
     summary.textContent = "indlæser…";
     return;
   }
+  // matchCount counts the rows these filters match. The old denominator was the
+  // whole corpus, so "viser de første 200 af 400" was true of an unfiltered page
+  // and of a page filtered down to 40 — and users tightened filters because of it.
+  if (matchCount != null) {
+    summary.textContent =
+      shown >= matchCount
+        ? `${nf.format(matchCount)} opslag`
+        : `viser ${nf.format(shown)} af ${nf.format(matchCount)} opslag`;
+    return;
+  }
   const total = reachableTotal();
   if (truncated) {
-    summary.textContent =
-      total == null || total <= shown
-        ? `viser de første ${nf.format(shown)} opslag`
-        : `viser de første ${nf.format(shown)} af ${nf.format(total)} opslag`;
+    summary.textContent = `viser de første ${nf.format(shown)} opslag`;
     return;
   }
   summary.textContent =
@@ -784,25 +1209,58 @@ function updateToggle() {
   $("#filterToggle").textContent = active ? `Filtre (${active})` : "Filtre";
 }
 
+/**
+ * The button is reused rather than rebuilt: replaceChildren() removed the node
+ * the keyboard user was standing on, dropping focus to <body> — 200 already-read
+ * cards above whatever they had just asked for.
+ */
 function renderMore(label) {
   const row = $("#more");
-  row.replaceChildren();
-  if (!label) return;
-  const button = el("button", "btn", label);
-  button.type = "button";
-  button.addEventListener("click", () => {
-    button.disabled = true;
-    button.textContent = "Henter…";
-    load({ append: true });
-  });
-  row.append(button);
+  let button = row.querySelector("#moreBtn");
+  if (!label) {
+    button?.remove();
+  } else {
+    if (!button) {
+      button = el("button", "btn");
+      button.id = "moreBtn";
+      button.type = "button";
+      button.addEventListener("click", () => {
+        // Not `disabled`: disabling the focused element blurs it to <body>, which
+        // is the same lost-focus bug the reuse above exists to avoid. A repeat
+        // click is harmless anyway — load() aborts the request still in flight.
+        if (button.dataset.busy) return;
+        button.dataset.busy = "1";
+        button.textContent = "Henter…";
+        load({ append: true });
+      });
+      row.prepend(button);
+    }
+    delete button.dataset.busy;
+    button.textContent = label;
+  }
+
+  let top = row.querySelector("#topBtn");
+  const wantTop = offset > PAGE_SIZE;
+  if (wantTop && !top) {
+    top = el("button", "btn", "Til toppen");
+    top.id = "topBtn";
+    top.type = "button";
+    top.addEventListener("click", () => {
+      window.scrollTo(0, 0);
+      $("#q").focus();
+    });
+    row.append(top);
+  }
+  if (!wantTop && top) top.remove();
 }
 
 function render(listings, append) {
   const cards = $("#cards");
+  cards.classList.remove("is-skeleton");
   if (!append) cards.replaceChildren();
-  // A full page is the only evidence of more rows behind it.
-  const truncated = listings.length === PAGE_SIZE;
+  // With matchCount the page knows there is more; without it, a full page is the
+  // only evidence.
+  const truncated = matchCount != null ? offset < matchCount : listings.length === PAGE_SIZE;
   updateSummary(offset, truncated);
   if (!offset) {
     cards.append(emptyState());
@@ -811,8 +1269,18 @@ function render(listings, append) {
   }
   const frag = document.createDocumentFragment();
   for (const listing of listings) frag.append(card(listing));
+  const firstNew = frag.firstElementChild;
   cards.append(frag);
-  renderMore(truncated ? "Hent flere" : null);
+
+  const remaining = matchCount != null ? matchCount - offset : null;
+  renderMore(truncated ? (remaining != null ? `Hent flere (${nf.format(remaining)} tilbage)` : "Hent flere") : null);
+
+  // Last page: the button the user activated is gone, so focus lands on the
+  // first row it produced instead of on <body>.
+  if (append && !truncated && firstNew) {
+    firstNew.tabIndex = -1;
+    firstNew.focus({ preventScroll: true });
+  }
 }
 
 /* ---------- data ---------- */
@@ -825,7 +1293,9 @@ async function load({ append = false } = {}) {
     // and a shared link should open at the first page.
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
     updateToggle();
+    renderChips();
     offset = 0;
+    matchCount = null;
     renderMore(null);
   }
 
@@ -839,12 +1309,14 @@ async function load({ append = false } = {}) {
 
   const cards = $("#cards");
   cards.classList.add("is-loading");
+  cards.setAttribute("aria-busy", "true");
 
   try {
     const res = await fetch(`/api/listings?${wire}`, { signal: controller.signal, headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const listings = Array.isArray(data.listings) ? data.listings : [];
+    matchCount = Number.isFinite(data.matchCount) ? data.matchCount : null;
     offset += listings.length;
     render(listings, append);
   } catch (err) {
@@ -856,6 +1328,7 @@ async function load({ append = false } = {}) {
       return;
     }
     $("#summary").textContent = "kunne ikke hente opslag";
+    cards.classList.remove("is-skeleton");
     cards.replaceChildren(
       notice("Noget gik galt", "Opslagene kunne ikke hentes lige nu.", "Prøv igen", () => load()),
     );
@@ -863,6 +1336,7 @@ async function load({ append = false } = {}) {
     if (inflight === controller) {
       inflight = null;
       cards.classList.remove("is-loading");
+      cards.removeAttribute("aria-busy");
     }
   }
 }
@@ -887,6 +1361,7 @@ async function loadFacets(boot) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
+    describeUnknowns();
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
@@ -905,13 +1380,36 @@ async function loadFacets(boot) {
       box.append(el("p", "hint", "Ingen områder endnu."));
       return;
     }
-    for (const name of names) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+
+    // 40 of 46 options matched nothing and still cost a visual scan, 40 tab stops
+    // and ~1.200px that pushed sort and "Ryd filtre" out of the sticky panel.
+    // <details> keeps every box in the DOM, so a shared link still round-trips.
+    const live = names.filter((name) => (counts.get(name) ?? 0) > 0 || wanted.includes(name));
+    const rest = names.filter((name) => !live.includes(name));
+    for (const name of live) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+    if (rest.length) {
+      const more = document.createElement("details");
+      more.append(el("summary", null, `Vis ${rest.length} områder uden opslag lige nu`));
+      for (const name of rest) more.append(hoodBox(name, counts.get(name) ?? 0, false));
+      box.append(more);
+    }
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(el("p", "hint", "Områder kunne ikke hentes."));
     for (const name of wanted) box.append(hoodBox(name, null, true));
   }
+}
+
+/** The hint is worth more with the real numbers behind it. */
+function describeUnknowns() {
+  const bits = [];
+  if (totals?.unknown_rent) bits.push(`${nf.format(totals.unknown_rent)} opslag mangler pris`);
+  if (totals?.unknown_sqm) bits.push(`${nf.format(totals.unknown_sqm)} mangler størrelse`);
+  if (!bits.length) return;
+  $("#unknownHint").textContent =
+    `Dine tal-filtre (pris, kvm, indflytning) kan kun ramme opslag, hvor vi kunne læse tallet — lige nu ${bits.join(" og ")}. ` +
+    "Slår du fluebenet fra, skjuler vi også dem, hvor tallet mangler.";
 }
 
 /* ---------- wiring ---------- */
@@ -946,8 +1444,22 @@ new ResizeObserver(() => {
 
 const boot = new URLSearchParams(location.search);
 restore(boot);
-await loadFacets(boot);
-await load();
+
+// The område boxes are the only filter control the markup does not ship with, so
+// the ones the URL asks for are seeded synchronously — otherwise the first
+// load() below would read an empty set and replaceState would strip them from a
+// shared link.
+const hoodsBox = $("#hoods");
+for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
+
+// Something card-shaped before the first byte lands: the two requests are ~1.4s
+// each on mobile data and the page used to be a blank grey rectangle for both.
+$("#cards").classList.add("is-skeleton");
+$("#cards").replaceChildren(...Array.from({ length: 6 }, skeletonCard));
+
+// load() does not depend on the facets, so it no longer waits for them — the two
+// round trips were serialised, which doubled time to first listing.
+await Promise.all([loadFacets(boot), load()]);
 </script>
 </body>
 </html>
