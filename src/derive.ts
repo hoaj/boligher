@@ -161,7 +161,17 @@ const PAA = new Set<string>([
   "Nørrebro", "Vesterbro", "Østerbro", "Amager", "Frederiksberg", "Islands Brygge",
 ]);
 
-export function titleFor(listing: ExtractedListing): string {
+/**
+ * The composed kind never says "bolig": it covers a room, a flat and
+ * everything else, so it disambiguates nothing. A whole home is named by its
+ * dwelling; "Lejemål" is the honest generic when the text never says.
+ */
+const TITLE_KIND: Record<Dwelling, string> = {
+  lejlighed: "Lejlighed", hus: "Hus", kollektiv: "Kollektiv",
+  kollegium: "Kollegium", kolonihave: "Kolonihavehus", unknown: "Lejemål",
+};
+
+export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknown"): string {
   const raw = (listing.title ?? "")
     .replace(/\s+/g, " ")
     .trim()
@@ -172,7 +182,7 @@ export function titleFor(listing: ExtractedListing): string {
     raw.length >= 12 && raw.length <= 90 && !shouted && !/^unknown$/i.test(raw);
   if (usable) return raw;
 
-  const kind = listing.record_type === "home_offer" ? "Bolig" : "Værelse";
+  const kind = listing.record_type === "home_offer" ? TITLE_KIND[dwelling] : "Værelse";
   const size = listing.room_sqm ?? listing.home_sqm;
   const where = listing.neighborhood;
 
@@ -186,6 +196,7 @@ export function titleFor(listing: ExtractedListing): string {
 }
 
 export function derive(listing: ExtractedListing, postText: string, now = new Date()): Derived {
+  const dwelling = dwellingFor(listing, postText);
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
   const warnings: string[] = [...listing.warnings];
@@ -267,7 +278,7 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
     is_expired: isExpired,
     in_scope: inScope,
     warnings,
-    title: titleFor(listing),
-    dwelling: dwellingFor(listing, postText),
+    title: titleFor(listing, dwelling),
+    dwelling,
   };
 }

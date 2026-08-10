@@ -195,7 +195,9 @@ const GENDER = {
   woman_or_nonbinary: "Kvinde eller non-binær", man_or_nonbinary: "Mand eller non-binær",
 };
 const TYPE = {
-  room_offer: "Værelse", home_offer: "Hel bolig",
+  // "lejemål", not "bolig": bolig covers a room, a flat and everything else,
+  // so as a type label it says nothing.
+  room_offer: "Værelse", home_offer: "Helt lejemål",
   wanted: "Søger bolig", not_a_listing: "Ikke et boligopslag", not_housing: "Ikke en bolig",
 };
 // Same vocabulary as the card badge in index.html — the card and this page
@@ -211,13 +213,13 @@ const RESTRICTION = {
   children_welcome: "Børn er velkomne", pets_welcome: "Kæledyr er velkomne",
 };
 const WARN_TEXT = {
-  rent_scope_unclear: "Det er uklart om prisen dækker værelset eller hele boligen.",
+  rent_scope_unclear: "Det er uklart om prisen dækker værelset eller hele lejemålet.",
   deposit_from_months: "Depositum er kun oplyst i måneder, så beløbet er regnet ud fra huslejen.",
   location_unconfirmed: "Området er gættet ud fra et vejnavn og er ikke bekræftet.",
   bilingual_conflict: "Den danske og den engelske version af opslaget er uenige om et tal.",
   unpriced_extras: "Opslaget nævner faste udgifter, men ikke hvad de koster.",
-  stock_photos: "Billederne er ikke af den konkrete bolig.",
-  home_not_yet_built: "Boligen findes ikke endnu.",
+  stock_photos: "Billederne er ikke af selve lejemålet.",
+  home_not_yet_built: "Lejemålet er ikke opført endnu.",
   implausible_rent_per_sqm: "Prisen pr. kvm ser urealistisk ud.",
   self_contradictory: "Opslaget modsiger sig selv.",
 };
@@ -268,7 +270,9 @@ function keyFigures(l, d) {
   };
   add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
   const sqm = l.room_sqm ?? l.home_sqm;
-  add(l.room_sqm != null ? "Værelse" : "Bolig", sqm != null ? `${nf.format(sqm)} kvm` : null);
+  // The tile label names what the number covers; DWELLING beats the generic,
+  // and "Størrelse" is the honest fallback where the building kind is unread.
+  add(l.room_sqm != null ? "Værelse" : (DWELLING[d.dwelling] ?? "Størrelse"), sqm != null ? `${nf.format(sqm)} kvm` : null);
   add("Indflytning", longDate(l.available_from));
   add("Ved indflytning", kr(d.move_in_cost_dkk));
   return dl;
@@ -300,7 +304,10 @@ function aiFacts(l, d) {
   row("Depositum", kr(d.deposit_dkk) ?? (l.deposit?.months != null ? `${l.deposit.months} måneders husleje` : null));
   row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));
   row("Værelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
-  row("Hele boligen", l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null);
+  row(
+    d.dwelling === "lejlighed" ? "Hele lejligheden" : d.dwelling === "hus" ? "Hele huset" : "Hele lejemålet",
+    l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null,
+  );
   row("Indflytning", longDate(l.available_from));
   row("Fraflytning", longDate(l.tenancy?.end_date));
   row("Lejeperiode", d.duration_months != null ? `${d.duration_months} måneder` : null);

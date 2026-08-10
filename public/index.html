@@ -1090,7 +1090,9 @@ const DWELLING_BADGE = {
 
 function dwellingBadge(listing, derived) {
   const composed = DWELLING_BADGE[derived?.dwelling]?.[listing.record_type];
-  return composed ?? (listing.record_type === "home_offer" ? "Bolig" : "Værelse");
+  // A room is a room whatever it sits in, but a whole home of unknown kind
+  // gets no badge: "bolig" covers everything and therefore says nothing.
+  return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
 }
 
 const placeholder = () => el("span", "placeholder", "ingen billeder");
@@ -1201,7 +1203,8 @@ function card(listing) {
   // cost the card a pixel of height. It is the answer to "what am I renting":
   // 8 of 77 cards print a whole-home sqm on a room listing, and without the
   // badge that reads as a 96 kvm bargain that does not exist.
-  article.append(thumb(listing, text, el("span", "kind", dwellingBadge(listing, derived))));
+  const kind = dwellingBadge(listing, derived);
+  article.append(thumb(listing, text, kind ? el("span", "kind", kind) : null));
 
   const body = el("div", "card-body");
 
@@ -1220,7 +1223,12 @@ function card(listing) {
   const figures = el("div", "figures");
   figures.append(el("p", `rent ${rent.unknown ? "unknown" : ""}`.trim(), rent.text));
   if (sqm != null) {
-    const what = listing.room_sqm != null ? "værelse" : "bolig";
+    // The noun says what the number covers. "bolig" is banned as a stand-in:
+    // it covers a room, a flat and everything else, so it disambiguates
+    // nothing. When the building kind is unreadable, "i alt" still tells the
+    // reader the figure is the whole unit, not the room.
+    const HOME_NOUN = { lejlighed: "lejlighed", hus: "hus", kolonihave: "kolonihavehus" };
+    const what = listing.room_sqm != null ? "værelse" : (HOME_NOUN[derived.dwelling] ?? "i alt");
     figures.append(el("p", "sqm", `${nf.format(sqm)} kvm ${what}`));
   }
   body.append(figures);
