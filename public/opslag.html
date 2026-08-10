@@ -116,10 +116,6 @@
   .facts dt { margin: 0; color: var(--muted); }
   .facts dd { margin: 0; overflow-wrap: anywhere; }
 
-  .caveats { margin: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); }
-  .caveats ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; }
-  .caveats strong { font-size: 14px; }
-
   .provenance { font-size: 13px; line-height: 1.6; color: var(--muted); }
 
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
@@ -219,18 +215,6 @@ const RESTRICTION = {
   no_couples: "Ikke til par", couples_welcome: "Par er velkomne",
   children_welcome: "Børn er velkomne", pets_welcome: "Kæledyr er velkomne",
 };
-const WARN_TEXT = {
-  rent_scope_unclear: "Det er uklart om prisen dækker værelset eller hele lejemålet.",
-  deposit_from_months: "Depositum er kun oplyst i måneder, så beløbet er regnet ud fra huslejen.",
-  location_unconfirmed: "Området er gættet ud fra et vejnavn og er ikke bekræftet.",
-  bilingual_conflict: "Den danske og den engelske version af opslaget er uenige om et tal.",
-  unpriced_extras: "Opslaget nævner faste udgifter, men ikke hvad de koster.",
-  stock_photos: "Billederne er ikke af selve lejemålet.",
-  home_not_yet_built: "Lejemålet er ikke opført endnu.",
-  implausible_rent_per_sqm: "Prisen pr. kvm ser urealistisk ud.",
-  self_contradictory: "Opslaget modsiger sig selv.",
-};
-
 /**
  * Posters write markdown-ish markers Facebook never renders: **headers** and
  * "* " bullets. Rendered as DOM nodes under pre-wrap — post text never goes
@@ -397,19 +381,6 @@ function render(l) {
     cta.append(el("p", null, "Der er ikke noget link til det oprindelige opslag."));
   }
   main.append(cta);
-
-  const shown = (Array.isArray(d.warnings) ? d.warnings : []).filter((w) => {
-    if (w === "rent_scope_unclear" && d.rent_covers_resolved != null) return false;
-    return Boolean(WARN_TEXT[w]);
-  });
-  if (shown.length) {
-    const box = el("div", "caveats");
-    box.append(el("strong", null, "Vær opmærksom på"));
-    const ul = el("ul");
-    for (const w of shown) ul.append(el("li", null, WARN_TEXT[w]));
-    box.append(ul);
-    main.append(box);
-  }
 
   const postSection = el("section");
   postSection.append(el("h2", null, "Opslaget"));
