@@ -1013,9 +1013,13 @@ function card(listing) {
 
   const text = cleanText(listing.excerpt);
   const hood = listing.neighborhood ?? "";
+  // derived.title is settled server-side by titleFor(), which already rejects
+  // fragments, shouting and "Unknown" and composes a Danish description from the
+  // facts. The chain below is the fallback for a row derived before that existed.
   const title =
-    cleanTitle(listing.title) ??
-    openingClause(text) ??
+    listing.derived?.title ||
+    cleanTitle(listing.title) ||
+    openingClause(text) ||
     (hood ? `Boligopslag i ${hood}` : "Boligopslag");
 
   const heading = el("h2", "card-title");

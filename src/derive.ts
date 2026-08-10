@@ -56,6 +56,8 @@ export interface Derived {
   in_scope: 0 | 1;
   /** Model warnings plus the ones only code can see. */
   warnings: string[];
+  /** A title that always describes the home, in Danish. See titleFor(). */
+  title: string;
 }
 
 /**
@@ -83,6 +85,44 @@ function monthsBetween(startIso: string | null, endIso: string | null): number |
 
   const leftoverDays = (endMs - anchorAt(months)) / 86_400_000;
   return leftoverDays > 15 ? months + 1 : months;
+}
+
+/**
+ * The model is told to write a Danish headline and often does not: gemma has
+ * returned "Hej", "Unknown", and shouted fragments of the poster's own subject
+ * line. The prompt cannot be relied on to hold, and the browser is the wrong
+ * place to repair it — every future consumer (a digest mail, an OG tag) would
+ * have to repeat the repair. So the title is settled once, here.
+ *
+ * A model title is kept only if it reads like a written headline. Otherwise one
+ * is composed from the extracted facts, which beats a fragment anyway.
+ */
+const PAA = new Set<string>([
+  "Nørrebro", "Vesterbro", "Østerbro", "Amager", "Frederiksberg", "Islands Brygge",
+]);
+
+export function titleFor(listing: ExtractedListing): string {
+  const raw = (listing.title ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[^\p{Letter}\p{Number}]+/u, "");
+  const letters = raw.replace(/[^\p{Letter}]/gu, "");
+  const shouted = letters.length > 6 && letters === letters.toUpperCase();
+  const usable =
+    raw.length >= 12 && raw.length <= 90 && !shouted && !/^unknown$/i.test(raw);
+  if (usable) return raw;
+
+  const kind = listing.record_type === "home_offer" ? "Bolig" : "Værelse";
+  const size = listing.room_sqm ?? listing.home_sqm;
+  const where = listing.neighborhood;
+
+  const parts = [kind];
+  if (size) parts.push(`på ${size} kvm`);
+  if (where) parts.push(`${PAA.has(where) ? "på" : "i"} ${where}`);
+
+  // Never return a bare "Værelse": with nothing to add, even a salvaged
+  // fragment carries more than the category alone.
+  return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
 export function derive(listing: ExtractedListing, now = new Date()): Derived {
@@ -167,5 +207,6 @@ export function derive(listing: ExtractedListing, now = new Date()): Derived {
     is_expired: isExpired,
     in_scope: inScope,
     warnings,
+    title: titleFor(listing),
   };
 }
