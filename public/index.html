@@ -661,10 +661,9 @@
         </div>
         <!-- min/max/value are set in JS from RENT_STOPS, so the ladder and the
              control cannot drift apart. -->
-        <input type="range" id="rentMax" min="0" step="1" aria-describedby="rentUnknownNote">
+        <input type="range" id="rentMax" min="0" step="1">
         <div class="slider-scale" aria-hidden="true"><span>3.000 kr.</span><span>Alle priser</span></div>
       </div>
-      <p class="hint" id="rentUnknownNote"></p>
     </fieldset>
 
     <fieldset>
@@ -932,23 +931,6 @@ function renderRent() {
   // means nothing out loud. Spelled out rather than "kr./md.", which a screen
   // reader reads as "kroner punktum skråstreg md punktum".
   rentEl.setAttribute("aria-valuetext", kr == null ? "Alle priser, intet loft" : `${nf.format(kr)} kr. om måneden`);
-  updateRentNote();
-}
-
-/**
- * A slider implies every listing has a place on it. 7 of the 77 visible opslag
- * have no price at all, and every one of them stays in the result at every
- * position — so the control says so, from the first step off "Alle priser".
- * The quality tick under Visning is the only thing that removes them.
- */
-function updateRentNote() {
-  const note = $("#rentUnknownNote");
-  const missing = totals?.unknown_rent;
-  if (rentValue() == null || !missing) {
-    note.textContent = "";
-    return;
-  }
-  note.textContent = `Inkl. ${nf.format(missing)} opslag uden pris — prisfilteret kan ikke vurdere dem.`;
 }
 
 /* ---------- size slider ---------- */
@@ -1583,8 +1565,6 @@ async function loadFacets(boot) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
-    // The price note needs totals, which arrive here.
-    renderRent();
     renderFormCounts(data.forms);
 
     const counts = new Map();
