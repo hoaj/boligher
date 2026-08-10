@@ -283,10 +283,10 @@ function keyFigures(l, d) {
     dl.append(cell);
   };
   add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
-  const sqm = l.room_sqm ?? l.home_sqm;
-  // Always "Størrelse" — the Boligform row already says what the unit is, and
-  // the facts table still carries the room/whole-home split for the one case
-  // where a room listing only states the flat's m².
+  // A room offer's size is its room: when the post only states the flat's m²,
+  // the tile stays "Ikke oplyst" rather than selling the whole home as the
+  // room. The facts table below still carries that figure as "Hele lejemålet".
+  const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
   add("Størrelse", sqm != null ? `${nf.format(sqm)} kvm` : null);
   add("Indflytning", longDate(l.available_from));
   add("Ved indflytning", kr(d.move_in_cost_dkk));

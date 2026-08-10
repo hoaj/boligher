@@ -675,8 +675,9 @@
       <legend>Størrelse</legend>
       <div class="field">
         <div class="slider-head">
-          <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
-               the card prints — so the label cannot say "værelse". -->
+          <!-- The server filters on the figure the card prints — the room for
+               a room offer, otherwise the whole home — so the label cannot
+               say "værelse". -->
           <label for="sqmMin">Mindste størrelse (kvm)</label>
           <input type="number" class="slider-value" id="sqmMinNum" inputmode="numeric" min="0"
                  placeholder="Alle" aria-label="Mindste størrelse i kvm">
@@ -1250,9 +1251,9 @@ function card(listing) {
     (hood ? `Boligopslag i ${hood}` : "Boligopslag");
 
   // The badge lives inside the fixed 3:2 thumb, out of flow, so no label can
-  // cost the card a pixel of height. It is the answer to "what am I renting":
-  // 8 of 77 cards print a whole-home sqm on a room listing, and without the
-  // badge that reads as a 96 kvm bargain that does not exist.
+  // cost the card a pixel of height. It is the answer to "what am I renting",
+  // which the figures alone cannot give: a room with no stated room size
+  // prints no kvm at all, so the badge is what separates it from a whole flat.
   const kind = dwellingBadge(listing, derived);
   article.append(thumb(listing, text, kind ? el("span", "kind", kind) : null));
 
@@ -1267,7 +1268,11 @@ function card(listing) {
   body.append(heading);
 
   const rent = rentLine(listing, derived);
-  const sqm = listing.room_sqm ?? listing.home_sqm ?? null;
+  // A room offer never borrows the whole home's m²: an unstated room size
+  // prints nothing, matching DISPLAYED_SQM on the server.
+  const sqm = listing.record_type === "room_offer"
+    ? (listing.room_sqm ?? null)
+    : (listing.room_sqm ?? listing.home_sqm ?? null);
 
   const figures = el("div", "figures");
   figures.append(el("p", `rent ${rent.unknown ? "unknown" : ""}`.trim(), rent.text));

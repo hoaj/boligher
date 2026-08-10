@@ -237,7 +237,10 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   if (usable) return raw;
 
   const kind = listing.record_type === "home_offer" ? TITLE_KIND[dwelling] : "Værelse";
-  const size = listing.room_sqm ?? listing.home_sqm;
+  // "Værelse på 414 kvm" is what the whole-home fallback once composed from a
+  // room offer that only stated its kollektiv's total area. A room's size is
+  // room_sqm or nothing; the fallback belongs to whole homes only.
+  const size = kind === "Værelse" ? listing.room_sqm : (listing.room_sqm ?? listing.home_sqm);
   const where = listing.neighborhood;
 
   const parts = [kind];
@@ -294,7 +297,16 @@ export function derive(listing: ExtractedListing, postText: string): Derived {
   }
 
   const covers = listing.rent.covers === "unclear" ? resolved : listing.rent.covers;
-  const sqm = covers === "whole_home" ? listing.home_sqm : (listing.room_sqm ?? listing.home_sqm);
+  // A room price over the whole home's area is not a rate: 4100 kr for a room
+  // in a 414 m² kollektiv came out at 15 kr/m² and tripped the implausibility
+  // warning. A price that buys a room divides by the room or not at all; only
+  // an unresolved price on a whole-home offer keeps the fallback.
+  const buysRoom = covers === "room" || (covers === null && listing.record_type !== "home_offer");
+  const sqm = buysRoom
+    ? listing.room_sqm
+    : covers === "whole_home"
+      ? listing.home_sqm
+      : (listing.room_sqm ?? listing.home_sqm);
   const rentPerSqm = rentAllIn !== null && sqm ? Math.round((rentAllIn / sqm) * 10) / 10 : null;
 
   if (rentPerSqm !== null && (rentPerSqm < CREDIBLE_KR_PER_SQM.min || rentPerSqm > CREDIBLE_KR_PER_SQM.max)) {
