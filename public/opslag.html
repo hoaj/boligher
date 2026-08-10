@@ -34,7 +34,8 @@
 
   .gallery { display: grid; gap: 8px; margin: 0 0 22px; }
   .gallery .lead {
-    aspect-ratio: 3 / 2; border-radius: var(--radius); overflow: hidden;
+    aspect-ratio: 3 / 2;
+    max-height: 62vh; border-radius: var(--radius); overflow: hidden;
     background: var(--accent-soft); border: 1px solid var(--line);
   }
   .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -305,7 +306,7 @@ function render(l) {
   main.append(keyFigures(l, d));
 
   const cta = el("div", "cta");
-  cta.append(el("p", "Du ansøger på Facebook — boligher viser kun opslaget."));
+  cta.append(el("p", null, "Du ansøger på Facebook — boligher viser kun opslaget."));
   if (/^https?:\/\//i.test(String(l.url ?? ""))) {
     const a = el("a", null, "Åbn opslaget på Facebook ↗");
     a.href = l.url;
