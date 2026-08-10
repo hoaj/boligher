@@ -91,6 +91,21 @@
   }
   .btn[disabled] { opacity: 0.6; cursor: default; }
 
+  .seg { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+  .seg button {
+    padding: 7px 10px;
+    border: 0;
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--line-strong); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
+  .seg button:disabled { opacity: 0.5; cursor: default; }
+
   /* ---------- layout ---------- */
 
   main {
@@ -264,6 +279,10 @@
   <h1 class="summary">Forbrug</h1>
   <div class="header-actions">
     <span id="status" aria-live="polite"></span>
+    <div class="seg" role="group" aria-label="Valuta">
+      <button id="cur-dkk" type="button" aria-pressed="false">DKK</button>
+      <button id="cur-usd" type="button" aria-pressed="false">USD</button>
+    </div>
     <button id="refresh" class="btn btn-primary" hidden>Aflæs nu</button>
   </div>
 </header>
@@ -300,8 +319,7 @@
 
     <section class="details" aria-label="Detaljer"></section>
 
-    <p class="foot">Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat
-      efter indhentningen — knappen tager en ekstra aflæsning nu.</p>
+    <p class="foot" id="foot"></p>
   </div>
 </main>
 
@@ -341,8 +359,18 @@
   };
   const TOKEN_TYPES = { input_tokens: "input", output_tokens: "output", cached_tokens: "cache" };
 
-  const usd = (n) =>
-    `${Number(n).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+  // Providers bill USD; DKK is the default view once a rate has been read.
+  // The stored preference survives a missing rate — display just falls back.
+  const CUR_STORE = "boligher-currency";
+  let currency = localStorage.getItem(CUR_STORE) === "usd" ? "usd" : "dkk";
+  let fxRate = null;
+  let lastPayload = null;
+
+  const effective = () => (fxRate ? currency : "usd");
+  const factor = () => (effective() === "dkk" ? fxRate : 1);
+  const unitLabel = () => (effective() === "dkk" ? "kr." : "$");
+  const money = (n) =>
+    `${(Number(n) * factor()).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unitLabel()}`;
   const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
   const clockFmt = new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit" });
   // Billing cycles are UTC dates; formatted locally, 23:59Z becomes the next day.
@@ -393,8 +421,8 @@
   /* ---------- the register ---------- */
 
   function register(value, { quiet = false } = {}) {
-    const wrap = el("span", { class: "register", role: "img", "aria-label": usd(value) });
-    const text = Number(value).toLocaleString("da-DK", {
+    const wrap = el("span", { class: "register", role: "img", "aria-label": money(value) });
+    const text = (Number(value) * factor()).toLocaleString("da-DK", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -407,7 +435,7 @@
         if (ch === ",") afterComma = true;
       }
     }
-    wrap.append(el("span", { class: "unit", text: "$", "aria-hidden": "true" }));
+    wrap.append(el("span", { class: "unit", text: unitLabel(), "aria-hidden": "true" }));
     if (quiet) wrap.classList.add("quiet");
     return wrap;
   }
@@ -456,7 +484,7 @@
       );
       const credit = Number(data.creditUsd ?? 0);
       const left = Math.max(0, credit - Number(data.totalUsd ?? 0));
-      card.append(gauge(left, credit, `Fri kredit tilbage: ${usd(left)} af ${usd(credit)}`));
+      card.append(gauge(left, credit, `Fri kredit tilbage: ${money(left)} af ${money(credit)}`));
       if (left <= 0) card.append(el("p", { class: "warntext", text: "Kreditten er brugt — skrab står stille til næste periode." }));
     }
 
@@ -464,7 +492,7 @@
       card.append(el("p", { class: "period", text: "Forbrugt i alt, siden kontoen åbnede" }));
       const prepaid = Number(data.prepaidUsd ?? 0);
       const balance = Math.max(0, Number(data.balanceUsd ?? 0));
-      card.append(gauge(balance, prepaid, `Saldo: ${usd(balance)} af ${usd(prepaid)} indbetalt`));
+      card.append(gauge(balance, prepaid, `Saldo: ${money(balance)} af ${money(prepaid)} indbetalt`));
     }
 
     if (provider.key === "railway") {
@@ -474,7 +502,7 @@
       card.append(el("p", { class: "period", text: trial }));
       const left = Number(data.creditLeftUsd ?? 0);
       const total = left + Number(data.totalUsd ?? 0);
-      card.append(gauge(left, total, `Kredit tilbage: ${usd(left)} af ${usd(total)}`));
+      card.append(gauge(left, total, `Kredit tilbage: ${money(left)} af ${money(total)}`));
     }
 
     if (provider.key === "cloudflare") {
@@ -567,7 +595,16 @@
     const plotW = W - m.left - m.right;
     const plotH = H - m.top - m.bottom;
 
-    const maxTotal = Math.max(...series.map((row) => CHART_KEYS.reduce((s, k) => s + row[k], 0)));
+    // Geometry and ticks live in the displayed currency so the axis rounds to
+    // clean kroner; the tooltip gets the raw USD rows and converts itself.
+    const f = factor();
+    const disp = series.map((row) => {
+      const out = { day: row.day };
+      for (const key of CHART_KEYS) out[key] = row[key] * f;
+      return out;
+    });
+
+    const maxTotal = Math.max(...disp.map((row) => CHART_KEYS.reduce((s, k) => s + row[k], 0)));
     const step = niceStep(maxTotal);
     const yMax = Math.max(step, Math.ceil(maxTotal / step) * step);
     const y = (v) => m.top + plotH * (1 - v / yMax);
@@ -591,11 +628,11 @@
       svg.append(tick);
     }
 
-    const band = plotW / series.length;
+    const band = plotW / disp.length;
     const barW = Math.min(24, band * 0.6);
     const GAP = 2; // the surface gap between stacked segments
 
-    series.forEach((row, i) => {
+    disp.forEach((row, i) => {
       const x = m.left + band * i + (band - barW) / 2;
       const stack = CHART_KEYS.map((key) => ({ key, value: row[key] })).filter((s) => s.value > 0);
 
@@ -629,7 +666,7 @@
         x: m.left + band * i, y: m.top, width: band, height: plotH,
         fill: "transparent",
       });
-      hit.addEventListener("pointerenter", (event) => showTip(event, row));
+      hit.addEventListener("pointerenter", (event) => showTip(event, series[i]));
       hit.addEventListener("pointermove", (event) => moveTip(event));
       hit.addEventListener("pointerleave", hideTip);
       svg.append(hit);
@@ -654,14 +691,14 @@
             el("span", { class: "swatch", style: `width:8px;height:8px;border-radius:2px;background:var(--s-${provider.key})` }),
             el("span", { text: provider.label }),
           ]),
-          el("span", { class: "num", text: usd(value) }),
+          el("span", { class: "num", text: money(value) }),
         ]),
       );
     }
     tooltip.append(
       el("div", { class: "row total" }, [
         el("span", { class: "k", text: "I alt" }),
-        el("span", { class: "num", text: usd(total) }),
+        el("span", { class: "num", text: money(total) }),
       ]),
     );
     tooltip.hidden = false;
@@ -692,7 +729,7 @@
     const body = el("tbody");
     for (const row of series) {
       const tr = el("tr", {}, [el("td", { text: dayFmt.format(new Date(row.day + "T12:00:00")) })]);
-      for (const key of CHART_KEYS) tr.append(el("td", { class: "num", text: usd(row[key]) }));
+      for (const key of CHART_KEYS) tr.append(el("td", { class: "num", text: money(row[key]) }));
       body.append(tr);
     }
     table.append(body);
@@ -729,7 +766,7 @@
           el("tr", {}, [
             el("td", { text: `${item.model.split("/").pop()} · ${TOKEN_TYPES[item.type] ?? item.type}` }),
             el("td", { class: "num dim", text: `${(item.units / 1e6).toLocaleString("da-DK", { maximumFractionDigits: 2 })} mio.` }),
-            el("td", { class: "num", text: usd(item.usd) }),
+            el("td", { class: "num", text: money(item.usd) }),
           ]),
         ),
         "Indeværende måned.",
@@ -744,7 +781,7 @@
         services.map((service) =>
           el("tr", {}, [
             el("td", { text: service.name }),
-            el("td", { class: "num", text: usd(service.usd) }),
+            el("td", { class: "num", text: money(service.usd) }),
           ]),
         ),
         "Cirka-fordeling af de seneste 30 dage; totalen på måleren er Railways egen.",
@@ -759,7 +796,7 @@
         apifyServices.slice(0, 6).map((service) =>
           el("tr", {}, [
             el("td", { text: APIFY_SERVICES[service.name] ?? service.name.toLowerCase() }),
-            el("td", { class: "num", text: usd(service.usd) }),
+            el("td", { class: "num", text: money(service.usd) }),
           ]),
         ),
         "Indeværende betalingsperiode.",
@@ -770,6 +807,10 @@
   /* ---------- assembly ---------- */
 
   function render(payload) {
+    lastPayload = payload;
+    fxRate = Number(payload.latest.fx?.data.usdToDkk) || null;
+    syncSeg();
+
     $("#gate").hidden = true;
     $("#board").hidden = false;
     $("#refresh").hidden = false;
@@ -790,7 +831,33 @@
       .map((snapshot) => Date.parse(snapshot.capturedAt))
       .sort((a, b) => b - a)[0];
     $("#status").textContent = newest ? `Aflæst ${clockFmt.format(new Date(newest))}` : "";
+
+    $("#foot").textContent =
+      effective() === "dkk"
+        ? `Omregnet fra dollars med ECB-kursen ${fxRate.toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
+        : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.";
   }
+
+  function syncSeg() {
+    $("#cur-dkk").disabled = !fxRate;
+    $("#cur-dkk").title = fxRate ? "" : "Kursen kommer med næste aflæsning";
+    const active = effective();
+    for (const [id, cur] of [["#cur-usd", "usd"], ["#cur-dkk", "dkk"]]) {
+      const on = active === cur;
+      $(id).classList.toggle("on", on);
+      $(id).setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  function setCurrency(next) {
+    currency = next;
+    localStorage.setItem(CUR_STORE, next);
+    if (lastPayload) render(lastPayload);
+    else syncSeg();
+  }
+
+  $("#cur-dkk").addEventListener("click", () => setCurrency("dkk"));
+  $("#cur-usd").addEventListener("click", () => setCurrency("usd"));
 
   async function load() {
     try {
@@ -815,6 +882,7 @@
     }
   });
 
+  syncSeg();
   if (adminKey) load();
   else showGate("");
 </script>

@@ -14,7 +14,7 @@ import { RAILWAY_WORKSPACE_ID } from "./config";
  * DeepInfra does not offer.
  */
 
-export type ProviderKey = "apify" | "deepinfra" | "railway" | "cloudflare";
+export type ProviderKey = "apify" | "deepinfra" | "railway" | "cloudflare" | "fx";
 
 export type ProviderSnapshot = {
   provider: ProviderKey;
@@ -240,6 +240,21 @@ function cloudflareReading(): Record<string, unknown> {
   return { totalUsd: 0, plan: "Free" };
 }
 
+/* ---------- exchange rate ---------- */
+
+/**
+ * The providers all bill USD; the dashboard offers DKK as a view. ECB daily
+ * fixing via frankfurter.app — keyless, and a day-old rate is plenty for a
+ * cost readout. Stored like a provider so the last known rate survives a
+ * failed fetch and a restart.
+ */
+async function fetchFx(): Promise<Record<string, unknown>> {
+  const json = await getJson("https://api.frankfurter.app/latest?from=USD&to=DKK", {});
+  const rate = Number(json?.rates?.DKK);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error("Ingen USD/DKK-kurs i svaret");
+  return { usdToDkk: rate, source: "ECB", date: json.date };
+}
+
 /* ---------- collection and reads ---------- */
 
 const FETCHERS: Record<ProviderKey, () => Promise<Record<string, unknown>>> = {
@@ -247,6 +262,7 @@ const FETCHERS: Record<ProviderKey, () => Promise<Record<string, unknown>>> = {
   deepinfra: fetchDeepinfra,
   railway: fetchRailway,
   cloudflare: async () => cloudflareReading(),
+  fx: fetchFx,
 };
 
 export async function collectUsage(): Promise<CollectResult> {
