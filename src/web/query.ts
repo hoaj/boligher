@@ -24,6 +24,13 @@ export interface Filters {
    * and the previous version of this project silently hid those rows.
    */
   includeUnknown: boolean;
+  /**
+   * Hide listings missing any of the three facts a serious post states: a
+   * price, a housing form and an area. Off by default, and deliberately so —
+   * hiding every "the post doesn't say" row is the failure includeUnknown
+   * exists to prevent, so this one is an explicit opt-in.
+   */
+  qualityOnly: boolean;
   includeExpired: boolean;
   search: string | null;
   sort: "newest" | "rent_asc" | "rent_desc" | "sqm_desc";
@@ -42,6 +49,7 @@ export const DEFAULT_FILTERS: Filters = {
   furnishing: [],
   gender: [],
   includeUnknown: true,
+  qualityOnly: false,
   includeExpired: false,
   search: null,
   sort: "newest",
@@ -194,6 +202,21 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
     if (parts.length) where.push(`(${parts.join(" OR ")})`);
   }
   oneOf("l.gender", f.gender, "any");
+
+  /**
+   * The opt-in quality gate: only listings stating a price, a housing form and
+   * an area. Boligform is known for every room offer (a room is a room
+   * whatever it sits in); a whole home needs a read dwelling. Indifferent to
+   * includeUnknown on purpose — the point is to drop the unknowns for exactly
+   * these fields, and only when asked. Neighborhood is currently guaranteed by
+   * the scope gate, but the condition states the full contract anyway.
+   */
+  if (f.qualityOnly) {
+    where.push(
+      "(l.rent_all_in IS NOT NULL AND l.neighborhood IS NOT NULL" +
+        " AND (l.record_type = 'room_offer' OR (l.dwelling IS NOT NULL AND l.dwelling <> 'unknown')))",
+    );
+  }
 
   // Each numeric/date filter carries its own null escape hatch, so "max 8000 kr"
   // never silently deletes every listing whose rent the model couldn't read.

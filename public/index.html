@@ -71,14 +71,35 @@
 
   #filters {
     position: sticky;
-    top: var(--header-h);
-    max-height: calc(100vh - var(--header-h) - 21px);
+    /* 12px below the header rather than flush against it — the stuck panel
+       used to weld its first row to the header's border. */
+    top: calc(var(--header-h) + 12px);
+    max-height: calc(100vh - var(--header-h) - 12px - 16px);
     overflow-y: auto;
     overscroll-behavior: contain;
     display: grid;
     gap: 12px;
-    padding-right: 2px;
+    padding-right: 6px;
+    /* Content clips at the padding box, so this transparent border is bottom
+       air that survives internal scrolling — "Ryd filtre" scrolled to the end
+       no longer sits on the clip edge. */
+    border-bottom: 12px solid transparent;
   }
+
+  /* macOS overlay scrollbars drew a wide grey bar across the fieldsets'
+     rounded corners. Styled, the bar becomes a thin gutter of its own: the
+     standard properties where they exist, the WebKit pseudo-elements where
+     only those do (setting scrollbar-color disables the pseudos in Chrome). */
+  #filters, #hoods {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  #filters::-webkit-scrollbar, #hoods::-webkit-scrollbar { width: 8px; }
+  #filters::-webkit-scrollbar-thumb, #hoods::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+  #filters::-webkit-scrollbar-track, #hoods::-webkit-scrollbar-track { background: transparent; }
 
   /* ---------- filter controls ---------- */
 
@@ -137,14 +158,35 @@
   /* Sorting is not filtering. The rule and the missing box are the whole
      signal — it costs no words and no extra height. */
   .sortbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    display: grid;
+    gap: 2px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
   }
-  .sortbar label { flex: none; font-size: 13px; color: var(--muted); }
-  .sortbar select { width: auto; flex: 1; }
+  .sort-row { display: flex; align-items: center; gap: 10px; }
+  .sort-row > span { flex: none; font-size: 13px; color: var(--muted); }
+  /* Same box as the inputs below it, but it opens downward as rows inside the
+     panel rather than as the platform's floating picker over it. */
+  .sort-toggle {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .sort-toggle:hover { border-color: var(--accent); }
+  .sort-caret { font-size: 12px; color: var(--muted); transition: transform 0.12s ease; }
+  .sort-toggle[aria-expanded="true"] .sort-caret { transform: rotate(180deg); }
+  #sortMenu[hidden] { display: none; }
 
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
@@ -225,7 +267,7 @@
   input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
   input[type="range"]:active::-moz-range-thumb { cursor: grabbing; }
 
-  input[type="number"], input[type="search"], input[type="date"], select {
+  input[type="number"], input[type="search"], input[type="date"] {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--line-strong);
@@ -239,7 +281,6 @@
     font-size: 16px;
   }
   input[type="search"] { -webkit-appearance: none; appearance: none; }
-  select { cursor: pointer; }
 
   .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
@@ -599,15 +640,22 @@
   <aside id="filters" aria-label="Filtre">
     <!-- Not a filter: sorting reorders whatever the filters below return. Every
          filter is a bordered card with an uppercase legend, so this is
-         deliberately neither. -->
+         deliberately neither. An expandable bar, not a <select>: the native
+         picker floats over the panel in the platform's own style. -->
     <div class="sortbar">
-      <label for="sort">Sortér</label>
-      <select id="sort">
-        <option value="newest">Nyeste først</option>
-        <option value="rent_asc">Billigste først</option>
-        <option value="rent_desc">Dyreste først</option>
-        <option value="sqm_desc">Største først (kvm)</option>
-      </select>
+      <div class="sort-row">
+        <span id="sortLabel">Sortér</span>
+        <button type="button" class="sort-toggle" id="sortToggle" aria-expanded="false" aria-controls="sortMenu">
+          <span id="sortCurrent">Nyeste først</span>
+          <span class="sort-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+      <div id="sortMenu" role="radiogroup" aria-labelledby="sortLabel" hidden>
+        <label class="check"><input type="radio" name="sortopt" value="newest" checked><span>Nyeste først</span></label>
+        <label class="check"><input type="radio" name="sortopt" value="rent_asc"><span>Billigste først</span></label>
+        <label class="check"><input type="radio" name="sortopt" value="rent_desc"><span>Dyreste først</span></label>
+        <label class="check"><input type="radio" name="sortopt" value="sqm_desc"><span>Største først (kvm)</span></label>
+      </div>
     </div>
 
     <!-- One axis, one question: what do you rent? A room is a room whatever
@@ -648,23 +696,22 @@
 
     <fieldset>
       <legend>Størrelse og indflytning</legend>
-      <label class="field">
-        <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
-             the card prints — so the label cannot say "værelse". -->
-        <span>Mindste størrelse (kvm)</span>
-        <input type="number" id="roomSqmMin" min="0" step="1" inputmode="numeric" placeholder="fx 12">
-      </label>
+      <div class="field">
+        <div class="slider-head">
+          <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
+               the card prints — so the label cannot say "værelse". -->
+          <label for="sqmMin">Mindste størrelse</label>
+          <input type="number" class="slider-value" id="sqmMinNum" inputmode="numeric" min="0"
+                 placeholder="Alle" aria-label="Mindste størrelse i kvm">
+        </div>
+        <!-- min/max/value are set in JS from SQM_STOPS, same regime as the
+             price slider above. -->
+        <input type="range" id="sqmMin" min="0" step="1">
+        <div class="slider-scale" aria-hidden="true"><span>Alle størrelser</span><span>200 kvm</span></div>
+      </div>
       <label class="field">
         <span>Indflytning senest</span>
         <input type="date" id="availableFrom">
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Søg</legend>
-      <label class="field">
-        <span>Fritekst i opslag og område</span>
-        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej">
       </label>
     </fieldset>
 
@@ -676,11 +723,23 @@
     </fieldset>
 
     <fieldset>
+      <legend>Søg</legend>
+      <label class="field">
+        <span>Fritekst i opslag og område</span>
+        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej">
+      </label>
+    </fieldset>
+
+    <fieldset>
       <legend>Visning</legend>
       <label class="check"><input type="checkbox" id="includeUnknown" checked><span>Vis også opslag, hvor pris eller størrelse mangler</span></label>
       <!-- Directly under the checkbox it describes, and it names the real
            mechanism: the flag only ever bites when a number filter is set. -->
       <p class="hint" id="unknownHint">Dine tal-filtre (pris, kvm, indflytning) kan kun ramme opslag, hvor vi kunne læse tallet. Slår du fluebenet fra, skjuler vi også dem, hvor tallet mangler.</p>
+      <!-- Opt-in, off by default: hiding every "the post doesn't say" row is
+           the mistake includeUnknown exists to prevent — this one is for
+           readers who explicitly want only complete posts. -->
+      <label class="check"><input type="checkbox" id="qualityOnly"><span>Skjul opslag uden pris, boligform eller område</span></label>
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
     </fieldset>
 
@@ -720,8 +779,8 @@
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
  * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
  * roomSqmMin, availableFrom, q, sort, limit and offset are single;
- * includeUnknown=0 and includeExpired=1 are the non-default spellings, so a
- * default view carries an empty query string.
+ * includeUnknown=0, quality=1 and includeExpired=1 are the non-default
+ * spellings, so a default view carries an empty query string.
  *
  * matchCount is count(*) OVER () on the filtered set, so the header can say how
  * many opslag the filters actually matched rather than how big the corpus is.
@@ -748,6 +807,23 @@ const SORT_LABEL = {
   rent_desc: "dyreste først",
   sqm_desc: "største først",
 };
+
+/** What the closed sort bar prints — the option rows' own wording. */
+const SORT_NAME = {
+  newest: "Nyeste først",
+  rent_asc: "Billigste først",
+  rent_desc: "Dyreste først",
+  sqm_desc: "Største først (kvm)",
+};
+
+const sortValue = () => document.querySelector('input[name="sortopt"]:checked')?.value ?? "newest";
+
+/** The radios and the closed bar's label move together — this is the one writer. */
+function setSort(value) {
+  const v = SORTS.includes(value) ? value : "newest";
+  for (const radio of document.querySelectorAll('input[name="sortopt"]')) radio.checked = radio.value === v;
+  $("#sortCurrent").textContent = SORT_NAME[v];
+}
 
 
 
@@ -902,6 +978,48 @@ function updateRentNote() {
     : `${nf.format(missing)} opslag uden pris er skjult.`;
 }
 
+/* ---------- size slider ---------- */
+
+/**
+ * Stops in kvm, finest where the rooms are: the corpus is mostly 8–25 kvm
+ * rooms with a tail of whole homes, so 1 kvm steps to 30, then coarser bands
+ * to the 200 kvm ceiling. Index 0 is "no minimum" — a floor's natural rest is
+ * the far left, the mirror of the rent cap resting at "Alle priser" on the
+ * right. Both controls show an empty track at rest.
+ */
+const SQM_STOPS = [];
+for (let kvm = 5; kvm <= 30; kvm += 1) SQM_STOPS.push(kvm);
+for (let kvm = 35; kvm <= 100; kvm += 5) SQM_STOPS.push(kvm);
+for (let kvm = 110; kvm <= 200; kvm += 10) SQM_STOPS.push(kvm);
+
+const sqmEl = $("#sqmMin");
+const sqmNumEl = $("#sqmMinNum");
+sqmEl.max = String(SQM_STOPS.length);
+sqmEl.value = "0";
+
+const sqmKvm = (index) => (index <= 0 ? null : (SQM_STOPS[index - 1] ?? null));
+const sqmValue = () => sqmKvm(Number(sqmEl.value));
+
+/** Nearest stop to a typed or URL-borne kvm value; 0 ("Alle") when absent. */
+function sqmIndex(kvm) {
+  if (kvm == null || kvm === "") return 0;
+  const n = Number(kvm);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  let best = 0;
+  for (let i = 1; i < SQM_STOPS.length; i++) {
+    if (Math.abs(SQM_STOPS[i] - n) < Math.abs(SQM_STOPS[best] - n)) best = i;
+  }
+  return best + 1;
+}
+
+function renderSqm() {
+  const kvm = sqmValue();
+  sqmEl.style.setProperty("--fill", kvm == null ? "0%" : `${(Number(sqmEl.value) / SQM_STOPS.length) * 100}%`);
+  // Never fight the person typing in it.
+  if (document.activeElement !== sqmNumEl) sqmNumEl.value = kvm == null ? "" : String(kvm);
+  sqmEl.setAttribute("aria-valuetext", kvm == null ? "Ingen mindste størrelse" : `Mindst ${nf.format(kvm)} kvm`);
+}
+
 /* ---------- filter state <-> URL ---------- */
 
 function currentParams() {
@@ -909,18 +1027,20 @@ function currentParams() {
   for (const name of ["form", "shared", "neighborhood", "furnishing"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
-  // The top stop is "no cap", so a default panel still writes an empty query.
+  // The top stop is "no cap" and the bottom one "no floor", so a default
+  // panel still writes an empty query.
   const rentMax = rentValue();
   if (rentMax != null) p.set("rentMax", String(rentMax));
-  for (const [id, key] of [["#roomSqmMin", "roomSqmMin"], ["#availableFrom", "availableFrom"]]) {
-    const value = $(id).value.trim();
-    if (value) p.set(key, value);
-  }
+  const sqmMin = sqmValue();
+  if (sqmMin != null) p.set("roomSqmMin", String(sqmMin));
+  const from = $("#availableFrom").value.trim();
+  if (from) p.set("availableFrom", from);
   const q = $("#q").value.trim();
   if (q) p.set("q", q);
   if (!$("#includeUnknown").checked) p.set("includeUnknown", "0");
+  if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
-  if ($("#sort").value !== "newest") p.set("sort", $("#sort").value);
+  if (sortValue() !== "newest") p.set("sort", sortValue());
   return p;
 }
 
@@ -929,27 +1049,32 @@ function restore(p) {
     box.checked = p.getAll(box.name).includes(box.value);
   }
   rentEl.value = String(rentIndex(p.get("rentMax")));
-  $("#roomSqmMin").value = p.get("roomSqmMin") ?? "";
+  sqmEl.value = String(sqmIndex(p.get("roomSqmMin")));
   $("#availableFrom").value = p.get("availableFrom") ?? "";
   $("#q").value = p.get("q") ?? "";
   $("#includeUnknown").checked = p.get("includeUnknown") !== "0";
+  $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
-  $("#sort").value = SORTS.includes(p.get("sort")) ? p.get("sort") : "newest";
+  setSort(p.get("sort"));
   renderRent();
+  renderSqm();
 }
 
 function clearAll() {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) box.checked = false;
-  for (const id of ["#roomSqmMin", "#availableFrom", "#q"]) $(id).value = "";
+  for (const id of ["#availableFrom", "#q"]) $(id).value = "";
   rentEl.value = String(RENT_OFF);
+  sqmEl.value = "0";
   $("#includeUnknown").checked = true;
+  $("#qualityOnly").checked = false;
   $("#includeExpired").checked = false;
-  $("#sort").value = "newest";
+  setSort("newest");
   renderRent();
+  renderSqm();
 }
 
 const hasNumericFilter = () =>
-  rentValue() != null || Boolean($("#roomSqmMin").value || $("#availableFrom").value);
+  rentValue() != null || sqmValue() != null || Boolean($("#availableFrom").value);
 
 /**
  * Every narrowing filter the user actually set, in the order worth relaxing
@@ -958,9 +1083,11 @@ const hasNumericFilter = () =>
 function activeFilters() {
   const out = [];
   if (!$("#includeUnknown").checked) out.push("slå “Vis også opslag, hvor pris eller størrelse mangler” til");
+  if ($("#qualityOnly").checked) out.push("slå “Skjul opslag uden pris, boligform eller område” fra");
   const rentMax = rentValue();
   if (rentMax != null) out.push(`hæve maks. husleje (${nf.format(rentMax)} kr.)`);
-  if ($("#roomSqmMin").value) out.push(`sænke mindste størrelse (${$("#roomSqmMin").value} kvm)`);
+  const sqmMin = sqmValue();
+  if (sqmMin != null) out.push(`sænke mindste størrelse (${nf.format(sqmMin)} kvm)`);
   if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
   const hoods = checkedValues("neighborhood");
   if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
@@ -1006,13 +1133,15 @@ function chipsFor() {
   // next to a slider that no longer filters.
   const rentMax = rentValue();
   if (rentMax != null) add(`maks. ${nf.format(rentMax)} kr.`, () => { rentEl.value = String(RENT_OFF); renderRent(); });
-  if ($("#roomSqmMin").value) add(`mindst ${$("#roomSqmMin").value} kvm`, () => { $("#roomSqmMin").value = ""; });
+  const sqmMin = sqmValue();
+  if (sqmMin != null) add(`mindst ${nf.format(sqmMin)} kvm`, () => { sqmEl.value = "0"; renderSqm(); });
   if ($("#availableFrom").value) {
     add(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`, () => { $("#availableFrom").value = ""; });
   }
   if (!$("#includeUnknown").checked) add("kun opslag med oplyste tal", () => { $("#includeUnknown").checked = true; });
+  if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
   if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
-  if (SORT_LABEL[$("#sort").value]) add(SORT_LABEL[$("#sort").value], () => { $("#sort").value = "newest"; });
+  if (SORT_LABEL[sortValue()]) add(SORT_LABEL[sortValue()], () => { setSort("newest"); });
 
   // Not a filter the user set, but the reason a "maks. 6.000 kr." list still
   // contains listings with no price at all. Its ✕ hides them.
@@ -1604,12 +1733,13 @@ const debounced = () => {
 // A drag on the slider restarts the 250ms timer on every pixel, so it still
 // costs exactly one request, fired after release.
 $("#filters").addEventListener("input", (event) => {
-  // The typed price is applied on change (blur/Enter), never mid-keystroke —
+  // A typed number is applied on change (blur/Enter), never mid-keystroke —
   // "6" on the way to "6000" must not run as a 3.000 kr cap.
-  if (event.target === rentNumEl) return;
+  if (event.target === rentNumEl || event.target === sqmNumEl) return;
   // The readout is the only feedback during a drag, so it is not debounced with
   // the query. includeUnknown changes what the price note says, not the query.
   if (event.target === rentEl || event.target === $("#includeUnknown")) renderRent();
+  if (event.target === sqmEl) renderSqm();
   debounced();
 });
 
@@ -1617,6 +1747,44 @@ rentNumEl.addEventListener("change", () => {
   rentEl.value = String(rentIndex(rentNumEl.value));
   renderRent();
   debounced();
+});
+
+sqmNumEl.addEventListener("change", () => {
+  sqmEl.value = String(sqmIndex(sqmNumEl.value));
+  renderSqm();
+  debounced();
+});
+
+/* The expandable sort bar. Radios fire `input`, so the panel's delegated
+   listener above already reloads on a choice; here is only what opens and
+   closes it. A pointer choice closes the bar; arrow keys keep it open, so
+   keyboard browsing through the radios is not yanked shut mid-choice. */
+const sortMenu = $("#sortMenu");
+const sortToggle = $("#sortToggle");
+
+function toggleSortMenu(open = sortMenu.hidden) {
+  sortMenu.hidden = !open;
+  sortToggle.setAttribute("aria-expanded", String(open));
+}
+
+sortToggle.addEventListener("click", () => toggleSortMenu());
+sortMenu.addEventListener("change", (event) => setSort(event.target.value));
+sortMenu.addEventListener("click", (event) => {
+  // detail 0 is a keyboard-synthesised click (Space on a radio) — stay open.
+  if (event.detail > 0 && event.target.matches("input")) {
+    toggleSortMenu(false);
+    sortToggle.focus();
+  }
+});
+$(".sortbar").addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !sortMenu.hidden) {
+    toggleSortMenu(false);
+    sortToggle.focus();
+  }
+});
+// Tabbing or clicking away closes the bar without stealing focus back.
+$(".sortbar").addEventListener("focusout", (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) toggleSortMenu(false);
 });
 
 $("#reset").addEventListener("click", () => {
