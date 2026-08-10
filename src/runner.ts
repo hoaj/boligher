@@ -42,3 +42,14 @@ export async function withRetry<T>(
   }
   throw lastError;
 }
+
+/** Error → string, without the `instanceof Error` ternary at six call sites. */
+export function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** One hasher construction; `chars` truncates the hex digest. */
+export function sha256Hex(input: string, chars?: number): string {
+  const digest = new Bun.CryptoHasher("sha256").update(input).digest("hex");
+  return chars === undefined ? digest : digest.slice(0, chars);
+}

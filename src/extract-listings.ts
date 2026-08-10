@@ -2,7 +2,7 @@ import { generateObject } from "ai";
 import { derive } from "./derive";
 import { MODEL_ID, model } from "./llm";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
-import { mapLimit, withRetry } from "./runner";
+import { describe, mapLimit, withRetry } from "./runner";
 import { listingSchema } from "./schema";
 import { pendingExtractions, saveExtractionFailure, saveListing, textHash } from "./store";
 
@@ -42,14 +42,16 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
         { label: `extract ${label}` },
       );
 
-      await saveListing(candidate.listing_group, object, derive(object), MODEL_ID, textHash(candidate.text));
+      const derived = derive(object);
+      await saveListing(candidate.listing_group, object, derived, MODEL_ID, textHash(candidate.text));
       ok++;
-      const scope = derive(object).in_scope ? "" : `  [ude af scope: ${object.record_type}]`;
+      const scope = derived.in_scope ? "" : `  [ude af scope: ${object.record_type}]`;
       console.log(`  ok  ${(object.neighborhood ?? "?").padEnd(16)} ${String(object.rent?.dkk ?? "?").padStart(6)} kr  ${object.title}${scope}`);
     } catch (error) {
       failed++;
-      const message = error instanceof Error ? error.message : String(error);
-      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message.slice(0, 2000));
+      const message = describe(error);
+      // saveExtractionFailure owns the length cap.
+      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message);
       console.error(`  FAIL ${label}: ${message.slice(0, 160)}`);
     }
   });

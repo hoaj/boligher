@@ -179,7 +179,6 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
   const uf = new UnionFind();
   const prints = new Map<string, { at: number; grams: Set<string> }>();
   for (const row of rows) {
-    uf.find(row.legacy_id);
     prints.set(row.legacy_id, {
       at: row.posted_at.getTime(),
       grams: shingles(normalizeText(row.text)),
@@ -410,4 +409,22 @@ export async function setWatermark(
 /** Identity of the text an extraction was made from; half a sha256 is plenty. */
 export function textHash(text: string): string {
   return new Bun.CryptoHasher("sha256").update(text).digest("hex").slice(0, 32);
+}
+
+/**
+ * Of the given posts, the ones we have no image for yet. The ingest window
+ * deliberately overlaps by six hours, so without this every re-seen post
+ * re-downloads its photos and throws them away after hashing — tens of MB of
+ * egress per run, multiplied by every group.
+ */
+export async function postsNeedingImages(legacyIds: string[]): Promise<Set<string>> {
+  if (legacyIds.length === 0) return new Set();
+  const rows = (await sql`
+    SELECT DISTINCT p.legacy_id
+    FROM posts p
+    LEFT JOIN images i ON i.legacy_id = p.legacy_id
+    WHERE p.legacy_id IN (SELECT value FROM jsonb_array_elements_text(${legacyIds}::jsonb))
+      AND i.legacy_id IS NULL
+  `) as Array<{ legacy_id: string }>;
+  return new Set(rows.map((r) => r.legacy_id));
 }

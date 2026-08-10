@@ -2,10 +2,11 @@ import { ApifyClient } from "apify-client";
 import { ACTOR_ID, GROUP_URLS, RESULTS_LIMIT } from "../config";
 import { migrate } from "../db/pg";
 import { storePostImages } from "../images";
-import { mapLimit } from "../runner";
+import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
 import {
   clusterListings,
+  postsNeedingImages,
   getWatermark,
   setWatermark,
   upsertPosts,
@@ -75,7 +76,10 @@ async function main(): Promise<void> {
   let totalNew = 0;
   const freshPosts: FacebookGroupPost[] = [];
 
-  for (const groupUrl of GROUP_URLS) {
+  // Each group has its own watermark and its own failure handling, so they are
+  // independent; awaiting them in turn made the cron take the sum of four Apify
+  // runs instead of the longest one.
+  await mapLimit(GROUP_URLS, GROUP_URLS.length, async (groupUrl) => {
     try {
       const posts = await fetchGroup(client, groupUrl);
       const stats = await upsertPosts(posts);
@@ -91,24 +95,25 @@ async function main(): Promise<void> {
       await setWatermark(groupUrl, newest, "ok", posts.length);
       freshPosts.push(...posts);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = describe(error);
       console.error(`[fetch] ${groupUrl} FAILED: ${message}`);
       await setWatermark(groupUrl, null, `error: ${message.slice(0, 200)}`, 0);
     }
-  }
+  });
 
   const { groups } = await clusterListings();
   console.log(`[cluster] ${groups} distinct listings`);
 
   // Images are fetched before extraction because the CDN URLs expire in days;
   // an extraction failure can be retried tomorrow, a missed image cannot.
+  const needImages = await postsNeedingImages(freshPosts.map((p) => p.legacyId).filter(Boolean) as string[]);
   let storedImages = 0;
   await mapLimit(freshPosts, 4, async (post) => {
-    if (!post.legacyId) return;
+    if (!post.legacyId || !needImages.has(post.legacyId)) return;
     try {
       storedImages += await storePostImages(post.legacyId, post);
     } catch (error) {
-      console.error(`[images] ${post.legacyId}: ${error instanceof Error ? error.message : error}`);
+      console.error(`[images] ${post.legacyId}: ${describe(error)}`);
     }
   });
   console.log(`[images] ${storedImages} stored`);

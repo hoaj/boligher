@@ -1,3 +1,4 @@
+import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { getImage } from "../images";
 import { DEFAULT_FILTERS, dataVersion, facets, queryListings, type Filters } from "./query";
@@ -41,16 +42,32 @@ function parseFilters(url: URL): Filters {
   };
 }
 
-const json = (body: unknown, headers: Record<string, string> = {}, status = 200) =>
-  new Response(JSON.stringify(body), {
+/** Compress when the client asked and the body is big enough to be worth it. */
+const MIN_GZIP_BYTES = 1024;
+
+function compressed(
+  body: string,
+  request: Request,
+  headers: Record<string, string>,
+  status: number,
+): Response {
+  const accepts = request.headers.get("accept-encoding")?.includes("gzip") ?? false;
+  if (!accepts || body.length < MIN_GZIP_BYTES) return new Response(body, { status, headers });
+  return new Response(Bun.gzipSync(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", ...headers },
+    headers: { ...headers, "content-encoding": "gzip", vary: "accept-encoding" },
   });
+}
 
-const shortHash = (input: string) =>
-  new Bun.CryptoHasher("sha256").update(input).digest("hex").slice(0, 12);
+const json = (
+  body: unknown,
+  request: Request,
+  headers: Record<string, string> = {},
+  status = 200,
+) =>
+  compressed(JSON.stringify(body), request, { "content-type": "application/json; charset=utf-8", ...headers }, status);
 
-const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const shortHash = (input: string) => sha256Hex(input, 12);
 
 /**
  * The extractor writes once a day, but every listings request needs the version
@@ -79,7 +96,11 @@ function matchesEtag(header: string | null, etag: string): boolean {
     });
 }
 
-async function serveStatic(pathname: string, cacheControl: string): Promise<Response | null> {
+async function serveStatic(
+  pathname: string,
+  cacheControl: string,
+  request?: Request,
+): Promise<Response | null> {
   let decoded: string;
   try {
     decoded = decodeURIComponent(pathname);
@@ -91,6 +112,12 @@ async function serveStatic(pathname: string, cacheControl: string): Promise<Resp
 
   const file = Bun.file(`${PUBLIC_DIR}${decoded}`);
   if (!(await file.exists())) return null;
+
+  const headers = { "cache-control": cacheControl, "content-type": file.type };
+  // Only text compresses usefully; a JPEG through gzip costs CPU to grow.
+  if (request && /^(text\/|image\/svg|application\/(json|javascript))/.test(file.type)) {
+    return compressed(await file.text(), request, headers, 200);
+  }
   return new Response(file, { headers: { "cache-control": cacheControl } });
 }
 
@@ -98,7 +125,7 @@ async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return json({ error: "Metoden er ikke understøttet" }, { allow: "GET, HEAD" }, 405);
+    return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
   }
 
   if (url.pathname === "/health") {
@@ -106,9 +133,9 @@ async function handle(request: Request): Promise<Response> {
     // response to an unreachable database — so this reports the query, not uptime.
     try {
       const [row] = await sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM listings`;
-      return json({ ok: true, listings: row?.n ?? 0 }, { "cache-control": "no-store" });
+      return json({ ok: true, listings: row?.n ?? 0 }, request, { "cache-control": "no-store" });
     } catch (error) {
-      return json({ ok: false, error: describe(error) }, { "cache-control": "no-store" }, 503);
+      return json({ ok: false, error: describe(error) }, request, { "cache-control": "no-store" }, 503);
     }
   }
 
@@ -123,11 +150,11 @@ async function handle(request: Request): Promise<Response> {
       return new Response(null, { status: 304, headers });
     }
     const { listings, matchCount } = await queryListings(filters);
-    return json({ filters, listings, matchCount }, headers);
+    return json({ filters, listings, matchCount }, request, headers);
   }
 
   if (url.pathname === "/api/facets") {
-    return json(await facets(), { "cache-control": "public, max-age=300" });
+    return json(await facets(), request, { "cache-control": "public, max-age=300" });
   }
 
   if (url.pathname.startsWith("/img/")) {
@@ -146,12 +173,12 @@ async function handle(request: Request): Promise<Response> {
   }
 
   if (url.pathname === "/") {
-    const shell = await serveStatic("/index.html", "public, max-age=60");
+    const shell = await serveStatic("/index.html", "public, max-age=60", request);
     if (shell) return shell;
     return new Response("public/index.html mangler", { status: 500 });
   }
 
-  const asset = await serveStatic(url.pathname, "public, max-age=3600");
+  const asset = await serveStatic(url.pathname, "public, max-age=3600", request);
   return asset ?? new Response("Not found", { status: 404 });
 }
 
@@ -167,12 +194,15 @@ const server = Bun.serve({
     } catch (error) {
       // A malformed filter or a dropped connection costs one request, not the process.
       console.error(`[web] ${request.method} ${new URL(request.url).pathname}: ${describe(error)}`);
-      return json({ error: "Der skete en fejl" }, { "cache-control": "no-store" }, 500);
+      return json({ error: "Der skete en fejl" }, request, { "cache-control": "no-store" }, 500);
     }
   },
   error(error) {
     console.error(`[web] ${describe(error)}`);
-    return json({ error: "Der skete en fejl" }, { "cache-control": "no-store" }, 500);
+    return new Response(JSON.stringify({ error: "Der skete en fejl" }), {
+      status: 500,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
   },
 });
 

@@ -47,6 +47,15 @@ export const DEFAULT_FILTERS: Filters = {
 const DISPLAYED_SQM = "COALESCE(l.room_sqm, l.home_sqm)";
 
 /**
+ * Expiry is a question about today, not a fact about the row. Evaluating it in
+ * the query means a listing lapses on the morning its deadline passes, with no
+ * re-extraction and no cron; the alternative froze the answer at extraction
+ * time and quietly kept stale rooms on the front page forever.
+ */
+const notExpired = (alias: string) =>
+  `(${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
+
+/**
  * NULLS LAST rather than SQLite's `col IS NULL, col DESC` trick, and a
  * listing_group tiebreak so OFFSET paging can't repeat or skip a row when two
  * listings share a timestamp or a price.
@@ -94,15 +103,30 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
   const bind = (value: unknown) => `$${params.push(value)}`;
 
   const where: string[] = ["l.in_scope"];
-  if (!f.includeExpired) where.push("NOT l.is_expired");
+  if (!f.includeExpired) where.push(notExpired("l"));
 
-  const oneOf = (column: string, values: string[]) => {
-    if (values.length) where.push(`${column} IN (${values.map((v) => bind(v)).join(",")})`);
+  /**
+   * `unknownToken` is how this column spells "the post does not say" — the
+   * schema uses sentinel strings for enums where it uses NULL for numbers.
+   * Without it, `includeUnknown` only covered half the filters: ticking
+   * "Møbleret" silently dropped every listing whose furnishing the model could
+   * not read, which is the exact failure the flag exists to prevent.
+   */
+  const oneOf = (column: string, values: string[], unknownToken?: string) => {
+    if (!values.length) return;
+    const list = values.map((v) => bind(v)).join(",");
+    const escape =
+      unknownToken && f.includeUnknown
+        ? ` OR ${column} IS NULL OR ${column} = ${bind(unknownToken)}`
+        : "";
+    where.push(`(${column} IN (${list})${escape})`);
   };
+  // Neighborhood and record_type have no unknown token: a listing with no
+  // neighborhood is already out of scope, and record_type is the scope gate.
   oneOf("l.neighborhood", f.neighborhoods);
   oneOf("l.record_type", f.types);
-  oneOf("l.furnishing", f.furnishing);
-  oneOf("l.gender", f.gender);
+  oneOf("l.furnishing", f.furnishing, "unknown");
+  oneOf("l.gender", f.gender, "any");
 
   // Each numeric/date filter carries its own null escape hatch, so "max 8000 kr"
   // never silently deletes every listing whose rent the model couldn't read.
@@ -182,10 +206,9 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
     postedAt: iso(r.posted_at),
     listedAt: iso(r.listed_at),
     copies: r.copies ?? 1,
-    // Generous enough that a card with little extracted data still has
-    // something to show, bounded so one 5 KB kollektiv essay can't dominate a
-    // 200-listing payload. The frontend decides how much of it to reveal.
-    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 1200),
+    // The card clamps to four lines, so anything past ~600 characters is
+    // payload nobody can see — and this ships once per listing per request.
+    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 600),
     ...asObject(r.data),
     derived: asObject(r.derived),
       images: asArray(r.images),
@@ -195,24 +218,27 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
 
 /** Facet counts for the sidebar, so empty options can be shown as disabled. */
 export async function facets(): Promise<unknown> {
-  const counts = await sql<Array<{ neighborhood: string; n: number }>>`
-    SELECT neighborhood, count(*)::int AS n FROM listings
-    WHERE in_scope AND NOT is_expired AND neighborhood IS NOT NULL
-    GROUP BY neighborhood ORDER BY n DESC`;
+  // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
+  // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
+  // no user input in either statement.
+  const [counts, totalRows] = await Promise.all([
+    sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
+      SELECT l.neighborhood, count(*)::int AS n FROM listings l
+      WHERE l.in_scope AND ${notExpired("l")} AND l.neighborhood IS NOT NULL
+      GROUP BY l.neighborhood ORDER BY n DESC`),
+    sql.unsafe<Array<Record<string, number>>>(`
+      SELECT
+        (count(*) FILTER (WHERE l.in_scope))::int AS in_scope,
+        -- in_scope still counts expired rows, so it cannot be the denominator
+        -- for the default view — that one hides expired listings.
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")}))::int AS visible,
+        (count(*) FILTER (WHERE l.rent_all_in IS NULL))::int AS unknown_rent,
+        -- Matches what the size filter and the card actually read.
+        (count(*) FILTER (WHERE COALESCE(l.room_sqm, l.home_sqm) IS NULL))::int AS unknown_sqm
+      FROM listings l`),
+  ]);
 
-  const [totals] = await sql<Array<Record<string, number>>>`
-    SELECT
-      count(*)::int AS total,
-      (count(*) FILTER (WHERE in_scope))::int AS in_scope,
-      -- in_scope still counts expired rows, so it can't be the denominator for
-      -- the default view — that one hides expired listings.
-      (count(*) FILTER (WHERE in_scope AND NOT is_expired))::int AS visible,
-      (count(*) FILTER (WHERE is_expired))::int AS expired,
-      (count(*) FILTER (WHERE rent_all_in IS NULL))::int AS unknown_rent,
-      (count(*) FILTER (WHERE room_sqm IS NULL))::int AS unknown_sqm
-    FROM listings`;
-
-  return { neighborhoods: counts, all: NEIGHBORHOODS, totals: totals ?? {} };
+  return { neighborhoods: counts, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
 }
 
 interface VersionRow {

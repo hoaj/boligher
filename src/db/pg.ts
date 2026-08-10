@@ -83,7 +83,13 @@ export async function migrate(): Promise<void> {
       ["available_from", "text", "data->>'available_from'"],
       ["rent_all_in", "double precision", "(derived->>'rent_all_in_dkk')::double precision"],
       ["deposit_dkk", "double precision", "(derived->>'deposit_dkk')::double precision"],
-      ["is_expired", "boolean", "(derived->>'is_expired')::int::boolean"],
+      // The date a listing stops being actionable. Stored as a value, never as a
+    // verdict: whether it has passed depends on when you ask, and the old
+    // stored `is_expired` froze that answer at extraction time — a listing
+    // whose move-in date passed the next day stayed "not expired" forever,
+    // because nothing re-derives a row whose text never changed.
+    ["expires_on", "text", "COALESCE(data->>'application_deadline', data->>'available_from')"],
+    ["is_expired", "boolean", "(derived->>'is_expired')::int::boolean"],
       ["in_scope", "boolean", "(derived->>'in_scope')::int::boolean"],
     ];
     for (const [name, type, expr] of generated) {

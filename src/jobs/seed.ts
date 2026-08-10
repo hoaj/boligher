@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { migrate } from "../db/pg";
 import { storePostImages } from "../images";
-import { mapLimit } from "../runner";
+import { describe, mapLimit } from "../runner";
 import { clusterListings, upsertPosts } from "../store";
 import type { FacebookGroupPost } from "../types";
 
@@ -39,7 +39,7 @@ if (process.env.S3_ACCESS_KEY_ID) {
     try {
       stored += await storePostImages(post.legacyId, post);
     } catch (error) {
-      console.error(`  image ${post.legacyId}: ${error instanceof Error ? error.message : error}`);
+      console.error(`  image ${post.legacyId}: ${describe(error)}`);
     }
   });
   console.log(`stored ${stored} images`);

@@ -1,6 +1,5 @@
 {
   "name": "boligher",
-  "module": "src/scrape.ts",
   "type": "module",
   "private": true,
   "scripts": {
@@ -8,7 +7,6 @@
     "ingest": "bun run src/jobs/ingest.ts",
     "extract": "bun run src/jobs/extract.ts",
     "dev": "bun --hot src/web/server.ts",
-    
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
@@ -18,7 +16,6 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@ai-sdk/deepinfra": "^3.0.28",
     "@ai-sdk/openai-compatible": "^3.0.28",
     "ai": "^7.0.58",
     "apify-client": "^2.24.0",
