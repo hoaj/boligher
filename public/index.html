@@ -164,7 +164,8 @@
     border-bottom: 1px solid var(--line);
   }
   .sort-row { display: flex; align-items: center; gap: 10px; }
-  .sort-row > span { flex: none; font-size: 13px; color: var(--muted); }
+  /* The row reads as one control, so the label is a click target too. */
+  .sort-row > span { flex: none; font-size: 13px; color: var(--muted); cursor: pointer; }
   /* Same box as the inputs below it, but it opens downward as rows inside the
      panel rather than as the platform's floating picker over it. */
   .sort-toggle {
@@ -1769,6 +1770,15 @@ function toggleSortMenu(open = sortMenu.hidden) {
 }
 
 sortToggle.addEventListener("click", () => toggleSortMenu());
+// The label looks like part of the control, so a press on it must count too.
+// mousedown would blur the button and the sortbar focusout below would close the menu
+// before this click ran, turning "close" into close-then-reopen — so the focus
+// change is suppressed and the button keeps focus for close-on-click-away.
+$("#sortLabel").addEventListener("mousedown", (event) => event.preventDefault());
+$("#sortLabel").addEventListener("click", () => {
+  sortToggle.focus();
+  toggleSortMenu();
+});
 sortMenu.addEventListener("change", (event) => setSort(event.target.value));
 sortMenu.addEventListener("click", (event) => {
   // detail 0 is a keyboard-synthesised click (Space on a radio) — stay open.
