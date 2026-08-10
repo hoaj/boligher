@@ -49,6 +49,7 @@ function parseFilters(url: URL): Filters {
     availableFrom: url.searchParams.get("availableFrom") || null,
     search: url.searchParams.get("q") || null,
     includeUnknown: url.searchParams.get("includeUnknown") !== "0",
+    qualityOnly: url.searchParams.get("quality") === "1",
     includeExpired: url.searchParams.get("includeExpired") === "1",
     sort: SORTS.includes(sort as never) ? (sort as Filters["sort"]) : "newest",
     limit: Math.min(num("limit") ?? DEFAULT_FILTERS.limit, 500),
