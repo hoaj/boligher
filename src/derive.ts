@@ -112,6 +112,11 @@ const RAW_ALIASES: ReadonlyArray<[string, Neighborhood]> = [
   ["Hedehusene", "Høje-Taastrup"], ["Taastrup", "Høje-Taastrup"], ["Tåstrup", "Høje-Taastrup"],
   ["Holte", "Rudersdal"], ["Birkerød", "Rudersdal"],
   ["Karlslunde", "Greve"],
+  ["Sorgenfri", "Lyngby-Taarbæk"], ["Virum", "Lyngby-Taarbæk"],
+  // Streets and acronyms only when a real post stranded on them; they match
+  // solely inside the model's own quoted fragment, never the post body.
+  ["Else Alfelts Vej", "Ørestad"],
+  ["OMK", "Sydhavn"], // Otto Mønsteds Kollegium, Rektorparken
 ];
 
 /**
