@@ -110,6 +110,13 @@ live in `oneOf`/`nullable` in `src/web/query.ts`.
 so a stored verdict freezes at extraction time and stale rooms stay on the front
 page forever. See `notExpired()` in `src/web/query.ts`.
 
+**A listing vanishes 14 days after its last posting activity.** Deliberate, not
+data loss: the default view hides clusters with no post under two weeks old, and
+"Vis opslag ældre end 2 uger" under Visning brings them back. A repost or bump
+restarts the clock, and the card's "x dage siden", the newest sort and this
+filter all read the cluster's latest `posted_at` — see `isFresh()` and
+`last_posted_at` in `src/web/query.ts`.
+
 **Filter, sort and the card must read the same size.** A card falls back from
 `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made a 108 m²
 apartment invisible to "mindst 15 kvm". `DISPLAYED_SQM` is the shared

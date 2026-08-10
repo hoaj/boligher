@@ -426,7 +426,8 @@ function render(l) {
   const prov = el("section", "provenance");
   const bits = [];
   if (l.author) bits.push(`Slået op af ${l.author}`);
-  const age = ageText(l.listedAt ?? l.postedAt);
+  // Same stamp as the card: the latest repost, not the first outing.
+  const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
   if (age) bits.push(age);
   if (l.copies > 1) bits.push(`slået op ${l.copies} gange`);
   prov.append(el("p", null, `${bits.join(" · ")}.`));
