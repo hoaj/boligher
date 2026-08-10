@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Opslag — boligher</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/tokens.css?v=2">
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -14,11 +14,29 @@
     padding: 12px clamp(16px, 3vw, 28px);
     background: var(--panel); border-bottom: 1px solid var(--line);
   }
-  .brand { display: flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; }
-  .logo { display: block; height: 24px; width: auto; color: var(--ink); }
-  .logo .frame { fill: none; stroke: var(--accent); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
-  .logo .word { fill: currentColor; }
-  .wordmark { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+  /* Same fused mark as index.html, one step smaller; here it is the way home. */
+  .brand { color: inherit; text-decoration: none; }
+  .wordmark {
+    position: relative;
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid var(--brand);
+    border-radius: 3px;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
   .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
   .back:hover { color: var(--accent); }
 
@@ -110,15 +128,7 @@
 <body>
 
 <header class="site-header">
-  <a class="brand" href="/">
-    <svg class="logo" viewBox="0 0 537 647" aria-hidden="true" focusable="false">
-      <path class="frame" d="m46.84,259.97V65.6c0-8.38,6.81-15.18,15.22-15.18h387.72c8.41,0,15.22,6.8,15.22,15.18v517.64c0,8.38-6.81,15.18-15.22,15.18H62.06c-8.41,0-15.22-6.8-15.22-15.18v-191.67"/>
-      <text class="word" x="268" y="430" text-anchor="middle"
-            font-family="ui-sans-serif, system-ui, -apple-system, sans-serif"
-            font-size="330" font-weight="700" letter-spacing="-14">bh</text>
-    </svg>
-    <span class="wordmark">boligher</span>
-  </a>
+  <a class="brand wordmark" href="/">boligher</a>
   <a class="back" href="/">← Alle opslag</a>
 </header>
 

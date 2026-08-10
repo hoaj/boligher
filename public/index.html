@@ -7,7 +7,7 @@
 <meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
 <title>boligher — boligopslag i København</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/tokens.css?v=2">
 <style>
   /* ---------- header ---------- */
 
@@ -23,23 +23,32 @@
     background: var(--panel);
     border-bottom: 1px solid var(--line);
   }
-  .brand { display: flex; align-items: center; gap: 9px; }
-  .logo { display: block; height: 26px; width: auto; color: var(--ink); }
-  .logo .frame {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1.1;
-    stroke-miterlimit: 10;
-    /* The mark is drawn at 647 units tall; at 26px the original 13-unit stroke
-       lands on half a pixel and greys out, so the hairline is pinned instead. */
-    vector-effect: non-scaling-stroke;
+  /* Logo and title fused: the frame from logo.svg drawn around the word
+     itself. An h1 for the document outline; --brand because the logo kept its
+     blue when the UI accent went green. */
+  .wordmark {
+    position: relative;
+    margin: 0;
+    padding: 4px 11px;
+    border: 1px solid var(--brand);
+    border-radius: 3px;
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
-  .logo .word { fill: currentColor; }
-  /* One bold "bh" inside the frame: the original stacked bo/lig/her renders at
-     ~4px a line at header size and its counters fill in. */
-  /* An h1 for the document outline; the reset below keeps it rendering as the
-     inline wordmark it replaced. */
-  .wordmark { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+  /* The mark's left edge stays open, as in the favicon: a sliver of the
+     header's own background interrupts the hairline. */
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
   .summary { margin: 0; font-size: 13px; color: var(--muted); }
   /* The "/ ''" is the alt text of generated content: the dot is drawn but not
      spoken, so a polite announcement no longer opens with "bullet". */
@@ -574,15 +583,7 @@
 <a class="skip" href="#cards">Spring til opslagene</a>
 
 <header class="site-header">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 537 647" aria-hidden="true" focusable="false">
-      <path class="frame" d="m46.84,259.97V65.6c0-8.38,6.81-15.18,15.22-15.18h387.72c8.41,0,15.22,6.8,15.22,15.18v517.64c0,8.38-6.81,15.18-15.22,15.18H62.06c-8.41,0-15.22-6.8-15.22-15.18v-191.67"/>
-      <text class="word" x="268" y="430" text-anchor="middle"
-            font-family="ui-sans-serif, system-ui, -apple-system, sans-serif"
-            font-size="330" font-weight="700" letter-spacing="-14">bh</text>
-    </svg>
-    <h1 class="wordmark">boligher</h1>
-  </div>
+  <h1 class="wordmark">boligher</h1>
   <p class="summary" id="summary" aria-live="polite">indlæser…</p>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
 </header>
@@ -1606,7 +1607,7 @@ $("#filterToggle").addEventListener("click", () => {
   $("#filterToggle").setAttribute("aria-expanded", String(open));
 });
 
-// The header grows a row when the brand, the summary and the toggle stop fitting
+// The header grows a row when the wordmark, the summary and the toggle stop fitting
 // on one line, so whatever sticks below it reads the measured height.
 const header = $(".site-header");
 new ResizeObserver(() => {
