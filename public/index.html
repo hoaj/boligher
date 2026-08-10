@@ -52,11 +52,6 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  .summary { margin: 0; font-size: 13px; color: var(--muted); }
-  /* The "/ ''" is the alt text of generated content: the dot is drawn but not
-     spoken, so a polite announcement no longer opens with "bullet". */
-  .summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
-
   /* ---------- layout ---------- */
 
   main {
@@ -313,8 +308,15 @@
 
   /* ---------- active filters ---------- */
 
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  /* The count sits in the grid's top right corner, on the chips' row when any
+     are up. The row wraps as a whole, so with many chips the count moves under
+     them rather than squeezing them — still right-aligned, still above the grid. */
+  .listhead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 16px; margin: 0 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
   .chips:empty { display: none; }
+  /* 9px top and bottom makes the single line as tall as a 36px chip, so the
+     count shares the first chip row's centerline. */
+  .summary { margin: 0 0 0 auto; padding: 9px 0; font-size: 13px; color: var(--muted); }
   .chip {
     display: inline-flex;
     align-items: center;
@@ -589,7 +591,6 @@
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
     .filter-toggle { display: inline-flex; }
-    .summary::before { content: none; }
     #filters { display: none; position: static; max-height: none; overflow: visible; }
     body.filters-open #filters { display: grid; }
   }
@@ -616,7 +617,6 @@
 
 <header class="site-header">
   <h1 class="wordmark">boligher</h1>
-  <p class="summary" id="summary" aria-live="polite">indlæser…</p>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
 </header>
 
@@ -675,8 +675,9 @@
       <legend>Størrelse</legend>
       <div class="field">
         <div class="slider-head">
-          <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
-               the card prints — so the label cannot say "værelse". -->
+          <!-- The server filters on the figure the card prints — the room for
+               a room offer, otherwise the whole home — so the label cannot
+               say "værelse". -->
           <label for="sqmMin">Mindste størrelse (kvm)</label>
           <input type="number" class="slider-value" id="sqmMinNum" inputmode="numeric" min="0"
                  placeholder="Alle" aria-label="Mindste størrelse i kvm">
@@ -719,6 +720,7 @@
            project unusable). The quality tick below is the one opt-in cut. -->
       <label class="check"><input type="checkbox" id="qualityOnly"><span>Skjul opslag uden pris, boligform eller område</span></label>
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
+      <label class="check"><input type="checkbox" id="includeOld"><span>Vis opslag ældre end 2 uger</span></label>
     </fieldset>
 
     <button type="button" class="btn" id="reset">Ryd filtre</button>
@@ -726,7 +728,10 @@
 
   <section aria-label="Opslag">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
-    <div class="chips" id="chips"></div>
+    <div class="listhead">
+      <div class="chips" id="chips"></div>
+      <p class="summary" id="summary" aria-live="polite">indlæser…</p>
+    </div>
     <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
   </section>
@@ -747,7 +752,7 @@
  *
  *   GET /api/listings?<query params>
  *     { filters, matchCount, listings: [{ ...ExtractedListing,
- *         id, url, author, postedAt, listedAt, copies, excerpt,
+ *         id, url, author, postedAt, listedAt, lastPostedAt, copies, excerpt,
  *         images: [{ hash, width, height }],
  *         derived: Derived }] }
  *
@@ -756,14 +761,15 @@
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
  * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
- * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1
- * and includeExpired=1 are the non-default spellings, so a default view
- * carries an empty query string. includeUnknown is a wire parameter the server
+ * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1,
+ * includeExpired=1 and includeOld=1 are the non-default spellings, so a default
+ * view carries an empty query string. includeUnknown is a wire parameter the server
  * still honours for old links, but this page no longer writes it — the panel
  * has no off-switch for opslag with missing numbers.
  *
- * matchCount is count(*) OVER () on the filtered set, so the header can say how
- * many opslag the filters actually matched rather than how big the corpus is.
+ * matchCount is count(*) OVER () on the filtered set, so the count over the grid
+ * can say how many opslag the filters actually matched rather than how big the
+ * corpus is.
  * It is read defensively: without it, paging falls back to "a full page came
  * back" and the summary drops the denominator rather than inventing one.
  */
@@ -990,6 +996,7 @@ function currentParams() {
   if (q) p.set("q", q);
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
+  if ($("#includeOld").checked) p.set("includeOld", "1");
   if (sortValue() !== "newest") p.set("sort", sortValue());
   return p;
 }
@@ -1004,6 +1011,7 @@ function restore(p) {
   $("#q").value = p.get("q") ?? "";
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
+  $("#includeOld").checked = p.get("includeOld") === "1";
   setSort(p.get("sort"));
   renderRent();
   renderSqm();
@@ -1016,6 +1024,7 @@ function clearAll() {
   sqmEl.value = "0";
   $("#qualityOnly").checked = false;
   $("#includeExpired").checked = false;
+  $("#includeOld").checked = false;
   setSort("newest");
   renderRent();
   renderSqm();
@@ -1044,12 +1053,14 @@ function activeFilters() {
 }
 
 /**
- * The suggestions for the empty state. Hidden expired opslag are the one cause
- * of emptiness the user never switched on, so the hint comes last — and it stays
- * out of activeFilters(), or an untouched page would badge itself "Filtre (1)".
+ * The suggestions for the empty state. Hidden expired and hidden old opslag are
+ * the two causes of emptiness the user never switched on, so those hints come
+ * last — and they stay out of activeFilters(), or an untouched page would badge
+ * itself "Filtre (2)".
  */
 function relaxable() {
   const out = activeFilters();
+  if (!$("#includeOld").checked) out.push("slå “Vis opslag ældre end 2 uger” til");
   if (!$("#includeExpired").checked) out.push("slå “Vis udløbne opslag” til");
   return out;
 }
@@ -1084,6 +1095,7 @@ function chipsFor() {
   }
   if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
   if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
+  if ($("#includeOld").checked) add("inkl. ældre end 2 uger", () => { $("#includeOld").checked = false; });
   if (SORT_LABEL[sortValue()]) add(SORT_LABEL[sortValue()], () => { setSort("newest"); });
 
   return out;
@@ -1243,9 +1255,9 @@ function card(listing) {
     (hood ? `Boligopslag i ${hood}` : "Boligopslag");
 
   // The badge lives inside the fixed 3:2 thumb, out of flow, so no label can
-  // cost the card a pixel of height. It is the answer to "what am I renting":
-  // 8 of 77 cards print a whole-home sqm on a room listing, and without the
-  // badge that reads as a 96 kvm bargain that does not exist.
+  // cost the card a pixel of height. It is the answer to "what am I renting",
+  // which the figures alone cannot give: a room with no stated room size
+  // prints no kvm at all, so the badge is what separates it from a whole flat.
   const kind = dwellingBadge(listing, derived);
   article.append(thumb(listing, text, kind ? el("span", "kind", kind) : null));
 
@@ -1260,7 +1272,11 @@ function card(listing) {
   body.append(heading);
 
   const rent = rentLine(listing, derived);
-  const sqm = listing.room_sqm ?? listing.home_sqm ?? null;
+  // A room offer never borrows the whole home's m²: an unstated room size
+  // prints nothing, matching DISPLAYED_SQM on the server.
+  const sqm = listing.record_type === "room_offer"
+    ? (listing.room_sqm ?? null)
+    : (listing.room_sqm ?? listing.home_sqm ?? null);
 
   const figures = el("div", "figures");
   figures.append(el("p", `rent ${rent.unknown ? "unknown" : ""}`.trim(), rent.text));
@@ -1288,7 +1304,10 @@ function card(listing) {
   timing.append(el("span", "where", hood || "Område ukendt"));
   const from = shortDate(listing.available_from);
   if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
-  const at = listing.listedAt ?? listing.postedAt;
+  // Last activity, not first listing: a repost restarts the clock, and the
+  // default view hides anything without activity for two weeks — the age
+  // printed here has to be the stamp that filter reads.
+  const at = listing.lastPostedAt ?? listing.listedAt ?? listing.postedAt;
   const age = ageText(at);
   if (age) {
     // A real <time>: without the machine-readable copy the rendered sentence is
@@ -1351,10 +1370,13 @@ function emptyState() {
 /**
  * Fallback denominator for a server that sends no matchCount: the corpus the
  * current visning can reach, not the filtered count. `visible` already leaves
- * out the expired rows; `in_scope` is what "Vis udløbne opslag" adds back.
+ * out the expired and the stale rows; `in_scope` is what the two visning ticks
+ * add back. With only one of them on this overcounts, but it is a fallback —
+ * an upper bound beats a denominator smaller than the list under it.
  */
 function reachableTotal() {
-  const total = $("#includeExpired").checked ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
+  const widened = $("#includeExpired").checked || $("#includeOld").checked;
+  const total = widened ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
   return typeof total === "number" ? total : null;
 }
 
@@ -1674,8 +1696,8 @@ $("#filterToggle").addEventListener("click", () => {
   $("#filterToggle").setAttribute("aria-expanded", String(open));
 });
 
-// The header grows a row when the wordmark, the summary and the toggle stop fitting
-// on one line, so whatever sticks below it reads the measured height.
+// The header's height is not a constant across zoom levels and widths, so
+// whatever sticks below it reads the measured height.
 const header = $(".site-header");
 new ResizeObserver(() => {
   const height = Math.round(header.getBoundingClientRect().height);

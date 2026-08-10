@@ -32,6 +32,12 @@ export interface Filters {
    */
   qualityOnly: boolean;
   includeExpired: boolean;
+  /**
+   * Show listings whose last posting activity is more than FRESH_DAYS old.
+   * Off by default: a room nobody has posted about in two weeks is almost
+   * always gone — but a repost restarts the clock, see isFresh().
+   */
+  includeOld: boolean;
   search: string | null;
   sort: "newest" | "rent_asc" | "rent_desc" | "sqm_desc";
   limit: number;
@@ -51,6 +57,7 @@ export const DEFAULT_FILTERS: Filters = {
   includeUnknown: true,
   qualityOnly: false,
   includeExpired: false,
+  includeOld: false,
   search: null,
   sort: "newest",
   limit: 200,
@@ -58,12 +65,16 @@ export const DEFAULT_FILTERS: Filters = {
 };
 
 /**
- * The size a card actually prints: the room where one is stated, otherwise the
- * whole home. Filtering and sorting must read the same expression, or a listing
- * showing "108 kvm bolig" is invisible to "mindst 15 kvm" and unsortable by
- * size — the filter would silently disagree with the number on screen.
+ * The size a card actually prints. A room offer's size is its room — falling
+ * back to the whole home sold a 414 m² kollektiv as a 414 kvm room, so an
+ * unstated room size stays unknown. A whole home keeps the fallback: its two
+ * figures describe the same unit. Filtering and sorting must read the same
+ * expression, or a listing showing "108 kvm bolig" is invisible to "mindst
+ * 15 kvm" and unsortable by size — the filter would silently disagree with
+ * the number on screen.
  */
-const DISPLAYED_SQM = "COALESCE(l.room_sqm, l.home_sqm)";
+const DISPLAYED_SQM =
+  "(CASE WHEN l.record_type = 'room_offer' THEN l.room_sqm ELSE COALESCE(l.room_sqm, l.home_sqm) END)";
 
 /**
  * Expiry is a question about today, not a fact about the row. Evaluating it in
@@ -74,13 +85,30 @@ const DISPLAYED_SQM = "COALESCE(l.room_sqm, l.home_sqm)";
 const notExpired = (alias: string) =>
   `(${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
 
+/** How long a listing stays in the default view after its last posting activity. */
+const FRESH_DAYS = 14;
+
+/**
+ * Freshness belongs to the cluster, not the canonical post: a repost or a bump
+ * arrives as a new row in the same listing_group, so "any copy under two weeks
+ * old" is what restarts the clock. Computed in the query for the same reason
+ * expiry is — a stored verdict would freeze while the calendar moved on.
+ */
+const isFresh = (alias: string) =>
+  `EXISTS (SELECT 1 FROM posts fp
+     WHERE fp.listing_group = ${alias}.listing_group
+       AND fp.posted_at >= current_date - ${FRESH_DAYS})`;
+
 /**
  * NULLS LAST rather than SQLite's `col IS NULL, col DESC` trick, and a
  * listing_group tiebreak so OFFSET paging can't repeat or skip a row when two
  * listings share a timestamp or a price.
  */
 const ORDER: Record<Filters["sort"], string> = {
-  newest: "COALESCE(p.listed_at, p.posted_at) DESC",
+  // Last activity, not first listing: a repost restarts a listing's clock, and
+  // the card's "x dage siden" prints the same stamp — sort, filter and card
+  // must agree or a reposted room reads "2 dage siden" halfway down the page.
+  newest: "COALESCE(c.last_posted_at, p.posted_at) DESC",
   rent_asc: "l.rent_all_in ASC NULLS LAST",
   rent_desc: "l.rent_all_in DESC NULLS LAST",
   sqm_desc: `${DISPLAYED_SQM} DESC NULLS LAST`,
@@ -95,7 +123,7 @@ const LISTING_SOURCE = `
     SELECT
       l.listing_group AS id, l.data, l.derived,
       p.url, p.author_name, p.posted_at, p.listed_at, p.text,
-      c.copies, i.images,
+      c.copies, c.last_posted_at, i.images,
       -- How many rows the filters actually match, so the header can say
       -- "viser 20 af 47" without a second round trip.
       count(*) OVER ()::int AS match_count
@@ -104,7 +132,9 @@ const LISTING_SOURCE = `
     LEFT JOIN LATERAL (
       -- The canonical post is one of the copies, so a zero here means its own
       -- listing_group has gone stale rather than that the listing has no post.
-      SELECT GREATEST(count(*), 1)::int AS copies FROM posts x WHERE x.listing_group = l.listing_group
+      -- last_posted_at is the newest copy: the repost that restarted the clock.
+      SELECT GREATEST(count(*), 1)::int AS copies, max(x.posted_at) AS last_posted_at
+      FROM posts x WHERE x.listing_group = l.listing_group
     ) c ON true
     LEFT JOIN LATERAL (
       SELECT COALESCE(
@@ -128,6 +158,7 @@ interface ListingRow {
   author_name: string | null;
   posted_at: Date | string;
   listed_at: Date | string | null;
+  last_posted_at: Date | string | null;
   text: string | null;
   copies: number | null;
   images: unknown;
@@ -156,6 +187,7 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
 
   const where: string[] = ["l.in_scope"];
   if (!f.includeExpired) where.push(notExpired("l"));
+  if (!f.includeOld) where.push(isFresh("l"));
 
   /**
    * `unknownToken` is how this column spells "the post does not say" — the
@@ -270,6 +302,9 @@ function shape(r: ListingRow) {
     author: r.author_name,
     postedAt: iso(r.posted_at),
     listedAt: iso(r.listed_at),
+    // When the listing was last put in front of the group — the stamp the card
+    // ages from, so a reposted room reads "2 dage siden", not its first outing.
+    lastPostedAt: iso(r.last_posted_at) ?? iso(r.posted_at),
     copies: r.copies ?? 1,
     // The card shows at most two lines; the detail page reads `text` in full.
     excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 300),
@@ -304,7 +339,7 @@ export async function facets(): Promise<unknown> {
   const [counts, formRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
-      WHERE l.in_scope AND ${notExpired("l")} AND l.neighborhood IS NOT NULL
+      WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
     // The merged panel axis plus its shared-living refinement. Same combos the
     // forms clause in queryListings filters on, or the counts would lie.
@@ -315,19 +350,19 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'hus'))::int AS hus,
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
-      WHERE l.in_scope AND ${notExpired("l")}`),
+      WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")}`),
     sql.unsafe<Array<Record<string, number>>>(`
       SELECT
         (count(*) FILTER (WHERE l.in_scope))::int AS in_scope,
-        -- in_scope still counts expired rows, so it cannot be the denominator
-        -- for the default view — that one hides expired listings.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")}))::int AS visible,
+        -- in_scope still counts expired and stale rows, so it cannot be the
+        -- denominator for the default view — that one hides both.
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")}))::int AS visible,
         -- Scoped to the same pool the visitor is looking at: unscoped these
         -- counted the whole table, and the sidebar said "106 opslag mangler
         -- størrelse" under a list of 77.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
         -- Matches what the size filter and the card actually read.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND COALESCE(l.room_sqm, l.home_sqm) IS NULL))::int AS unknown_sqm
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
       FROM listings l`),
   ]);
 
@@ -341,6 +376,7 @@ interface VersionRow {
   images_n: number;
   posts_at: Date | string | null;
   posts_n: number;
+  today: string;
 }
 
 /**
@@ -361,7 +397,11 @@ export async function dataVersion(): Promise<string> {
       (SELECT max(stored_at)     FROM images)   AS images_at,
       (SELECT count(*)::int      FROM images)   AS images_n,
       (SELECT max(last_seen_at)  FROM posts)    AS posts_at,
-      (SELECT count(*)::int      FROM posts)    AS posts_n`;
+      (SELECT count(*)::int      FROM posts)    AS posts_n,
+      -- Expiry and freshness are functions of today, not of any table: without
+      -- the date in the basis a cached 304 keeps serving yesterday's verdicts
+      -- until the next ingest happens to move a timestamp.
+      current_date::text AS today`;
 
   const basis = [
     iso(row?.listings_at) ?? "empty",
@@ -370,6 +410,7 @@ export async function dataVersion(): Promise<string> {
     row?.images_n ?? 0,
     iso(row?.posts_at) ?? "empty",
     row?.posts_n ?? 0,
+    row?.today ?? "",
   ].join("|");
 
   return new Bun.CryptoHasher("sha256").update(basis).digest("hex").slice(0, 16);
