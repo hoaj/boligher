@@ -159,6 +159,12 @@ The frontend is one self-contained `public/index.html` — inline CSS and an
 inline ES module, no build step and no external requests. Keep it that way.
 Post text goes in via `textContent`, never `innerHTML`.
 
+**Changing `tokens.css` requires bumping the `?v=` string in both HTML files.**
+Cloudflare's proxy edge-caches CSS for hours regardless of origin cache
+headers, so a deploy that edits the stylesheet without renaming its URL serves
+new HTML against the old file — and a `font:` shorthand referencing a token
+the old file lacks silently falls back to the body font.
+
 ## Known and deliberately unfixed
 
 - Group identity is a URL in `src/config.ts` while watermarks key on the same

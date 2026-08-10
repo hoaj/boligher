@@ -4,11 +4,12 @@ export const ACTOR_ID = "apify~facebook-groups-scraper";
 /**
  * Groups to scrape, each carrying a per-run watermark in `ingest_state`.
  *
- * Picked from the twelve the previous version of this project marked "brug"
- * after testing; the four it marked "dårlig" are deliberately absent. The mix
- * is intentional — the kollektiv group only ever yields rooms, so two
- * apartment groups and a rooms group were added to give the site whole homes
- * to show as well.
+ * Picked from the twelve the housing-posts project (github.com/hoaj/
+ * housing-posts, `fb_scraper/const/links.ts`, tested Oct 2023) marked "brug".
+ * The mix is intentional: the kollektiv group only ever yields rooms, so the
+ * whole-home groups keep the site from being rooms-only. A new group has no
+ * watermark and cold-starts ~14 days back, capped at RESULTS_LIMIT — well
+ * under a dollar — and a group that yields nothing costs one empty Apify call.
  */
 export const GROUP_URLS = [
   // Kollektiver i København — rooms in shared homes
@@ -19,7 +20,26 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/lejeboligerKBH",
   // Værelser København — single rooms
   "https://www.facebook.com/groups/vaerlserkobenhavn",
+  // Lejligheder til leje på Nørrebro — whole apartments, confirmed public 2026-08
+  "https://www.facebook.com/groups/lejlighederNorrebro",
+  // Boliger København — whole homes city-wide
+  "https://www.facebook.com/groups/boliger.koebenhavn",
 ];
+
+/**
+ * The bench: the remaining "brug"-tested groups, in the order worth trying.
+ * Recorded here because the only other copies of the tested list are the
+ * private housing-posts repo and a /tmp scratchpad.
+ *
+ *   682227525150336                     ROOMMATE/ROOM COPENHAGEN DENMARK — rooms, English, confirmed public
+ *   findroomandroommatesinCopenhagen    rooms, English
+ *   392100670895026 / 276651505784150 / 903433176531524 / 714147912053272
+ *                                       unidentifiable logged-out; check in a browser before paying a cold start
+ *
+ * Tested BAD in 2023 — do not re-pay for these:
+ *   246497169585891 ("gav dårlige resultat"), 927654390605074, 202556487836655,
+ *   roomsrentcopenhagen — the last three now redirect to login and look private.
+ */
 
 /** Posts per group per run. The actor bills ~$0.0026/post. */
 export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
