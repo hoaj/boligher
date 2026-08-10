@@ -440,19 +440,14 @@
      sentence rather than three things pushed to the edges. The dot belongs to
      the item that follows it, so a listing with no move-in date loses the dot
      with it: no leading dot and no doubled dot, without a branch in card(). */
-  /* Three fixed positions — område left, move-in centred, age right — so each
-     fact sits at the same x on every card and a column of cards can be scanned
-     down one edge per question. Explicit grid placement, not auto-flow: 15 of
-     77 listings have no move-in date, and without it the age would slide into
-     the centre column on exactly those cards. */
+  /* Område hard left, age hard right, and each dot OWNS its gap: the dots are
+     flex:1 spacers with a centred glyph, so the air on either side of every
+     dot is equal by construction — on every card, at every width, and with or
+     without a move-in date. card() only inserts a dot before an item that
+     exists, so no row ever leads with one. */
   .timing {
-    display: grid;
-    /* The right lane never shrinks below its content: on a tight card the
-       centre yields a few pixels leftward instead of the age overflowing its
-       lane and swallowing its own dot. Only område may lose characters. */
-    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    display: flex;
     align-items: baseline;
-    column-gap: 8px;
     /* The row cannot become a second line at any width. It could before: three
        of the 77 live cards wrapped "Frederiksberg klar 1. sep. 10 dage siden"
        inside its own span and pushed their whole grid row 18px taller. */
@@ -466,22 +461,17 @@
      contrast step above the dates — and it is the only item allowed to lose
      characters. A clipped date is a false number; a clipped område is still
      readable, and the title above usually names the place again. */
-  .timing .where { grid-column: 1; justify-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-  .timing .from { grid-column: 2; }
-  .timing .age { grid-column: 3; justify-self: end; }
-  /* The dots ride with the item they precede, so the lanes keep their
-     geometry and an absent move-in date takes its dot with it — no leading
-     or doubled dot. Declared twice: plain form first, then the alt-text form
-     ("·" / "") so the dot is drawn but not spoken; browsers without the
-     syntax keep the first declaration. */
-  .timing .from::before,
-  .timing .age::before {
-    content: "·";
-    content: "·" / "";
-    margin-right: 5px;
+  .timing .where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .timing .from,
+  .timing .age { flex: none; }
+  /* grow 1, shrink 0, basis 14px: the gaps stay equal while there is room and
+     never collapse below a readable minimum — the squeeze goes to område. */
+  .timing .dot {
+    flex: 1 0 14px;
+    text-align: center;
     color: var(--line-strong);
     /* A step up from the 12px text so the dot reads as a marker, not a fleck.
-       line-height 1 keeps the taller glyph box inside the 19px row. */
+       line-height 1 keeps the taller glyph box inside the row. */
     font-size: 16px;
     line-height: 1;
   }
@@ -1236,11 +1226,18 @@ function card(listing) {
   body.append(figures);
 
   // Third row, always present so the card height never depends on it: where it
-  // is, when it is free, and how long ago it was posted.
+  // is, when it is free, and how long ago it was posted. Each dot is a real
+  // element owning its gap (see .dot); aria-hidden so the row is read as
+  // "Valby, klar 1. sep." and not "bullet".
+  const dot = () => {
+    const d = el("span", "dot", "·");
+    d.setAttribute("aria-hidden", "true");
+    return d;
+  };
   const timing = el("div", "timing");
   timing.append(el("span", "where", hood || "Område ukendt"));
   const from = shortDate(listing.available_from);
-  if (from) timing.append(el("span", "from", `klar ${from}`));
+  if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
   const at = listing.listedAt ?? listing.postedAt;
   const age = ageText(at);
   if (age) {
@@ -1248,7 +1245,7 @@ function card(listing) {
     // the only record of the date and refreshAges() has nothing to recompute from.
     const stamp = el("time", "age", age);
     stamp.dateTime = new Date(Date.parse(at)).toISOString();
-    timing.append(stamp);
+    timing.append(dot(), stamp);
   }
   body.append(timing);
 
