@@ -144,15 +144,32 @@ function longDate(iso) {
   return `${Number(m[3])}. ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
 }
 
-function ageText(iso) {
-  if (!iso) return null;
-  const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
-  if (!Number.isFinite(days)) return null;
-  if (days <= 0) return "i dag";
-  if (days === 1) return "i går";
-  if (days < 31) return `${days} dage siden`;
-  const months = Math.floor(days / 30);
-  return months === 1 ? "en måned siden" : `${months} mdr. siden`;
+/** Local midnight, so the day count below is calendar days and not 24h periods. */
+function midnight(ms) {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/**
+ * Same function as index.html — the two files share no JS by design, and the
+ * card and this page must not disagree about how old the same listing is.
+ */
+function ageText(iso, now = Date.now()) {
+  const at = Date.parse(iso ?? "");
+  if (Number.isNaN(at)) return null;
+  const ms = Math.max(0, now - at);
+  if (ms < 60_000) return "lige nu";
+  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)} min. siden`;
+  if (ms < 86_400_000) {
+    const hours = Math.floor(ms / 3_600_000);
+    return hours === 1 ? "1 time siden" : `${hours} timer siden`;
+  }
+  const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
+  if (days <= 1) return "i går";
+  if (days <= 30) return `${days} dage siden`;
+  if (days >= 365) return "over et år siden";
+  const months = Math.min(11, Math.max(1, Math.round(days / 30.44)));
+  return months === 1 ? "1 måned siden" : `${months} mdr. siden`;
 }
 
 // Danish labels for the schema's enums. The site is Danish; the schema is not.

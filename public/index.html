@@ -284,26 +284,61 @@
   .place { margin: 0; font-size: 13px; color: var(--muted); }
 
   /* The two numbers that eliminate a listing, on one line, in the same place on
-     every card. Tabular figures so the prices line up down a column. */
+     every card. Tabular figures so the prices line up down a column. nowrap and
+     a pinned height because this row was the main uniform-height breaker:
+     measured live at a 240px column, 4 cards wrapped the kvm onto a second line
+     (50-54px) and 5 rent-only cards rendered 22px — a 28px card-height spread. */
   .figures {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
     gap: 8px;
+    min-height: 26px;
+    white-space: nowrap;
+    overflow: hidden;
     font-variant-numeric: tabular-nums;
   }
   .figures p { margin: 0; }
-  .figures .rent { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .figures .rent { flex: none; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
   .figures .rent.unknown { font-size: 14px; font-weight: 500; color: var(--faint); }
-  .figures .sqm { font-size: 13px; color: var(--muted); }
+  /* The only item allowed to lose characters: a clipped price is a false
+     number, a clipped "kvm værelse" is still readable. */
+  .figures .sqm { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted); }
 
+  /* Where it is, when it is free, how old the post is — one line, read as one
+     sentence rather than three things pushed to the edges. The dot belongs to
+     the item that follows it, so a listing with no move-in date loses the dot
+     with it: no leading dot and no doubled dot, without a branch in card(). */
   .timing {
     display: flex;
-    gap: 6px;
+    align-items: baseline;
+    min-width: 0;
+    /* The row cannot become a second line at any width. It could before: three
+       of the 77 live cards wrapped "Frederiksberg klar 1. sep. 10 dage siden"
+       inside its own span and pushed their whole grid row 18px taller. */
+    white-space: nowrap;
+    overflow: hidden;
     font-size: 12px;
+    line-height: 1.55;
     color: var(--faint);
   }
-  .timing .age { margin-left: auto; }
+  /* Declared twice so no browser loses the separator: the plain form first,
+     then the alt-text form — drawn but not spoken, so the row reads
+     "Valby, klar 1. sep." and not "bullet". The dot carries all the spacing
+     (no flex gap): 8px per separator instead of 14, which is what keeps
+     "Vesterbro" un-ellipsised at the narrowest column. */
+  .timing > * + *::before {
+    content: "·";
+    content: "·" / "";
+    margin: 0 4px;
+    color: var(--line-strong);
+  }
+  /* The anchor of the row: område is what the eye scans for, so it sits one
+     contrast step above the dates — and it is the only item allowed to lose
+     characters. A clipped date is a false number; a clipped område is still
+     readable, and the title above usually names the place again. */
+  .timing .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .timing .from,
+  .timing .age { flex: none; }
 
   /* A listing with no photo says something instead of showing a grey box: two
      lines of the post fill the image slot and keep the card the same size. */
@@ -571,15 +606,41 @@ function shortDate(value) {
   return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
 }
 
-function ageText(value) {
+const MINUTE = 60_000;
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
+
+/** Local midnight, so the day count below is calendar days and not 24h periods. */
+function midnight(ms) {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/**
+ * How old the post is, in Danish. Anything under a day is elapsed time; a day
+ * and up is counted on the calendar, because floor(elapsed / 86400000) counts
+ * 24h periods — a post from 21:23 last night read "i dag" at 07:00, and 68 of
+ * the 77 visible cards were on the wrong calendar day that way.
+ */
+function ageText(value, now = Date.now()) {
   const at = Date.parse(value ?? "");
   if (Number.isNaN(at)) return null;
-  const days = Math.floor((Date.now() - at) / 86400000);
-  if (days <= 0) return "i dag";
-  if (days === 1) return "i går";
-  if (days < 31) return `${days} dage siden`;
-  const months = Math.floor(days / 30);
-  return months < 12 ? `${months} mdr. siden` : "over et år siden";
+  // A stamp in the future is clock skew between Facebook and us, not news.
+  const ms = Math.max(0, now - at);
+  if (ms < MINUTE) return "lige nu";
+  if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min. siden`;
+  if (ms < DAY) {
+    const hours = Math.floor(ms / HOUR);
+    return hours === 1 ? "1 time siden" : `${hours} timer siden`;
+  }
+  // Rounded: a DST changeover makes one of these spans 23 or 25 hours long.
+  const days = Math.round((midnight(now) - midnight(at)) / DAY);
+  if (days <= 1) return "i går";
+  if (days <= 30) return `${days} dage siden`;
+  if (days >= 365) return "over et år siden";
+  // Clamped at 11 so a 350-day post cannot round up into a year it has not had.
+  const months = Math.min(11, Math.max(1, Math.round(days / 30.44)));
+  return months === 1 ? "1 måned siden" : `${months} mdr. siden`;
 }
 
 const checked = (name) => Array.from(document.querySelectorAll(`input[name="${name}"]:checked`));
@@ -884,8 +945,15 @@ function card(listing) {
   timing.append(el("span", "where", hood || "Område ukendt"));
   const from = shortDate(listing.available_from);
   if (from) timing.append(el("span", "from", `klar ${from}`));
-  const age = ageText(listing.listedAt ?? listing.postedAt);
-  if (age) timing.append(el("span", "age", age));
+  const at = listing.listedAt ?? listing.postedAt;
+  const age = ageText(at);
+  if (age) {
+    // A real <time>: without the machine-readable copy the rendered sentence is
+    // the only record of the date and refreshAges() has nothing to recompute from.
+    const stamp = el("time", "age", age);
+    stamp.dateTime = new Date(Date.parse(at)).toISOString();
+    timing.append(stamp);
+  }
   body.append(timing);
 
   article.append(body);
@@ -1181,6 +1249,22 @@ function describeUnknowns() {
     `Dine tal-filtre (pris, kvm, indflytning) kan kun ramme opslag, hvor vi kunne læse tallet — lige nu ${bits.join(" og ")}. ` +
     "Slår du fluebenet fra, skjuler vi også dem, hvor tallet mangler.";
 }
+
+/**
+ * The corpus turns over once a day, but the hours bucket goes stale within the
+ * hour — including across a bfcache Back from a detail page, which restores the
+ * DOM verbatim. Recomputed when the tab comes back rather than on an interval:
+ * nothing changes while nobody is looking, and this also catches the midnight
+ * roll from "i går" to "2 dage siden".
+ */
+function refreshAges() {
+  for (const stamp of document.querySelectorAll(".timing time[datetime]")) {
+    const text = ageText(stamp.dateTime);
+    if (text && text !== stamp.textContent) stamp.textContent = text;
+  }
+}
+addEventListener("visibilitychange", () => { if (!document.hidden) refreshAges(); });
+addEventListener("pageshow", () => refreshAges());
 
 /* ---------- wiring ---------- */
 

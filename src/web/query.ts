@@ -255,9 +255,12 @@ export async function facets(): Promise<unknown> {
         -- in_scope still counts expired rows, so it cannot be the denominator
         -- for the default view — that one hides expired listings.
         (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")}))::int AS visible,
-        (count(*) FILTER (WHERE l.rent_all_in IS NULL))::int AS unknown_rent,
+        -- Scoped to the same pool the visitor is looking at: unscoped these
+        -- counted the whole table, and the sidebar said "106 opslag mangler
+        -- størrelse" under a list of 77.
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
         -- Matches what the size filter and the card actually read.
-        (count(*) FILTER (WHERE COALESCE(l.room_sqm, l.home_sqm) IS NULL))::int AS unknown_sqm
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND COALESCE(l.room_sqm, l.home_sqm) IS NULL))::int AS unknown_sqm
       FROM listings l`),
   ]);
 
