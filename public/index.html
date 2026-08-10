@@ -447,7 +447,10 @@
      the centre column on exactly those cards. */
   .timing {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    /* The right lane never shrinks below its content: on a tight card the
+       centre yields a few pixels leftward instead of the age overflowing its
+       lane and swallowing its own dot. Only område may lose characters. */
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     align-items: baseline;
     column-gap: 8px;
     /* The row cannot become a second line at any width. It could before: three
@@ -466,6 +469,18 @@
   .timing .where { grid-column: 1; justify-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
   .timing .from { grid-column: 2; }
   .timing .age { grid-column: 3; justify-self: end; }
+  /* The dots ride with the item they precede, so the lanes keep their
+     geometry and an absent move-in date takes its dot with it — no leading
+     or doubled dot. Declared twice: plain form first, then the alt-text form
+     ("·" / "") so the dot is drawn but not spoken; browsers without the
+     syntax keep the first declaration. */
+  .timing .from::before,
+  .timing .age::before {
+    content: "·";
+    content: "·" / "";
+    margin-right: 5px;
+    color: var(--line-strong);
+  }
 
   /* A listing with no photo is only words — a letter from a person, not a
      missing image. So the slot reads as one: the poster's own opening in
