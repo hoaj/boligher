@@ -1,4 +1,4 @@
-import type { ExtractedListing, Neighborhood } from "./schema";
+import { NEIGHBORHOODS, type ExtractedListing, type Neighborhood } from "./schema";
 
 /**
  * Kommune per neighborhood, so "everything in Københavns Kommune" is one
@@ -95,6 +95,56 @@ export function dwellingFor(listing: ExtractedListing, postText: string): Dwelli
   };
   for (const rule of DWELLING_RULES) if (rule.re.test(region[rule.where])) return rule.key;
   return "unknown";
+}
+
+/**
+ * Suburbs the model reads correctly into neighborhood_raw but does not map to
+ * the closed list. Only towns whose kommune is unambiguous belong here.
+ */
+const RAW_ALIASES: ReadonlyArray<[string, Neighborhood]> = [
+  ["Søborg", "Gladsaxe"], ["Bagsværd", "Gladsaxe"],
+  ["Kastrup", "Tårnby"],
+  ["Vangede", "Gentofte"], ["Dyssegård", "Gentofte"], ["Charlottenlund", "Gentofte"],
+  ["Lyngby", "Lyngby-Taarbæk"],
+  ["Brønshøj", "Brønshøj-Husum"], ["Husum", "Brønshøj-Husum"],
+  ["Bispebjerg", "Bispebjerg / Nordvest"],
+  ["Værløse", "Furesø"], ["Farum", "Furesø"],
+  ["Hedehusene", "Høje-Taastrup"], ["Taastrup", "Høje-Taastrup"], ["Tåstrup", "Høje-Taastrup"],
+  ["Holte", "Rudersdal"], ["Birkerød", "Rudersdal"],
+  ["Karlslunde", "Greve"],
+];
+
+/**
+ * Whole-word containment with Danish letters intact: \b treats æøå as a word
+ * edge, so "Rødovrevej" would wrongly match a bare \b-delimited "Rødovre".
+ */
+const wordIn = (raw: string, name: string) =>
+  new RegExp(`(?<!\\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "iu").test(raw);
+
+/**
+ * gemma reliably quotes the place fragment into neighborhood_raw and then, for
+ * suburbs, still answers "Andet Danmark": 38 of the first 219 rows, roughly one
+ * offer in six wrongly pushed out of scope — with the fragment literally naming
+ * a list entry ("Gentofte", "Rødovre Station", "Husum torv"). The fragment plus
+ * the closed list settles those deterministically, so like the title it is
+ * repaired once in code rather than re-paid to the model. Only a single
+ * unambiguous hit is repaired; "Valby, Vanløse eller Rødovre" stays the
+ * model's call.
+ */
+export function repairNeighborhood(listing: ExtractedListing): ExtractedListing {
+  const raw = listing.neighborhood_raw;
+  if (!raw) return listing;
+  if (listing.neighborhood !== null && listing.neighborhood !== "Andet Danmark") return listing;
+
+  const hits = new Set<Neighborhood>();
+  for (const name of NEIGHBORHOODS) {
+    if (name === "Andet Danmark" || name === "Uden for Danmark") continue;
+    if (wordIn(raw, name)) hits.add(name);
+  }
+  for (const [alias, name] of RAW_ALIASES) if (wordIn(raw, alias)) hits.add(name);
+
+  if (hits.size !== 1) return listing;
+  return { ...listing, neighborhood: [...hits][0]! };
 }
 
 export interface Derived {
