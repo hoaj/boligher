@@ -4,6 +4,7 @@ import { migrate } from "../db/pg";
 import { storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
+import { collectUsage } from "../usage";
 import {
   clusterListings,
   postsNeedingImages,
@@ -127,6 +128,17 @@ async function main(): Promise<void> {
   console.log(`[images] ${storedImages} stored`);
 
   const { ok, failed } = await extractPending();
+
+  // The nightly cost reading for /forbrug. After extraction so the night's own
+  // spend is in the numbers; isolated because a billing API being down is not
+  // a reason to fail an ingest that already stored posts.
+  try {
+    const { errors } = await collectUsage();
+    const failedProviders = errors.map((e) => e.provider).join(", ");
+    console.log(`[usage] reading stored${failedProviders ? ` (${failedProviders} failed)` : ""}`);
+  } catch (error) {
+    console.error(`[usage] ${describe(error)}`);
+  }
 
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(

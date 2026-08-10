@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>boligher — forbrug</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<!-- Same ?v= as index.html and opslag.html — the three must move together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
+<style>
+  /* Chart series colours, validated (dataviz six checks) against --panel in
+     both modes. Fixed identity: a provider keeps its hue whatever the chart
+     shows. The site's own tokens are too muted for marks — these are the same
+     hues a step more chromatic. */
+  :root {
+    --s-apify: #0f7a4c;
+    --s-deepinfra: #c76a1a;
+    --s-railway: #3565c0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --s-apify: #2f9e69;
+      --s-deepinfra: #c8821b;
+      --s-railway: #5b87e0;
+    }
+  }
+
+  /* ---------- header, as on the front page ---------- */
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px 12px;
+    flex-wrap: wrap;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .wordmark {
+    position: relative;
+    padding: 4px 11px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: inherit;
+    text-decoration: none;
+  }
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
+  h1.summary { margin: 0; font-size: 13px; font-weight: 400; color: var(--muted); }
+  h1.summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
+
+  .header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  #status { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  .btn {
+    padding: 8px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .btn[disabled] { opacity: 0.6; cursor: default; }
+
+  .seg { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+  .seg button {
+    padding: 7px 10px;
+    border: 0;
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--line-strong); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
+  .seg button:disabled { opacity: 0.5; cursor: default; }
+
+  /* ---------- layout ---------- */
+
+  main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 48px;
+    display: grid;
+    gap: 16px;
+  }
+
+  .panel {
+    padding: 14px 16px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .panel h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- the meters ---------- */
+
+  .meters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    gap: 14px;
+  }
+  .meter { display: grid; gap: 10px; align-content: start; }
+  .meter.err { border-color: var(--warn); }
+  .who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .who .name {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .who .role { font-size: 12px; color: var(--faint); text-align: right; }
+
+  /* The reading: one large, quiet figure. The meter language lives in the
+     copy and the gauges — the number itself needs no costume. */
+  .reading { display: flex; align-items: baseline; gap: 7px; min-height: 40px; }
+  .reading .amount {
+    font-size: 31px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+  .reading .unit { font-size: 13px; color: var(--faint); }
+  .reading.quiet .amount { color: var(--faint); font-weight: 500; }
+
+  .meter .period { font-size: 12px; color: var(--faint); }
+  .meter .note { font-size: 12px; color: var(--muted); }
+  .meter .warntext { font-size: 12px; color: var(--warn); }
+
+  .gauge { display: grid; gap: 5px; }
+  .gauge .track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    overflow: hidden;
+  }
+  .gauge .fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .gauge.low .track { background: var(--warn-bg); }
+  .gauge.low .fill { background: var(--warn); }
+  .gauge .label { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) {
+    .gauge .fill { transition: width 0.4s ease; }
+  }
+
+  /* ---------- chart ---------- */
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .legend .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+  #chart svg { display: block; width: 100%; height: auto; }
+  #chart .empty { padding: 28px 0 20px; font-size: 14px; color: var(--muted); text-align: center; }
+
+  #tooltip {
+    position: fixed;
+    z-index: 30;
+    max-width: 240px;
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  #tooltip[hidden] { display: none; }
+  #tooltip .day { font-weight: 600; margin-bottom: 4px; }
+  #tooltip .row { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  #tooltip .row .k { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  #tooltip .num { font-variant-numeric: tabular-nums; }
+  #tooltip .total { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+
+  details.astable { margin-top: 10px; }
+  details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer; }
+
+  /* ---------- tables ---------- */
+
+  .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th {
+    padding: 4px 0;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+    border-bottom: 1px solid var(--line);
+  }
+  td { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
+  tr:last-child td { border-bottom: 0; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.dim { color: var(--muted); }
+
+  .foot { margin: 4px 2px 0; font-size: 12px; color: var(--faint); }
+
+  /* ---------- key gate ---------- */
+
+  /* display:grid on the sections would otherwise beat the hidden attribute. */
+  [hidden] { display: none !important; }
+
+  #gate { max-width: 380px; margin: 10vh auto 0; display: grid; gap: 10px; }
+  #gate p { margin: 0; font-size: 13px; color: var(--muted); }
+  #gate form { display: flex; gap: 8px; }
+  #gate input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+  }
+  #gate .warntext { font-size: 12px; color: var(--warn); min-height: 1em; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="wordmark" href="/">boligher</a>
+  <h1 class="summary">Forbrug</h1>
+  <div class="header-actions">
+    <span id="status" aria-live="polite"></span>
+    <div class="seg" role="group" aria-label="Valuta">
+      <button id="cur-dkk" type="button" aria-pressed="false">DKK</button>
+      <button id="cur-usd" type="button" aria-pressed="false">USD</button>
+    </div>
+    <button id="refresh" class="btn btn-primary" hidden>Aflæs nu</button>
+  </div>
+</header>
+
+<main>
+  <section id="gate" class="panel" hidden>
+    <h2>Adgangsnøgle</h2>
+    <p>Målerne viser, hvad boligher koster i drift. Nøglen er BOLIGHER_ADMIN_KEY fra miljøet.</p>
+    <form id="gate-form">
+      <input id="gate-key" type="password" autocomplete="current-password" aria-label="Adgangsnøgle">
+      <button class="btn btn-primary" type="submit">Lås op</button>
+    </form>
+    <span id="gate-error" class="warntext"></span>
+  </section>
+
+  <div id="board" hidden>
+    <section class="meters" aria-label="Målere"></section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Dagligt forbrug</h2>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="swatch" style="background: var(--s-apify)"></span>Apify</li>
+          <li><span class="swatch" style="background: var(--s-deepinfra)"></span>DeepInfra</li>
+          <li><span class="swatch" style="background: var(--s-railway)"></span>Railway</li>
+        </ul>
+      </div>
+      <div id="chart"></div>
+      <details class="astable">
+        <summary>Vis som tabel</summary>
+        <table id="chart-table"></table>
+      </details>
+    </section>
+
+    <section class="details" aria-label="Detaljer"></section>
+
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<div id="tooltip" hidden></div>
+
+<script type="module">
+  const KEY_STORE = "boligher-admin-key";
+
+  // A key in the URL is a convenient way in from a bookmark, but it must not
+  // stay in the address bar or the browser history.
+  {
+    const url = new URL(location.href);
+    const fromUrl = url.searchParams.get("key");
+    if (fromUrl) {
+      localStorage.setItem(KEY_STORE, fromUrl);
+      history.replaceState(null, "", url.pathname);
+    }
+  }
+  let adminKey = localStorage.getItem(KEY_STORE) ?? "";
+
+  const PROVIDERS = [
+    { key: "apify", label: "Apify", role: "skrab af opslag" },
+    { key: "deepinfra", label: "DeepInfra", role: "LLM-udtræk" },
+    { key: "railway", label: "Railway", role: "drift og database" },
+    { key: "cloudflare", label: "Cloudflare", role: "DNS" },
+  ];
+  const CHART_KEYS = ["apify", "deepinfra", "railway"];
+
+  const APIFY_SERVICES = {
+    PAID_ACTORS_PER_EVENT: "Facebook-skraber (pr. opslag)",
+    DATASET_READS: "Dataset-læsninger",
+    DATASET_TIMED_STORAGE_GBYTE_HOURS: "Dataset-lagring",
+    KEY_VALUE_STORE_TIMED_STORAGE_GBYTE_HOURS: "Key-value-lagring",
+    REQUEST_QUEUE_TIMED_STORAGE_GBYTE_HOURS: "Kø-lagring",
+    DATA_TRANSFER_EXTERNAL_GBYTES: "Datatrafik",
+    ACTOR_COMPUTE_UNITS: "Compute",
+  };
+  const TOKEN_TYPES = { input_tokens: "input", output_tokens: "output", cached_tokens: "cache" };
+
+  // Providers bill USD; DKK is the default view once a rate has been read.
+  // The stored preference survives a missing rate — display just falls back.
+  const CUR_STORE = "boligher-currency";
+  let currency = localStorage.getItem(CUR_STORE) === "usd" ? "usd" : "dkk";
+  let fxRate = null;
+  let lastPayload = null;
+
+  const effective = () => (fxRate ? currency : "usd");
+  const factor = () => (effective() === "dkk" ? fxRate : 1);
+  const unitLabel = () => (effective() === "dkk" ? "kr." : "$");
+  const money = (n) =>
+    `${(Number(n) * factor()).toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unitLabel()}`;
+  const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+  const clockFmt = new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit" });
+  // Billing cycles are UTC dates; formatted locally, 23:59Z becomes the next day.
+  const cycleFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", timeZone: "UTC" });
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "text") node.textContent = v;
+      else if (k === "class") node.className = v;
+      else node.setAttribute(k, v);
+    }
+    for (const child of children) node.append(child);
+    return node;
+  }
+
+  const $ = (sel) => document.querySelector(sel);
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "x-admin-key": adminKey },
+    });
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 403) {
+      showGate(adminKey ? body.error ?? "Adgangsnøglen er forkert" : "");
+      return null;
+    }
+    if (!response.ok) throw new Error(body.error ?? `Serveren svarede ${response.status}`);
+    return body;
+  }
+
+  function showGate(message) {
+    $("#gate").hidden = false;
+    $("#board").hidden = true;
+    $("#refresh").hidden = true;
+    $("#gate-error").textContent = message;
+    $("#gate-key").focus();
+  }
+
+  $("#gate-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    adminKey = $("#gate-key").value.trim();
+    localStorage.setItem(KEY_STORE, adminKey);
+    load();
+  });
+
+  /* ---------- the reading ---------- */
+
+  function reading(value, { quiet = false } = {}) {
+    const text = (Number(value) * factor()).toLocaleString("da-DK", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return el("span", { class: quiet ? "reading quiet" : "reading" }, [
+      el("span", { class: "amount", text }),
+      el("span", { class: "unit", text: unitLabel() }),
+    ]);
+  }
+
+  function gauge(left, total, label) {
+    const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+    const g = el("div", { class: share < 0.2 ? "gauge low" : "gauge" }, [
+      el("div", { class: "track" }, [
+        el("div", { class: "fill", style: `width: ${(share * 100).toFixed(1)}%` }),
+      ]),
+      el("div", { class: "label", text: label }),
+    ]);
+    return g;
+  }
+
+  /* ---------- meter cards ---------- */
+
+  function meterCard(provider, snapshot, error) {
+    const card = el("article", { class: "meter panel" });
+    card.append(
+      el("div", { class: "who" }, [
+        el("span", { class: "name", text: provider.label }),
+        el("span", { class: "role", text: provider.role }),
+      ]),
+    );
+
+    if (!snapshot) {
+      card.classList.add("err");
+      card.append(
+        el("span", { class: "reading quiet" }, [el("span", { class: "amount", text: "—" })]),
+        el("p", { class: "warntext", text: error ?? "Ingen aflæsning endnu — tryk på Aflæs nu." }),
+      );
+      return card;
+    }
+
+    const data = snapshot.data;
+    const quiet = provider.key === "cloudflare";
+    card.append(reading(Number(data.totalUsd ?? 0), { quiet }));
+
+    if (provider.key === "apify") {
+      card.append(
+        el("p", {
+          class: "period",
+          text: `Periode ${cycleFmt.format(new Date(data.cycleStart))} – ${cycleFmt.format(new Date(data.cycleEnd))}`,
+        }),
+      );
+      const credit = Number(data.creditUsd ?? 0);
+      const left = Math.max(0, credit - Number(data.totalUsd ?? 0));
+      card.append(gauge(left, credit, `Fri kredit tilbage: ${money(left)} af ${money(credit)}`));
+      if (left <= 0) card.append(el("p", { class: "warntext", text: "Kreditten er brugt — skrab står stille til næste periode." }));
+    }
+
+    if (provider.key === "deepinfra") {
+      card.append(el("p", { class: "period", text: "Forbrugt i alt, siden kontoen åbnede" }));
+      const prepaid = Number(data.prepaidUsd ?? 0);
+      const balance = Math.max(0, Number(data.balanceUsd ?? 0));
+      card.append(gauge(balance, prepaid, `Saldo: ${money(balance)} af ${money(prepaid)} indbetalt`));
+    }
+
+    if (provider.key === "railway") {
+      const trial = data.isTrialing
+        ? `Prøveperiode · ${data.trialDaysRemaining ?? "?"} dage tilbage`
+        : "Betalende plan";
+      card.append(el("p", { class: "period", text: trial }));
+      const left = Number(data.creditLeftUsd ?? 0);
+      const total = left + Number(data.totalUsd ?? 0);
+      card.append(gauge(left, total, `Kredit tilbage: ${money(left)} af ${money(total)}`));
+    }
+
+    if (provider.key === "cloudflare") {
+      card.append(el("p", { class: "note", text: "Gratis plan — ingen måler at aflæse." }));
+    }
+
+    // A reading older than a missed cron night deserves a flag, not silence.
+    const age = Date.now() - Date.parse(snapshot.capturedAt);
+    if (age > 26 * 3600_000) {
+      card.append(
+        el("p", { class: "warntext", text: `Sidst aflæst ${dayFmt.format(new Date(snapshot.capturedAt))}` }),
+      );
+    }
+    if (error) {
+      card.classList.add("err");
+      card.append(el("p", { class: "warntext", text: error }));
+    }
+    return card;
+  }
+
+  /* ---------- daily series ---------- */
+
+  function buildSeries(payload) {
+    const perDay = new Map(); // day -> { apify, deepinfra, railway }
+    const touch = (day) => {
+      if (!perDay.has(day)) perDay.set(day, { apify: 0, deepinfra: 0, railway: 0 });
+      return perDay.get(day);
+    };
+
+    // Apify reports exact daily numbers for the whole cycle; use them as-is.
+    for (const entry of payload.latest.apify?.data.daily ?? []) {
+      touch(entry.date).apify = Number(entry.usd) || 0;
+    }
+
+    // The others only expose a running counter, so each day is the diff of
+    // one snapshot per day. A negative diff is a cycle reset, not a refund.
+    for (const key of ["deepinfra", "railway"]) {
+      const rows = payload.history
+        .filter((row) => row.provider === key)
+        .sort((a, b) => (a.day < b.day ? -1 : 1));
+      for (let i = 1; i < rows.length; i++) {
+        touch(rows[i].day)[key] = Math.max(0, rows[i].totalUsd - rows[i - 1].totalUsd);
+      }
+    }
+
+    return [...perDay.entries()]
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+      .slice(-14)
+      .map(([day, values]) => ({ day, ...values }));
+  }
+
+  /* ---------- chart ---------- */
+
+  const SVG = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+
+  /** Rounded top corners only — the data end; the baseline stays square. */
+  function topRoundedPath(x, y, w, h, r) {
+    const rr = Math.min(r, h, w / 2);
+    return (
+      `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} ` +
+      `H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`
+    );
+  }
+
+  function niceStep(max) {
+    for (const step of [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50]) {
+      if (max / step <= 4) return step;
+    }
+    return 100;
+  }
+
+  function drawChart(series) {
+    const host = $("#chart");
+    host.textContent = "";
+    const withData = series.filter((row) => CHART_KEYS.some((key) => row[key] > 0));
+    if (!withData.length) {
+      host.append(
+        el("p", { class: "empty", text: "Målingerne samler sig her dag for dag — første søjler kommer efter næste aflæsning." }),
+      );
+      return;
+    }
+
+    const W = 720, H = 230;
+    const m = { top: 10, right: 8, bottom: 26, left: 44 };
+    const plotW = W - m.left - m.right;
+    const plotH = H - m.top - m.bottom;
+
+    // Geometry and ticks live in the displayed currency so the axis rounds to
+    // clean kroner; the tooltip gets the raw USD rows and converts itself.
+    const f = factor();
+    const disp = series.map((row) => {
+      const out = { day: row.day };
+      for (const key of CHART_KEYS) out[key] = row[key] * f;
+      return out;
+    });
+
+    const maxTotal = Math.max(...disp.map((row) => CHART_KEYS.reduce((s, k) => s + row[k], 0)));
+    const step = niceStep(maxTotal);
+    const yMax = Math.max(step, Math.ceil(maxTotal / step) * step);
+    const y = (v) => m.top + plotH * (1 - v / yMax);
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      role: "img",
+      "aria-label": "Dagligt forbrug pr. udbyder — tallene står i tabellen nedenfor",
+    });
+
+    for (let v = 0; v <= yMax + 1e-9; v += step) {
+      svg.append(svgEl("line", {
+        x1: m.left, x2: W - m.right, y1: y(v), y2: y(v),
+        stroke: "var(--line)", "stroke-width": v === 0 ? 1.5 : 1,
+      }));
+      const tick = svgEl("text", {
+        x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end",
+        "font-size": 11, fill: "var(--faint)", style: "font-variant-numeric: tabular-nums",
+      });
+      tick.textContent = v.toLocaleString("da-DK", { maximumFractionDigits: 2 });
+      svg.append(tick);
+    }
+
+    const band = plotW / disp.length;
+    const barW = Math.min(24, band * 0.6);
+    const GAP = 2; // the surface gap between stacked segments
+
+    disp.forEach((row, i) => {
+      const x = m.left + band * i + (band - barW) / 2;
+      const stack = CHART_KEYS.map((key) => ({ key, value: row[key] })).filter((s) => s.value > 0);
+
+      // Each segment owns its value-proportional span; the gap above a lower
+      // segment is carved out of the upper one's bottom, so totals stay true.
+      let cursor = y(0);
+      stack.forEach((segment, j) => {
+        const h = (segment.value / yMax) * plotH;
+        const top = cursor - h;
+        const inset = j > 0 ? GAP : 0;
+        const height = Math.max(0.5, h - inset);
+        const isTopmost = j === stack.length - 1;
+        const mark = isTopmost
+          ? svgEl("path", { d: topRoundedPath(x, top, barW, height, 4), fill: `var(--s-${segment.key})` })
+          : svgEl("rect", { x, y: top, width: barW, height, fill: `var(--s-${segment.key})` });
+        svg.append(mark);
+        cursor = top;
+      });
+
+      const label = svgEl("text", {
+        x: x + barW / 2, y: H - 8, "text-anchor": "middle",
+        "font-size": 11, fill: "var(--faint)",
+      });
+      const d = new Date(row.day + "T12:00:00");
+      const every = series.length > 9 ? 2 : 1;
+      if (i % every === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
+      svg.append(label);
+
+      // Hover target: the whole day band, comfortably bigger than the marks.
+      const hit = svgEl("rect", {
+        x: m.left + band * i, y: m.top, width: band, height: plotH,
+        fill: "transparent",
+      });
+      hit.addEventListener("pointerenter", (event) => showTip(event, series[i]));
+      hit.addEventListener("pointermove", (event) => moveTip(event));
+      hit.addEventListener("pointerleave", hideTip);
+      svg.append(hit);
+    });
+
+    host.append(svg);
+  }
+
+  const tooltip = $("#tooltip");
+  function showTip(event, row) {
+    tooltip.textContent = "";
+    const d = new Date(row.day + "T12:00:00");
+    tooltip.append(el("div", { class: "day", text: dayFmt.format(d) }));
+    let total = 0;
+    for (const provider of PROVIDERS) {
+      const value = row[provider.key];
+      if (!value) continue;
+      total += value;
+      tooltip.append(
+        el("div", { class: "row" }, [
+          el("span", { class: "k" }, [
+            el("span", { class: "swatch", style: `width:8px;height:8px;border-radius:2px;background:var(--s-${provider.key})` }),
+            el("span", { text: provider.label }),
+          ]),
+          el("span", { class: "num", text: money(value) }),
+        ]),
+      );
+    }
+    tooltip.append(
+      el("div", { class: "row total" }, [
+        el("span", { class: "k", text: "I alt" }),
+        el("span", { class: "num", text: money(total) }),
+      ]),
+    );
+    tooltip.hidden = false;
+    moveTip(event);
+  }
+  function moveTip(event) {
+    const pad = 14;
+    const rect = tooltip.getBoundingClientRect();
+    let x = event.clientX + pad;
+    if (x + rect.width > innerWidth - 8) x = event.clientX - rect.width - pad;
+    let yPos = event.clientY - rect.height / 2;
+    yPos = Math.max(8, Math.min(yPos, innerHeight - rect.height - 8));
+    tooltip.style.left = `${x}px`;
+    tooltip.style.top = `${yPos}px`;
+  }
+  function hideTip() {
+    tooltip.hidden = true;
+  }
+
+  function chartTable(series) {
+    const table = $("#chart-table");
+    table.textContent = "";
+    const head = el("tr", {}, [el("th", { text: "Dag" })]);
+    for (const key of CHART_KEYS) {
+      head.append(el("th", { class: "num", text: PROVIDERS.find((p) => p.key === key).label }));
+    }
+    table.append(el("thead", {}, [head]));
+    const body = el("tbody");
+    for (const row of series) {
+      const tr = el("tr", {}, [el("td", { text: dayFmt.format(new Date(row.day + "T12:00:00")) })]);
+      for (const key of CHART_KEYS) tr.append(el("td", { class: "num", text: money(row[key]) }));
+      body.append(tr);
+    }
+    table.append(body);
+  }
+
+  /* ---------- detail tables ---------- */
+
+  function detailPanel(title, headers, rows, note) {
+    const panel = el("section", { class: "panel" }, [el("h2", { text: title })]);
+    if (rows.length) {
+      const table = el("table");
+      const head = el("tr");
+      headers.forEach((h, i) => head.append(el("th", { class: i > 0 ? "num" : "", text: h })));
+      table.append(el("thead", {}, [head]), el("tbody", {}, rows));
+      panel.append(table);
+    } else {
+      panel.append(el("p", { class: "note", text: "Ingen aflæsning endnu." }));
+    }
+    if (note) panel.append(el("p", { class: "foot", text: note }));
+    return panel;
+  }
+
+  function renderDetails(payload) {
+    const host = $(".details");
+    host.textContent = "";
+
+    const months = payload.latest.deepinfra?.data.months ?? [];
+    const items = months.length ? months[months.length - 1].items ?? [] : [];
+    host.append(
+      detailPanel(
+        "DeepInfra · pr. model",
+        ["Model", "Tokens", "Beløb"],
+        items.slice(0, 6).map((item) =>
+          el("tr", {}, [
+            el("td", { text: `${item.model.split("/").pop()} · ${TOKEN_TYPES[item.type] ?? item.type}` }),
+            el("td", { class: "num dim", text: `${(item.units / 1e6).toLocaleString("da-DK", { maximumFractionDigits: 2 })} mio.` }),
+            el("td", { class: "num", text: money(item.usd) }),
+          ]),
+        ),
+        "Indeværende måned.",
+      ),
+    );
+
+    const services = payload.latest.railway?.data.services ?? [];
+    host.append(
+      detailPanel(
+        "Railway · pr. tjeneste",
+        ["Tjeneste", "Beløb"],
+        services.map((service) =>
+          el("tr", {}, [
+            el("td", { text: service.name }),
+            el("td", { class: "num", text: money(service.usd) }),
+          ]),
+        ),
+        "Cirka-fordeling af de seneste 30 dage; totalen på måleren er Railways egen.",
+      ),
+    );
+
+    const apifyServices = payload.latest.apify?.data.services ?? [];
+    host.append(
+      detailPanel(
+        "Apify · pr. ydelse",
+        ["Ydelse", "Beløb"],
+        apifyServices.slice(0, 6).map((service) =>
+          el("tr", {}, [
+            el("td", { text: APIFY_SERVICES[service.name] ?? service.name.toLowerCase() }),
+            el("td", { class: "num", text: money(service.usd) }),
+          ]),
+        ),
+        "Indeværende betalingsperiode.",
+      ),
+    );
+  }
+
+  /* ---------- assembly ---------- */
+
+  function render(payload) {
+    lastPayload = payload;
+    fxRate = Number(payload.latest.fx?.data.usdToDkk) || null;
+    syncSeg();
+
+    $("#gate").hidden = true;
+    $("#board").hidden = false;
+    $("#refresh").hidden = false;
+
+    const errorFor = (key) => payload.errors?.find((e) => e.provider === key)?.error;
+    const meters = $(".meters");
+    meters.textContent = "";
+    for (const provider of PROVIDERS) {
+      meters.append(meterCard(provider, payload.latest[provider.key], errorFor(provider.key)));
+    }
+
+    const series = buildSeries(payload);
+    drawChart(series);
+    chartTable(series);
+    renderDetails(payload);
+
+    const newest = Object.values(payload.latest)
+      .map((snapshot) => Date.parse(snapshot.capturedAt))
+      .sort((a, b) => b - a)[0];
+    $("#status").textContent = newest ? `Aflæst ${clockFmt.format(new Date(newest))}` : "";
+
+    $("#foot").textContent =
+      effective() === "dkk"
+        ? `Omregnet fra dollars med ECB-kursen ${fxRate.toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
+        : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.";
+  }
+
+  function syncSeg() {
+    $("#cur-dkk").disabled = !fxRate;
+    $("#cur-dkk").title = fxRate ? "" : "Kursen kommer med næste aflæsning";
+    const active = effective();
+    for (const [id, cur] of [["#cur-usd", "usd"], ["#cur-dkk", "dkk"]]) {
+      const on = active === cur;
+      $(id).classList.toggle("on", on);
+      $(id).setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  function setCurrency(next) {
+    currency = next;
+    localStorage.setItem(CUR_STORE, next);
+    if (lastPayload) render(lastPayload);
+    else syncSeg();
+  }
+
+  $("#cur-dkk").addEventListener("click", () => setCurrency("dkk"));
+  $("#cur-usd").addEventListener("click", () => setCurrency("usd"));
+
+  async function load() {
+    try {
+      const payload = await api("/api/usage");
+      if (payload) render(payload);
+    } catch (error) {
+      showGate(String(error.message ?? error));
+    }
+  }
+
+  $("#refresh").addEventListener("click", async () => {
+    const button = $("#refresh");
+    button.disabled = true;
+    $("#status").textContent = "Aflæser …";
+    try {
+      const payload = await api("/api/usage/refresh", { method: "POST" });
+      if (payload) render(payload);
+    } catch (error) {
+      $("#status").textContent = String(error.message ?? error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  syncSeg();
+  if (adminKey) load();
+  else showGate("");
+</script>
+</body>
+</html>

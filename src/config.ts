@@ -47,3 +47,9 @@ export const GROUP_URLS = [
 /** Posts per group per run. The actor bills ~$0.0026/post. */
 export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 
+/**
+ * The Railway workspace the /forbrug dashboard reads usage for. Not a secret —
+ * every query against it still needs RAILWAY_API_TOKEN.
+ */
+export const RAILWAY_WORKSPACE_ID = "9a3a40c6-14fe-4717-aa12-b206402a7798";
+
