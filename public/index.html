@@ -440,10 +440,16 @@
      sentence rather than three things pushed to the edges. The dot belongs to
      the item that follows it, so a listing with no move-in date loses the dot
      with it: no leading dot and no doubled dot, without a branch in card(). */
+  /* Three fixed positions — område left, move-in centred, age right — so each
+     fact sits at the same x on every card and a column of cards can be scanned
+     down one edge per question. Explicit grid placement, not auto-flow: 15 of
+     77 listings have no move-in date, and without it the age would slide into
+     the centre column on exactly those cards. */
   .timing {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: baseline;
-    min-width: 0;
+    column-gap: 8px;
     /* The row cannot become a second line at any width. It could before: three
        of the 77 live cards wrapped "Frederiksberg klar 1. sep. 10 dage siden"
        inside its own span and pushed their whole grid row 18px taller. */
@@ -453,24 +459,13 @@
     line-height: 1.55;
     color: var(--faint);
   }
-  /* Declared twice so no browser loses the separator: the plain form first,
-     then the alt-text form — drawn but not spoken, so the row reads
-     "Valby, klar 1. sep." and not "bullet". The dot carries all the spacing
-     (no flex gap): 8px per separator instead of 14, which is what keeps
-     "Vesterbro" un-ellipsised at the narrowest column. */
-  .timing > * + *::before {
-    content: "·";
-    content: "·" / "";
-    margin: 0 4px;
-    color: var(--line-strong);
-  }
   /* The anchor of the row: område is what the eye scans for, so it sits one
      contrast step above the dates — and it is the only item allowed to lose
      characters. A clipped date is a false number; a clipped område is still
      readable, and the title above usually names the place again. */
-  .timing .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-  .timing .from,
-  .timing .age { flex: none; }
+  .timing .where { grid-column: 1; justify-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .timing .from { grid-column: 2; }
+  .timing .age { grid-column: 3; justify-self: end; }
 
   /* A listing with no photo is only words — a letter from a person, not a
      missing image. So the slot reads as one: the poster's own opening in

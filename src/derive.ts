@@ -66,6 +66,9 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // Unlike kollektiv, bofællesskab survives only in the subject region: six of
   // its eleven hits are an ordinary flatshare describing the tenant it wants.
   { key: "kollektiv", re: /bof(æ|ae)llesskab/, where: "subject" },
+  // Rækkehus, villa and parcelhus fold into hus on purpose: the corpus holds
+  // one of each, and a filter row per subtype would be permanently near-empty.
+  // Split rækkehus out the day the counts justify their own row.
   { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
   { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
   { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
