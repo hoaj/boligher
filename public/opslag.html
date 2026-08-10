@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Opslag — boligher</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; }
+  .logo { display: block; height: 24px; width: auto; color: var(--ink); }
+  .logo .frame { fill: none; stroke: var(--accent); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+  .logo .word { fill: currentColor; }
+  .wordmark { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+  .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+
+  main {
+    max-width: 860px; margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+  }
+
+  h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  .place { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+
+  /* ---------- gallery ---------- */
+
+  .gallery { display: grid; gap: 8px; margin: 0 0 22px; }
+  .gallery .lead {
+    aspect-ratio: 3 / 2; border-radius: var(--radius); overflow: hidden;
+    background: var(--accent-soft); border: 1px solid var(--line);
+  }
+  .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .strip button {
+    padding: 0; aspect-ratio: 1; border-radius: var(--radius-sm); overflow: hidden;
+    border: 1px solid var(--line); background: var(--accent-soft); cursor: pointer;
+  }
+  .strip button[aria-current="true"] { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* ---------- key figures ---------- */
+
+  .keys {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    gap: 1px; margin: 0 0 22px;
+    background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  }
+  .keys div { padding: 12px 14px; background: var(--panel); }
+  .keys dt { margin: 0 0 3px; font-size: 12px; color: var(--muted); }
+  .keys dd { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .keys dd.none { font-size: 14px; font-weight: 500; color: var(--faint); }
+
+  /* ---------- call to action ---------- */
+
+  .cta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 14px 16px; margin: 0 0 24px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+  }
+  .cta p { margin: 0; font-size: 13px; color: var(--muted); flex: 1 1 220px; }
+  .cta a {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 18px;
+    border-radius: var(--radius-sm); background: var(--accent);
+    color: var(--panel); font-size: 15px; font-weight: 600; text-decoration: none;
+  }
+  .cta a:hover { filter: brightness(1.08); }
+
+  /* ---------- sections ---------- */
+
+  section { margin: 0 0 26px; }
+  h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+  h2 .count { margin-left: 6px; font-weight: 400; color: var(--faint); }
+
+  .post {
+    margin: 0; padding: 16px 18px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+    font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+
+  .facts { margin: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .facts > div {
+    display: grid; grid-template-columns: minmax(140px, 34%) 1fr; gap: 14px;
+    padding: 9px 16px; background: var(--panel); font-size: 14px;
+  }
+  .facts > div + div { border-top: 1px solid var(--line); }
+  .facts dt { margin: 0; color: var(--muted); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+
+  .caveats { margin: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); }
+  .caveats ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+  .caveats strong { font-size: 14px; }
+
+  .provenance { font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .provenance a { color: inherit; }
+
+  .state { padding: 48px 16px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="/">
+    <svg class="logo" viewBox="0 0 537 647" aria-hidden="true" focusable="false">
+      <path class="frame" d="m46.84,259.97V65.6c0-8.38,6.81-15.18,15.22-15.18h387.72c8.41,0,15.22,6.8,15.22,15.18v517.64c0,8.38-6.81,15.18-15.22,15.18H62.06c-8.41,0-15.22-6.8-15.22-15.18v-191.67"/>
+      <text class="word" x="268" y="430" text-anchor="middle"
+            font-family="ui-sans-serif, system-ui, -apple-system, sans-serif"
+            font-size="330" font-weight="700" letter-spacing="-14">bh</text>
+    </svg>
+    <span class="wordmark">boligher</span>
+  </a>
+  <a class="back" href="/">← Alle opslag</a>
+</header>
+
+<main id="main">
+  <p class="state" id="state">Henter opslaget…</p>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const nf = new Intl.NumberFormat("da-DK");
+const kr = (n) => (n == null ? null : `${nf.format(Math.round(n))} kr.`);
+
+const MONTHS = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+function longDate(iso) {
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+  if (!m) return null;
+  return `${Number(m[3])}. ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+function ageText(iso) {
+  if (!iso) return null;
+  const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
+  if (!Number.isFinite(days)) return null;
+  if (days <= 0) return "i dag";
+  if (days === 1) return "i går";
+  if (days < 31) return `${days} dage siden`;
+  const months = Math.floor(days / 30);
+  return months === 1 ? "en måned siden" : `${months} mdr. siden`;
+}
+
+// Danish labels for the schema's enums. The site is Danish; the schema is not.
+const FURNISH = {
+  furnished: "Møbleret", partly_furnished: "Delvist møbleret",
+  unfurnished: "Umøbleret", tenant_choice: "Møblering valgfri",
+};
+const GENDER = {
+  woman: "Kvinde", man: "Mand", nonbinary: "Non-binær",
+  woman_or_nonbinary: "Kvinde eller non-binær", man_or_nonbinary: "Mand eller non-binær",
+};
+const TYPE = {
+  room_offer: "Værelse i delebolig", home_offer: "Hel bolig",
+  wanted: "Søger bolig", not_a_listing: "Ikke et boligopslag", not_housing: "Ikke en bolig",
+};
+const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
+const RESTRICTION = {
+  no_children: "Ingen børn", no_pets: "Ingen kæledyr", no_smoking_indoors: "Rygning forbudt indendørs",
+  no_couples: "Ikke til par", couples_welcome: "Par er velkomne",
+  children_welcome: "Børn er velkomne", pets_welcome: "Kæledyr er velkomne",
+};
+const WARN_TEXT = {
+  rent_scope_unclear: "Det er uklart om prisen dækker værelset eller hele boligen.",
+  deposit_from_months: "Depositum er kun oplyst i måneder, så beløbet er regnet ud fra huslejen.",
+  location_unconfirmed: "Området er gættet ud fra et vejnavn og er ikke bekræftet.",
+  bilingual_conflict: "Den danske og den engelske version af opslaget er uenige om et tal.",
+  unpriced_extras: "Opslaget nævner faste udgifter, men ikke hvad de koster.",
+  stock_photos: "Billederne er ikke af den konkrete bolig.",
+  home_not_yet_built: "Boligen findes ikke endnu.",
+  implausible_rent_per_sqm: "Prisen pr. kvm ser urealistisk ud.",
+  self_contradictory: "Opslaget modsiger sig selv.",
+};
+
+function gallery(images) {
+  const wrap = el("div", "gallery");
+  const lead = el("div", "lead");
+  const img = document.createElement("img");
+  img.src = `/img/${encodeURIComponent(images[0].hash)}`;
+  img.alt = "";
+  img.decoding = "async";
+  lead.append(img);
+  wrap.append(lead);
+
+  if (images.length > 1) {
+    const strip = el("div", "strip");
+    images.forEach((image, i) => {
+      const button = el("button");
+      button.type = "button";
+      button.setAttribute("aria-label", `Billede ${i + 1} af ${images.length}`);
+      if (i === 0) button.setAttribute("aria-current", "true");
+      const t = document.createElement("img");
+      t.src = `/img/${encodeURIComponent(image.hash)}`;
+      t.alt = "";
+      t.loading = "lazy";
+      t.decoding = "async";
+      button.append(t);
+      button.addEventListener("click", () => {
+        img.src = t.src;
+        for (const other of strip.children) other.removeAttribute("aria-current");
+        button.setAttribute("aria-current", "true");
+      });
+      strip.append(button);
+    });
+    wrap.append(strip);
+  }
+  return wrap;
+}
+
+/** The four numbers a card could not carry, in full. */
+function keyFigures(l, d) {
+  const dl = el("dl", "keys");
+  const add = (label, value) => {
+    const cell = el("div");
+    cell.append(el("dt", null, label));
+    cell.append(el("dd", value ? null : "none", value ?? "Ikke oplyst"));
+    dl.append(cell);
+  };
+  add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
+  const sqm = l.room_sqm ?? l.home_sqm;
+  add(l.room_sqm != null ? "Værelse" : "Bolig", sqm != null ? `${nf.format(sqm)} kvm` : null);
+  add("Indflytning", longDate(l.available_from));
+  add("Ved indflytning", kr(d.move_in_cost_dkk));
+  return dl;
+}
+
+/** Everything the model read, labelled in Danish. Omits what it could not read. */
+function aiFacts(l, d) {
+  const dl = el("dl", "facts");
+  const row = (label, value) => {
+    if (value == null || value === "") return;
+    const div = el("div");
+    div.append(el("dt", null, label));
+    div.append(el("dd", null, String(value)));
+    dl.append(div);
+  };
+
+  row("Type", TYPE[l.record_type]);
+  row("Område", l.neighborhood);
+  row("Adresse i opslaget", l.neighborhood_raw);
+  row("Kommune", d.kommune);
+  row("Husleje", kr(l.rent?.dkk) && `${kr(l.rent.dkk)}/md.`);
+  row("Pris for par", kr(l.rent?.couple_dkk) && `${kr(l.rent.couple_dkk)}/md.`);
+  if (Array.isArray(l.monthly_extras) && l.monthly_extras.length) {
+    row("Faste udgifter", l.monthly_extras.map((e) => (e.dkk != null ? `${e.label} ${kr(e.dkk)}` : `${e.label} (pris ikke oplyst)`)).join(" · "));
+  }
+  row("Husleje i alt", kr(d.rent_all_in_dkk) && `${kr(d.rent_all_in_dkk)}/md.`);
+  row("Pris pr. kvm", d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} kr.` : null);
+  row("Depositum", kr(d.deposit_dkk) ?? (l.deposit?.months != null ? `${l.deposit.months} måneders husleje` : null));
+  row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));
+  row("Værelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
+  row("Hele boligen", l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null);
+  row("Indflytning", longDate(l.available_from));
+  row("Fraflytning", longDate(l.tenancy?.end_date));
+  row("Lejeperiode", d.duration_months != null ? `${d.duration_months} måneder` : null);
+  row("Lejeforhold", TERM[d.lease_term_resolved] !== "Ikke oplyst" ? TERM[d.lease_term_resolved] : null);
+  row("Mindste lejetid", l.tenancy?.min_stay_months != null ? `${l.tenancy.min_stay_months} måneder` : null);
+  row("Ansøgningsfrist", longDate(l.application_deadline));
+  row("Beboere i forvejen", l.household_size);
+  row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
+  row("Møblering", FURNISH[l.furnishing]);
+  row("Søger", GENDER[l.seeking_gender]);
+  if (l.age_range && (l.age_range.min != null || l.age_range.max != null)) {
+    const { min, max, is_soft } = l.age_range;
+    const span = min != null && max != null ? `${min}–${max} år` : min != null ? `fra ${min} år` : `op til ${max} år`;
+    row("Alder", is_soft ? `${span} (fleksibelt)` : span);
+  }
+  if (Array.isArray(l.restrictions) && l.restrictions.length) {
+    row("Regler", l.restrictions.map((r) => RESTRICTION[r] ?? r).filter(Boolean).join(" · "));
+  }
+  row("Kontakt", l.contact_email ?? l.contact_phone);
+  return dl;
+}
+
+function render(l) {
+  const d = l.derived ?? {};
+  const main = $("#main");
+  main.replaceChildren();
+
+  document.title = `${d.title ?? "Opslag"} — boligher`;
+
+  main.append(el("h1", null, d.title || l.title || "Boligopslag"));
+  const place = [l.neighborhood, l.neighborhood_raw].filter(Boolean);
+  // The raw fragment is often just the bydel again; only add what it adds.
+  const placeText = place.length === 2 && place[0].toLowerCase() === place[1].toLowerCase()
+    ? place[0] : place.join(" · ");
+  main.append(el("p", "place", placeText || "Område ikke fundet"));
+
+  const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
+  if (images.length) main.append(gallery(images));
+
+  main.append(keyFigures(l, d));
+
+  const cta = el("div", "cta");
+  cta.append(el("p", "Du ansøger på Facebook — boligher viser kun opslaget."));
+  if (/^https?:\/\//i.test(String(l.url ?? ""))) {
+    const a = el("a", null, "Åbn opslaget på Facebook ↗");
+    a.href = l.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    cta.append(a);
+  } else {
+    cta.append(el("p", null, "Der er ikke noget link til det oprindelige opslag."));
+  }
+  main.append(cta);
+
+  const shown = (Array.isArray(d.warnings) ? d.warnings : []).filter((w) => {
+    if (w === "rent_scope_unclear" && d.rent_covers_resolved != null) return false;
+    return Boolean(WARN_TEXT[w]);
+  });
+  if (shown.length) {
+    const box = el("div", "caveats");
+    box.append(el("strong", null, "Vær opmærksom på"));
+    const ul = el("ul");
+    for (const w of shown) ul.append(el("li", null, WARN_TEXT[w]));
+    box.append(ul);
+    main.append(box);
+  }
+
+  const postSection = el("section");
+  postSection.append(el("h2", null, "Opslaget"));
+  postSection.append(el("p", "post", l.text || l.excerpt || "Opslaget har ingen tekst."));
+  main.append(postSection);
+
+  const aiSection = el("section");
+  const h2 = el("h2", null, "Læst af AI");
+  h2.append(el("span", "count", "— tjek altid mod opslaget"));
+  aiSection.append(h2);
+  aiSection.append(aiFacts(l, d));
+  main.append(aiSection);
+
+  const prov = el("section", "provenance");
+  const bits = [];
+  if (l.author) bits.push(`Slået op af ${l.author}`);
+  const age = ageText(l.listedAt ?? l.postedAt);
+  if (age) bits.push(age);
+  if (l.copies > 1) bits.push(`slået op ${l.copies} gange`);
+  prov.append(el("p", null, `${bits.join(" · ")}.`));
+  prov.append(el("p", null,
+    "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord."));
+  main.append(prov);
+}
+
+async function load() {
+  const id = decodeURIComponent(location.pathname.replace(/^\/opslag\//, "").replace(/\/$/, ""));
+  if (!id) {
+    $("#state").textContent = "Mangler et opslags-id.";
+    return;
+  }
+  try {
+    const res = await fetch(`/api/listing/${encodeURIComponent(id)}`);
+    if (res.status === 404) {
+      $("#state").textContent = "Opslaget findes ikke længere.";
+      return;
+    }
+    if (!res.ok) throw new Error(String(res.status));
+    render(await res.json());
+  } catch {
+    $("#state").textContent = "Kunne ikke hente opslaget. Prøv igen.";
+  }
+}
+
+await load();
+</script>
+</body>
+</html>

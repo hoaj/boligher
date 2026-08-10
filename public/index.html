@@ -7,90 +7,8 @@
 <meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
 <title>boligher — boligopslag i København</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
 <style>
-  /* Light is the base palette; the dark block below overrides tokens only, so
-     no colour has its single definition inside a media query. */
-  :root {
-    color-scheme: light;
-    --bg: #f6f7f9;
-    --panel: #ffffff;
-    --ink: #1b1c1f;
-    --muted: #6a6d76;
-    /* 4.68:1 on --panel. The old #93969e was 2.96:1, and it carried the two
-       strings this site most needs read: "Ingen pris fundet" and the age of a
-       post. Nothing decorative uses this token, so it has to clear AA. */
-    --faint: #71747c;
-    --line: #e3e5ea;
-    /* Border of every input, select and button. 3.24:1 on --panel, because a
-       control that shares its background with its container has nothing but
-       this line to say "you can type here" (WCAG 1.4.11). */
-    --line-strong: #8a8f9a;
-    --accent: #405fa5;
-    --accent-soft: #eef1f8;
-    --warn: #7a5c12;
-    --warn-bg: #fbf3dd;
-    --shadow: 0 1px 2px rgba(24, 28, 40, 0.05);
-    --radius: 12px;
-    --radius-sm: 8px;
-    /* Fallback until the script measures the real header; it wraps to two rows
-       on a narrow viewport, so anything sticking below it cannot hardcode this. */
-    --header-h: 52px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --bg: #1b1b1c;
-      --panel: #262627;
-      --ink: #eceae7;
-      --muted: #a3a19c;
-      --faint: #97948d;   /* 4.99:1 on --panel */
-      --line: #37373a;
-      --line-strong: #727378; /* 3.20:1 on --panel */
-      --accent: #a5b4da;
-      --accent-soft: #2f3341;
-      --warn: #d7bd73;
-      --warn-bg: #2c2718;
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-    }
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .sr-only {
-    position: absolute;
-    width: 1px; height: 1px;
-    margin: -1px; padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  /* The first Tab used to land in the search box, 59 stops above the first
-     listing. This is the bypass for that. */
-  .skip {
-    position: absolute;
-    top: 0; left: -9999px;
-    z-index: 30;
-    padding: 11px 16px;
-    background: var(--panel);
-    color: var(--ink);
-    border: 1px solid var(--accent);
-    border-radius: 0 0 var(--radius-sm) 0;
-    text-decoration: none;
-  }
-  .skip:focus { left: 0; }
-
   /* ---------- header ---------- */
 
   .site-header {
@@ -299,7 +217,9 @@
 
   .thumb {
     position: relative;
-    aspect-ratio: 4 / 3;
+    /* 3:2 rather than 4:3 — a shallower crop keeps the whole card inside a
+       phone viewport, and interior photos survive it better than portraits do. */
+    aspect-ratio: 3 / 2;
     /* .thumb is a flex item, so its automatic minimum size was the photo's
        intrinsic height and the 4:3 box never applied: thumbs rendered 259-485px
        tall and the card jumped ~475px when the image decoded (CLS 0.133 -> 0). */
@@ -333,16 +253,24 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .card-body { flex: 1; display: grid; align-content: start; gap: 8px; padding: 12px 16px 16px; }
+  /* Three fixed rows: title, the two numbers, the timing line. No listing can
+     add a fourth, which is what makes every card the same height without
+     stretching anything. */
+  .card-body {
+    display: grid;
+    grid-template-rows: auto auto auto;
+    gap: 4px;
+    padding: 10px 13px 12px;
+  }
   .card-title {
     margin: 0;
-    font-size: 16px;
-    line-height: 1.35;
+    font-size: 15px;
+    line-height: 1.3;
     font-weight: 600;
     letter-spacing: -0.005em;
-    /* Reserve two lines whether the title needs one or two, so a short title
-       does not shift every row below it out of alignment with its neighbours. */
-    min-height: calc(2 * 1.35em);
+    /* Exactly two lines, always — a one-line title reserves the second so the
+       numbers below it start at the same y on every card in the row. */
+    min-height: calc(2 * 1.3em);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -353,82 +281,61 @@
      accessible name is the title, not 609 characters of pills and post text. */
   .card-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
   .card-title a:focus-visible { outline: none; }
-  .place { margin: -4px 0 0; font-size: 14px; color: var(--muted); }
+  .place { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* The two numbers that eliminate a listing, on one line, in the same place on
+     every card. Tabular figures so the prices line up down a column. */
+  .figures {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .figures .rent { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .figures .rent.unknown { font-size: 14px; font-weight: 500; color: var(--faint); }
+  .figures .sqm { font-size: 13px; color: var(--muted); }
+
+  .timing {
+    display: flex;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .timing .age { margin-left: auto; }
+
+  /* A listing with no photo says something instead of showing a grey box: two
+     lines of the post fill the image slot and keep the card the same size. */
+  .thumb.is-text {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--accent-soft);
+  }
+  .thumb.is-text p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 
   /* The two numbers this audience compares, in the same place on every card,
      always both present — an unknown keeps its slot instead of vanishing. */
   .figures { display: grid; gap: 1px; }
-  .rent {
-    margin: 0;
-    font-size: 19px;
-    line-height: 1.25;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-  }
   .rent .note { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
   .rent.unknown { font-size: 15px; font-weight: 600; color: var(--muted); }
-  .measure { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .measure.unknown { color: var(--faint); }
 
-  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
-  .pill {
-    padding: 2px 8px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .pill.unknown { border-style: dashed; }
-  .pill.expired { border-color: var(--warn); color: var(--warn); }
 
   /* Quoted from the post, unlike everything above it, which the model wrote.
      The rule is the only thing that says so, and it costs no words. */
-  .excerpt {
-    margin: 0;
-    padding-left: 10px;
-    border-left: 2px solid var(--line);
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--muted);
-    display: -webkit-box;
-    /* A constant clamp, and a matching min-height so a two-line post reserves
-       the same space as a six-line one. Varying this per card was what made
-       the grid ragged; a sparse card now earns its emphasis from colour below,
-       not from extra height. */
-    -webkit-line-clamp: 4;
-    min-height: calc(4 * 1.5em);
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
   /* A card the model could read almost nothing out of has the post text as its
      only content, so it gets the emphasis the missing pills would have had. */
-  .card.is-sparse .excerpt { color: var(--ink); }
 
-  .warn {
-    margin: 0;
-    padding: 5px 8px;
-    border-radius: var(--radius-sm);
-    background: var(--warn-bg);
-    color: var(--warn);
-    font-size: 12px;
-    line-height: 1.4;
-  }
 
-  .card-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-    padding: 9px 16px 12px;
-    border-top: 1px solid var(--line);
-    font-size: 12px;
-    color: var(--faint);
-  }
-  .card-foot span + span::before { content: "·" / ""; margin-right: 8px; }
-  .card-foot .ext { margin-left: auto; color: var(--muted); }
   .card-foot .ext::before { content: none; }
 
   /* ---------- skeleton ---------- */
@@ -647,36 +554,8 @@ const SORT_LABEL = {
   sqm_desc: "største først",
 };
 
-const FURNISH = {
-  furnished: "møbleret",
-  partly_furnished: "delvist møbleret",
-  unfurnished: "umøbleret",
-  tenant_choice: "møblering valgfri",
-};
 
-const GENDER = {
-  woman: "søger kvinde",
-  man: "søger mand",
-  nonbinary: "søger non-binær",
-  woman_or_nonbinary: "søger kvinde/non-binær",
-  man_or_nonbinary: "søger mand/non-binær",
-};
 
-/**
- * These are caveats about our own reading of the post, not facts about the home,
- * so they are phrased as guesses and the block is prefixed with "Bemærk:".
- */
-const WARN_TEXT = {
-  rent_scope_unclear: "Uklart om prisen dækker værelset eller hele boligen",
-  deposit_from_months: "Depositum er kun angivet i måneder",
-  unpriced_extras: "Opslaget nævner faste udgifter, men ikke hvad de koster",
-  location_unconfirmed: "Området er gættet ud fra et vejnavn i opslaget",
-  bilingual_conflict: "Den danske og engelske tekst er uenige om et tal",
-  stock_photos: "Billederne er næppe af boligen",
-  home_not_yet_built: "Boligen er ikke bygget endnu",
-  self_contradictory: "Opslaget modsiger sig selv",
-  implausible_rent_per_sqm: "Prisen pr. kvm kunne ikke beregnes troværdigt",
-};
 
 /** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
 function parseDay(value) {
@@ -879,16 +758,15 @@ function openingClause(text) {
 
 const placeholder = () => el("span", "placeholder", "ingen billeder");
 
-function thumb(listing) {
+function thumb(listing, text) {
   const wrap = el("div", "thumb");
   const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
   const first = images[0];
 
-  if (!first) {
-    wrap.classList.add("is-empty");
-    wrap.append(placeholder());
-    return wrap;
-  }
+  // 16% of listings have no photo. Rather than a grey box of the same size,
+  // the post text fills the slot — the card keeps its height and a listing the
+  // model could read little from still says something.
+  if (!first) return textThumb(wrap, text);
 
   const img = document.createElement("img");
   img.src = `/img/${encodeURIComponent(first.hash)}`;
@@ -902,12 +780,20 @@ function thumb(listing) {
   // An expired or purged object must degrade to the typographic placeholder,
   // never to the browser's broken-image glyph.
   img.addEventListener("error", () => {
-    wrap.classList.add("is-empty");
-    wrap.replaceChildren(placeholder());
+    wrap.replaceChildren();
+    textThumb(wrap, text);
   }, { once: true });
 
   wrap.append(img);
   if (images.length > 1) wrap.append(el("span", "more-images", `+${images.length - 1}`));
+  return wrap;
+}
+
+/** The image slot, filled with the post itself. */
+function textThumb(wrap, text) {
+  wrap.classList.add("is-text");
+  wrap.classList.remove("is-empty");
+  wrap.append(el("p", null, text && text.length > 15 ? text : "Opslaget har hverken billede eller tekst."));
   return wrap;
 }
 
@@ -941,183 +827,67 @@ function rentLine(listing, derived, warnings) {
   return { text: `${nf.format(rent)} kr./md.`, note, detail };
 }
 
-/** Size and kr./kvm, in the same slot on every card, whether or not we have them. */
-function measureLine(listing, derived, warnings) {
-  const parts = [];
-  if (listing.room_sqm != null) parts.push(`${nf.format(listing.room_sqm)} kvm værelse`);
-  else if (listing.home_sqm != null) parts.push(`${nf.format(listing.home_sqm)} kvm bolig`);
-  // A rent-per-kvm the pipeline itself flags as implausible (a room price over a
-  // whole-flat area) is worse than none: "14,7 kr./kvm" next to "460 kr./kvm"
-  // reads as the bargain of the year. The warning line explains the gap.
-  if (derived.rent_per_sqm != null && !warnings.includes("implausible_rent_per_sqm")) {
-    parts.push(`${nf.format(derived.rent_per_sqm)} kr./kvm`);
-  }
-  if (!parts.length) return { text: "Ingen størrelse fundet", unknown: true };
-  return { text: parts.join(" · ") };
-}
 
-function pillsFor(listing, derived) {
-  const out = [];
-  let usedDeadline = false;
-  let usedFrom = false;
 
-  if (derived.is_expired) {
-    // "udløbet" asserts the listing is dead; is_expired is really "the deadline
-    // or the move-in date has passed", and those are different news.
-    const deadline = shortDate(listing.application_deadline);
-    const from = shortDate(listing.available_from);
-    if (deadline) { out.push({ text: `frist overskredet ${deadline}`, cls: "expired" }); usedDeadline = true; }
-    else if (from) { out.push({ text: `indflytning var ${from}`, cls: "expired" }); usedFrom = true; }
-    else out.push({ text: "udløbet", cls: "expired" });
-  }
 
-  const from = shortDate(listing.available_from);
-  if (from && !usedFrom) out.push({ text: `indflytning ${from}` });
-  // Only while an indflytning filter is running: then a card with no date is in
-  // the list because we could not read one, and that has to be visible. Off by
-  // default it would put a dashed pill on most cards for no decision.
-  else if (!usedFrom && $("#availableFrom").value) out.push({ text: "indflytning ikke fundet", cls: "unknown" });
-
-  const deadline = shortDate(listing.application_deadline);
-  if (deadline && !usedDeadline) out.push({ text: `frist ${deadline}` });
-
-  if (listing.household_size != null) {
-    out.push({ text: `${nf.format(listing.household_size)} ${listing.household_size === 1 ? "beboer" : "beboere"}` });
-  }
-  if (FURNISH[listing.furnishing]) out.push({ text: FURNISH[listing.furnishing] });
-  if (GENDER[listing.seeking_gender]) out.push({ text: GENDER[listing.seeking_gender] });
-  if (derived.deposit_dkk != null) out.push({ text: `depositum ${nf.format(derived.deposit_dkk)} kr.` });
-
-  return out;
-}
-
-/** Bump detection tolerates serialiser drift between the two timestamps. */
-function wasBumped(listing) {
-  const listed = Date.parse(listing.listedAt ?? "");
-  const posted = Date.parse(listing.postedAt ?? "");
-  return !Number.isNaN(listed) && !Number.isNaN(posted) && posted - listed > 60000;
-}
-
+/**
+ * A card carries only what a listing can be RULED OUT on: photo, price, size,
+ * area, when it is free, and how old the post is. Measured over the live
+ * corpus, those are the fields that are both well populated and decision-
+ * bearing — area 100%, price 89%, photo 84%, move-in 83%, size 77%.
+ *
+ * Everything else moved to the detail page. Warnings especially: they were on
+ * 90% of cards, carrying the most visual weight, which is how a warning stops
+ * being read. Residents, deposit, furnishing and kr/m² are evaluation, and
+ * evaluation happens after the click.
+ */
 function card(listing) {
   const derived = listing.derived ?? {};
   const article = el("article", "card");
 
-  // The url comes from the scraper, so it is only ever put in an href after it
-  // proves to be http(s): a javascript: value would run in this origin on click.
-  // A listing without a usable link renders as a plain card instead.
-  const href = /^https?:\/\//i.test(String(listing.url ?? "")) ? String(listing.url) : null;
-
-  article.append(thumb(listing));
-
-  const body = el("div", "card-body");
-
-  const text = cleanText(listing.excerpt);
   const hood = listing.neighborhood ?? "";
-  // derived.title is settled server-side by titleFor(), which already rejects
-  // fragments, shouting and "Unknown" and composes a Danish description from the
-  // facts. The chain below is the fallback for a row derived before that existed.
+  const text = cleanText(listing.excerpt);
   const title =
-    listing.derived?.title ||
+    derived.title ||
     cleanTitle(listing.title) ||
     openingClause(text) ||
     (hood ? `Boligopslag i ${hood}` : "Boligopslag");
 
-  const heading = el("h2", "card-title");
-  if (href) {
-    const link = el("a", null, title);
-    link.href = href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    // The card is still clickable everywhere (the link is stretched over it in
-    // CSS), but the accessible name is now the title plus where it goes — not
-    // the 609-character concatenation of every pill and the whole post.
-    link.append(el("span", "sr-only", " — åbn opslaget på Facebook i en ny fane"));
-    heading.append(link);
-  } else {
-    heading.textContent = title;
-  }
-  body.append(heading);
+  article.append(thumb(listing, text));
 
-  const raw = listing.neighborhood_raw ? String(listing.neighborhood_raw).replace(/\s+/g, " ").slice(0, 44) : "";
-  // The raw fragment is often just the bydel name again ("Nørrebro · Nørrebro"),
-  // or repeats it as a suffix ("Godthåbsvej, Frederiksberg") — only show it when
-  // it actually adds a street or a landmark.
-  const rawAdds = raw && hood && !new RegExp(`^${hood}$`, "i").test(raw.trim());
-  const place = [hood, rawAdds ? raw : ""].filter(Boolean).join(" · ");
-  body.append(el("p", "place", place || "Område ikke fundet"));
+  const body = el("div", "card-body");
+
+  // The card opens our own page now, not Facebook — the outbound link lives
+  // there, next to the full post it belongs with. Same-origin, so no target.
+  const heading = el("h2", "card-title");
+  const link = el("a", null, title);
+  link.href = `/opslag/${encodeURIComponent(listing.id)}`;
+  heading.append(link);
+  body.append(heading);
 
   const warnings = Array.isArray(derived.warnings) ? derived.warnings : [];
   const rent = rentLine(listing, derived, warnings);
-  const measure = measureLine(listing, derived, warnings);
+  const sqm = listing.room_sqm ?? listing.home_sqm ?? null;
 
   const figures = el("div", "figures");
-  const rentEl = el("p", `rent ${rent.unknown ? "unknown" : ""}`.trim(), rent.text);
-  if (rent.detail) rentEl.title = rent.detail;
-  if (rent.note) {
-    rentEl.append(document.createTextNode(" "));
-    rentEl.append(el("span", "note", rent.note));
+  figures.append(el("p", `rent ${rent.unknown ? "unknown" : ""}`.trim(), rent.text));
+  if (sqm != null) {
+    const what = listing.room_sqm != null ? "værelse" : "bolig";
+    figures.append(el("p", "sqm", `${nf.format(sqm)} kvm ${what}`));
   }
-  figures.append(rentEl);
-  figures.append(el("p", `measure ${measure.unknown ? "unknown" : ""}`.trim(), measure.text));
   body.append(figures);
 
-  const pillList = pillsFor(listing, derived);
-  if (pillList.length) {
-    const pills = el("div", "pills");
-    for (const pill of pillList) pills.append(el("span", `pill ${pill.cls ?? ""}`.trim(), pill.text));
-    body.append(pills);
-  }
-
-  // The extracted title is lifted off the top of the post, so the first clamped
-  // line was the headline again on 60% of cards.
-  let excerpt = text;
-  if (excerpt.toLowerCase().startsWith(title.toLowerCase())) {
-    excerpt = excerpt.slice(title.length).replace(/^[\s.,;:!?–—-]+/, "");
-  }
-
-  // How full the card already is decides how much of the post it shows.
-  const facts = pillList.filter((p) => p.cls !== "unknown").length
-    + (rent.unknown ? 0 : 2)
-    + (measure.unknown ? 0 : 1)
-    + (place ? 1 : 0);
-  const weight = facts + (listing.images?.length ? 3 : 0);
-  if (weight <= 2) article.classList.add("is-sparse");
-
-  if (excerpt.length > 20) {
-    body.append(el("p", "excerpt", excerpt));
-  }
-
-  // The pipeline resolves the scope on most cards; warning anyway fired this on
-  // three of four listings, which is how a warning stops being read.
-  const shown = warnings.filter((w) => {
-    if (w === "rent_scope_unclear" && derived.rent_covers_resolved != null) return false;
-    return Boolean(WARN_TEXT[w]);
-  });
-  if (shown.length) {
-    body.append(el("p", "warn", `Bemærk: ${shown.map((w) => WARN_TEXT[w]).join(" · ")}`));
-  }
+  // Third row, always present so the card height never depends on it: where it
+  // is, when it is free, and how long ago it was posted.
+  const timing = el("div", "timing");
+  timing.append(el("span", "where", hood || "Område ukendt"));
+  const from = shortDate(listing.available_from);
+  if (from) timing.append(el("span", "from", `klar ${from}`));
+  const age = ageText(listing.listedAt ?? listing.postedAt);
+  if (age) timing.append(el("span", "age", age));
+  body.append(timing);
 
   article.append(body);
-
-  const foot = el("div", "card-foot");
-  const bits = [];
-  if (listing.author) bits.push(String(listing.author));
-  const age = ageText(listing.listedAt ?? listing.postedAt);
-  if (age) bits.push(age);
-  if (wasBumped(listing)) {
-    const bumped = ageText(listing.postedAt);
-    if (bumped) bits.push(`bumpet ${bumped}`);
-  }
-  if (listing.copies > 1) bits.push(`slået op ${listing.copies} gange`);
-  for (const bit of bits) foot.append(el("span", null, bit));
-  if (href) {
-    // Sighted users get the same warning the link's name carries: this leaves.
-    const ext = el("span", "ext", "Åbn på Facebook ↗");
-    ext.setAttribute("aria-hidden", "true");
-    foot.append(ext);
-  }
-  if (foot.childElementCount) article.append(foot);
-
   return article;
 }
 

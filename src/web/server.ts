@@ -1,7 +1,14 @@
 import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { getImage } from "../images";
-import { DEFAULT_FILTERS, dataVersion, facets, queryListings, type Filters } from "./query";
+import {
+  DEFAULT_FILTERS,
+  dataVersion,
+  facets,
+  listingById,
+  queryListings,
+  type Filters,
+} from "./query";
 
 const PORT = Number(process.env.PORT ?? 4173);
 
@@ -151,6 +158,22 @@ async function handle(request: Request): Promise<Response> {
     }
     const { listings, matchCount } = await queryListings(filters);
     return json({ filters, listings, matchCount }, request, headers);
+  }
+
+  // One listing, for the detail page. Not scope-filtered — see listingById().
+  if (url.pathname.startsWith("/api/listing/")) {
+    const id = decodeURIComponent(url.pathname.slice("/api/listing/".length));
+    const listing = id ? await listingById(id) : null;
+    if (!listing) return json({ error: "Opslaget findes ikke" }, request, { "cache-control": "no-store" }, 404);
+    return json(listing, request, { "cache-control": "public, max-age=60" });
+  }
+
+  // The detail page is one static shell; the id in the path is read by its own
+  // script, so every listing shares one cacheable document.
+  if (url.pathname.startsWith("/opslag/")) {
+    const page = await serveStatic("/opslag.html", "public, max-age=60", request);
+    if (page) return page;
+    return new Response("public/opslag.html mangler", { status: 500 });
   }
 
   if (url.pathname === "/api/facets") {

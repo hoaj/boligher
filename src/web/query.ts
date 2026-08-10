@@ -67,6 +67,39 @@ const ORDER: Record<Filters["sort"], string> = {
   sqm_desc: `${DISPLAYED_SQM} DESC NULLS LAST`,
 };
 
+/**
+ * Everything a listing is, from the caller's point of view. Shared by the list
+ * and the detail page so the two can never disagree about what a listing has —
+ * the WHERE, ORDER and LIMIT are appended by each caller.
+ */
+const LISTING_SOURCE = `
+    SELECT
+      l.listing_group AS id, l.data, l.derived,
+      p.url, p.author_name, p.posted_at, p.listed_at, p.text,
+      c.copies, i.images,
+      -- How many rows the filters actually match, so the header can say
+      -- "viser 20 af 47" without a second round trip.
+      count(*) OVER ()::int AS match_count
+    FROM listings l
+    JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+    LEFT JOIN LATERAL (
+      -- The canonical post is one of the copies, so a zero here means its own
+      -- listing_group has gone stale rather than that the listing has no post.
+      SELECT GREATEST(count(*), 1)::int AS copies FROM posts x WHERE x.listing_group = l.listing_group
+    ) c ON true
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(
+        json_agg(
+          json_build_object('hash', im.hash, 'width', im.width, 'height', im.height)
+          ORDER BY im.position, im.hash
+        ),
+        '[]'::json
+      ) AS images
+      FROM images im
+      JOIN posts ip ON ip.legacy_id = im.legacy_id
+      WHERE ip.listing_group = l.listing_group
+    ) i ON true`;
+
 interface ListingRow {
   match_count: number;
   id: string;
@@ -162,60 +195,50 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
   // Copies and images are LATERALs rather than follow-up queries: a card needs
   // its thumbnails, and one round trip per listing is the whole latency budget.
   const rows = await sql.unsafe<ListingRow[]>(
-    `
-    SELECT
-      l.listing_group AS id, l.data, l.derived,
-      p.url, p.author_name, p.posted_at, p.listed_at, p.text,
-      c.copies, i.images,
-      -- How many rows the filters actually match, so the header can say
-      -- "viser 20 af 47" without a second round trip.
-      count(*) OVER ()::int AS match_count
-    FROM listings l
-    JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
-    LEFT JOIN LATERAL (
-      -- The canonical post is one of the copies, so a zero here means its own
-      -- listing_group has gone stale rather than that the listing has no post.
-      SELECT GREATEST(count(*), 1)::int AS copies FROM posts x WHERE x.listing_group = l.listing_group
-    ) c ON true
-    LEFT JOIN LATERAL (
-      SELECT COALESCE(
-        json_agg(
-          json_build_object('hash', im.hash, 'width', im.width, 'height', im.height)
-          ORDER BY im.position, im.hash
-        ),
-        '[]'::json
-      ) AS images
-      FROM images im
-      JOIN posts ip ON ip.legacy_id = im.legacy_id
-      WHERE ip.listing_group = l.listing_group
-    ) i ON true
+    `${LISTING_SOURCE}
     WHERE ${where.join(" AND ")}
     ORDER BY ${order}, l.listing_group DESC
-    LIMIT ${limit} OFFSET ${offset}
-    `,
+    LIMIT ${limit} OFFSET ${offset}`,
     params,
   );
 
+  return { matchCount: rows[0]?.match_count ?? 0, listings: rows.map(shape) };
+}
+
+/** One row as the API serves it. The detail page needs the same shape. */
+function shape(r: ListingRow) {
   return {
-    // count(*) OVER () is per-row and identical; zero rows means zero matches.
-    matchCount: rows[0]?.match_count ?? 0,
-    listings: rows.map((r) => ({
     id: r.id,
     url: r.url,
     author: r.author_name,
     postedAt: iso(r.posted_at),
     listedAt: iso(r.listed_at),
     copies: r.copies ?? 1,
-    // The card clamps to four lines, so anything past ~600 characters is
-    // payload nobody can see — and this ships once per listing per request.
-    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 600),
+    // The card shows at most two lines; the detail page reads `text` in full.
+    excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 300),
     ...asObject(r.data),
     derived: asObject(r.derived),
-      images: asArray(r.images),
-    })),
+    images: asArray(r.images),
   };
 }
 
+/**
+ * One listing by id, for the detail page. Deliberately not scope-filtered: a
+ * shared or bookmarked link must still open, even for a listing that has since
+ * expired or fallen out of scope — the page says so rather than 404ing.
+ */
+export async function listingById(id: string) {
+  const rows = await sql.unsafe<ListingRow[]>(
+    `${LISTING_SOURCE}
+    WHERE l.listing_group = $1
+    LIMIT 1`,
+    [id],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  // Full post text, not the card excerpt.
+  return { ...shape(row), text: String(row.text ?? "") };
+}
 /** Facet counts for the sidebar, so empty options can be shown as disabled. */
 export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
