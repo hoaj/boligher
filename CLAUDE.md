@@ -1,0 +1,161 @@
+# boligher — notes for an agent picking this up cold
+
+Buys Facebook housing posts for greater Copenhagen via Apify, dedupes them,
+extracts a filterable schema with an LLM, and serves a Danish filtering site.
+Bun + TypeScript, Postgres, S3, all on Railway. Read `ARCHITECTURE.md` for the
+shape and `DEPLOY.md` for the infrastructure.
+
+This file is the stuff you cannot see from the code, and that costs real money
+or hours to rediscover. Everything below was learned by getting it wrong.
+
+## Getting a database connection locally
+
+`DATABASE_URL` on Railway points at `postgres.railway.internal`, which does not
+resolve from your machine. There is a TCP proxy for local work:
+
+```sh
+export PATH="$HOME/.railway/bin:$PATH"
+PGPASS=$(railway variable list --service Postgres --json \
+  | bun -e 'const j=JSON.parse(await Bun.stdin.text());process.stdout.write(j.PGPASSWORD)')
+export DATABASE_URL="postgresql://postgres:${PGPASS}@reseau.proxy.rlwy.net:47287/railway"
+```
+
+S3 credentials come the same way, from `railway bucket credentials --bucket
+boligher-images --json` → `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`,
+`S3_SECRET_ACCESS_KEY`, `S3_BUCKET`.
+
+**`.env` is denied to you** by the user's permission settings — you can neither
+Read it nor touch it from Bash. That is deliberate. To check whether a secret is
+present without printing it, run a Bun one-liner that reports only presence and
+length; to add one, ask the user to run `! echo 'KEY=…' >> .env` themselves.
+Note `>>`, not `>` — the file holds several keys.
+
+## Traps that will cost you if you don't know them
+
+**Bun is pinned to 1.2.13 in both Dockerfiles, on purpose.** 1.2.23 serialises a
+JS array bound to a `::jsonb` parameter differently, and every batch write dies
+in production with `cannot call jsonb_to_recordset on a non-array` while passing
+locally. Do not bump it without re-running `bun run ingest` against a real
+database.
+
+**Pass arrays to `::jsonb` raw. Never `JSON.stringify` them first.** Bun already
+JSON-encodes a parameter bound to a jsonb cast, so stringifying double-encodes:
+the value arrives as a jsonb *string* and Postgres rejects it. This looks like
+the obvious fix for the error above and makes it worse. See `src/store.ts`.
+
+**An interpolation inside a `` sql`…` `` tagged template is a bind parameter, not
+SQL.** `` sql`WHERE ${predicate}` `` compiles to `WHERE $1`. For composed SQL use
+`sql.unsafe(text, params)` — as `facets()` and `queryListings()` do — and keep
+user input in real parameters.
+
+**`railway environment edit --service-config …` exits 0 and applies nothing.**
+Re-running reports `{"committed":false,"message":"No changes to apply"}`, which
+looks idempotent but means it never set anything. Four such commands left the
+worker with no cron at all. Use the `serviceInstanceUpdate` GraphQL mutation and
+verify against the live API — both are written out in `DEPLOY.md`. The credential
+is `user.accessToken` in `~/.railway/config.json`; `user.token` is empty under an
+OAuth login.
+
+**`new Response(s3File, { headers })` throws in Bun.** An S3File body takes no
+ResponseInit. Use `.stream()` — `src/web/server.ts` does.
+
+**Use `@ai-sdk/openai-compatible`, not `@ai-sdk/deepinfra`.** The dedicated
+package hardcodes `supportsStructuredOutputs: false`, so the AI SDK silently
+drops the JSON schema and only logs a warning. The model then invents its own
+field names and every response fails validation. `src/llm.ts` explains it.
+
+**Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
+is a hex unix expiry). Hotlinking is not an option; images are downloaded during
+ingestion and content-addressed in the bucket.
+
+**`post.legacyId` is the stable key, not `post.id`.** `id` is base64 and carries
+viewer context, so it changes between calls. `legacyId` equals the number in the
+permalink URL.
+
+**A bump carries both a wrapper and the original listing.** `post.text` can be
+44 characters of "Vi nærmer os deadline!" while `sharedPost.text` holds the real
+5 KB listing — and `post.time` is the bump, `sharedPost.time` the actual listing
+date. `resolveText`/`resolveListedAt` in `src/dedup.ts` own this; don't read
+`post.text` directly anywhere.
+
+## Behaviour that looks like a bug but is not
+
+**`includeUnknown` defaults to true and must stay that way.** With LLM
+extraction, "the post doesn't say" is the most common value for half the fields.
+Turning it off is what made the previous version of this project unusable — a
+max-rent filter silently deleted every listing whose price the model couldn't
+read, and the author ended up hand-deleting rows. It covers numeric filters
+(NULL) *and* enum filters (sentinel strings `"unknown"` / `"any"`); both paths
+live in `oneOf`/`nullable` in `src/web/query.ts`.
+
+**Expiry is computed in the query, never stored.** It depends on today's date,
+so a stored verdict freezes at extraction time and stale rooms stay on the front
+page forever. See `notExpired()` in `src/web/query.ts`.
+
+**Filter, sort and the card must read the same size.** A card falls back from
+`room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made a 108 m²
+apartment invisible to "mindst 15 kvm". `DISPLAYED_SQM` is the shared
+expression.
+
+**`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
+"Unknown" and shouted fragments where the prompt asks for a Danish headline.
+It is repaired once server-side in `src/derive.ts`, not in the browser.
+
+## Cost discipline
+
+Every model call is real money, and so is every Apify run.
+
+- **`bun run rederive` is free** — it recomputes `derived` from the stored
+  extraction with no LLM call. Use it for any change to `derive.ts`: scope
+  rules, plausibility bands, titles, kommune mapping.
+- **Bumping `SCHEMA_VERSION` re-extracts the whole corpus.** Only do it when the
+  schema, the prompt, or the model genuinely changed.
+- **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
+  `bun run seed` loads them. Apify bills ~$2.60 per 1000 posts.
+- Extraction is idempotent: a run with nothing new makes zero model calls.
+  `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
+  not re-paid for every night.
+
+## Commands
+
+```sh
+bun run typecheck   # must pass; run it before you finish
+bun run seed        # load data/posts-*.json into Postgres (no Apify call)
+bun run ingest      # the full cron job: fetch → dedupe → images → extract
+bun run extract     # extraction only, for pending rows
+bun run rederive    # recompute derived from stored extractions, no API calls
+bun run dev         # http://localhost:4173
+```
+
+## Where things are
+
+| | |
+|---|---|
+| Live site | https://web-production-14991.up.railway.app |
+| Repo | https://github.com/hoaj/boligher (private) |
+| Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
+| Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
+| Worker cron | `0 5 * * *` UTC, restart policy `NEVER` |
+
+`boligher.dk` is registered as a custom domain but waits on DNS the user must
+add. Deploy with `railway up --service web|worker --detach`, then poll
+`railway deployment list` until `SUCCESS` — `up --detach` returning only means
+the build was queued.
+
+## Style
+
+Comments explain **why**, never what. Danish for anything a user reads, English
+for identifiers and comments. No emoji. Match the surrounding code.
+
+The frontend is one self-contained `public/index.html` — inline CSS and an
+inline ES module, no build step and no external requests. Keep it that way.
+Post text goes in via `textContent`, never `innerHTML`.
+
+## Known and deliberately unfixed
+
+- Group identity is a URL in `src/config.ts` while watermarks key on the same
+  URL in `ingest_state`. Renaming a group orphans its watermark and triggers a
+  14-day cold start. A stable group id would be the fix.
+- `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
+  today, but it grows with the archive.
+- `derived.kommune` is computed and stored but nothing reads it.

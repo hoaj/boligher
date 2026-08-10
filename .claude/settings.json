@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(bun run typecheck)",
+      "Bash(bun run seed)",
+      "Bash(bun run rederive)",
+      "Bash(bun install)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(railway status:*)",
+      "Bash(railway logs:*)",
+      "Bash(railway service list:*)",
+      "Bash(railway deployment list:*)",
+      "Bash(railway variable list:*)",
+      "Bash(railway bucket list:*)",
+      "Bash(railway bucket credentials:*)",
+      "Bash(railway domain list:*)",
+      "Bash(railway whoami:*)",
+      "Bash(curl -s https://web-production-14991.up.railway.app/*)",
+      "Bash(curl -sI https://web-production-14991.up.railway.app/*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(cat .env)",
+      "Bash(cat .env.*)"
+    ]
+  }
+}
