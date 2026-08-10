@@ -139,7 +139,7 @@ const LISTING_SOURCE = `
     LEFT JOIN LATERAL (
       SELECT COALESCE(
         json_agg(
-          json_build_object('hash', im.hash, 'width', im.width, 'height', im.height)
+          json_build_object('hash', im.hash, 'thumb', im.thumb_hash, 'width', im.width, 'height', im.height)
           ORDER BY im.position, im.hash
         ),
         '[]'::json

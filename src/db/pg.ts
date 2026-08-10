@@ -122,6 +122,12 @@ export async function migrate(): Promise<void> {
         stored_at   timestamptz NOT NULL DEFAULT now()
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_images_post ON images(legacy_id, position)`;
+    // The card rendition, content-addressed like the original so /img/<hash>
+    // serves either from the same table. Nullable: GIFs and pre-rendition rows
+    // have none, and the frontend falls back to the full-size hash.
+    await tx`ALTER TABLE images ADD COLUMN IF NOT EXISTS thumb_hash text`;
+    await tx`ALTER TABLE images ADD COLUMN IF NOT EXISTS thumb_key text`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_images_thumb ON images(thumb_hash)`;
 
     await tx`
       CREATE TABLE IF NOT EXISTS ingest_state (

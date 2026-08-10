@@ -1188,7 +1188,9 @@ function thumb(listing, text, badge) {
   }
 
   const img = document.createElement("img");
-  img.src = `/img/${encodeURIComponent(first.hash)}`;
+  // The card rendition where one exists; the full-size original is for the
+  // detail page, where it earns its bytes.
+  img.src = `/img/${encodeURIComponent(first.thumb || first.hash)}`;
   img.loading = "lazy";
   img.decoding = "async";
   img.alt = "";

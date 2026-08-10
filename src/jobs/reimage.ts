@@ -12,6 +12,6 @@ await migrate();
 const stats = await reimageStoredPosts();
 console.log(
   `${stats.posts} posts · ${stats.upgraded} upgraded · ${stats.kept} already full size · ` +
-    `${stats.expired} expired links · ${stats.failed} failed`,
+    `${stats.expired} expired links · ${stats.thumbed} renditions · ${stats.failed} failed`,
 );
 process.exit(0);
