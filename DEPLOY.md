@@ -365,6 +365,14 @@ railway logs --service worker --lines 200  # last run's output
 railway run --service worker bun run src/jobs/ingest.ts   # run locally against production vars
 ```
 
+`railway up --service worker` does **not** run the job. On a cron service it
+only stages the new image for the next scheduled window — verified: two `up`
+deploys reported SUCCESS while the container never started, the watermarks
+stayed at the morning cron's timestamps and the deployments produced zero log
+lines. `railway redeploy` is the command that actually fires the container
+off-schedule. So: config changes ship with `up` and take effect at the next
+cron; use `redeploy` only when the run itself must happen now (it bills Apify).
+
 Bumping Bun: change `ARG BUN_VERSION` in **both** `Dockerfile.web` and
 `Dockerfile.worker`, match it locally with `bun upgrade`, then redeploy both.
 The pin is `1.2.13` and is **not** just "the version we happened to build on" —
