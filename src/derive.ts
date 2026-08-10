@@ -70,6 +70,10 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // one of each, and a filter row per subtype would be permanently near-empty.
   // Split rækkehus out the day the counts justify their own row.
   { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
+  // An anneks is a freestanding building on a house's plot, let as a whole
+  // dwelling; it folds into hus for the same near-empty-row reason. Subject
+  // only: a house offer that merely has one names its hus up top anyway.
+  { key: "hus", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
   { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
   { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
   // Last resort, only reached when the post never names its dwelling: a storey
