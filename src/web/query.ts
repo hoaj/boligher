@@ -65,12 +65,16 @@ export const DEFAULT_FILTERS: Filters = {
 };
 
 /**
- * The size a card actually prints: the room where one is stated, otherwise the
- * whole home. Filtering and sorting must read the same expression, or a listing
- * showing "108 kvm bolig" is invisible to "mindst 15 kvm" and unsortable by
- * size — the filter would silently disagree with the number on screen.
+ * The size a card actually prints. A room offer's size is its room — falling
+ * back to the whole home sold a 414 m² kollektiv as a 414 kvm room, so an
+ * unstated room size stays unknown. A whole home keeps the fallback: its two
+ * figures describe the same unit. Filtering and sorting must read the same
+ * expression, or a listing showing "108 kvm bolig" is invisible to "mindst
+ * 15 kvm" and unsortable by size — the filter would silently disagree with
+ * the number on screen.
  */
-const DISPLAYED_SQM = "COALESCE(l.room_sqm, l.home_sqm)";
+const DISPLAYED_SQM =
+  "(CASE WHEN l.record_type = 'room_offer' THEN l.room_sqm ELSE COALESCE(l.room_sqm, l.home_sqm) END)";
 
 /**
  * Expiry is a question about today, not a fact about the row. Evaluating it in
@@ -358,7 +362,7 @@ export async function facets(): Promise<unknown> {
         -- størrelse" under a list of 77.
         (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
         -- Matches what the size filter and the card actually read.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND COALESCE(l.room_sqm, l.home_sqm) IS NULL))::int AS unknown_sqm
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
       FROM listings l`),
   ]);
 

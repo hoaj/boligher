@@ -117,10 +117,11 @@ restarts the clock, and the card's "x dage siden", the newest sort and this
 filter all read the cluster's latest `posted_at` — see `isFresh()` and
 `last_posted_at` in `src/web/query.ts`.
 
-**Filter, sort and the card must read the same size.** A card falls back from
-`room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made a 108 m²
-apartment invisible to "mindst 15 kvm". `DISPLAYED_SQM` is the shared
-expression.
+**Filter, sort and the card must read the same size.** A whole home's card
+falls back from `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made
+a 108 m² apartment invisible to "mindst 15 kvm". A room offer never falls back:
+the fallback once sold a room in a 414 m² kollektiv as a 414 kvm room, so an
+unstated room size stays unknown. `DISPLAYED_SQM` is the shared expression.
 
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
