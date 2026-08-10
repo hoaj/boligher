@@ -259,13 +259,14 @@ function gallery(images) {
       button.setAttribute("aria-label", `Billede ${i + 1} af ${images.length}`);
       if (i === 0) button.setAttribute("aria-current", "true");
       const t = document.createElement("img");
-      t.src = `/img/${encodeURIComponent(image.hash)}`;
+      // The strip shows the card rendition; the lead always gets the original.
+      t.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
       t.alt = "";
       t.loading = "lazy";
       t.decoding = "async";
       button.append(t);
       button.addEventListener("click", () => {
-        img.src = t.src;
+        img.src = `/img/${encodeURIComponent(image.hash)}`;
         for (const other of strip.children) other.removeAttribute("aria-current");
         button.setAttribute("aria-current", "true");
       });
