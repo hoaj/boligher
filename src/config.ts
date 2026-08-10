@@ -24,6 +24,9 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/lejlighederNorrebro",
   // Boliger København — whole homes city-wide
   "https://www.facebook.com/groups/boliger.koebenhavn",
+  // Lejligheder, værelser til leje og udleje i KBH V. NV. Ø. N, S og K —
+  // apartments and rooms, resolvable logged-out 2026-08
+  "https://www.facebook.com/groups/46683458652",
 ];
 
 /**
