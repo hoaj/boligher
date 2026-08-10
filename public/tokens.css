@@ -3,29 +3,38 @@
    an extra request is cheaper than two copies that drift. */
 
   /* Light is the base palette; the dark block below overrides tokens only, so
-     no colour has its single definition inside a media query. */
+     no colour has its single definition inside a media query.
+
+     The accent is Københavnergrøn — the dark green Copenhagen paints its
+     benches, kiosks and lampposts. This is a site about finding a home in that
+     city, so it borrows the one colour every Copenhagener recognises without
+     knowing they do. The neutrals warm a step toward limewashed plaster to
+     sit with it; everything else stays a quiet, disciplined tool. */
   :root {
     color-scheme: light;
-    --bg: #f6f7f9;
+    --bg: #f5f5f2;
     --panel: #ffffff;
-    --ink: #1b1c1f;
-    --muted: #6a6d76;
-    /* 4.68:1 on --panel. The old #93969e was 2.96:1, and it carried the two
+    --ink: #1c1e1c;
+    --muted: #666b64;
+    /* 4.6:1 on --panel. The old #93969e was 2.96:1, and it carried the two
        strings this site most needs read: "Ingen pris fundet" and the age of a
        post. Nothing decorative uses this token, so it has to clear AA. */
-    --faint: #71747c;
-    --line: #e3e5ea;
-    /* Border of every input, select and button. 3.24:1 on --panel, because a
+    --faint: #70746e;
+    --line: #e4e6e2;
+    /* Border of every input, select and button. ~3.2:1 on --panel, because a
        control that shares its background with its container has nothing but
        this line to say "you can type here" (WCAG 1.4.11). */
-    --line-strong: #8a8f9a;
-    --accent: #405fa5;
-    --accent-soft: #eef1f8;
+    --line-strong: #878d85;
+    --accent: #2e6b4f; /* 6.3:1 on --panel */
+    --accent-soft: #eaf0eb;
     --warn: #7a5c12;
     --warn-bg: #fbf3dd;
-    --shadow: 0 1px 2px rgba(24, 28, 40, 0.05);
+    --shadow: 0 1px 2px rgba(26, 34, 28, 0.05);
     --radius: 12px;
     --radius-sm: 8px;
+    /* The poster's own words — the letter cards and the full post — render in
+       this stack. Our UI is sans; their words are serif. One rule, both pages. */
+    --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
     /* Fallback until the script measures the real header; it wraps to two rows
        on a narrow viewport, so anything sticking below it cannot hardcode this. */
     --header-h: 52px;
@@ -33,15 +42,15 @@
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --bg: #1b1b1c;
-      --panel: #262627;
-      --ink: #eceae7;
-      --muted: #a3a19c;
-      --faint: #97948d;   /* 4.99:1 on --panel */
-      --line: #37373a;
-      --line-strong: #727378; /* 3.20:1 on --panel */
-      --accent: #a5b4da;
-      --accent-soft: #2f3341;
+      --bg: #1b1c1b;
+      --panel: #252725;
+      --ink: #eae9e4;
+      --muted: #a2a59d;
+      --faint: #979b91;   /* ~5:1 on --panel */
+      --line: #373a37;
+      --line-strong: #75796f; /* ~3.2:1 on --panel */
+      --accent: #96c6a9; /* ~7.9:1 on --panel */
+      --accent-soft: #263229;
       --warn: #d7bd73;
       --warn-bg: #2c2718;
       --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);

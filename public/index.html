@@ -115,6 +115,13 @@
   .field + .field { margin-top: 12px; }
   .field > span { font-size: 13px; color: var(--muted); }
 
+  /* The shared-living refinement sits under a rule: it narrows whatever is
+     ticked above it rather than being a fourth sibling. */
+  .check.split { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+  /* .check's display:flex outranks the UA's [hidden] rule, so the attribute
+     needs its meaning restated — this is what keeps the empty Hus row away. */
+  .check[hidden] { display: none; }
+
   /* Sorting is not filtering. The rule and the missing box are the whole
      signal — it costs no words and no extra height. */
   .sortbar {
@@ -296,9 +303,15 @@
     background: var(--panel);
     box-shadow: var(--shadow);
     color: inherit;
-    transition: border-color 0.12s ease;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
   }
-  .card:hover { border-color: var(--accent); }
+  /* A 1px lift, nothing more: the row of cards is the page, so the hover has
+     to say "this one" without turning the grid into a fairground. */
+  .card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 3px 10px rgba(26, 34, 28, 0.09);
+    transform: translateY(-1px);
+  }
   .card:hover .card-title { color: var(--accent); }
   .card:has(.card-title a:focus-visible) {
     border-color: var(--accent);
@@ -447,18 +460,29 @@
   .timing .from,
   .timing .age { flex: none; }
 
-  /* A listing with no photo says something instead of showing a grey box: two
-     lines of the post fill the image slot and keep the card the same size. */
+  /* A listing with no photo is only words — a letter from a person, not a
+     missing image. So the slot reads as one: the poster's own opening in
+     serif behind a large Danish quotation mark, on the green wash. Our UI is
+     sans; their words are serif — the same rule the detail page follows. */
   .thumb.is-text {
     display: flex;
     align-items: center;
-    padding: 12px 14px;
+    padding: 14px 16px 12px 15px;
     background: var(--accent-soft);
+  }
+  .thumb.is-text::before {
+    content: "\201E"; /* „ — the Danish opening quote */
+    position: absolute;
+    top: -10px;
+    left: 8px;
+    font: italic 64px/1 var(--serif);
+    color: var(--accent);
+    opacity: 0.35;
   }
   .thumb.is-text p {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.45;
+    padding-top: 14px;
+    font: italic 13.5px/1.5 var(--serif);
     color: var(--ink);
     display: -webkit-box;
     -webkit-line-clamp: 4;
@@ -578,19 +602,16 @@
       </select>
     </div>
 
-    <fieldset>
-      <legend>Boligtype</legend>
-      <label class="check"><input type="checkbox" name="type" value="room_offer" data-label="værelse"><span>Værelse</span></label>
-      <label class="check"><input type="checkbox" name="type" value="home_offer" data-label="hel bolig"><span>Hel bolig</span></label>
-    </fieldset>
-
-    <!-- Orthogonal to Boligtype: type says room vs whole home, form says what
-         building it is in. One axis per group, or ticking Værelse + Kollektiv
-         would OR two different questions. Rows are filled from the facet
-         counts, so a form with no listings never shows an empty box. -->
+    <!-- One axis, one question: what do you rent? A room is a room whatever
+         building it sits in — kollektiv and kollegium live under Værelse, as a
+         refinement below the rule. Hus (a whole house for rent) is hidden
+         until the corpus holds one; the row and the rule are ready. -->
     <fieldset>
       <legend>Boligform</legend>
-      <div id="dwellings"></div>
+      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse"><span>Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
+      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed"><span>Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
+      <label class="check" id="formHus" hidden><input type="checkbox" name="form" value="hus" data-label="hus"><span>Hus</span><span class="count" data-form-count="hus"></span></label>
+      <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie"><span>Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
     <fieldset>
@@ -877,7 +898,7 @@ function updateRentNote() {
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["type", "dwelling", "neighborhood", "furnishing"]) {
+  for (const name of ["form", "shared", "neighborhood", "furnishing"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // The top stop is "no cap", so a default panel still writes an empty query.
@@ -935,10 +956,8 @@ function activeFilters() {
   if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
   const hoods = checkedValues("neighborhood");
   if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
-  const types = checkedLabels("type");
-  if (types.length) out.push(`fjerne boligtype (${types.join(", ")})`);
-  const dwellings = checkedLabels("dwelling");
-  if (dwellings.length) out.push(`fjerne boligform (${dwellings.join(", ")})`);
+  const forms = [...checkedLabels("form"), ...checkedLabels("shared")];
+  if (forms.length) out.push(`fjerne boligform (${forms.join(", ")})`);
   const furnishing = checkedLabels("furnishing");
   if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
   if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
@@ -971,7 +990,7 @@ function chipsFor() {
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
 
-  for (const box of document.querySelectorAll('input[name="type"]:checked, input[name="dwelling"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -1453,34 +1472,25 @@ function facetBox(name, value, text, count, isChecked) {
 
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
 
-const DWELLING_LABEL = {
-  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus",
-  kollegium: "Kollegium", kolonihave: "Kolonihavehus",
-};
-
 /**
- * Only forms with listings behind them get a row — a permanently empty
- * checkbox is panel noise — plus whatever a shared URL asks for, so the first
- * replaceState cannot strip a link's filter just because its count hit zero.
+ * The Boligform rows are static markup — the axis is market knowledge, not
+ * data — so only the counts arrive here. Hus stays hidden until a whole house
+ * exists (or a shared link asks for it): a permanently empty checkbox is
+ * panel noise, but the rule is ready for the day the row earns its place.
  */
-function renderDwellings(rows, wanted) {
-  const box = $("#dwellings");
-  box.replaceChildren();
-  const counts = new Map(rows.map((r) => [r.dwelling, Number(r.n) || 0]));
-  const names = [...new Set([...counts.keys(), ...wanted])].filter((v) => DWELLING_LABEL[v]);
-  if (!names.length) {
-    box.append(el("p", "hint", "Ingen boligformer fundet endnu."));
-    return;
+function renderFormCounts(counts) {
+  for (const span of document.querySelectorAll("[data-form-count]")) {
+    const n = counts?.[span.dataset.formCount];
+    span.textContent = n == null ? "" : nf.format(n);
+    span.closest(".check")?.classList.toggle("is-empty", n === 0);
   }
-  for (const value of names) {
-    box.append(facetBox("dwelling", value, DWELLING_LABEL[value], counts.get(value) ?? 0, wanted.includes(value)));
-  }
+  const hus = $("#formHus");
+  hus.hidden = !(Number(counts?.hus) > 0 || hus.querySelector("input").checked);
 }
 
 async function loadFacets(boot) {
   const box = $("#hoods");
   const wanted = boot.getAll("neighborhood").filter(Boolean);
-  const wantedDwellings = boot.getAll("dwelling").filter(Boolean);
   try {
     const res = await fetch("/api/facets", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1489,7 +1499,7 @@ async function loadFacets(boot) {
     describeUnknowns();
     // The price note needs totals, which arrive here.
     renderRent();
-    renderDwellings(Array.isArray(data.dwellings) ? data.dwellings : [], wantedDwellings);
+    renderFormCounts(data.forms);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
@@ -1526,7 +1536,8 @@ async function loadFacets(boot) {
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(el("p", "hint", "Områder kunne ikke hentes."));
     for (const name of wanted) box.append(hoodBox(name, null, true));
-    renderDwellings([], wantedDwellings);
+    // The form rows are static, so the filter itself survives the outage —
+    // only the counts go quiet.
   }
 }
 
@@ -1612,8 +1623,12 @@ restore(boot);
 // shared link.
 const hoodsBox = $("#hoods");
 for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
-for (const value of boot.getAll("dwelling").filter(Boolean)) {
-  if (DWELLING_LABEL[value]) $("#dwellings").append(facetBox("dwelling", value, DWELLING_LABEL[value], null, true));
+// A ticked Hus must be visible even while its count is zero.
+if (boot.getAll("form").includes("hus")) $("#formHus").hidden = false;
+// Links from the short-lived dwelling-checkbox era: the shared tick carries
+// the same meaning for the two values it covered.
+if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium")) {
+  document.querySelector('input[name="shared"]').checked = true;
 }
 
 // Something card-shaped before the first byte lands: the two requests are ~1.4s

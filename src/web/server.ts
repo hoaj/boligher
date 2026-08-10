@@ -35,7 +35,13 @@ function parseFilters(url: URL): Filters {
     ...DEFAULT_FILTERS,
     neighborhoods: list("neighborhood"),
     types: list("type"),
-    dwellings: list("dwelling"),
+    forms: list("form"),
+    // The panel's "Kollektiv/kollegie" tick is sugar for two dwelling values;
+    // bare dwelling= parameters from older links still work unchanged.
+    dwellings:
+      url.searchParams.get("shared") === "1"
+        ? [...list("dwelling"), "kollektiv", "kollegium"]
+        : list("dwelling"),
     furnishing: list("furnishing"),
     gender: list("gender"),
     rentMax: num("rentMax"),
@@ -202,7 +208,12 @@ async function handle(request: Request): Promise<Response> {
     return new Response("public/index.html mangler", { status: 500 });
   }
 
-  const asset = await serveStatic(url.pathname, "public, max-age=3600", request);
+  // A stylesheet ships design changes with the documents that depend on it, so
+  // it revalidates on their 60s cadence — an hour of stale tokens.css under a
+  // fresh index.html renders a half-deployed palette and any font shorthand
+  // referencing a token the old file lacks falls back to the body font.
+  const cache = url.pathname.endsWith(".css") ? "public, max-age=60" : "public, max-age=3600";
+  const asset = await serveStatic(url.pathname, cache, request);
   return asset ?? new Response("Not found", { status: 404 });
 }
 

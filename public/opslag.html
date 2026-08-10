@@ -83,7 +83,9 @@
   .post {
     margin: 0; padding: 16px 18px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
-    font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere;
+    /* The poster's own words, in the serif the letter cards use — our UI is
+       sans, their words are serif, on both pages. */
+    font: 15.5px/1.7 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere;
   }
 
   .facts { margin: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }

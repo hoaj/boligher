@@ -3,8 +3,15 @@ import { NEIGHBORHOODS } from "../schema";
 
 export interface Filters {
   neighborhoods: string[];
+  /** Legacy wire parameter; the panel writes `forms` now. Still honoured so old links keep filtering. */
   types: string[];
-  /** Orthogonal to types: record_type says room vs whole home, dwelling says what building it is in. */
+  /**
+   * What the tenant rents: a room (whatever building it is in), the whole
+   * flat, or the whole house. This is the panel's one merged axis — værelse =
+   * record_type, lejlighed/hus = record_type × dwelling.
+   */
+  forms: string[];
+  /** Dwelling values; the panel's "Kollektiv/kollegie" tick maps to two of them. */
   dwellings: string[];
   rentMax: number | null;
   roomSqmMin: number | null;
@@ -27,6 +34,7 @@ export interface Filters {
 export const DEFAULT_FILTERS: Filters = {
   neighborhoods: [],
   types: [],
+  forms: [],
   dwellings: [],
   rentMax: null,
   roomSqmMin: null,
@@ -163,6 +171,28 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
   oneOf("l.record_type", f.types);
   oneOf("l.dwelling", f.dwellings, "unknown");
   oneOf("l.furnishing", f.furnishing, "unknown");
+
+  /**
+   * The merged axis: værelse is a record_type alone (a room is a room whatever
+   * it sits in), lejlighed and hus are a record_type × dwelling combo — which
+   * is why this cannot be two independent oneOf groups: ticking Værelse +
+   * Lejlighed would AND the axes and demand rooms in flats only. Each combo
+   * carries its own unknown escape so a whole home whose building the text
+   * never named survives a Lejlighed tick under includeUnknown.
+   */
+  if (f.forms.length) {
+    const dwellingIs = (value: string) =>
+      f.includeUnknown
+        ? `(l.dwelling = ${bind(value)} OR l.dwelling IS NULL OR l.dwelling = 'unknown')`
+        : `l.dwelling = ${bind(value)}`;
+    const parts: string[] = [];
+    for (const form of f.forms) {
+      if (form === "vaerelse") parts.push(`l.record_type = 'room_offer'`);
+      else if (form === "lejlighed") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("lejlighed")})`);
+      else if (form === "hus") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("hus")})`);
+    }
+    if (parts.length) where.push(`(${parts.join(" OR ")})`);
+  }
   oneOf("l.gender", f.gender, "any");
 
   // Each numeric/date filter carries its own null escape hatch, so "max 8000 kr"
@@ -248,18 +278,21 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, dwellings, totalRows] = await Promise.all([
+  const [counts, formRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       WHERE l.in_scope AND ${notExpired("l")} AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
-    // NULL and 'unknown' are folded out: the sidebar only lists what a box can
-    // actually select for, and the unknowns ride along via includeUnknown.
-    sql.unsafe<Array<{ dwelling: string; n: number }>>(`
-      SELECT l.dwelling, count(*)::int AS n FROM listings l
-      WHERE l.in_scope AND ${notExpired("l")}
-        AND l.dwelling IS NOT NULL AND l.dwelling <> 'unknown'
-      GROUP BY l.dwelling ORDER BY n DESC`),
+    // The merged panel axis plus its shared-living refinement. Same combos the
+    // forms clause in queryListings filters on, or the counts would lie.
+    sql.unsafe<Array<Record<string, number>>>(`
+      SELECT
+        (count(*) FILTER (WHERE l.record_type = 'room_offer'))::int AS vaerelse,
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'))::int AS lejlighed,
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'hus'))::int AS hus,
+        (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
+      FROM listings l
+      WHERE l.in_scope AND ${notExpired("l")}`),
     sql.unsafe<Array<Record<string, number>>>(`
       SELECT
         (count(*) FILTER (WHERE l.in_scope))::int AS in_scope,
@@ -275,7 +308,7 @@ export async function facets(): Promise<unknown> {
       FROM listings l`),
   ]);
 
-  return { neighborhoods: counts, dwellings, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
+  return { neighborhoods: counts, forms: formRows[0] ?? {}, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
 }
 
 interface VersionRow {
