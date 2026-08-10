@@ -279,10 +279,12 @@ address Cloudflare can stop routing, which is why the zone has to go.
 
 one.com's parking host serves `CN=*.one.com` with no SAN for the domain, so
 HTTPS does not merely bypass the CDN — it **hard-fails**, and the browser drops
-to plain HTTP: Chrome shows "Not Secure" and a struck-through `https`. Over
-HTTP, `/` is a "Hosted by one.com" page and every other path — deep links,
-`/health` — is `404 Not Found` from `nginx/1.18.0 (Ubuntu)`. Neither Cloudflare
-nor Railway runs nginx or would produce that page.
+to plain HTTP: Chrome shows "Not Secure" and a struck-through `https`. What that
+host then serves varies — `404 Not Found` on any path it has no vhost for, a
+"Hosted by one.com" page on `/` when their parking is configured — but the
+`Server: nginx/1.18.0 (Ubuntu)` header is constant, and neither Cloudflare nor
+Railway runs nginx. **nginx plus "Not Secure" is the signature; treat it as
+one.com answering and check the bridge record.**
 
 ```sh
 $ openssl s_client -connect 46.30.211.38:443 -servername boligher.dk </dev/null \
