@@ -287,10 +287,12 @@
      every card. Tabular figures so the prices line up down a column. */
   .figures {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 8px;
     font-variant-numeric: tabular-nums;
   }
+  .figures p { margin: 0; }
   .figures .rent { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
   .figures .rent.unknown { font-size: 14px; font-weight: 500; color: var(--faint); }
   .figures .sqm { font-size: 13px; color: var(--muted); }
@@ -324,7 +326,6 @@
 
   /* The two numbers this audience compares, in the same place on every card,
      always both present — an unknown keeps its slot instead of vanishing. */
-  .figures { display: grid; gap: 1px; }
   .rent .note { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
   .rent.unknown { font-size: 15px; font-weight: 600; color: var(--muted); }
   .measure.unknown { color: var(--faint); }
