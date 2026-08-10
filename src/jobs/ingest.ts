@@ -24,6 +24,14 @@ const OVERLAP_HOURS = 6;
 /** First run for a group has no watermark — how far back to reach. */
 const COLD_START = "14 days";
 
+/**
+ * Concurrent Apify runs. The account allows 16384 MB of actor memory and each
+ * run asks for 4096 MB, so a fifth simultaneous launch is rejected outright —
+ * which is how two groups silently went unfetched every night once GROUP_URLS
+ * grew past four. Raise only together with the Apify plan.
+ */
+const FETCH_CONCURRENCY = 4;
+
 function sinceFor(watermark: Date | null): string {
   if (!watermark) return COLD_START;
   const from = new Date(watermark.getTime() - OVERLAP_HOURS * 3600_000);
@@ -79,7 +87,7 @@ async function main(): Promise<void> {
   // Each group has its own watermark and its own failure handling, so they are
   // independent; awaiting them in turn made the cron take the sum of four Apify
   // runs instead of the longest one.
-  await mapLimit(GROUP_URLS, GROUP_URLS.length, async (groupUrl) => {
+  await mapLimit(GROUP_URLS, FETCH_CONCURRENCY, async (groupUrl) => {
     try {
       const posts = await fetchGroup(client, groupUrl);
       const stats = await upsertPosts(posts);
