@@ -15,9 +15,18 @@ import type { ExtractedListing } from "../schema";
  */
 await migrate();
 
-const rows = (await sql`SELECT listing_group, data FROM listings`) as Array<{
+// LEFT JOIN, not inner: a listing whose canonical post has been re-clustered
+// away must still re-derive (with empty text) rather than silently keep a
+// stale `derived` forever. posts.text is the resolved text — store.ts runs
+// resolveText before insert — so the bump/sharedPost trap is already handled.
+const rows = (await sql`
+  SELECT l.listing_group, l.data, p.text
+  FROM listings l
+  LEFT JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+`) as Array<{
   listing_group: string;
   data: ExtractedListing | string;
+  text: string | null;
 }>;
 
 console.log(`Re-deriving ${rows.length} listings`);
@@ -26,7 +35,7 @@ let changed = 0;
 await sql.begin(async (tx) => {
   for (const row of rows) {
     const listing = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as ExtractedListing;
-    const derived = derive(listing);
+    const derived = derive(listing, row.text ?? "");
     const result = await tx`
       UPDATE listings SET derived = ${derived}::jsonb
       WHERE listing_group = ${row.listing_group}

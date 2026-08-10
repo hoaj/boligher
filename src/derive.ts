@@ -39,6 +39,61 @@ const PLAUSIBLE_KR_PER_SQM = { min: 150, max: 900 };
  */
 const CREDIBLE_KR_PER_SQM = { min: 90, max: 1400 };
 
+export type Dwelling = "kolonihave" | "kollegium" | "kollektiv" | "hus" | "lejlighed" | "unknown";
+
+/**
+ * The subject region: the headline the model wrote, plus the opening of the
+ * post. A Danish housing post names its dwelling in the first line; the same
+ * word further down is as often a resident's biography ("hendes nyerhvervede
+ * kolonihave"), a wish list ("lyst til at være en del af et bofællesskab") or
+ * a flat refusal ("vi udlejer ikke til bofællesskaber").
+ */
+const SUBJECT_CHARS = 300;
+
+/**
+ * Ordered — the first hit wins, so a kolonihavehus never falls through to hus,
+ * and a kollektiv described as "vi bor i et hus" stays a kollektiv. Measured
+ * over the whole corpus by hand: 86 of 87 in-scope listings classified
+ * correctly, the miss being a flatshare that flatters itself as bofællesskab.
+ */
+const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "full" }> = [
+  { key: "kolonihave", re: /kolonihave|haveforening|nyttehave|havelod|\bh\/f\b/, where: "subject" },
+  { key: "kollegium", re: /kollegi(e|um|et)|studiebolig|\bdorm\b/, where: "subject" },
+  // "kollektivtrafik" is the only word in the corpus carrying the stem without
+  // the meaning; URLs are stripped in scrub() so a pasted group permalink
+  // (…/groups/kollektiverikobenhavn/…) cannot classify the post on its own.
+  { key: "kollektiv", re: /kollektiv(?!\s*trafik)|kollektivist|kollefamilie|\bco-?living\b/, where: "full" },
+  // Unlike kollektiv, bofællesskab survives only in the subject region: six of
+  // its eleven hits are an ordinary flatshare describing the tenant it wants.
+  { key: "kollektiv", re: /bof(æ|ae)llesskab/, where: "subject" },
+  { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
+  { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
+  { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
+  // Last resort, only reached when the post never names its dwelling: a storey
+  // number is an apartment-building address — a hus has no "3. sal".
+  { key: "lejlighed", re: /\d\.\s*sal\b|\bopgang\b|\d(st|nd|rd|th)\s+floor\b/, where: "full" },
+];
+
+/** Surface forms that mean something other than the building they name. */
+const scrub = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, " ")                        // a pasted permalink is not a description
+    .replace(/(å|aa)bent\s+hus/g, " fremvisning ")          // a viewing, not a house
+    .replace(/villa\s*-?\s*lejlighed(er)?/g, " lejlighed ") // a flat; the villa is only its shell
+    .replace(/in-house/g, " indendørs ");                   // "-" is a word boundary
+
+export function dwellingFor(listing: ExtractedListing, postText: string): Dwelling {
+  const title = scrub(listing.title ?? "");
+  const body = scrub(postText);
+  const region = {
+    subject: `${title}\n${body.slice(0, SUBJECT_CHARS)}`,
+    full: `${title}\n${body}`,
+  };
+  for (const rule of DWELLING_RULES) if (rule.re.test(region[rule.where])) return rule.key;
+  return "unknown";
+}
+
 export interface Derived {
   kommune: string | null;
   rent_all_in_dkk: number | null;
@@ -58,6 +113,8 @@ export interface Derived {
   warnings: string[];
   /** A title that always describes the home, in Danish. See titleFor(). */
   title: string;
+  /** What the dwelling is — read from the post text, never from the model. */
+  dwelling: Dwelling;
 }
 
 /**
@@ -125,7 +182,7 @@ export function titleFor(listing: ExtractedListing): string {
   return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
-export function derive(listing: ExtractedListing, now = new Date()): Derived {
+export function derive(listing: ExtractedListing, postText: string, now = new Date()): Derived {
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
   const warnings: string[] = [...listing.warnings];
@@ -208,5 +265,6 @@ export function derive(listing: ExtractedListing, now = new Date()): Derived {
     in_scope: inScope,
     warnings,
     title: titleFor(listing),
+    dwelling: dwellingFor(listing, postText),
   };
 }

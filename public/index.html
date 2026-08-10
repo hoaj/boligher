@@ -252,6 +252,22 @@
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
+  /* What the listing IS, over the photo — same device and register as the +N
+     counter in the opposite corner. Out of flow, so no label costs height. */
+  .kind {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 60px); /* never under .more-images */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 12px;
+  }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -504,6 +520,15 @@
       <label class="check"><input type="checkbox" name="type" value="home_offer" data-label="hel bolig"><span>Hel bolig</span></label>
     </fieldset>
 
+    <!-- Orthogonal to Boligtype: type says room vs whole home, form says what
+         building it is in. One axis per group, or ticking Værelse + Kollektiv
+         would OR two different questions. Rows are filled from the facet
+         counts, so a form with no listings never shows an empty box. -->
+    <fieldset>
+      <legend>Boligform</legend>
+      <div id="dwellings"></div>
+    </fieldset>
+
     <fieldset>
       <legend>Område</legend>
       <div id="hoods"></div>
@@ -661,7 +686,7 @@ let matchCount = null;
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["type", "neighborhood", "furnishing"]) {
+  for (const name of ["type", "dwelling", "neighborhood", "furnishing"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   for (const [id, key] of [["#rentMax", "rentMax"], ["#roomSqmMin", "roomSqmMin"], ["#availableFrom", "availableFrom"]]) {
@@ -714,6 +739,8 @@ function activeFilters() {
   if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
   const types = checkedLabels("type");
   if (types.length) out.push(`fjerne boligtype (${types.join(", ")})`);
+  const dwellings = checkedLabels("dwelling");
+  if (dwellings.length) out.push(`fjerne boligform (${dwellings.join(", ")})`);
   const furnishing = checkedLabels("furnishing");
   if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
   if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
@@ -746,7 +773,7 @@ function chipsFor() {
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
 
-  for (const box of document.querySelectorAll('input[name="type"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="type"]:checked, input[name="dwelling"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -818,9 +845,29 @@ function openingClause(text) {
 
 /* ---------- rendering ---------- */
 
+/**
+ * Badge wording. The default combinations collapse to one word on purpose:
+ * "Værelse i lejlighed" would repeat the title's own word on half the cards,
+ * and a badge that is on every card in the same shape stops being read — the
+ * composed form is reserved for the buildings that change what renting there
+ * means. unknown gets the honest generic, never a guess.
+ */
+const DWELLING_BADGE = {
+  lejlighed: { room_offer: "Værelse", home_offer: "Lejlighed" },
+  kollektiv: { room_offer: "Værelse i kollektiv", home_offer: "Kollektiv" },
+  hus: { room_offer: "Værelse i hus", home_offer: "Hus" },
+  kollegium: { room_offer: "Kollegieværelse", home_offer: "Kollegium" },
+  kolonihave: { room_offer: "Værelse i kolonihavehus", home_offer: "Kolonihavehus" },
+};
+
+function dwellingBadge(listing, derived) {
+  const composed = DWELLING_BADGE[derived?.dwelling]?.[listing.record_type];
+  return composed ?? (listing.record_type === "home_offer" ? "Bolig" : "Værelse");
+}
+
 const placeholder = () => el("span", "placeholder", "ingen billeder");
 
-function thumb(listing, text) {
+function thumb(listing, text, badge) {
   const wrap = el("div", "thumb");
   const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
   const first = images[0];
@@ -828,7 +875,11 @@ function thumb(listing, text) {
   // 16% of listings have no photo. Rather than a grey box of the same size,
   // the post text fills the slot — the card keeps its height and a listing the
   // model could read little from still says something.
-  if (!first) return textThumb(wrap, text);
+  if (!first) {
+    textThumb(wrap, text);
+    if (badge) wrap.append(badge);
+    return wrap;
+  }
 
   const img = document.createElement("img");
   img.src = `/img/${encodeURIComponent(first.hash)}`;
@@ -840,14 +891,17 @@ function thumb(listing, text) {
     img.height = first.height;
   }
   // An expired or purged object must degrade to the typographic placeholder,
-  // never to the browser's broken-image glyph.
+  // never to the browser's broken-image glyph. The badge survives the swap —
+  // replaceChildren wipes everything, so it goes back in afterwards.
   img.addEventListener("error", () => {
     wrap.replaceChildren();
     textThumb(wrap, text);
+    if (badge) wrap.append(badge);
   }, { once: true });
 
   wrap.append(img);
   if (images.length > 1) wrap.append(el("span", "more-images", `+${images.length - 1}`));
+  if (badge) wrap.append(badge);
   return wrap;
 }
 
@@ -915,7 +969,11 @@ function card(listing) {
     openingClause(text) ||
     (hood ? `Boligopslag i ${hood}` : "Boligopslag");
 
-  article.append(thumb(listing, text));
+  // The badge lives inside the fixed 3:2 thumb, out of flow, so no label can
+  // cost the card a pixel of height. It is the answer to "what am I renting":
+  // 8 of 77 cards print a whole-home sqm on a room listing, and without the
+  // badge that reads as a 96 kvm bargain that does not exist.
+  article.append(thumb(listing, text, el("span", "kind", dwellingBadge(listing, derived))));
 
   const body = el("div", "card-body");
 
@@ -1179,27 +1237,56 @@ async function load({ append = false } = {}) {
   }
 }
 
-function hoodBox(name, count, isChecked) {
+function facetBox(name, value, text, count, isChecked) {
   const label = el("label", "check");
   if (count === 0) label.classList.add("is-empty");
   const input = document.createElement("input");
   input.type = "checkbox";
-  input.name = "neighborhood";
-  input.value = name;
+  input.name = name;
+  input.value = value;
   input.checked = isChecked;
-  label.append(input, el("span", null, name), el("span", "count", count == null ? "" : nf.format(count)));
+  if (text !== value) input.dataset.label = text.toLowerCase();
+  label.append(input, el("span", null, text), el("span", "count", count == null ? "" : nf.format(count)));
   return label;
+}
+
+const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
+
+const DWELLING_LABEL = {
+  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus",
+  kollegium: "Kollegium", kolonihave: "Kolonihavehus",
+};
+
+/**
+ * Only forms with listings behind them get a row — a permanently empty
+ * checkbox is panel noise — plus whatever a shared URL asks for, so the first
+ * replaceState cannot strip a link's filter just because its count hit zero.
+ */
+function renderDwellings(rows, wanted) {
+  const box = $("#dwellings");
+  box.replaceChildren();
+  const counts = new Map(rows.map((r) => [r.dwelling, Number(r.n) || 0]));
+  const names = [...new Set([...counts.keys(), ...wanted])].filter((v) => DWELLING_LABEL[v]);
+  if (!names.length) {
+    box.append(el("p", "hint", "Ingen boligformer fundet endnu."));
+    return;
+  }
+  for (const value of names) {
+    box.append(facetBox("dwelling", value, DWELLING_LABEL[value], counts.get(value) ?? 0, wanted.includes(value)));
+  }
 }
 
 async function loadFacets(boot) {
   const box = $("#hoods");
   const wanted = boot.getAll("neighborhood").filter(Boolean);
+  const wantedDwellings = boot.getAll("dwelling").filter(Boolean);
   try {
     const res = await fetch("/api/facets", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
     describeUnknowns();
+    renderDwellings(Array.isArray(data.dwellings) ? data.dwellings : [], wantedDwellings);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
@@ -1236,6 +1323,7 @@ async function loadFacets(boot) {
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(el("p", "hint", "Områder kunne ikke hentes."));
     for (const name of wanted) box.append(hoodBox(name, null, true));
+    renderDwellings([], wantedDwellings);
   }
 }
 
@@ -1305,6 +1393,9 @@ restore(boot);
 // shared link.
 const hoodsBox = $("#hoods");
 for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
+for (const value of boot.getAll("dwelling").filter(Boolean)) {
+  if (DWELLING_LABEL[value]) $("#dwellings").append(facetBox("dwelling", value, DWELLING_LABEL[value], null, true));
+}
 
 // Something card-shaped before the first byte lands: the two requests are ~1.4s
 // each on mobile data and the page used to be a blank grey rectangle for both.

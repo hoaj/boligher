@@ -91,6 +91,9 @@ export async function migrate(): Promise<void> {
     ["expires_on", "text", "COALESCE(data->>'application_deadline', data->>'available_from')"],
     ["is_expired", "boolean", "(derived->>'is_expired')::int::boolean"],
       ["in_scope", "boolean", "(derived->>'in_scope')::int::boolean"],
+      // NULL until the first rederive after this column ships; the filter's
+      // includeUnknown escape covers NULL, so the window is harmless.
+      ["dwelling", "text", "derived->>'dwelling'"],
     ];
     for (const [name, type, expr] of generated) {
       await tx.unsafe(

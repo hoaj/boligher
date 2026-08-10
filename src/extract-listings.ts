@@ -42,7 +42,7 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
         { label: `extract ${label}` },
       );
 
-      const derived = derive(object);
+      const derived = derive(object, candidate.text);
       await saveListing(candidate.listing_group, object, derived, MODEL_ID, textHash(candidate.text));
       ok++;
       const scope = derived.in_scope ? "" : `  [ude af scope: ${object.record_type}]`;

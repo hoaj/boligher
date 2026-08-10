@@ -35,6 +35,7 @@ function parseFilters(url: URL): Filters {
     ...DEFAULT_FILTERS,
     neighborhoods: list("neighborhood"),
     types: list("type"),
+    dwellings: list("dwelling"),
     furnishing: list("furnishing"),
     gender: list("gender"),
     rentMax: num("rentMax"),

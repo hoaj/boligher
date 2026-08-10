@@ -4,6 +4,8 @@ import { NEIGHBORHOODS } from "../schema";
 export interface Filters {
   neighborhoods: string[];
   types: string[];
+  /** Orthogonal to types: record_type says room vs whole home, dwelling says what building it is in. */
+  dwellings: string[];
   rentMax: number | null;
   roomSqmMin: number | null;
   availableFrom: string | null;
@@ -25,6 +27,7 @@ export interface Filters {
 export const DEFAULT_FILTERS: Filters = {
   neighborhoods: [],
   types: [],
+  dwellings: [],
   rentMax: null,
   roomSqmMin: null,
   availableFrom: null,
@@ -158,6 +161,7 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
   // neighborhood is already out of scope, and record_type is the scope gate.
   oneOf("l.neighborhood", f.neighborhoods);
   oneOf("l.record_type", f.types);
+  oneOf("l.dwelling", f.dwellings, "unknown");
   oneOf("l.furnishing", f.furnishing, "unknown");
   oneOf("l.gender", f.gender, "any");
 
@@ -244,11 +248,18 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, totalRows] = await Promise.all([
+  const [counts, dwellings, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       WHERE l.in_scope AND ${notExpired("l")} AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
+    // NULL and 'unknown' are folded out: the sidebar only lists what a box can
+    // actually select for, and the unknowns ride along via includeUnknown.
+    sql.unsafe<Array<{ dwelling: string; n: number }>>(`
+      SELECT l.dwelling, count(*)::int AS n FROM listings l
+      WHERE l.in_scope AND ${notExpired("l")}
+        AND l.dwelling IS NOT NULL AND l.dwelling <> 'unknown'
+      GROUP BY l.dwelling ORDER BY n DESC`),
     sql.unsafe<Array<Record<string, number>>>(`
       SELECT
         (count(*) FILTER (WHERE l.in_scope))::int AS in_scope,
@@ -264,7 +275,7 @@ export async function facets(): Promise<unknown> {
       FROM listings l`),
   ]);
 
-  return { neighborhoods: counts, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
+  return { neighborhoods: counts, dwellings, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
 }
 
 interface VersionRow {

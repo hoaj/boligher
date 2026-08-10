@@ -182,8 +182,14 @@ const GENDER = {
   woman_or_nonbinary: "Kvinde eller non-binær", man_or_nonbinary: "Mand eller non-binær",
 };
 const TYPE = {
-  room_offer: "Værelse i delebolig", home_offer: "Hel bolig",
+  room_offer: "Værelse", home_offer: "Hel bolig",
   wanted: "Søger bolig", not_a_listing: "Ikke et boligopslag", not_housing: "Ikke en bolig",
+};
+// Same vocabulary as the card badge in index.html — the card and this page
+// must not name the same dwelling differently.
+const DWELLING = {
+  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus",
+  kollegium: "Kollegium", kolonihave: "Kolonihavehus",
 };
 const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
 const RESTRICTION = {
@@ -267,6 +273,7 @@ function aiFacts(l, d) {
   };
 
   row("Type", TYPE[l.record_type]);
+  row("Boligform", DWELLING[d.dwelling]);
   row("Område", l.neighborhood);
   row("Adresse i opslaget", l.neighborhood_raw);
   row("Kommune", d.kommune);
