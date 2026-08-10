@@ -4,8 +4,9 @@
 # 1.2.23 was tried and reverted: it serialises a JS array bound to a `::jsonb`
 # parameter differently, and every batch write died with "cannot call
 # jsonb_to_recordset on a non-array" in production while passing locally. The
-# call sites now serialise explicitly, but the runtime still gets pinned to what
-# was tested. Bumping Bun is a deliberate edit here, in both Dockerfiles at once.
+# call sites depend on 1.2.13's raw-array encoding (see src/store.ts), so
+# bumping Bun is a deliberate edit here, in both Dockerfiles at once, verified
+# by `bun run ingest` against a real database.
 ARG BUN_VERSION=1.2.13
 
 FROM oven/bun:${BUN_VERSION}-slim AS deps
