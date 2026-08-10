@@ -82,14 +82,12 @@ export async function migrate(): Promise<void> {
       ["gender", "text", "data->>'seeking_gender'"],
       ["available_from", "text", "data->>'available_from'"],
       ["rent_all_in", "double precision", "(derived->>'rent_all_in_dkk')::double precision"],
-      ["deposit_dkk", "double precision", "(derived->>'deposit_dkk')::double precision"],
       // The date a listing stops being actionable. Stored as a value, never as a
-    // verdict: whether it has passed depends on when you ask, and the old
-    // stored `is_expired` froze that answer at extraction time — a listing
-    // whose move-in date passed the next day stayed "not expired" forever,
-    // because nothing re-derives a row whose text never changed.
-    ["expires_on", "text", "COALESCE(data->>'application_deadline', data->>'available_from')"],
-    ["is_expired", "boolean", "(derived->>'is_expired')::int::boolean"],
+      // verdict: whether it has passed depends on when you ask, and the old
+      // stored `is_expired` froze that answer at extraction time — a listing
+      // whose move-in date passed the next day stayed "not expired" forever,
+      // because nothing re-derives a row whose text never changed.
+      ["expires_on", "text", "COALESCE(data->>'application_deadline', data->>'available_from')"],
       ["in_scope", "boolean", "(derived->>'in_scope')::int::boolean"],
       // NULL until the first rederive after this column ships; the filter's
       // includeUnknown escape covers NULL, so the window is harmless.
@@ -101,7 +99,14 @@ export async function migrate(): Promise<void> {
       );
     }
 
-    await tx`CREATE INDEX IF NOT EXISTS idx_listings_scope ON listings(in_scope, is_expired)`;
+    // Retired projections nothing ever queried: `is_expired` froze the expiry
+    // verdict at extraction time (expires_on + the query's notExpired() replaced
+    // it) and `deposit_dkk` never grew a filter. Dropping is_expired also takes
+    // the old idx_listings_scope with it, so the index is rebuilt on the pair
+    // the visible-listings WHERE actually reads.
+    await tx`ALTER TABLE listings DROP COLUMN IF EXISTS is_expired`;
+    await tx`ALTER TABLE listings DROP COLUMN IF EXISTS deposit_dkk`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_listings_visible ON listings(in_scope, expires_on)`;
     await tx`CREATE INDEX IF NOT EXISTS idx_listings_hood ON listings(neighborhood)`;
 
     await tx`

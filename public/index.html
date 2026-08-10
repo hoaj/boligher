@@ -10,7 +10,7 @@
 <!-- Bump ?v= whenever tokens.css changes: Cloudflare edge-caches CSS for
      hours regardless of origin cache headers, so only a new URL is a new file.
      Same string in opslag.html — the two must move together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
 <style>
   /* ---------- header ---------- */
 
@@ -156,38 +156,49 @@
   .check[hidden] { display: none; }
 
   /* Sorting is not filtering. The rule and the missing box are the whole
-     signal — it costs no words and no extra height. */
+     signal — it costs no words and no extra height. Four options is inside
+     the 2–5 band where a segmented control beats a disclosure: every option
+     stays visible, choosing is one tap, and there is no open/close state to
+     get wrong. 2×2 because four labels do not fit one 315px row. */
   .sortbar {
     display: grid;
-    gap: 2px;
+    gap: 6px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
   }
-  .sort-row { display: flex; align-items: center; gap: 10px; }
-  /* The row reads as one control, so the label is a click target too. */
-  .sort-row > span { flex: none; font-size: 13px; color: var(--muted); cursor: pointer; }
-  /* Same box as the inputs below it, but it opens downward as rows inside the
-     panel rather than as the platform's floating picker over it. */
-  .sort-toggle {
-    flex: 1;
+  .sortbar > span {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* 8px, not 4: with separate bordered pills the tight gap read as one
+     crowded block rather than four comfortable targets. */
+  .sort-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .sort-seg label { position: relative; cursor: pointer; }
+  /* The radio is the state and the focus stop; the pill is its face. */
+  .sort-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; pointer-events: none; }
+  .sort-seg span {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 10px;
+    justify-content: center;
+    min-height: 38px;
+    padding: 6px 8px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--panel);
     color: var(--ink);
-    font: inherit;
-    font-size: 16px;
-    cursor: pointer;
+    font-size: 13.5px;
   }
-  .sort-toggle:hover { border-color: var(--accent); }
-  .sort-caret { font-size: 12px; color: var(--muted); transition: transform 0.12s ease; }
-  .sort-toggle[aria-expanded="true"] .sort-caret { transform: rotate(180deg); }
-  #sortMenu[hidden] { display: none; }
+  .sort-seg label:hover span { border-color: var(--accent); }
+  .sort-seg input:checked + span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .sort-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
@@ -321,9 +332,6 @@
   .chip::after { content: "✕"; font-size: 11px; color: var(--muted); }
   .chip:hover { border-color: var(--accent); color: var(--accent); }
   .chip:hover::after { color: var(--accent); }
-  /* Not a filter the user set — a consequence of one. Dashed, like the unknown
-     values it is about. */
-  .chip.info { border-style: dashed; color: var(--muted); }
   .chip.clear { padding-right: 12px; color: var(--muted); }
   .chip.clear::after { content: none; }
 
@@ -386,19 +394,6 @@
     border-bottom: 1px solid var(--line);
   }
   .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  /* No 4:3 box for a card that has nothing to show in it: on a 375px screen the
-     kept ratio spent ~260px of scroll on an empty rectangle. The label is a
-     footnote, not an announcement — it used to be the loudest thing on the card. */
-  .thumb.is-empty {
-    aspect-ratio: auto;
-    display: grid;
-    place-items: center;
-    padding: 6px 16px;
-    background: var(--bg);
-  }
-  /* --muted, not --faint: this band sits on --bg rather than --panel, where
-     --faint measures 4.36:1 and falls just under AA. */
-  .placeholder { font-size: 12px; color: var(--muted); }
   .more-images {
     position: absolute;
     right: 8px;
@@ -455,7 +450,6 @@
      accessible name is the title, not 609 characters of pills and post text. */
   .card-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
   .card-title a:focus-visible { outline: none; }
-  .place { margin: 0; font-size: 13px; color: var(--muted); }
 
   /* The two numbers that eliminate a listing, on one line, in the same place on
      every card. Tabular figures so the prices line up down a column. nowrap and
@@ -550,18 +544,7 @@
 
   /* The two numbers this audience compares, in the same place on every card,
      always both present — an unknown keeps its slot instead of vanishing. */
-  .rent .note { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
   .rent.unknown { font-size: 15px; font-weight: 600; color: var(--muted); }
-  .measure.unknown { color: var(--faint); }
-
-
-  /* Quoted from the post, unlike everything above it, which the model wrote.
-     The rule is the only thing that says so, and it costs no words. */
-  /* A card the model could read almost nothing out of has the post text as its
-     only content, so it gets the emphasis the missing pills would have had. */
-
-
-  .card-foot .ext::before { content: none; }
 
   /* ---------- skeleton ---------- */
 
@@ -641,21 +624,15 @@
   <aside id="filters" aria-label="Filtre">
     <!-- Not a filter: sorting reorders whatever the filters below return. Every
          filter is a bordered card with an uppercase legend, so this is
-         deliberately neither. An expandable bar, not a <select>: the native
-         picker floats over the panel in the platform's own style. -->
+         deliberately neither. All four options stay visible as a segmented
+         pair of rows — no disclosure, nothing to open before choosing. -->
     <div class="sortbar">
-      <div class="sort-row">
-        <span id="sortLabel">Sortér</span>
-        <button type="button" class="sort-toggle" id="sortToggle" aria-expanded="false" aria-controls="sortMenu">
-          <span id="sortCurrent">Nyeste først</span>
-          <span class="sort-caret" aria-hidden="true">▾</span>
-        </button>
-      </div>
-      <div id="sortMenu" role="radiogroup" aria-labelledby="sortLabel" hidden>
-        <label class="check"><input type="radio" name="sortopt" value="newest" checked><span>Nyeste først</span></label>
-        <label class="check"><input type="radio" name="sortopt" value="rent_asc"><span>Billigste først</span></label>
-        <label class="check"><input type="radio" name="sortopt" value="rent_desc"><span>Dyreste først</span></label>
-        <label class="check"><input type="radio" name="sortopt" value="sqm_desc"><span>Største først (kvm)</span></label>
+      <span id="sortLabel">Sortér</span>
+      <div class="sort-seg" role="radiogroup" aria-labelledby="sortLabel">
+        <label><input type="radio" name="sortopt" value="newest" checked><span>Nyeste</span></label>
+        <label><input type="radio" name="sortopt" value="rent_asc"><span>Billigste</span></label>
+        <label><input type="radio" name="sortopt" value="rent_desc"><span>Dyreste</span></label>
+        <label><input type="radio" name="sortopt" value="sqm_desc"><span>Største kvm</span></label>
       </div>
     </div>
 
@@ -689,10 +666,9 @@
         </div>
         <!-- min/max/value are set in JS from RENT_STOPS, so the ladder and the
              control cannot drift apart. -->
-        <input type="range" id="rentMax" min="0" step="1" aria-describedby="rentUnknownNote">
+        <input type="range" id="rentMax" min="0" step="1">
         <div class="slider-scale" aria-hidden="true"><span>3.000 kr.</span><span>Alle priser</span></div>
       </div>
-      <p class="hint" id="rentUnknownNote"></p>
     </fieldset>
 
     <fieldset>
@@ -743,6 +719,7 @@
            project unusable). The quality tick below is the one opt-in cut. -->
       <label class="check"><input type="checkbox" id="qualityOnly"><span>Skjul opslag uden pris, boligform eller område</span></label>
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
+      <label class="check"><input type="checkbox" id="includeOld"><span>Vis opslag ældre end 2 uger</span></label>
     </fieldset>
 
     <button type="button" class="btn" id="reset">Ryd filtre</button>
@@ -771,7 +748,7 @@
  *
  *   GET /api/listings?<query params>
  *     { filters, matchCount, listings: [{ ...ExtractedListing,
- *         id, url, author, postedAt, listedAt, copies, excerpt,
+ *         id, url, author, postedAt, listedAt, lastPostedAt, copies, excerpt,
  *         images: [{ hash, width, height }],
  *         derived: Derived }] }
  *
@@ -780,9 +757,9 @@
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
  * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
- * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1
- * and includeExpired=1 are the non-default spellings, so a default view
- * carries an empty query string. includeUnknown is a wire parameter the server
+ * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1,
+ * includeExpired=1 and includeOld=1 are the non-default spellings, so a default
+ * view carries an empty query string. includeUnknown is a wire parameter the server
  * still honours for old links, but this page no longer writes it — the panel
  * has no off-switch for opslag with missing numbers.
  *
@@ -812,21 +789,12 @@ const SORT_LABEL = {
   sqm_desc: "største først",
 };
 
-/** What the closed sort bar prints — the option rows' own wording. */
-const SORT_NAME = {
-  newest: "Nyeste først",
-  rent_asc: "Billigste først",
-  rent_desc: "Dyreste først",
-  sqm_desc: "Største først (kvm)",
-};
-
 const sortValue = () => document.querySelector('input[name="sortopt"]:checked')?.value ?? "newest";
 
-/** The radios and the closed bar's label move together — this is the one writer. */
+/** The segmented radios are the whole state — this is the one writer. */
 function setSort(value) {
   const v = SORTS.includes(value) ? value : "newest";
   for (const radio of document.querySelectorAll('input[name="sortopt"]')) radio.checked = radio.value === v;
-  $("#sortCurrent").textContent = SORT_NAME[v];
 }
 
 
@@ -960,23 +928,6 @@ function renderRent() {
   // means nothing out loud. Spelled out rather than "kr./md.", which a screen
   // reader reads as "kroner punktum skråstreg md punktum".
   rentEl.setAttribute("aria-valuetext", kr == null ? "Alle priser, intet loft" : `${nf.format(kr)} kr. om måneden`);
-  updateRentNote();
-}
-
-/**
- * A slider implies every listing has a place on it. 7 of the 77 visible opslag
- * have no price at all, and every one of them stays in the result at every
- * position — so the control says so, from the first step off "Alle priser".
- * The quality tick under Visning is the only thing that removes them.
- */
-function updateRentNote() {
-  const note = $("#rentUnknownNote");
-  const missing = totals?.unknown_rent;
-  if (rentValue() == null || !missing) {
-    note.textContent = "";
-    return;
-  }
-  note.textContent = `Inkl. ${nf.format(missing)} opslag uden pris — prisfilteret kan ikke vurdere dem.`;
 }
 
 /* ---------- size slider ---------- */
@@ -1040,6 +991,7 @@ function currentParams() {
   if (q) p.set("q", q);
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
+  if ($("#includeOld").checked) p.set("includeOld", "1");
   if (sortValue() !== "newest") p.set("sort", sortValue());
   return p;
 }
@@ -1054,6 +1006,7 @@ function restore(p) {
   $("#q").value = p.get("q") ?? "";
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
+  $("#includeOld").checked = p.get("includeOld") === "1";
   setSort(p.get("sort"));
   renderRent();
   renderSqm();
@@ -1066,6 +1019,7 @@ function clearAll() {
   sqmEl.value = "0";
   $("#qualityOnly").checked = false;
   $("#includeExpired").checked = false;
+  $("#includeOld").checked = false;
   setSort("newest");
   renderRent();
   renderSqm();
@@ -1094,12 +1048,14 @@ function activeFilters() {
 }
 
 /**
- * The suggestions for the empty state. Hidden expired opslag are the one cause
- * of emptiness the user never switched on, so the hint comes last — and it stays
- * out of activeFilters(), or an untouched page would badge itself "Filtre (1)".
+ * The suggestions for the empty state. Hidden expired and hidden old opslag are
+ * the two causes of emptiness the user never switched on, so those hints come
+ * last — and they stay out of activeFilters(), or an untouched page would badge
+ * itself "Filtre (2)".
  */
 function relaxable() {
   const out = activeFilters();
+  if (!$("#includeOld").checked) out.push("slå “Vis opslag ældre end 2 uger” til");
   if (!$("#includeExpired").checked) out.push("slå “Vis udløbne opslag” til");
   return out;
 }
@@ -1114,7 +1070,7 @@ function relaxable() {
  */
 function chipsFor() {
   const out = [];
-  const add = (label, undo, cls) => out.push({ label, undo, cls });
+  const add = (label, undo) => out.push({ label, undo });
 
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
@@ -1134,6 +1090,7 @@ function chipsFor() {
   }
   if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
   if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
+  if ($("#includeOld").checked) add("inkl. ældre end 2 uger", () => { $("#includeOld").checked = false; });
   if (SORT_LABEL[sortValue()]) add(SORT_LABEL[sortValue()], () => { setSort("newest"); });
 
   return out;
@@ -1146,7 +1103,7 @@ function renderChips() {
   if (!chips.length) return;
 
   for (const chip of chips) {
-    const button = el("button", `chip ${chip.cls ?? ""}`.trim(), chip.label);
+    const button = el("button", "chip", chip.label);
     button.type = "button";
     button.setAttribute("aria-label", `Fjern filter: ${chip.label}`);
     button.addEventListener("click", () => { chip.undo(); load(); });
@@ -1211,8 +1168,6 @@ function dwellingBadge(listing, derived) {
   return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
 }
 
-const placeholder = () => el("span", "placeholder", "ingen billeder");
-
 function thumb(listing, text, badge) {
   const wrap = el("div", "thumb");
   const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
@@ -1254,43 +1209,22 @@ function thumb(listing, text, badge) {
 /** The image slot, filled with the post itself. */
 function textThumb(wrap, text) {
   wrap.classList.add("is-text");
-  wrap.classList.remove("is-empty");
   wrap.append(el("p", null, text && text.length > 15 ? text : "Opslaget har hverken billede eller tekst."));
   return wrap;
 }
 
 /**
- * The headline number. rent_all_in_dkk is computed — rent plus priced extras —
- * and the user will see the bare rent when they open the Facebook post, so the
- * card has to say which one it is printing.
+ * The headline number: rent_all_in_dkk — rent plus priced extras — with the
+ * bare rent as the fallback. The rent-vs-extras breakdown lives on the detail
+ * page, at reading size; the card prints one figure.
  */
-function rentLine(listing, derived, warnings) {
-  const base = listing.rent?.dkk ?? null;
-  const all = derived.rent_all_in_dkk ?? null;
-  const rent = all ?? base;
+function rentLine(listing, derived) {
+  const rent = derived.rent_all_in_dkk ?? listing.rent?.dkk ?? null;
   // "ikke oplyst" would be a claim about the post that we cannot back: all we
   // know is that we did not find one.
   if (rent == null) return { text: "Ingen pris fundet", unknown: true };
-  let note = null;
-  let detail = null;
-  if (base != null && all != null && all > base) {
-    // Short enough not to wrap in a 240px column — a wrapping note moves the kvm
-    // line to a different height on every card, which is what the fixed slots
-    // exist to prevent. The full sum is in the title.
-    note = "i alt";
-    // The breakdown belongs on the card, but not at the price's size — it would
-    // wrap and push the kvm line to a different height on every card.
-    detail = `${nf.format(base)} kr. husleje + ${nf.format(all - base)} kr. faste udgifter`;
-  }
-  if (warnings.includes("unpriced_extras")) {
-    note = "+ udgifter";
-    detail = "Opslaget nævner faste månedlige udgifter, men ikke hvad de koster";
-  }
-  return { text: `${nf.format(rent)} kr./md.`, note, detail };
+  return { text: `${nf.format(rent)} kr./md.` };
 }
-
-
-
 
 /**
  * A card carries only what a listing can be RULED OUT on: photo, price, size,
@@ -1332,8 +1266,7 @@ function card(listing) {
   heading.append(link);
   body.append(heading);
 
-  const warnings = Array.isArray(derived.warnings) ? derived.warnings : [];
-  const rent = rentLine(listing, derived, warnings);
+  const rent = rentLine(listing, derived);
   const sqm = listing.room_sqm ?? listing.home_sqm ?? null;
 
   const figures = el("div", "figures");
@@ -1362,7 +1295,10 @@ function card(listing) {
   timing.append(el("span", "where", hood || "Område ukendt"));
   const from = shortDate(listing.available_from);
   if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
-  const at = listing.listedAt ?? listing.postedAt;
+  // Last activity, not first listing: a repost restarts the clock, and the
+  // default view hides anything without activity for two weeks — the age
+  // printed here has to be the stamp that filter reads.
+  const at = listing.lastPostedAt ?? listing.listedAt ?? listing.postedAt;
   const age = ageText(at);
   if (age) {
     // A real <time>: without the machine-readable copy the rendered sentence is
@@ -1425,10 +1361,13 @@ function emptyState() {
 /**
  * Fallback denominator for a server that sends no matchCount: the corpus the
  * current visning can reach, not the filtered count. `visible` already leaves
- * out the expired rows; `in_scope` is what "Vis udløbne opslag" adds back.
+ * out the expired and the stale rows; `in_scope` is what the two visning ticks
+ * add back. With only one of them on this overcounts, but it is a fallback —
+ * an upper bound beats a denominator smaller than the list under it.
  */
 function reachableTotal() {
-  const total = $("#includeExpired").checked ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
+  const widened = $("#includeExpired").checked || $("#includeOld").checked;
+  const total = widened ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
   return typeof total === "number" ? total : null;
 }
 
@@ -1635,8 +1574,6 @@ async function loadFacets(boot) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
-    // The price note needs totals, which arrive here.
-    renderRent();
     renderFormCounts(data.forms);
 
     const counts = new Map();
@@ -1731,45 +1668,13 @@ sqmNumEl.addEventListener("change", () => {
   debounced();
 });
 
-/* The expandable sort bar. Radios fire `input`, so the panel's delegated
-   listener above already reloads on a choice; here is only what opens and
-   closes it. A pointer choice closes the bar; arrow keys keep it open, so
-   keyboard browsing through the radios is not yanked shut mid-choice. */
-const sortMenu = $("#sortMenu");
-const sortToggle = $("#sortToggle");
-
-function toggleSortMenu(open = sortMenu.hidden) {
-  sortMenu.hidden = !open;
-  sortToggle.setAttribute("aria-expanded", String(open));
-}
-
-sortToggle.addEventListener("click", () => toggleSortMenu());
-// The label looks like part of the control, so a press on it must count too.
-// mousedown would blur the button and the sortbar focusout below would close the menu
-// before this click ran, turning "close" into close-then-reopen — so the focus
-// change is suppressed and the button keeps focus for close-on-click-away.
-$("#sortLabel").addEventListener("mousedown", (event) => event.preventDefault());
-$("#sortLabel").addEventListener("click", () => {
-  sortToggle.focus();
-  toggleSortMenu();
-});
-sortMenu.addEventListener("change", (event) => setSort(event.target.value));
-sortMenu.addEventListener("click", (event) => {
-  // detail 0 is a keyboard-synthesised click (Space on a radio) — stay open.
-  if (event.detail > 0 && event.target.matches("input")) {
-    toggleSortMenu(false);
-    sortToggle.focus();
-  }
-});
-$(".sortbar").addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !sortMenu.hidden) {
-    toggleSortMenu(false);
-    sortToggle.focus();
-  }
-});
-// Tabbing or clicking away closes the bar without stealing focus back.
-$(".sortbar").addEventListener("focusout", (event) => {
-  if (!event.currentTarget.contains(event.relatedTarget)) toggleSortMenu(false);
+/* The segmented sort control has no open/close state. `change` rather than
+   relying on the delegated `input` alone: change fires for a radio in every
+   engine there has ever been, and the debounce collapses the pair into one
+   request. */
+$(".sort-seg").addEventListener("change", (event) => {
+  setSort(event.target.value);
+  debounced();
 });
 
 $("#reset").addEventListener("click", () => {

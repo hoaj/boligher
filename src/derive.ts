@@ -1,4 +1,4 @@
-import type { ExtractedListing, Neighborhood } from "./schema";
+import { NEIGHBORHOODS, type ExtractedListing, type Neighborhood } from "./schema";
 
 /**
  * Kommune per neighborhood, so "everything in Københavns Kommune" is one
@@ -97,6 +97,61 @@ export function dwellingFor(listing: ExtractedListing, postText: string): Dwelli
   return "unknown";
 }
 
+/**
+ * Suburbs the model reads correctly into neighborhood_raw but does not map to
+ * the closed list. Only towns whose kommune is unambiguous belong here.
+ */
+const RAW_ALIASES: ReadonlyArray<[string, Neighborhood]> = [
+  ["Søborg", "Gladsaxe"], ["Bagsværd", "Gladsaxe"],
+  ["Kastrup", "Tårnby"],
+  ["Vangede", "Gentofte"], ["Dyssegård", "Gentofte"], ["Charlottenlund", "Gentofte"],
+  ["Lyngby", "Lyngby-Taarbæk"],
+  ["Brønshøj", "Brønshøj-Husum"], ["Husum", "Brønshøj-Husum"],
+  ["Bispebjerg", "Bispebjerg / Nordvest"],
+  ["Værløse", "Furesø"], ["Farum", "Furesø"],
+  ["Hedehusene", "Høje-Taastrup"], ["Taastrup", "Høje-Taastrup"], ["Tåstrup", "Høje-Taastrup"],
+  ["Holte", "Rudersdal"], ["Birkerød", "Rudersdal"],
+  ["Karlslunde", "Greve"],
+  ["Sorgenfri", "Lyngby-Taarbæk"], ["Virum", "Lyngby-Taarbæk"],
+  // Streets and acronyms only when a real post stranded on them; they match
+  // solely inside the model's own quoted fragment, never the post body.
+  ["Else Alfelts Vej", "Ørestad"],
+  ["OMK", "Sydhavn"], // Otto Mønsteds Kollegium, Rektorparken
+];
+
+/**
+ * Whole-word containment with Danish letters intact: \b treats æøå as a word
+ * edge, so "Rødovrevej" would wrongly match a bare \b-delimited "Rødovre".
+ */
+const wordIn = (raw: string, name: string) =>
+  new RegExp(`(?<!\\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "iu").test(raw);
+
+/**
+ * gemma reliably quotes the place fragment into neighborhood_raw and then, for
+ * suburbs, still answers "Andet Danmark": 38 of the first 219 rows, roughly one
+ * offer in six wrongly pushed out of scope — with the fragment literally naming
+ * a list entry ("Gentofte", "Rødovre Station", "Husum torv"). The fragment plus
+ * the closed list settles those deterministically, so like the title it is
+ * repaired once in code rather than re-paid to the model. Only a single
+ * unambiguous hit is repaired; "Valby, Vanløse eller Rødovre" stays the
+ * model's call.
+ */
+export function repairNeighborhood(listing: ExtractedListing): ExtractedListing {
+  const raw = listing.neighborhood_raw;
+  if (!raw) return listing;
+  if (listing.neighborhood !== null && listing.neighborhood !== "Andet Danmark") return listing;
+
+  const hits = new Set<Neighborhood>();
+  for (const name of NEIGHBORHOODS) {
+    if (name === "Andet Danmark" || name === "Uden for Danmark") continue;
+    if (wordIn(raw, name)) hits.add(name);
+  }
+  for (const [alias, name] of RAW_ALIASES) if (wordIn(raw, alias)) hits.add(name);
+
+  if (hits.size !== 1) return listing;
+  return { ...listing, neighborhood: [...hits][0]! };
+}
+
 export interface Derived {
   kommune: string | null;
   rent_all_in_dkk: number | null;
@@ -110,7 +165,6 @@ export interface Derived {
   /** Stated dates beat the model's own `tenancy.term` label. */
   lease_term_resolved: "open_ended" | "fixed_term" | "unknown";
   duration_months: number | null;
-  is_expired: 0 | 1;
   in_scope: 0 | 1;
   /** Model warnings plus the ones only code can see. */
   warnings: string[];
@@ -195,7 +249,7 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
-export function derive(listing: ExtractedListing, postText: string, now = new Date()): Derived {
+export function derive(listing: ExtractedListing, postText: string): Derived {
   const dwelling = dwellingFor(listing, postText);
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
@@ -253,10 +307,6 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
   const leaseTerm =
     listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
 
-  // A listing dies at its deadline; failing that, at its move-in date.
-  const deadline = listing.application_deadline ?? listing.available_from;
-  const isExpired = deadline ? (Date.parse(deadline) < now.getTime() ? 1 : 0) : 0;
-
   const inScope =
     (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
     listing.neighborhood !== null &&
@@ -275,7 +325,6 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
     rent_covers_resolved: resolved,
     lease_term_resolved: leaseTerm,
     duration_months: durationMonths,
-    is_expired: isExpired,
     in_scope: inScope,
     warnings,
     title: titleFor(listing, dwelling),

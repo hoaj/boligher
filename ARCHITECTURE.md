@@ -22,13 +22,14 @@
              │                   │  img/<sha256>    │
              │ SQL               │  immutable       │
              ▼                   └────────┬─────────┘
-   ┌────────────────────┐                 │
-   │  Postgres          │                 │
-   │  posts             │                 │
-   │  listings          │                 │
-   │  images            │                 │
-   │  ingest_state      │                 │
-   └─────────┬──────────┘                 │
+   ┌──────────────────────┐               │
+   │  Postgres            │               │
+   │  posts               │               │
+   │  listings            │               │
+   │  images              │               │
+   │  ingest_state        │               │
+   │  extraction_failures │               │
+   └─────────┬────────────┘               │
              │                            │
              ▼                            │
    ┌─────────────────────────┐            │
@@ -107,9 +108,9 @@ Grænser: maks 6 billeder pr. opslag, maks 5 MB pr. billede, og videoer gemmes k
 | Lag | Politik |
 |---|---|
 | `/img/:hash` | `max-age=31536000, immutable` — indholdsadresseret |
-| `/api/listings` | `ETag` på max(`extracted_at`) + filterstreng; `304` ved match |
+| `/api/listings` | `ETag` af nyeste tidsstempel + rækketal for `listings`, `images` og `posts`, plus filtrene; `304` ved match |
 | `/api/facets` | `max-age=300` — tællinger må gerne være 5 min gamle |
-| `/` | `max-age=60`, logo og CSS inlinet i shellen |
+| `/` | `max-age=60`, CSS inlinet i shellen; kun `tokens.css` hentes separat (med `?v=`-cache-bust, se `CLAUDE.md`) |
 
 Data ændrer sig én gang i døgnet, så alt kan caches aggressivt. LLM-kald sker kun for opslag, hvis `text_hash` eller `schema_version` er ændret — et gen-run uden nye opslag koster nul i API-forbrug.
 
