@@ -1810,7 +1810,7 @@ if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium"))
 // Something card-shaped before the first byte lands: the two requests are ~1.4s
 // each on mobile data and the page used to be a blank grey rectangle for both.
 $("#cards").classList.add("is-skeleton");
-$("#cards").replaceChildren(...Array.from({ length: 6 }, skeletonCard));
+$("#cards").replaceChildren(...Array.from({ length: 8 }, skeletonCard));
 
 // load() does not depend on the facets, so it no longer waits for them — the two
 // round trips were serialised, which doubled time to first listing.
