@@ -182,7 +182,40 @@ async function readCapped(body: ReadableStream<Uint8Array>): Promise<Uint8Array>
   return bytes;
 }
 
+/**
+ * The scraper's CDN URLs carry two size fields: `cstp=mx…` names the largest
+ * render the CDN holds and `ctp=s…` the small one this URL actually asks for —
+ * typically 590px against a 1500px original. `ctp` sits outside the `oh=`
+ * signature, and a URL without it serves the `cstp` maximum, so dropping it
+ * upgrades the download for free. Asking for a size above the maximum is a
+ * 400, so never invent one.
+ */
+function fullSizeUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (!parsed.searchParams.has("ctp") || !parsed.searchParams.has("cstp")) return null;
+    parsed.searchParams.delete("ctp");
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 async function download(url: string): Promise<DownloadedImage> {
+  const upgraded = fullSizeUrl(url);
+  if (upgraded !== null) {
+    try {
+      return await fetchImage(upgraded);
+    } catch {
+      // The no-ctp form is observed CDN behaviour, not documented; if it stops
+      // working — or the original outgrows the byte cap — the small render is
+      // still better than no photo.
+    }
+  }
+  return fetchImage(url);
+}
+
+async function fetchImage(url: string): Promise<DownloadedImage> {
   const response = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -206,24 +239,100 @@ async function download(url: string): Promise<DownloadedImage> {
   return { bytes, ...format };
 }
 
-async function storeOne(legacyId: string, url: string, position: number): Promise<number> {
-  const image = await download(url);
+/**
+ * The card grid and the detail page's thumbnail strip render at ~320 CSS
+ * pixels, where the full-size original spends 5-7x the bytes a screen can
+ * resolve. 640px covers that at 2x density; the original stays untouched for
+ * the detail page's lead image.
+ */
+const THUMB_WIDTH = 640;
+const THUMB_QUALITY = 75;
+
+/**
+ * Loaded on demand: the web service imports this module for `getImage` alone
+ * and never resizes, so a native module failing to load in that container must
+ * not take the site down with it.
+ */
+let sharpModule: typeof import("sharp").default | null = null;
+async function loadSharp(): Promise<typeof import("sharp").default> {
+  if (!sharpModule) sharpModule = (await import("sharp")).default;
+  return sharpModule;
+}
+
+interface Rendition {
+  width: number | null;
+  height: number | null;
+  thumbHash: string | null;
+  thumbKey: string | null;
+  thumbBytes: Uint8Array | null;
+}
+
+/**
+ * Displayed dimensions plus a WebP card rendition, content-addressed under its
+ * own hash so `/img/<hash>` serves it unchanged and the immutable cache header
+ * stays honest — changed settings mean a new hash, never new bytes behind an
+ * old URL. GIFs keep their dimensions but get no rendition: resizing animation
+ * frames isn't worth it for a format housing posts practically never use. Any
+ * failure here degrades to "no thumbnail", never to a lost original.
+ */
+async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rendition> {
+  const none: Rendition = { width: null, height: null, thumbHash: null, thumbKey: null, thumbBytes: null };
+  try {
+    const sharp = await loadSharp();
+    const meta = await sharp(bytes).metadata();
+    // EXIF orientations 5-8 rotate 90 degrees, so the displayed axes swap.
+    const swapped = (meta.orientation ?? 1) >= 5;
+    const width = (swapped ? meta.height : meta.width) ?? null;
+    const height = (swapped ? meta.width : meta.height) ?? null;
+    if (contentType === "image/gif") return { ...none, width, height };
+
+    // rotate() bakes the EXIF orientation in — without it the rendition drops
+    // the tag and every phone photo taken upright comes out sideways.
+    const thumbBytes = await sharp(bytes)
+      .rotate()
+      .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
+      .webp({ quality: THUMB_QUALITY })
+      .toBuffer();
+    const thumbHash = new Bun.CryptoHasher("sha256").update(thumbBytes).digest("hex");
+    return { width, height, thumbHash, thumbKey: `img/${thumbHash}.webp`, thumbBytes };
+  } catch (error) {
+    console.warn(`  rendition failed: ${error instanceof Error ? error.message : error}`);
+    return none;
+  }
+}
+
+/**
+ * Write one downloaded image — original object, rendition object, then the
+ * row, so a row never points at a key that isn't there. Returns how many rows
+ * were inserted: zero means the bytes were already stored, possibly under
+ * another post.
+ */
+async function putImage(legacyId: string, position: number, image: DownloadedImage): Promise<number> {
   const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
 
   const known = (await sql`SELECT 1 FROM images WHERE hash = ${hash}`) as unknown[];
   if (known.length > 0) return 0;
 
+  const rendition = await renditionOf(image.bytes, image.contentType);
   const key = `img/${hash}.${image.ext}`;
-  // Object first, row second: a row must never point at a key that isn't there.
   await s3().file(key).write(image.bytes, { type: image.contentType });
+  if (rendition.thumbKey && rendition.thumbBytes) {
+    await s3().file(rendition.thumbKey).write(rendition.thumbBytes, { type: "image/webp" });
+  }
 
   const inserted = (await sql`
-    INSERT INTO images (hash, legacy_id, position, key, content_type, bytes)
-    VALUES (${hash}, ${legacyId}, ${position}, ${key}, ${image.contentType}, ${image.bytes.byteLength})
+    INSERT INTO images (hash, legacy_id, position, key, content_type, bytes, width, height, thumb_hash, thumb_key)
+    VALUES (${hash}, ${legacyId}, ${position}, ${key}, ${image.contentType}, ${image.bytes.byteLength},
+            ${rendition.width}, ${rendition.height}, ${rendition.thumbHash}, ${rendition.thumbKey})
     ON CONFLICT (hash) DO NOTHING
     RETURNING hash`) as unknown[];
 
   return inserted.length;
+}
+
+async function storeOne(legacyId: string, url: string, position: number): Promise<number> {
+  const image = await download(url);
+  return putImage(legacyId, position, image);
 }
 
 /**
@@ -258,6 +367,122 @@ export async function storePostImages(legacyId: string, post: FacebookGroupPost)
   return stored.reduce((total, count) => total + count, 0);
 }
 
+/** `oe=` is a hex unix expiry; a link past it answers an error page, not bytes. */
+function urlExpired(url: string): boolean {
+  try {
+    const oe = new URL(url).searchParams.get("oe");
+    if (!oe) return false;
+    const expiry = Number.parseInt(oe, 16);
+    return Number.isFinite(expiry) && expiry * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
+
+interface ReimageStats {
+  posts: number;
+  upgraded: number;
+  kept: number;
+  expired: number;
+  thumbed: number;
+  failed: number;
+}
+
+/**
+ * Bring stored photos to their best form, in two passes.
+ *
+ * First: re-download at full size while the signed URLs still work. Ingest
+ * only fetches images for posts that have none (`postsNeedingImages`), so
+ * photos stored before the `ctp` upgrade in `download` would stay at 590px
+ * forever. Each row whose full-size bytes hash differently is swapped — row
+ * first, then the orphaned objects, so nothing ever references a missing key.
+ *
+ * Second: generate the card rendition for rows that lack one, from our own
+ * stored originals — no CDN expiry applies, so this pass can be re-run for
+ * the whole corpus at any time.
+ */
+export async function reimageStoredPosts(): Promise<ReimageStats> {
+  const posts = (await sql`
+    SELECT p.legacy_id, p.raw
+    FROM posts p
+    WHERE EXISTS (SELECT 1 FROM images i WHERE i.legacy_id = p.legacy_id)
+    ORDER BY p.legacy_id
+  `) as Array<{ legacy_id: string; raw: FacebookGroupPost }>;
+
+  const stats: ReimageStats = { posts: posts.length, upgraded: 0, kept: 0, expired: 0, thumbed: 0, failed: 0 };
+
+  // Images within a post go one at a time, posts DOWNLOAD_CONCURRENCY at a
+  // time — the same ceiling as ingest without nesting two limits.
+  await mapLimit(posts, DOWNLOAD_CONCURRENCY, async ({ legacy_id: legacyId, raw }) => {
+    const rows = (await sql`
+      SELECT hash, position, key, thumb_key FROM images WHERE legacy_id = ${legacyId}
+    `) as Array<{ hash: string; position: number; key: string; thumb_key: string | null }>;
+
+    for (const [position, url] of imageUrlsFrom(raw).entries()) {
+      if (urlExpired(url)) {
+        stats.expired++;
+        continue;
+      }
+
+      try {
+        const image = await download(url);
+        const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
+        const replaced = rows.filter((row) => row.position === position && row.hash !== hash);
+        const inserted = await putImage(legacyId, position, image);
+        if (replaced.length === 0 && inserted === 0) {
+          stats.kept++;
+          continue;
+        }
+
+        for (const old of replaced) {
+          await sql`DELETE FROM images WHERE hash = ${old.hash}`;
+          await s3().file(old.key).delete();
+          if (old.thumb_key) {
+            // A rendition is only orphaned if no surviving row still points at it.
+            const shared = (await sql`SELECT 1 FROM images WHERE thumb_key = ${old.thumb_key}`) as unknown[];
+            if (shared.length === 0) await s3().file(old.thumb_key).delete();
+          }
+        }
+
+        stats.upgraded += Math.max(replaced.length, inserted);
+      } catch (error) {
+        stats.failed++;
+        console.warn(`  image ${position} of post ${legacyId}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  });
+
+  // GIFs never get a rendition, so gate on them having measured dimensions
+  // instead — otherwise every run re-reads the same objects for nothing.
+  const missing = (await sql`
+    SELECT hash, key, content_type FROM images
+    WHERE (thumb_key IS NULL AND content_type <> 'image/gif') OR width IS NULL
+  `) as Array<{ hash: string; key: string; content_type: string }>;
+
+  await mapLimit(missing, DOWNLOAD_CONCURRENCY, async (row) => {
+    try {
+      const bytes = new Uint8Array(await s3().file(row.key).arrayBuffer());
+      const rendition = await renditionOf(bytes, row.content_type);
+      if (rendition.thumbKey && rendition.thumbBytes) {
+        await s3().file(rendition.thumbKey).write(rendition.thumbBytes, { type: "image/webp" });
+      }
+      await sql`
+        UPDATE images SET
+          width      = COALESCE(${rendition.width}, width),
+          height     = COALESCE(${rendition.height}, height),
+          thumb_hash = COALESCE(${rendition.thumbHash}, thumb_hash),
+          thumb_key  = COALESCE(${rendition.thumbKey}, thumb_key)
+        WHERE hash = ${row.hash}`;
+      if (rendition.thumbHash || rendition.width) stats.thumbed++;
+    } catch (error) {
+      stats.failed++;
+      console.warn(`  rendition for ${row.key}: ${error instanceof Error ? error.message : error}`);
+    }
+  });
+
+  return stats;
+}
+
 /**
  * Look up a stored image by content hash. Null when no row claims that hash.
  *
@@ -272,10 +497,14 @@ export async function getImage(hash: string): Promise<{ body: Bun.S3File; conten
   // The hash reaches us straight off a URL path; reject anything that isn't one.
   if (!/^[0-9a-f]{64}$/.test(hash)) return null;
 
-  const rows = (await sql`SELECT key, content_type FROM images WHERE hash = ${hash}`) as Array<{
-    key: string;
-    content_type: string;
-  }>;
+  // A hash names either an original or a card rendition; renditions are
+  // always WebP, so the row's content_type only describes the original.
+  const rows = (await sql`
+    SELECT key, content_type FROM images WHERE hash = ${hash}
+    UNION ALL
+    SELECT thumb_key AS key, 'image/webp' AS content_type FROM images
+    WHERE thumb_hash = ${hash} AND thumb_key IS NOT NULL
+    LIMIT 1`) as Array<{ key: string; content_type: string }>;
   const row = rows[0];
   if (!row) return null;
 
