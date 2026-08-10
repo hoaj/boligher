@@ -223,3 +223,38 @@ Bumping Bun: change `ARG BUN_VERSION` in **both** `Dockerfile.web` and
 `Dockerfile.worker`, match it locally with `bun upgrade`, then redeploy both.
 The pin is currently `1.2.23`, the last patch of the 1.2 line the code is
 developed against.
+
+## Trap: `railway environment edit` silently does nothing
+
+The per-service deploy settings in step 3 (`--service-config worker
+deploy.cronSchedule …`) exit 0, print `> Environment production`, and **do not
+apply**. Re-running then reports `{"committed":false,"message":"No changes to
+apply"}` — it compares against a staged config, not the live one, so it looks
+idempotent when in fact nothing was ever set. Verified against the API: cron was
+`null` on every service after four such commands, so the worker would never have
+fired.
+
+Read the live values rather than trusting the command:
+
+```sh
+TOKEN=$(bun -e 'const fs=await import("node:fs");
+  const j=JSON.parse(fs.readFileSync(process.env.HOME+"/.railway/config.json","utf8"));
+  process.stdout.write(j.user.accessToken)')
+
+curl -s https://backboard.railway.com/graphql/v2 \
+  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"query":"query($id:String!){environment(id:$id){serviceInstances{edges{node{serviceName cronSchedule restartPolicyType healthcheckPath}}}}}","variables":{"id":"<ENVIRONMENT_ID>"}}'
+```
+
+And set them with the mutation, which does work:
+
+```sh
+curl -s https://backboard.railway.com/graphql/v2 \
+  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"query":"mutation($serviceId:String!,$environmentId:String!,$input:ServiceInstanceUpdateInput!){serviceInstanceUpdate(serviceId:$serviceId,environmentId:$environmentId,input:$input)}","variables":{"serviceId":"<WORKER_ID>","environmentId":"<ENVIRONMENT_ID>","input":{"cronSchedule":"0 5 * * *","restartPolicyType":"NEVER"}}}'
+```
+
+Note the credential is `user.accessToken` in `~/.railway/config.json`; the
+`user.token` field the docs reference is empty under an OAuth login.
+
+Current live values: worker `0 5 * * *` / `NEVER`, web healthcheck `/health`.
