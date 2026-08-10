@@ -35,6 +35,13 @@ and the bucket — step 4 interpolates them literally.
 
 ## 2. Point each service at its Dockerfile
 
+> Steps 2 and 3 are written with `railway environment edit --service-config`
+> because that is the documented command. **It exits 0 and applies nothing** —
+> read *Trap: `railway environment edit` silently does nothing* at the end of
+> this file before running either step, and verify every value against the live
+> API afterwards.
+
+
 `railway.json` sits at the repo root and is read by **both** services, so it can
 only hold what they genuinely share — `build.builder: DOCKERFILE`. A
 `railway.json` has no per-service key (the schema forbids extra top-level
@@ -100,7 +107,7 @@ connection, so `src/jobs/ingest.ts` owns closing it.
 | `S3_BUCKET` | yes | yes | reference `${{boligher-images.BUCKET}}` |
 | `APIFY_TOKEN` | — | yes | **paste by hand** |
 | `DEEPINFRA_API_KEY` | — | yes | **paste by hand** |
-| `BOLIGHER_MODEL` | — | yes | literal `zai-org/GLM-5.2` |
+| `BOLIGHER_MODEL` | — | yes | literal `google/gemma-4-31B-it` |
 
 Shared by both: `DATABASE_URL` plus the four `S3_*`. Worker-only:
 `APIFY_TOKEN`, `DEEPINFRA_API_KEY`, `BOLIGHER_MODEL`. The web service reads
@@ -128,7 +135,7 @@ for svc in web worker; do
 done
 
 # Worker only
-railway variable set BOLIGHER_MODEL="zai-org/GLM-5.2" --service worker
+railway variable set BOLIGHER_MODEL="google/gemma-4-31B-it" --service worker
 printf "%s" "$APIFY_TOKEN"       | railway variable set APIFY_TOKEN       --stdin --service worker
 printf "%s" "$DEEPINFRA_API_KEY" | railway variable set DEEPINFRA_API_KEY --stdin --service worker
 ```
@@ -162,7 +169,7 @@ services, so the schema is applied by whichever container starts first.
 
 ## 5. First deploy
 
-This directory is not a git repo, so deploys upload the working tree.
+`railway up` uploads the working tree, not a git ref — uncommitted changes ship.
 `.dockerignore` keeps `node_modules`, the legacy SQLite files, the scraped JSON
 dumps and `.env` out of the build context.
 
@@ -190,17 +197,121 @@ The worker's first deploy runs immediately, then follows the cron. Watch it:
 railway logs --service worker --lines 200
 ```
 
-## 6. Domain
+## 6. Domain and DNS
 
 ```sh
-railway domain --service web --port 8080 --json            # <name>.up.railway.app
+railway domain --service web --port 8080 --json              # <name>.up.railway.app
 railway domain boligher.dk --service web --port 8080 --json  # custom domain
 railway domain status boligher.dk --service web --json
 ```
 
-The custom-domain call returns two DNS records — the routing record and the
-ownership `TXT`. Add both at the registrar exactly as returned. The domain
-returns 404 until the `TXT` verifies, and propagation can take up to 72 hours.
+The custom-domain call returns two records — the routing `CNAME` and an
+ownership `TXT`. Railway serves 404 for the domain until the `TXT` verifies.
+
+### The shape that ended up working
+
+```
+one.com            registrar; its DNS zone still exists — see the trap below
+  └─ NS ─────────> malcolm.ns.cloudflare.com, pola.ns.cloudflare.com
+                     └─ CNAME @ ──────────────> tz6k9j60.up.railway.app  (proxied)
+                        TXT   @ ──────────────> google-site-verification=…
+                        TXT   _railway-verify ─> railway-verify=…
+```
+
+Cloudflare is in the path for one reason: **Railway routes the apex by `CNAME`,
+and a bare apex cannot hold a `CNAME`.** RFC 1034 forbids a `CNAME` alongside
+the `SOA` and `NS` that every zone apex must carry, so registrars either refuse
+it or offer a proprietary alias. one.com offers neither — its `CNAME` form
+hardcodes a `.boligher.dk` suffix on the name field, so the record can only ever
+be a subdomain. Cloudflare's CNAME flattening resolves the target itself and
+answers the apex query with `A` records, which is legal and invisible to Railway.
+
+Current live answers, for comparison when something looks wrong:
+
+| Name | Answered by | Value |
+| --- | --- | --- |
+| `boligher.dk` | Cloudflare, proxied | `104.21.88.24`, `172.67.150.73`, `188.114.96.1`, … — anycast, varies by POP |
+| `tz6k9j60.up.railway.app` | Railway edge | `69.46.46.110` |
+| `boligher.dk` | one.com, if the resolver still has the old delegation | `46.30.211.38` — parking page |
+
+Any `188.114.*`, `104.21.*` or `172.67.*` answer is Cloudflare and correct.
+`69.46.46.110` means the record is unproxied — also fine, just no CDN.
+`46.30.211.38` is the one.com parking page and means the query never reached
+Cloudflare.
+
+### Trap: changing nameservers does not stop the old provider answering
+
+This cost hours. After the nameservers were moved to Cloudflare, the site loaded
+on some networks and showed one.com's parking page on others — including the
+author's phone, which is what proved it was not a local cache.
+
+Two things have to be true for a delegation change to take effect, and only the
+first is under your control:
+
+1. The registry publishes the new `NS` records. Immediate.
+2. Every resolver on earth expires the **old** `NS` delegation it already
+   cached. That TTL was 86400s, and it is not shortened by the change.
+
+Until (2) completes, a resolver holding the old delegation keeps asking one.com
+— and **one.com keeps answering authoritatively**, because deleting the records
+in their panel did not delete the zone. It still had a parking `A` record and
+still considered itself authoritative. So the split was not propagation lag but
+two live authoritative sources disagreeing.
+
+There is no way to flush other people's resolvers. What works is to stop the two
+sources disagreeing: point the **old** zone at the same destination.
+
+```
+one.com:  A  @  ->  104.21.88.24     # a Cloudflare edge IP for this zone
+```
+
+Both answers then lead to Cloudflare, and the delegation ages out unnoticed.
+
+**Delete that `A` record — ideally the whole one.com zone — once the old
+delegation has expired everywhere** (safe after 24h; a week is generous). It is
+a bridge, not a config: it hardcodes one Cloudflare anycast IP that Cloudflare is
+free to stop routing, and while it exists the domain has two sources of truth.
+
+### Trap: enable the Cloudflare proxy in the right order
+
+Turning the orange cloud on while SSL mode is **Flexible** gives a redirect loop:
+Cloudflare speaks plain HTTP to Railway, Railway redirects to HTTPS, repeat.
+Set **SSL/TLS → Overview → Full (strict)** *first*, then proxy the record.
+Railway serves a valid public certificate, so strict verification passes.
+
+Failure signatures worth recognising: `ERR_TOO_MANY_REDIRECTS` is the mode being
+Flexible; `525`/`526` is a TLS handshake or certificate failure between
+Cloudflare and Railway, which for a Railway origin usually means the custom
+domain has not finished issuing its cert.
+
+### Verifying
+
+Ask each party separately — a single `curl` cannot tell you which of them is
+wrong.
+
+```sh
+dig +short NS boligher.dk                              # expect the two cloudflare NS
+dig +short boligher.dk @malcolm.ns.cloudflare.com      # what Cloudflare itself serves
+dig +short boligher.dk @1.1.1.1                        # what a cold public resolver sees
+dig +short boligher.dk @8.8.8.8                        # a second one, different POP
+dig +short boligher.dk @ns01.one.com                   # is the old zone still answering?
+dig +short TXT _railway-verify.boligher.dk
+
+# Pin the IP so DNS is out of the picture and only the origin is under test.
+curl -sS -o /dev/null --resolve boligher.dk:443:104.21.88.24 \
+  -w 'http=%{http_code} ver=%{http_version} size=%{size_download}\n' https://boligher.dk/
+```
+
+Your own machine is the **least** reliable witness. macOS caches separately from
+`dig`, so `dig` can be correct while the browser is not:
+
+```sh
+dscacheutil -q host -a name boligher.dk     # what apps actually get
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+```
+
+A stale local entry is not evidence of a DNS problem. Check `@1.1.1.1` and
+`@8.8.8.8` before touching any record.
 
 ## 7. Verify
 
@@ -221,8 +332,11 @@ railway run --service worker bun run src/jobs/ingest.ts   # run locally against 
 
 Bumping Bun: change `ARG BUN_VERSION` in **both** `Dockerfile.web` and
 `Dockerfile.worker`, match it locally with `bun upgrade`, then redeploy both.
-The pin is currently `1.2.23`, the last patch of the 1.2 line the code is
-developed against.
+The pin is `1.2.13` and is **not** just "the version we happened to build on" —
+1.2.23 serialises a JS array bound to a `::jsonb` parameter differently and
+breaks every batch write in production while passing locally. `CLAUDE.md`
+has the detail. Do not bump without running `bun run ingest` against a real
+database first.
 
 ## Trap: `railway environment edit` silently does nothing
 

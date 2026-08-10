@@ -1,7 +1,11 @@
 # boligher
 
 Buys Facebook housing posts for greater Copenhagen via Apify, dedupes them,
-extracts a filterable schema with an LLM, and serves a local filtering UI.
+extracts a filterable schema with an LLM, and serves a Danish filtering site.
+
+Live at **https://boligher.dk**. Bun + TypeScript, Postgres and S3 on Railway.
+`ARCHITECTURE.md` has the shape, `DEPLOY.md` the infrastructure, `CLAUDE.md` the
+traps that cost money or hours.
 
 ## Setup
 
@@ -14,22 +18,27 @@ cp .env.example .env   # then fill in both keys
 | --- | --- |
 | `APIFY_TOKEN` | https://console.apify.com/settings/integrations |
 | `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
-| `BOLIGHER_MODEL` | optional, defaults to `zai-org/GLM-5.2` |
+| `BOLIGHER_MODEL` | optional, defaults to `google/gemma-4-31B-it` |
+| `DATABASE_URL` | Railway Postgres; see `CLAUDE.md` for the local proxy |
+| `S3_*` | `railway bucket credentials --bucket boligher-images --json` |
 
 ## The pipeline
 
 ```sh
-bun run scrape     # buy the latest posts from Apify  → data/posts-*.json
-bun run backfill   # load dumps into SQLite, dedupe   → data/boligher.sqlite
-bun run extract    # LLM → structured listings
+bun run ingest     # the whole cron job: fetch → dedupe → images → extract
+bun run extract    # extraction only, for rows still pending
+bun run rederive   # recompute derived from stored extractions — no API calls
+bun run seed       # load data/posts-*.json into Postgres — no Apify call
 bun run dev        # http://localhost:4173
-
-bun run pipeline   # all three, in order
 ```
 
-Each stage is independently re-runnable and idempotent. `extract` only calls the
-model for listings that are new, whose text changed, or whose `SCHEMA_VERSION`
-is behind — bump that constant in `src/schema.ts` to force a full re-extract.
+`ingest` is what the worker runs daily at 05:00 UTC. Every stage is
+independently re-runnable and idempotent: `extract` only calls the model for
+listings that are new, whose text changed, or whose `SCHEMA_VERSION` is behind —
+bump that constant in `src/schema.ts` to force a full re-extract of the corpus.
+
+Use `seed` and `rederive` while developing. Both are free; `ingest` bills Apify
+and DeepInfra on every run.
 
 ## How deduplication works
 
@@ -70,14 +79,17 @@ Failures land in the `extraction_failures` table with the error text rather than
 disappearing:
 
 ```sh
-bun -e 'import{db}from"./src/db";console.log(db.query("SELECT * FROM extraction_failures").all())'
+bun -e 'import{sql}from"./src/db/pg";console.log(await sql`SELECT * FROM extraction_failures`)'
 ```
+
+A post the model cannot parse has a 7-day cooldown, so a permanently unparseable
+listing is not re-paid for every night.
 
 ## Filtering
 
 `in_scope` gates the UI to actual Copenhagen-area room/home offers — the boat
 sailing to Tenerife, the Djursland commune and pure bumps are extracted but
-excluded, and remain inspectable in SQLite.
+excluded, and remain inspectable in the `listings` table.
 
 Every numeric and date filter has an **"include unknown"** escape hatch, on by
 default. With LLM extraction "unstated" is the most common value for half these

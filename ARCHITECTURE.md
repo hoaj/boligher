@@ -31,18 +31,27 @@
    └─────────┬──────────┘                 │
              │                            │
              ▼                            │
-   ┌────────────────────┐                 │
-   │  web               │◄────────────────┘
-   │  Bun.serve         │   /img/:hash → bucket, immutable cache
-   │  GET /             │   statisk shell + logo
-   │  GET /api/listings │   filtrering i SQL, ETag
-   │  GET /api/facets   │   tællinger pr. område
-   └─────────┬──────────┘
+   ┌─────────────────────────┐            │
+   │  web                    │◄───────────┘
+   │  Bun.serve              │   /img/:hash → bucket, immutable cache
+   │  GET /                  │   statisk shell + logo
+   │  GET /opslag/:id        │   detaljeside, samme shell
+   │  GET /api/listings      │   filtrering i SQL, ETag
+   │  GET /api/listing/:id   │   ét opslag, fuld tekst + billeder
+   │  GET /api/facets        │   tællinger pr. område
+   └─────────┬───────────────┘
+             │
+      Cloudflare (proxy)
              │
         boligher.dk
 ```
 
 Tre Railway-ressourcer: **worker** (cron), **web** (HTTP + domæne), **Postgres**, plus en **bucket** til billeder.
+
+Cloudflare ligger foran, fordi Railway ruter apex-domænet via `CNAME`, og et
+apex ikke må have en `CNAME`. Cloudflares CNAME-flattening svarer med `A`-records
+i stedet. Se `DEPLOY.md` §6 — den beskriver også hvorfor one.com blev ved med at
+svare efter navneserverskiftet.
 
 ## Hvorfor det er delt sådan
 
@@ -109,7 +118,7 @@ Data ændrer sig én gang i døgnet, så alt kan caches aggressivt. LLM-kald ske
 | Post | Estimat |
 |---|---|
 | Apify | ~$2.60 / 1000 posts |
-| LLM (GLM-5.2) | ~$0.005 / opslag — kun nye |
+| LLM (gemma-4-31B-it) | ~$0.005 / opslag — kun nye |
 | Railway | Hobby-plan, ~$5/md + forbrug |
 | Bucket | Ubetydeligt ved dette volumen |
 

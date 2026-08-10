@@ -59,6 +59,13 @@ OAuth login.
 **`new Response(s3File, { headers })` throws in Bun.** An S3File body takes no
 ResponseInit. Use `.stream()` — `src/web/server.ts` does.
 
+**A domain that loads for you and not for the user is usually two authoritative
+nameservers, not propagation.** Moving `boligher.dk` to Cloudflare did not stop
+one.com answering: their zone still existed, so every resolver still holding the
+old 86400s delegation kept getting the parking IP. Flushing your own cache proves
+nothing. `DEPLOY.md` §6 has the diagnosis, the bridge record that fixed it, and
+which IP belongs to whom.
+
 **Use `@ai-sdk/openai-compatible`, not `@ai-sdk/deepinfra`.** The dedicated
 package hardcodes `supportsStructuredOutputs: false`, so the AI SDK silently
 drops the JSON schema and only logs a warning. The model then invents its own
@@ -131,14 +138,15 @@ bun run dev         # http://localhost:4173
 
 | | |
 |---|---|
-| Live site | https://web-production-14991.up.railway.app |
+| Live site | https://boligher.dk |
+| Railway origin | https://web-production-14991.up.railway.app |
 | Repo | https://github.com/hoaj/boligher (private) |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
 | Worker cron | `0 5 * * *` UTC, restart policy `NEVER` |
+| DNS | one.com registers, Cloudflare serves, proxied to Railway |
 
-`boligher.dk` is registered as a custom domain but waits on DNS the user must
-add. Deploy with `railway up --service web|worker --detach`, then poll
+Deploy with `railway up --service web|worker --detach`, then poll
 `railway deployment list` until `SUCCESS` — `up --detach` returning only means
 the build was queued.
 
@@ -159,3 +167,8 @@ Post text goes in via `textContent`, never `innerHTML`.
 - `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
   today, but it grows with the archive.
 - `derived.kommune` is computed and stored but nothing reads it.
+- **one.com still holds a DNS zone for `boligher.dk` with an `A` record to a
+  Cloudflare edge IP.** It is the bridge from the nameserver move (`DEPLOY.md`
+  §6) and was only ever meant to live a day or two. Two sources of truth, one of
+  them a hardcoded anycast IP Cloudflare can stop routing — delete the record,
+  and ideally the zone, once the old delegation has aged out.
