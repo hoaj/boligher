@@ -300,11 +300,10 @@ function keyFigures(l, d) {
   };
   add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
   const sqm = l.room_sqm ?? l.home_sqm;
-  // "Størrelse" when the figure is the advertised unit's own size — the
-  // Boligform row already says what the unit is. The DWELLING label survives
-  // for one case: a room listing that only states the flat's m², where a plain
-  // "Størrelse" would claim the room is that big.
-  add(l.room_sqm != null ? "Størrelse" : (DWELLING[d.dwelling] ?? "Størrelse"), sqm != null ? `${nf.format(sqm)} kvm` : null);
+  // Always "Størrelse" — the Boligform row already says what the unit is, and
+  // the facts table still carries the room/whole-home split for the one case
+  // where a room listing only states the flat's m².
+  add("Størrelse", sqm != null ? `${nf.format(sqm)} kvm` : null);
   add("Indflytning", longDate(l.available_from));
   add("Ved indflytning", kr(d.move_in_cost_dkk));
   return dl;
