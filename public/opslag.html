@@ -231,6 +231,29 @@ const WARN_TEXT = {
   self_contradictory: "Opslaget modsiger sig selv.",
 };
 
+/**
+ * Posters write markdown-ish markers Facebook never renders: **headers** and
+ * "* " bullets. Rendered as DOM nodes under pre-wrap — post text never goes
+ * through innerHTML, so the markers are interpreted, not the text.
+ */
+function postBody(text) {
+  const p = el("p", "post");
+  String(text).split("\n").forEach((line, i) => {
+    if (i) p.append("\n");
+    const bullet = /^(\s*)[*-]\s+(\S.*)$/.exec(line);
+    if (bullet) {
+      p.append(`${bullet[1]}• `);
+      line = bullet[2];
+    }
+    // **bold** spans become real emphasis; an unpaired ** stays literal.
+    line.split(/\*\*([^*]+)\*\*/).forEach((part, j) => {
+      if (!part) return;
+      p.append(j % 2 ? el("strong", null, part) : part);
+    });
+  });
+  return p;
+}
+
 function gallery(images) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
@@ -277,9 +300,11 @@ function keyFigures(l, d) {
   };
   add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
   const sqm = l.room_sqm ?? l.home_sqm;
-  // The tile label names what the number covers; DWELLING beats the generic,
-  // and "Størrelse" is the honest fallback where the building kind is unread.
-  add(l.room_sqm != null ? "Værelse" : (DWELLING[d.dwelling] ?? "Størrelse"), sqm != null ? `${nf.format(sqm)} kvm` : null);
+  // "Størrelse" when the figure is the advertised unit's own size — the
+  // Boligform row already says what the unit is. The DWELLING label survives
+  // for one case: a room listing that only states the flat's m², where a plain
+  // "Størrelse" would claim the room is that big.
+  add(l.room_sqm != null ? "Størrelse" : (DWELLING[d.dwelling] ?? "Størrelse"), sqm != null ? `${nf.format(sqm)} kvm` : null);
   add("Indflytning", longDate(l.available_from));
   add("Ved indflytning", kr(d.move_in_cost_dkk));
   return dl;
@@ -315,7 +340,7 @@ function aiFacts(l, d) {
   row("Pris pr. kvm", d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} kr.` : null);
   row("Depositum", kr(d.deposit_dkk) ?? (l.deposit?.months != null ? `${l.deposit.months} måneders husleje` : null));
   row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));
-  row("Værelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
+  row("Størrelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
   row(
     d.dwelling === "lejlighed" ? "Hele lejligheden" : d.dwelling === "hus" ? "Hele huset" : "Hele lejemålet",
     l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null,
@@ -389,7 +414,7 @@ function render(l) {
 
   const postSection = el("section");
   postSection.append(el("h2", null, "Opslaget"));
-  postSection.append(el("p", "post", l.text || l.excerpt || "Opslaget har ingen tekst."));
+  postSection.append(postBody(l.text || l.excerpt || "Opslaget har ingen tekst."));
   main.append(postSection);
 
   const aiSection = el("section");
