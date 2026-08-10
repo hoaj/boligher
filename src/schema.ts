@@ -175,4 +175,10 @@ export const listingSchema = z.object({
 export type ExtractedListing = z.infer<typeof listingSchema>;
 
 /** Bump when the schema or prompt changes materially, so stale rows re-extract. */
-export const SCHEMA_VERSION = 3;
+/**
+ * Bump when the schema, the prompt, or the extraction model changes materially,
+ * so stale rows re-extract. 4 = the move from GLM-5.2 to gemma-4-31B-it: two
+ * models reading the same post make slightly different judgement calls, and a
+ * corpus half-extracted by each is not comparable across cards.
+ */
+export const SCHEMA_VERSION = 4;

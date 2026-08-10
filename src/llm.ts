@@ -23,5 +23,12 @@ const deepinfra = createOpenAICompatible({
   supportsStructuredOutputs: true,
 });
 
-export const MODEL_ID = process.env.BOLIGHER_MODEL ?? "zai-org/GLM-5.2";
+/**
+ * Gemma, not GLM: on EuroEval's Danish NLU board gemma-4-31B-it ranks first of
+ * 257 evaluated models, and Gemma is consistently strong on Danish at every
+ * size while GLM has no published Danish evaluation at all. It is also roughly
+ * a third of the price per call. Danish accuracy is what this pipeline is
+ * bottlenecked on, so the model is chosen on that and not on cost.
+ */
+export const MODEL_ID = process.env.BOLIGHER_MODEL ?? "google/gemma-4-31B-it";
 export const model = deepinfra(MODEL_ID);
