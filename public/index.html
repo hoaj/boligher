@@ -695,12 +695,12 @@
     </fieldset>
 
     <fieldset>
-      <legend>Størrelse og indflytning</legend>
+      <legend>Størrelse</legend>
       <div class="field">
         <div class="slider-head">
           <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
                the card prints — so the label cannot say "værelse". -->
-          <label for="sqmMin">Mindste størrelse</label>
+          <label for="sqmMin">Mindste størrelse (kvm)</label>
           <input type="number" class="slider-value" id="sqmMinNum" inputmode="numeric" min="0"
                  placeholder="Alle" aria-label="Mindste størrelse i kvm">
         </div>
@@ -709,6 +709,10 @@
         <input type="range" id="sqmMin" min="0" step="1">
         <div class="slider-scale" aria-hidden="true"><span>Alle størrelser</span><span>200 kvm</span></div>
       </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Indflytning</legend>
       <label class="field">
         <span>Indflytning senest</span>
         <input type="date" id="availableFrom">
@@ -732,13 +736,10 @@
 
     <fieldset>
       <legend>Visning</legend>
-      <label class="check"><input type="checkbox" id="includeUnknown" checked><span>Vis også opslag, hvor pris eller størrelse mangler</span></label>
-      <!-- Directly under the checkbox it describes, and it names the real
-           mechanism: the flag only ever bites when a number filter is set. -->
-      <p class="hint" id="unknownHint">Dine tal-filtre (pris, kvm, indflytning) kan kun ramme opslag, hvor vi kunne læse tallet. Slår du fluebenet fra, skjuler vi også dem, hvor tallet mangler.</p>
-      <!-- Opt-in, off by default: hiding every "the post doesn't say" row is
-           the mistake includeUnknown exists to prevent — this one is for
-           readers who explicitly want only complete posts. -->
+      <!-- There is deliberately no off-switch for opslag with missing numbers:
+           includeUnknown is always on (see src/web/query.ts — hiding every
+           "the post doesn't say" row is what made the previous version of this
+           project unusable). The quality tick below is the one opt-in cut. -->
       <label class="check"><input type="checkbox" id="qualityOnly"><span>Skjul opslag uden pris, boligform eller område</span></label>
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
     </fieldset>
@@ -778,9 +779,11 @@
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
  * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
- * roomSqmMin, availableFrom, q, sort, limit and offset are single;
- * includeUnknown=0, quality=1 and includeExpired=1 are the non-default
- * spellings, so a default view carries an empty query string.
+ * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1
+ * and includeExpired=1 are the non-default spellings, so a default view
+ * carries an empty query string. includeUnknown is a wire parameter the server
+ * still honours for old links, but this page no longer writes it — the panel
+ * has no off-switch for opslag with missing numbers.
  *
  * matchCount is count(*) OVER () on the filtered set, so the header can say how
  * many opslag the filters actually matched rather than how big the corpus is.
@@ -961,10 +964,9 @@ function renderRent() {
 
 /**
  * A slider implies every listing has a place on it. 7 of the 77 visible opslag
- * have no price at all, and includeUnknown keeps every one of them in the
- * result at every position — so the control says so, from the first step off
- * "Alle priser". The dashed chip above the results carries the ✕ that hides
- * them.
+ * have no price at all, and every one of them stays in the result at every
+ * position — so the control says so, from the first step off "Alle priser".
+ * The quality tick under Visning is the only thing that removes them.
  */
 function updateRentNote() {
   const note = $("#rentUnknownNote");
@@ -973,9 +975,7 @@ function updateRentNote() {
     note.textContent = "";
     return;
   }
-  note.textContent = $("#includeUnknown").checked
-    ? `Inkl. ${nf.format(missing)} opslag uden pris — prisfilteret kan ikke vurdere dem.`
-    : `${nf.format(missing)} opslag uden pris er skjult.`;
+  note.textContent = `Inkl. ${nf.format(missing)} opslag uden pris — prisfilteret kan ikke vurdere dem.`;
 }
 
 /* ---------- size slider ---------- */
@@ -1037,7 +1037,6 @@ function currentParams() {
   if (from) p.set("availableFrom", from);
   const q = $("#q").value.trim();
   if (q) p.set("q", q);
-  if (!$("#includeUnknown").checked) p.set("includeUnknown", "0");
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
   if (sortValue() !== "newest") p.set("sort", sortValue());
@@ -1052,7 +1051,6 @@ function restore(p) {
   sqmEl.value = String(sqmIndex(p.get("roomSqmMin")));
   $("#availableFrom").value = p.get("availableFrom") ?? "";
   $("#q").value = p.get("q") ?? "";
-  $("#includeUnknown").checked = p.get("includeUnknown") !== "0";
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
   setSort(p.get("sort"));
@@ -1065,7 +1063,6 @@ function clearAll() {
   for (const id of ["#availableFrom", "#q"]) $(id).value = "";
   rentEl.value = String(RENT_OFF);
   sqmEl.value = "0";
-  $("#includeUnknown").checked = true;
   $("#qualityOnly").checked = false;
   $("#includeExpired").checked = false;
   setSort("newest");
@@ -1073,16 +1070,12 @@ function clearAll() {
   renderSqm();
 }
 
-const hasNumericFilter = () =>
-  rentValue() != null || sqmValue() != null || Boolean($("#availableFrom").value);
-
 /**
  * Every narrowing filter the user actually set, in the order worth relaxing
  * first, so the empty state can name one instead of shrugging.
  */
 function activeFilters() {
   const out = [];
-  if (!$("#includeUnknown").checked) out.push("slå “Vis også opslag, hvor pris eller størrelse mangler” til");
   if ($("#qualityOnly").checked) out.push("slå “Skjul opslag uden pris, boligform eller område” fra");
   const rentMax = rentValue();
   if (rentMax != null) out.push(`hæve maks. husleje (${nf.format(rentMax)} kr.)`);
@@ -1138,16 +1131,9 @@ function chipsFor() {
   if ($("#availableFrom").value) {
     add(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`, () => { $("#availableFrom").value = ""; });
   }
-  if (!$("#includeUnknown").checked) add("kun opslag med oplyste tal", () => { $("#includeUnknown").checked = true; });
   if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
   if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
   if (SORT_LABEL[sortValue()]) add(SORT_LABEL[sortValue()], () => { setSort("newest"); });
-
-  // Not a filter the user set, but the reason a "maks. 6.000 kr." list still
-  // contains listings with no price at all. Its ✕ hides them.
-  if (hasNumericFilter() && $("#includeUnknown").checked) {
-    add("inkl. opslag uden tal", () => { $("#includeUnknown").checked = false; }, "info");
-  }
 
   return out;
 }
@@ -1648,7 +1634,6 @@ async function loadFacets(boot) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
-    describeUnknowns();
     // The price note needs totals, which arrive here.
     renderRent();
     renderFormCounts(data.forms);
@@ -1693,17 +1678,6 @@ async function loadFacets(boot) {
   }
 }
 
-/** The hint is worth more with the real numbers behind it. */
-function describeUnknowns() {
-  const bits = [];
-  if (totals?.unknown_rent) bits.push(`${nf.format(totals.unknown_rent)} opslag mangler pris`);
-  if (totals?.unknown_sqm) bits.push(`${nf.format(totals.unknown_sqm)} mangler størrelse`);
-  if (!bits.length) return;
-  $("#unknownHint").textContent =
-    `Dine tal-filtre (pris, kvm, indflytning) kan kun ramme opslag, hvor vi kunne læse tallet — lige nu ${bits.join(" og ")}. ` +
-    "Slår du fluebenet fra, skjuler vi også dem, hvor tallet mangler.";
-}
-
 /**
  * The corpus turns over once a day, but the hours bucket goes stale within the
  * hour — including across a bfcache Back from a detail page, which restores the
@@ -1736,9 +1710,9 @@ $("#filters").addEventListener("input", (event) => {
   // A typed number is applied on change (blur/Enter), never mid-keystroke —
   // "6" on the way to "6000" must not run as a 3.000 kr cap.
   if (event.target === rentNumEl || event.target === sqmNumEl) return;
-  // The readout is the only feedback during a drag, so it is not debounced with
-  // the query. includeUnknown changes what the price note says, not the query.
-  if (event.target === rentEl || event.target === $("#includeUnknown")) renderRent();
+  // The readout is the only feedback during a drag, so it is not debounced
+  // with the query.
+  if (event.target === rentEl) renderRent();
   if (event.target === sqmEl) renderSqm();
   debounced();
 });
