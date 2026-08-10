@@ -59,6 +59,16 @@ OAuth login.
 **`new Response(s3File, { headers })` throws in Bun.** An S3File body takes no
 ResponseInit. Use `.stream()` — `src/web/server.ts` does.
 
+**`railway up` from a git worktree uploads the linked checkout, not your cwd.**
+The project link sits on the repo root and `up` climbs to it, so the deploy
+builds whatever the shared checkout happens to hold — and reports SUCCESS.
+Passing a PATH argument does not help: the directory name becomes a prefix
+inside the archive and the build dies with "couldn't locate the dockerfile at
+path Dockerfile.web". Deploy a worktree by extracting `git archive HEAD` into a
+temp dir and running `railway up -p <project> -e <environment>` from there;
+hash-compare the served file afterwards, because the wrong-tree failure mode
+looks exactly like success.
+
 **A domain that loads for you and not for the user is usually two authoritative
 nameservers, not propagation.** Moving `boligher.dk` to Cloudflare did not stop
 one.com answering: their zone still existed, so every resolver still holding the
