@@ -1,5 +1,5 @@
 import { generateObject } from "ai";
-import { derive } from "./derive";
+import { derive, repairNeighborhood } from "./derive";
 import { MODEL_ID, model } from "./llm";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
 import { describe, mapLimit, withRetry } from "./runner";
@@ -42,11 +42,15 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
         { label: `extract ${label}` },
       );
 
-      const derived = derive(object, candidate.text);
-      await saveListing(candidate.listing_group, object, derived, MODEL_ID, textHash(candidate.text));
+      // Repaired before save on purpose: the generated `neighborhood` column
+      // and the facets read `data`, so a derive-only repair would disagree
+      // with the filter panel.
+      const listing = repairNeighborhood(object);
+      const derived = derive(listing, candidate.text);
+      await saveListing(candidate.listing_group, listing, derived, MODEL_ID, textHash(candidate.text));
       ok++;
-      const scope = derived.in_scope ? "" : `  [ude af scope: ${object.record_type}]`;
-      console.log(`  ok  ${(object.neighborhood ?? "?").padEnd(16)} ${String(object.rent?.dkk ?? "?").padStart(6)} kr  ${object.title}${scope}`);
+      const scope = derived.in_scope ? "" : `  [ude af scope: ${listing.record_type}]`;
+      console.log(`  ok  ${(listing.neighborhood ?? "?").padEnd(16)} ${String(listing.rent?.dkk ?? "?").padStart(6)} kr  ${listing.title}${scope}`);
     } catch (error) {
       failed++;
       const message = describe(error);

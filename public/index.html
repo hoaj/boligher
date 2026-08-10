@@ -156,38 +156,49 @@
   .check[hidden] { display: none; }
 
   /* Sorting is not filtering. The rule and the missing box are the whole
-     signal — it costs no words and no extra height. */
+     signal — it costs no words and no extra height. Four options is inside
+     the 2–5 band where a segmented control beats a disclosure: every option
+     stays visible, choosing is one tap, and there is no open/close state to
+     get wrong. 2×2 because four labels do not fit one 315px row. */
   .sortbar {
     display: grid;
-    gap: 2px;
+    gap: 6px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
   }
-  .sort-row { display: flex; align-items: center; gap: 10px; }
-  /* The row reads as one control, so the label is a click target too. */
-  .sort-row > span { flex: none; font-size: 13px; color: var(--muted); cursor: pointer; }
-  /* Same box as the inputs below it, but it opens downward as rows inside the
-     panel rather than as the platform's floating picker over it. */
-  .sort-toggle {
-    flex: 1;
+  .sortbar > span {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* 8px, not 4: with separate bordered pills the tight gap read as one
+     crowded block rather than four comfortable targets. */
+  .sort-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .sort-seg label { position: relative; cursor: pointer; }
+  /* The radio is the state and the focus stop; the pill is its face. */
+  .sort-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; pointer-events: none; }
+  .sort-seg span {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 10px;
+    justify-content: center;
+    min-height: 38px;
+    padding: 6px 8px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--panel);
     color: var(--ink);
-    font: inherit;
-    font-size: 16px;
-    cursor: pointer;
+    font-size: 13.5px;
   }
-  .sort-toggle:hover { border-color: var(--accent); }
-  .sort-caret { font-size: 12px; color: var(--muted); transition: transform 0.12s ease; }
-  .sort-toggle[aria-expanded="true"] .sort-caret { transform: rotate(180deg); }
-  #sortMenu[hidden] { display: none; }
+  .sort-seg label:hover span { border-color: var(--accent); }
+  .sort-seg input:checked + span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .sort-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
@@ -613,21 +624,15 @@
   <aside id="filters" aria-label="Filtre">
     <!-- Not a filter: sorting reorders whatever the filters below return. Every
          filter is a bordered card with an uppercase legend, so this is
-         deliberately neither. An expandable bar, not a <select>: the native
-         picker floats over the panel in the platform's own style. -->
+         deliberately neither. All four options stay visible as a segmented
+         pair of rows — no disclosure, nothing to open before choosing. -->
     <div class="sortbar">
-      <div class="sort-row">
-        <span id="sortLabel">Sortér</span>
-        <button type="button" class="sort-toggle" id="sortToggle" aria-expanded="false" aria-controls="sortMenu">
-          <span id="sortCurrent">Nyeste først</span>
-          <span class="sort-caret" aria-hidden="true">▾</span>
-        </button>
-      </div>
-      <div id="sortMenu" role="radiogroup" aria-labelledby="sortLabel" hidden>
-        <label class="check"><input type="radio" name="sortopt" value="newest" checked><span>Nyeste først</span></label>
-        <label class="check"><input type="radio" name="sortopt" value="rent_asc"><span>Billigste først</span></label>
-        <label class="check"><input type="radio" name="sortopt" value="rent_desc"><span>Dyreste først</span></label>
-        <label class="check"><input type="radio" name="sortopt" value="sqm_desc"><span>Største først (kvm)</span></label>
+      <span id="sortLabel">Sortér</span>
+      <div class="sort-seg" role="radiogroup" aria-labelledby="sortLabel">
+        <label><input type="radio" name="sortopt" value="newest" checked><span>Nyeste</span></label>
+        <label><input type="radio" name="sortopt" value="rent_asc"><span>Billigste</span></label>
+        <label><input type="radio" name="sortopt" value="rent_desc"><span>Dyreste</span></label>
+        <label><input type="radio" name="sortopt" value="sqm_desc"><span>Største kvm</span></label>
       </div>
     </div>
 
@@ -784,21 +789,12 @@ const SORT_LABEL = {
   sqm_desc: "største først",
 };
 
-/** What the closed sort bar prints — the option rows' own wording. */
-const SORT_NAME = {
-  newest: "Nyeste først",
-  rent_asc: "Billigste først",
-  rent_desc: "Dyreste først",
-  sqm_desc: "Største først (kvm)",
-};
-
 const sortValue = () => document.querySelector('input[name="sortopt"]:checked')?.value ?? "newest";
 
-/** The radios and the closed bar's label move together — this is the one writer. */
+/** The segmented radios are the whole state — this is the one writer. */
 function setSort(value) {
   const v = SORTS.includes(value) ? value : "newest";
   for (const radio of document.querySelectorAll('input[name="sortopt"]')) radio.checked = radio.value === v;
-  $("#sortCurrent").textContent = SORT_NAME[v];
 }
 
 
@@ -1679,45 +1675,13 @@ sqmNumEl.addEventListener("change", () => {
   debounced();
 });
 
-/* The expandable sort bar. Radios fire `input`, so the panel's delegated
-   listener above already reloads on a choice; here is only what opens and
-   closes it. A pointer choice closes the bar; arrow keys keep it open, so
-   keyboard browsing through the radios is not yanked shut mid-choice. */
-const sortMenu = $("#sortMenu");
-const sortToggle = $("#sortToggle");
-
-function toggleSortMenu(open = sortMenu.hidden) {
-  sortMenu.hidden = !open;
-  sortToggle.setAttribute("aria-expanded", String(open));
-}
-
-sortToggle.addEventListener("click", () => toggleSortMenu());
-// The label looks like part of the control, so a press on it must count too.
-// mousedown would blur the button and the sortbar focusout below would close the menu
-// before this click ran, turning "close" into close-then-reopen — so the focus
-// change is suppressed and the button keeps focus for close-on-click-away.
-$("#sortLabel").addEventListener("mousedown", (event) => event.preventDefault());
-$("#sortLabel").addEventListener("click", () => {
-  sortToggle.focus();
-  toggleSortMenu();
-});
-sortMenu.addEventListener("change", (event) => setSort(event.target.value));
-sortMenu.addEventListener("click", (event) => {
-  // detail 0 is a keyboard-synthesised click (Space on a radio) — stay open.
-  if (event.detail > 0 && event.target.matches("input")) {
-    toggleSortMenu(false);
-    sortToggle.focus();
-  }
-});
-$(".sortbar").addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !sortMenu.hidden) {
-    toggleSortMenu(false);
-    sortToggle.focus();
-  }
-});
-// Tabbing or clicking away closes the bar without stealing focus back.
-$(".sortbar").addEventListener("focusout", (event) => {
-  if (!event.currentTarget.contains(event.relatedTarget)) toggleSortMenu(false);
+/* The segmented sort control has no open/close state. `change` rather than
+   relying on the delegated `input` alone: change fires for a radio in every
+   engine there has ever been, and the debounce collapses the pair into one
+   request. */
+$(".sort-seg").addEventListener("change", (event) => {
+  setSort(event.target.value);
+  debounced();
 });
 
 $("#reset").addEventListener("click", () => {
