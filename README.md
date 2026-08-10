@@ -30,6 +30,7 @@ bun run extract    # extraction only, for rows still pending
 bun run rederive   # recompute derived from stored extractions — no API calls
 bun run seed       # load data/posts-*.json into Postgres — no Apify call
 bun run dev        # http://localhost:4173
+bun run typecheck  # must pass before anything ships
 ```
 
 `ingest` is what the worker runs daily at 05:00 UTC. Every stage is
@@ -52,8 +53,9 @@ housemates, and bumps months later. Three layers handle it:
 2. **`content_hash`** — exact match on normalized text (casing, emoji,
    punctuation and whitespace stripped). Texts under 100 characters are never
    hashed together, so two people posting "Kom og bo med os" stay separate.
-3. **`clusterListings`** (`src/cluster.ts`) — 5-word shingles + Jaccard ≥ 0.6
-   over a 60-day window, unioned. This is what catches lightly-edited reposts:
+3. **`clusterListings`** (`src/store.ts`, with the shingle/Jaccard helpers in
+   `src/similarity.ts`) — 5-word shingles + Jaccard ≥ 0.6 over a 60-day
+   window, unioned. This is what catches lightly-edited reposts:
    the three copies of the Småland room differ by a typo and a changed viewing
    time, so they are 98.8% similar rather than identical.
 
@@ -94,7 +96,13 @@ excluded, and remain inspectable in the `listings` table.
 Every numeric and date filter has an **"include unknown"** escape hatch, on by
 default. With LLM extraction "unstated" is the most common value for half these
 fields; without the toggle, setting a max rent silently deletes every listing
-whose price the model couldn't read.
+whose price the model couldn't read. The inverse exists as an explicit opt-in:
+a quality gate that keeps only listings stating a price, a housing form and an
+area.
+
+Expiry is never stored — `expires_on` holds the deadline as a value and the
+query compares it to today, so a listing lapses the morning its deadline passes
+with no re-extraction and no cron.
 
 ## Adding more groups
 

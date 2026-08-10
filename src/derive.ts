@@ -1,4 +1,4 @@
-import type { ExtractedListing, Neighborhood } from "./schema";
+import { NEIGHBORHOODS, type ExtractedListing, type Neighborhood } from "./schema";
 
 /**
  * Kommune per neighborhood, so "everything in Københavns Kommune" is one
@@ -70,6 +70,10 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // one of each, and a filter row per subtype would be permanently near-empty.
   // Split rækkehus out the day the counts justify their own row.
   { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
+  // An anneks is a freestanding building on a house's plot, let as a whole
+  // dwelling; it folds into hus for the same near-empty-row reason. Subject
+  // only: a house offer that merely has one names its hus up top anyway.
+  { key: "hus", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
   { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
   { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
   // Last resort, only reached when the post never names its dwelling: a storey
@@ -97,6 +101,61 @@ export function dwellingFor(listing: ExtractedListing, postText: string): Dwelli
   return "unknown";
 }
 
+/**
+ * Suburbs the model reads correctly into neighborhood_raw but does not map to
+ * the closed list. Only towns whose kommune is unambiguous belong here.
+ */
+const RAW_ALIASES: ReadonlyArray<[string, Neighborhood]> = [
+  ["Søborg", "Gladsaxe"], ["Bagsværd", "Gladsaxe"],
+  ["Kastrup", "Tårnby"],
+  ["Vangede", "Gentofte"], ["Dyssegård", "Gentofte"], ["Charlottenlund", "Gentofte"],
+  ["Lyngby", "Lyngby-Taarbæk"],
+  ["Brønshøj", "Brønshøj-Husum"], ["Husum", "Brønshøj-Husum"],
+  ["Bispebjerg", "Bispebjerg / Nordvest"],
+  ["Værløse", "Furesø"], ["Farum", "Furesø"],
+  ["Hedehusene", "Høje-Taastrup"], ["Taastrup", "Høje-Taastrup"], ["Tåstrup", "Høje-Taastrup"],
+  ["Holte", "Rudersdal"], ["Birkerød", "Rudersdal"],
+  ["Karlslunde", "Greve"],
+  ["Sorgenfri", "Lyngby-Taarbæk"], ["Virum", "Lyngby-Taarbæk"],
+  // Streets and acronyms only when a real post stranded on them; they match
+  // solely inside the model's own quoted fragment, never the post body.
+  ["Else Alfelts Vej", "Ørestad"],
+  ["OMK", "Sydhavn"], // Otto Mønsteds Kollegium, Rektorparken
+];
+
+/**
+ * Whole-word containment with Danish letters intact: \b treats æøå as a word
+ * edge, so "Rødovrevej" would wrongly match a bare \b-delimited "Rødovre".
+ */
+const wordIn = (raw: string, name: string) =>
+  new RegExp(`(?<!\\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "iu").test(raw);
+
+/**
+ * gemma reliably quotes the place fragment into neighborhood_raw and then, for
+ * suburbs, still answers "Andet Danmark": 38 of the first 219 rows, roughly one
+ * offer in six wrongly pushed out of scope — with the fragment literally naming
+ * a list entry ("Gentofte", "Rødovre Station", "Husum torv"). The fragment plus
+ * the closed list settles those deterministically, so like the title it is
+ * repaired once in code rather than re-paid to the model. Only a single
+ * unambiguous hit is repaired; "Valby, Vanløse eller Rødovre" stays the
+ * model's call.
+ */
+export function repairNeighborhood(listing: ExtractedListing): ExtractedListing {
+  const raw = listing.neighborhood_raw;
+  if (!raw) return listing;
+  if (listing.neighborhood !== null && listing.neighborhood !== "Andet Danmark") return listing;
+
+  const hits = new Set<Neighborhood>();
+  for (const name of NEIGHBORHOODS) {
+    if (name === "Andet Danmark" || name === "Uden for Danmark") continue;
+    if (wordIn(raw, name)) hits.add(name);
+  }
+  for (const [alias, name] of RAW_ALIASES) if (wordIn(raw, alias)) hits.add(name);
+
+  if (hits.size !== 1) return listing;
+  return { ...listing, neighborhood: [...hits][0]! };
+}
+
 export interface Derived {
   kommune: string | null;
   rent_all_in_dkk: number | null;
@@ -110,7 +169,6 @@ export interface Derived {
   /** Stated dates beat the model's own `tenancy.term` label. */
   lease_term_resolved: "open_ended" | "fixed_term" | "unknown";
   duration_months: number | null;
-  is_expired: 0 | 1;
   in_scope: 0 | 1;
   /** Model warnings plus the ones only code can see. */
   warnings: string[];
@@ -183,7 +241,10 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   if (usable) return raw;
 
   const kind = listing.record_type === "home_offer" ? TITLE_KIND[dwelling] : "Værelse";
-  const size = listing.room_sqm ?? listing.home_sqm;
+  // "Værelse på 414 kvm" is what the whole-home fallback once composed from a
+  // room offer that only stated its kollektiv's total area. A room's size is
+  // room_sqm or nothing; the fallback belongs to whole homes only.
+  const size = kind === "Værelse" ? listing.room_sqm : (listing.room_sqm ?? listing.home_sqm);
   const where = listing.neighborhood;
 
   const parts = [kind];
@@ -195,7 +256,7 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
-export function derive(listing: ExtractedListing, postText: string, now = new Date()): Derived {
+export function derive(listing: ExtractedListing, postText: string): Derived {
   const dwelling = dwellingFor(listing, postText);
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
@@ -240,7 +301,16 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
   }
 
   const covers = listing.rent.covers === "unclear" ? resolved : listing.rent.covers;
-  const sqm = covers === "whole_home" ? listing.home_sqm : (listing.room_sqm ?? listing.home_sqm);
+  // A room price over the whole home's area is not a rate: 4100 kr for a room
+  // in a 414 m² kollektiv came out at 15 kr/m² and tripped the implausibility
+  // warning. A price that buys a room divides by the room or not at all; only
+  // an unresolved price on a whole-home offer keeps the fallback.
+  const buysRoom = covers === "room" || (covers === null && listing.record_type !== "home_offer");
+  const sqm = buysRoom
+    ? listing.room_sqm
+    : covers === "whole_home"
+      ? listing.home_sqm
+      : (listing.room_sqm ?? listing.home_sqm);
   const rentPerSqm = rentAllIn !== null && sqm ? Math.round((rentAllIn / sqm) * 10) / 10 : null;
 
   if (rentPerSqm !== null && (rentPerSqm < CREDIBLE_KR_PER_SQM.min || rentPerSqm > CREDIBLE_KR_PER_SQM.max)) {
@@ -252,10 +322,6 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
   const durationMonths = monthsBetween(listing.available_from, listing.tenancy.end_date);
   const leaseTerm =
     listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
-
-  // A listing dies at its deadline; failing that, at its move-in date.
-  const deadline = listing.application_deadline ?? listing.available_from;
-  const isExpired = deadline ? (Date.parse(deadline) < now.getTime() ? 1 : 0) : 0;
 
   const inScope =
     (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
@@ -275,7 +341,6 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
     rent_covers_resolved: resolved,
     lease_term_resolved: leaseTerm,
     duration_months: durationMonths,
-    is_expired: isExpired,
     in_scope: inScope,
     warnings,
     title: titleFor(listing, dwelling),

@@ -1,5 +1,5 @@
 import { sql, migrate } from "../db/pg";
-import { derive } from "../derive";
+import { derive, repairNeighborhood } from "../derive";
 import type { ExtractedListing } from "../schema";
 
 /**
@@ -34,12 +34,16 @@ let changed = 0;
 
 await sql.begin(async (tx) => {
   for (const row of rows) {
-    const listing = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as ExtractedListing;
+    const stored = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as ExtractedListing;
+    // Repairs that must reach the generated columns (they read `data`) are
+    // applied here too, so a rule added after extraction still lands corpus-
+    // wide without re-paying the model.
+    const listing = repairNeighborhood(stored);
     const derived = derive(listing, row.text ?? "");
     const result = await tx`
-      UPDATE listings SET derived = ${derived}::jsonb
+      UPDATE listings SET data = ${listing}::jsonb, derived = ${derived}::jsonb
       WHERE listing_group = ${row.listing_group}
-        AND derived IS DISTINCT FROM ${derived}::jsonb
+        AND (data IS DISTINCT FROM ${listing}::jsonb OR derived IS DISTINCT FROM ${derived}::jsonb)
     `;
     if ((result as unknown as { count?: number }).count) changed++;
   }

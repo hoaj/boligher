@@ -25,7 +25,8 @@ boligher-images --json` → `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`,
 `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`.
 
 **`.env` is denied to you** by the user's permission settings — you can neither
-Read it nor touch it from Bash. That is deliberate. To check whether a secret is
+Read it nor touch it from Bash, and the rule catches `.env.example` and any
+compound shell command mentioning either. That is deliberate. To check whether a secret is
 present without printing it, run a Bun one-liner that reports only presence and
 length; to add one, ask the user to run `! echo 'KEY=…' >> .env` themselves.
 Note `>>`, not `>` — the file holds several keys.
@@ -109,10 +110,18 @@ live in `oneOf`/`nullable` in `src/web/query.ts`.
 so a stored verdict freezes at extraction time and stale rooms stay on the front
 page forever. See `notExpired()` in `src/web/query.ts`.
 
-**Filter, sort and the card must read the same size.** A card falls back from
-`room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made a 108 m²
-apartment invisible to "mindst 15 kvm". `DISPLAYED_SQM` is the shared
-expression.
+**A listing vanishes 14 days after its last posting activity.** Deliberate, not
+data loss: the default view hides clusters with no post under two weeks old, and
+"Vis opslag ældre end 2 uger" under Visning brings them back. A repost or bump
+restarts the clock, and the card's "x dage siden", the newest sort and this
+filter all read the cluster's latest `posted_at` — see `isFresh()` and
+`last_posted_at` in `src/web/query.ts`.
+
+**Filter, sort and the card must read the same size.** A whole home's card
+falls back from `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made
+a 108 m² apartment invisible to "mindst 15 kvm". A room offer never falls back:
+the fallback once sold a room in a 414 m² kollektiv as a 414 kvm room, so an
+unstated room size stays unknown. `DISPLAYED_SQM` is the shared expression.
 
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
@@ -182,7 +191,9 @@ the old file lacks silently falls back to the body font.
   14-day cold start. A stable group id would be the fix.
 - `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
   today, but it grows with the archive.
-- `derived.kommune` is computed and stored but nothing reads it.
+- `contact_method` is extracted and stored but nothing reads it: the detail
+  page's "Kontakt" row prints only email/phone, so a Facebook-only contact
+  shows nothing. The outbound link to the post covers it, barely.
 - **one.com still holds a DNS zone for `boligher.dk` with an `A` record to a
   Cloudflare edge IP.** It is the bridge from the nameserver move (`DEPLOY.md`
   §6): two sources of truth, one of them a hardcoded anycast IP Cloudflare can
