@@ -115,6 +115,97 @@
   .field + .field { margin-top: 12px; }
   .field > span { font-size: 13px; color: var(--muted); }
 
+  /* Sorting is not filtering. The rule and the missing box are the whole
+     signal — it costs no words and no extra height. */
+  .sortbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sortbar label { flex: none; font-size: 13px; color: var(--muted); }
+  .sortbar select { width: auto; flex: 1; }
+
+  /* Capped so Område holds second place without burying the price control
+     1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
+     <details> with the empty områder stays inside the scroller. */
+  #hoods { max-height: 208px; overflow-y: auto; }
+
+  /* The price control, hand-built from one native range input: no build step
+     and no libraries, and the native element is the only thing that arrives
+     with arrow keys, Home/End and role="slider" already working. */
+  .slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .slider-head label { font-size: 13px; color: var(--muted); }
+  .slider-head .slider-value {
+    width: 9ch;
+    padding: 4px 6px;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 600;
+    /* Tabular figures, or the readout shoves the label sideways on every step
+       as "9.000" becomes "10.000". */
+    font-variant-numeric: tabular-nums;
+  }
+  .slider-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    /* 44px of grabbable row around a 4px track: a 4px-tall input is a 4px-tall
+       touch target. */
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    /* A vertical swipe that starts on the thumb must still scroll the panel;
+       the input keeps only the horizontal axis. */
+    touch-action: pan-y;
+  }
+  /* --fill is the percentage renderRent() last wrote — 0% at "Alle priser", so
+     a resting slider shows an empty track instead of looking like a max cap. */
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line) var(--fill, 0%));
+  }
+  input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--line); }
+  input[type="range"]::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    /* 24px clears WCAG 2.5.8; the 44px row gives it somewhere to be missed
+       into. box-sizing is restated because the reset does not reach a vendor
+       pseudo-element, and margin-top centres a 24px thumb on a 4px track. */
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    cursor: grab;
+  }
+  input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    cursor: grab;
+  }
+  input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
+  input[type="range"]:active::-moz-range-thumb { cursor: grabbing; }
+
   input[type="number"], input[type="search"], input[type="date"], select {
     width: 100%;
     padding: 8px 10px;
@@ -474,45 +565,18 @@
 
 <main>
   <aside id="filters" aria-label="Filtre">
-    <fieldset>
-      <legend>Søg</legend>
-      <label class="field">
-        <span>Fritekst i opslag og område</span>
-        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej">
-      </label>
-    </fieldset>
-
-    <!-- Pris, størrelse og sortering are what this audience reaches for first, so
-         they sit above the 46-row område list rather than 1.600px below it. -->
-    <fieldset>
-      <legend>Pris og størrelse</legend>
-      <label class="field">
-        <span>Maks. husleje inkl. faste udgifter (kr./md.)</span>
-        <input type="number" id="rentMax" min="0" step="500" inputmode="numeric" placeholder="fx 8000">
-      </label>
-      <label class="field">
-        <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
-             the card prints — so the label cannot say "værelse". -->
-        <span>Mindste størrelse (kvm)</span>
-        <input type="number" id="roomSqmMin" min="0" step="1" inputmode="numeric" placeholder="fx 12">
-      </label>
-      <label class="field">
-        <span>Indflytning senest</span>
-        <input type="date" id="availableFrom">
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Sortering</legend>
-      <div class="field">
-        <select id="sort" aria-label="Sortér opslag">
-          <option value="newest">Nyeste først</option>
-          <option value="rent_asc">Billigste først</option>
-          <option value="rent_desc">Dyreste først</option>
-          <option value="sqm_desc">Største først (kvm)</option>
-        </select>
-      </div>
-    </fieldset>
+    <!-- Not a filter: sorting reorders whatever the filters below return. Every
+         filter is a bordered card with an uppercase legend, so this is
+         deliberately neither. -->
+    <div class="sortbar">
+      <label for="sort">Sortér</label>
+      <select id="sort">
+        <option value="newest">Nyeste først</option>
+        <option value="rent_asc">Billigste først</option>
+        <option value="rent_desc">Dyreste først</option>
+        <option value="sqm_desc">Største først (kvm)</option>
+      </select>
+    </div>
 
     <fieldset>
       <legend>Boligtype</legend>
@@ -532,6 +596,47 @@
     <fieldset>
       <legend>Område</legend>
       <div id="hoods"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Pris</legend>
+      <div class="field">
+        <div class="slider-head">
+          <label for="rentMax">Maks. husleje inkl. faste udgifter</label>
+          <!-- A real input, not an <output>: a finger on a 315px track lands
+               within ±2 stops of where it aimed, so the precise path is typing.
+               Both controls write the same cap; the ladder snaps a typed value. -->
+          <input type="number" class="slider-value" id="rentMaxNum" inputmode="numeric" min="0"
+                 placeholder="Alle" aria-label="Maks. husleje i kroner">
+        </div>
+        <!-- min/max/value are set in JS from RENT_STOPS, so the ladder and the
+             control cannot drift apart. -->
+        <input type="range" id="rentMax" min="0" step="1" aria-describedby="rentUnknownNote">
+        <div class="slider-scale" aria-hidden="true"><span>3.000 kr.</span><span>Alle priser</span></div>
+      </div>
+      <p class="hint" id="rentUnknownNote"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Størrelse og indflytning</legend>
+      <label class="field">
+        <!-- The server filters on COALESCE(room_sqm, home_sqm) — the same figure
+             the card prints — so the label cannot say "værelse". -->
+        <span>Mindste størrelse (kvm)</span>
+        <input type="number" id="roomSqmMin" min="0" step="1" inputmode="numeric" placeholder="fx 12">
+      </label>
+      <label class="field">
+        <span>Indflytning senest</span>
+        <input type="date" id="availableFrom">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Søg</legend>
+      <label class="field">
+        <span>Fritekst i opslag og område</span>
+        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej">
+      </label>
     </fieldset>
 
     <fieldset>
@@ -682,6 +787,92 @@ let offset = 0;
 /** How many rows the current filters match server-side; null if the API omitted it. */
 let matchCount = null;
 
+/* ---------- price slider ---------- */
+
+/**
+ * Stops in kroner, finest where the listings are. Over the live corpus 70 of
+ * the 77 visible opslag carry a price: median 6.150, p75 8.900, p90 12.500,
+ * max 17.500 — and 49 of them sit at or below 8.000, which is why that band
+ * gets 250-kr steps and the thin tail past 12.500 gets 1.000. A linear
+ * 0–20.000 track would spend a third of its travel on ranges holding no
+ * listing at all. Hardcoded, not derived from facets: it is a statement about
+ * the Copenhagen rental market, not about today's 77 rows — which is also what
+ * lets the control work when /api/facets fails.
+ */
+const RENT_STOPS = [];
+for (let kr = 3000; kr <= 8000; kr += 250) RENT_STOPS.push(kr);
+for (let kr = 8500; kr <= 12500; kr += 500) RENT_STOPS.push(kr);
+for (let kr = 13000; kr <= 20000; kr += 1000) RENT_STOPS.push(kr);
+/**
+ * One past the last price, and where the control rests. A slider is always
+ * somewhere, so the top position has to mean "no cap" — otherwise an untouched
+ * panel would carry a rentMax into every URL it writes.
+ */
+const RENT_OFF = RENT_STOPS.length;
+
+const rentEl = $("#rentMax");
+const rentNumEl = $("#rentMaxNum");
+rentEl.max = String(RENT_OFF);
+rentEl.value = String(RENT_OFF);
+
+const rentKr = (index) => (index >= RENT_OFF ? null : (RENT_STOPS[index] ?? null));
+const rentValue = () => rentKr(Number(rentEl.value));
+
+/**
+ * Nearest stop to a kroner value, for a URL this page did not write or a
+ * number typed by hand. The thumb and the applied filter have to agree, and
+ * load() rewrites the address bar from currentParams(), so the snapped value
+ * is the one that actually ran. The null guard is load-bearing: an absent
+ * parameter must rest at "Alle priser", and Number(null) is 0, which would
+ * otherwise snap every cold visit to a 3.000 kr cap and a near-empty page.
+ */
+function rentIndex(kr) {
+  if (kr == null || kr === "") return RENT_OFF;
+  const n = Number(kr);
+  if (!Number.isFinite(n) || n <= 0 || n > RENT_STOPS[RENT_STOPS.length - 1]) return RENT_OFF;
+  let best = 0;
+  for (let i = 1; i < RENT_STOPS.length; i++) {
+    if (Math.abs(RENT_STOPS[i] - n) < Math.abs(RENT_STOPS[best] - n)) best = i;
+  }
+  return best;
+}
+
+/**
+ * Runs on every `input`, so it stays free of layout reads and network: the
+ * number has to track the thumb at 60fps while the query behind it is
+ * debounced.
+ */
+function renderRent() {
+  const kr = rentValue();
+  rentEl.style.setProperty("--fill", kr == null ? "0%" : `${(Number(rentEl.value) / RENT_OFF) * 100}%`);
+  // Never fight the person typing in it.
+  if (document.activeElement !== rentNumEl) rentNumEl.value = kr == null ? "" : String(kr);
+  // role="slider" announces aria-valuenow, which here is a ladder index and
+  // means nothing out loud. Spelled out rather than "kr./md.", which a screen
+  // reader reads as "kroner punktum skråstreg md punktum".
+  rentEl.setAttribute("aria-valuetext", kr == null ? "Alle priser, intet loft" : `${nf.format(kr)} kr. om måneden`);
+  updateRentNote();
+}
+
+/**
+ * A slider implies every listing has a place on it. 7 of the 77 visible opslag
+ * have no price at all, and includeUnknown keeps every one of them in the
+ * result at every position — so the control says so, from the first step off
+ * "Alle priser". The dashed chip above the results carries the ✕ that hides
+ * them.
+ */
+function updateRentNote() {
+  const note = $("#rentUnknownNote");
+  const missing = totals?.unknown_rent;
+  if (rentValue() == null || !missing) {
+    note.textContent = "";
+    return;
+  }
+  note.textContent = $("#includeUnknown").checked
+    ? `Inkl. ${nf.format(missing)} opslag uden pris — prisfilteret kan ikke vurdere dem.`
+    : `${nf.format(missing)} opslag uden pris er skjult.`;
+}
+
 /* ---------- filter state <-> URL ---------- */
 
 function currentParams() {
@@ -689,7 +880,10 @@ function currentParams() {
   for (const name of ["type", "dwelling", "neighborhood", "furnishing"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
-  for (const [id, key] of [["#rentMax", "rentMax"], ["#roomSqmMin", "roomSqmMin"], ["#availableFrom", "availableFrom"]]) {
+  // The top stop is "no cap", so a default panel still writes an empty query.
+  const rentMax = rentValue();
+  if (rentMax != null) p.set("rentMax", String(rentMax));
+  for (const [id, key] of [["#roomSqmMin", "roomSqmMin"], ["#availableFrom", "availableFrom"]]) {
     const value = $(id).value.trim();
     if (value) p.set(key, value);
   }
@@ -705,25 +899,28 @@ function restore(p) {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) {
     box.checked = p.getAll(box.name).includes(box.value);
   }
-  $("#rentMax").value = p.get("rentMax") ?? "";
+  rentEl.value = String(rentIndex(p.get("rentMax")));
   $("#roomSqmMin").value = p.get("roomSqmMin") ?? "";
   $("#availableFrom").value = p.get("availableFrom") ?? "";
   $("#q").value = p.get("q") ?? "";
   $("#includeUnknown").checked = p.get("includeUnknown") !== "0";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
   $("#sort").value = SORTS.includes(p.get("sort")) ? p.get("sort") : "newest";
+  renderRent();
 }
 
 function clearAll() {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) box.checked = false;
-  for (const id of ["#rentMax", "#roomSqmMin", "#availableFrom", "#q"]) $(id).value = "";
+  for (const id of ["#roomSqmMin", "#availableFrom", "#q"]) $(id).value = "";
+  rentEl.value = String(RENT_OFF);
   $("#includeUnknown").checked = true;
   $("#includeExpired").checked = false;
   $("#sort").value = "newest";
+  renderRent();
 }
 
 const hasNumericFilter = () =>
-  Boolean($("#rentMax").value || $("#roomSqmMin").value || $("#availableFrom").value);
+  rentValue() != null || Boolean($("#roomSqmMin").value || $("#availableFrom").value);
 
 /**
  * Every narrowing filter the user actually set, in the order worth relaxing
@@ -732,7 +929,8 @@ const hasNumericFilter = () =>
 function activeFilters() {
   const out = [];
   if (!$("#includeUnknown").checked) out.push("slå “Vis også opslag, hvor pris eller størrelse mangler” til");
-  if ($("#rentMax").value) out.push(`hæve maks. husleje (${nf.format(Number($("#rentMax").value))} kr.)`);
+  const rentMax = rentValue();
+  if (rentMax != null) out.push(`hæve maks. husleje (${nf.format(rentMax)} kr.)`);
   if ($("#roomSqmMin").value) out.push(`sænke mindste størrelse (${$("#roomSqmMin").value} kvm)`);
   if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
   const hoods = checkedValues("neighborhood");
@@ -777,7 +975,10 @@ function chipsFor() {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
-  if ($("#rentMax").value) add(`maks. ${nf.format(Number($("#rentMax").value))} kr.`, () => { $("#rentMax").value = ""; });
+  // The undo has to re-render, or removing the chip leaves "6.000" printed
+  // next to a slider that no longer filters.
+  const rentMax = rentValue();
+  if (rentMax != null) add(`maks. ${nf.format(rentMax)} kr.`, () => { rentEl.value = String(RENT_OFF); renderRent(); });
   if ($("#roomSqmMin").value) add(`mindst ${$("#roomSqmMin").value} kvm`, () => { $("#roomSqmMin").value = ""; });
   if ($("#availableFrom").value) {
     add(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`, () => { $("#availableFrom").value = ""; });
@@ -1286,6 +1487,8 @@ async function loadFacets(boot) {
     const data = await res.json();
     totals = data.totals ?? null;
     describeUnknowns();
+    // The price note needs totals, which arrive here.
+    renderRent();
     renderDwellings(Array.isArray(data.dwellings) ? data.dwellings : [], wantedDwellings);
 
     const counts = new Map();
@@ -1364,7 +1567,23 @@ const debounced = () => {
 
 // Checkboxes and selects fire `input` as well as `change`, so one delegated
 // listener covers the whole panel — including the område boxes added later.
-$("#filters").addEventListener("input", debounced);
+// A drag on the slider restarts the 250ms timer on every pixel, so it still
+// costs exactly one request, fired after release.
+$("#filters").addEventListener("input", (event) => {
+  // The typed price is applied on change (blur/Enter), never mid-keystroke —
+  // "6" on the way to "6000" must not run as a 3.000 kr cap.
+  if (event.target === rentNumEl) return;
+  // The readout is the only feedback during a drag, so it is not debounced with
+  // the query. includeUnknown changes what the price note says, not the query.
+  if (event.target === rentEl || event.target === $("#includeUnknown")) renderRent();
+  debounced();
+});
+
+rentNumEl.addEventListener("change", () => {
+  rentEl.value = String(rentIndex(rentNumEl.value));
+  renderRent();
+  debounced();
+});
 
 $("#reset").addEventListener("click", () => {
   clearAll();
