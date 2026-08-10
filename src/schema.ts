@@ -3,20 +3,54 @@ import { z } from "zod";
 /**
  * Closed facet vocabulary. Kommune is looked up from this value in code
  * (Skovlunde → Ballerup), so there is no separate municipality field.
+ * Ordered by postnummer, lowest first — the filter list renders in this
+ * order, so keep new entries in place.
  */
 export const NEIGHBORHOODS = [
-  // Københavns Kommune
-  "Indre By", "Christianshavn", "Vesterbro", "Nørrebro", "Østerbro",
-  "Nordhavn", "Bispebjerg / Nordvest", "Brønshøj-Husum", "Vanløse", "Valby",
-  "Sydhavn", "Amager", "Islands Brygge", "Ørestad",
-  // Frederiksberg + inner ring
-  "Frederiksberg", "Hellerup", "Gentofte", "Lyngby-Taarbæk", "Gladsaxe",
-  "Herlev", "Skovlunde", "Ballerup", "Rødovre", "Glostrup", "Hvidovre",
-  "Brøndby", "Albertslund", "Vallensbæk", "Ishøj", "Høje-Taastrup",
-  "Tårnby", "Dragør",
-  // Commuter belt
-  "Rudersdal", "Furesø", "Egedal", "Hørsholm", "Greve", "Solrød",
-  "Roskilde", "Køge", "Helsingør", "Hillerød", "Frederikssund", "Malmø",
+  "Indre By", // 1000
+  "Christianshavn", // 1400
+  "Vesterbro", // 1620
+  "Frederiksberg", // 1800
+  "Østerbro", // 2100
+  "Nordhavn", // 2150
+  "Nørrebro", // 2200
+  "Amager", // 2300
+  "Islands Brygge", // 2300
+  "Ørestad", // 2300
+  "Bispebjerg / Nordvest", // 2400
+  "Sydhavn", // 2450
+  "Valby", // 2500
+  "Glostrup", // 2600
+  "Brøndby", // 2605
+  "Rødovre", // 2610
+  "Albertslund", // 2620
+  "Vallensbæk", // 2625
+  "Høje-Taastrup", // 2630
+  "Ishøj", // 2635
+  "Hvidovre", // 2650
+  "Greve", // 2670
+  "Solrød", // 2680
+  "Brønshøj-Husum", // 2700
+  "Vanløse", // 2720
+  "Herlev", // 2730
+  "Skovlunde", // 2740
+  "Ballerup", // 2750
+  "Tårnby", // 2770
+  "Dragør", // 2791
+  "Lyngby-Taarbæk", // 2800
+  "Gentofte", // 2820
+  "Rudersdal", // 2840
+  "Gladsaxe", // 2860
+  "Hellerup", // 2900
+  "Hørsholm", // 2970
+  "Helsingør", // 3000
+  "Hillerød", // 3400
+  "Furesø", // 3500
+  "Frederikssund", // 3600
+  "Egedal", // 3650
+  "Roskilde", // 4000
+  "Køge", // 4600
+  "Malmø", // 21xxx, Sverige
   // Stated, but off the map
   "Andet Danmark", "Uden for Danmark",
 ] as const;

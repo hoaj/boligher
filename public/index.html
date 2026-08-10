@@ -1528,13 +1528,14 @@ async function loadFacets(boot) {
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
       if (row?.neighborhood) counts.set(row.neighborhood, Number(row.n) || 0);
     }
-    // The counted områder first (the server sorts them by size), then the rest of
-    // the known list, then anything only the URL knows about. Every option gets a
-    // box even at zero, because the counts see neither expired nor out-of-scope
-    // rows — without one, currentParams() could not read the value back and the
-    // first replaceState would strip a shared link's filter.
+    // The known list arrives in postnummer order (NEIGHBORHOODS in src/schema.ts)
+    // and the filter follows it, lowest first; anything only the URL knows about
+    // goes last. Every option gets a box even at zero, because the counts see
+    // neither expired nor out-of-scope rows — without one, currentParams() could
+    // not read the value back and the first replaceState would strip a shared
+    // link's filter.
     const known = Array.isArray(data.all) ? data.all.filter((name) => typeof name === "string" && name) : [];
-    const names = [...new Set([...counts.keys(), ...known, ...wanted])];
+    const names = [...new Set([...known, ...counts.keys(), ...wanted])];
 
     box.replaceChildren();
     if (!names.length) {
