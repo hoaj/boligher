@@ -1,6 +1,7 @@
 import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { getImage } from "../images";
+import { collectUsage, usagePayload } from "../usage";
 import {
   DEFAULT_FILTERS,
   dataVersion,
@@ -136,11 +137,50 @@ async function serveStatic(
   return new Response(file, { headers: { "cache-control": cacheControl } });
 }
 
+/**
+ * The usage endpoints are gated on a shared key rather than left open: the
+ * numbers are harmless, but the refresh endpoint spends provider API calls
+ * and writes rows, so it must not be reachable by a crawler. Digests before
+ * comparing — equal-length inputs make the loop constant-time and a wrong
+ * length never short-circuits.
+ */
+function adminKeyOk(url: URL, request: Request): boolean {
+  const expected = process.env.BOLIGHER_ADMIN_KEY;
+  if (!expected) return false;
+  const given = request.headers.get("x-admin-key") ?? url.searchParams.get("key") ?? "";
+  const a = sha256Hex(given);
+  const b = sha256Hex(expected);
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
+
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
+  // Admin-gated usage data. Sits above the method guard: refresh is a POST.
+  if (url.pathname === "/api/usage" || url.pathname === "/api/usage/refresh") {
+    if (!adminKeyOk(url, request)) {
+      return json({ error: "Adgangsnøglen mangler eller er forkert" }, request, { "cache-control": "no-store" }, 403);
+    }
+    const wantsRefresh = url.pathname === "/api/usage/refresh";
+    if (wantsRefresh && request.method !== "POST") {
+      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+    }
+    const errors = wantsRefresh ? (await collectUsage()).errors : [];
+    return json({ ...(await usagePayload()), errors }, request, { "cache-control": "no-store" });
+  }
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+  }
+
+  // The owner's meter cupboard. The shell is public like every static file;
+  // the numbers only arrive once the page presents the key.
+  if (url.pathname === "/forbrug") {
+    const page = await serveStatic("/forbrug.html", "public, max-age=60", request);
+    if (page) return page;
+    return new Response("public/forbrug.html mangler", { status: 500 });
   }
 
   if (url.pathname === "/health") {

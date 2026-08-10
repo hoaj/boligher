@@ -140,5 +140,17 @@ export async function migrate(): Promise<void> {
     // this existed read as "unknown" and are retried once.
     await tx`ALTER TABLE extraction_failures ADD COLUMN IF NOT EXISTS schema_version int`;
     await tx`ALTER TABLE extraction_failures ADD COLUMN IF NOT EXISTS text_hash text`;
+
+    // Provider cost readings for /forbrug — append-only, one row per provider
+    // per collection. Kept as raw jsonb: the shape is each provider's own and
+    // the dashboard is the only reader.
+    await tx`
+      CREATE TABLE IF NOT EXISTS usage_snapshots (
+        id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        provider    text NOT NULL,
+        captured_at timestamptz NOT NULL DEFAULT now(),
+        data        jsonb NOT NULL
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_usage_snapshots ON usage_snapshots(provider, captured_at DESC)`;
   });
 }
