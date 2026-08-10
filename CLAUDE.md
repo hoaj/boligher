@@ -169,6 +169,8 @@ Post text goes in via `textContent`, never `innerHTML`.
 - `derived.kommune` is computed and stored but nothing reads it.
 - **one.com still holds a DNS zone for `boligher.dk` with an `A` record to a
   Cloudflare edge IP.** It is the bridge from the nameserver move (`DEPLOY.md`
-  §6) and was only ever meant to live a day or two. Two sources of truth, one of
-  them a hardcoded anycast IP Cloudflare can stop routing — delete the record,
-  and ideally the zone, once the old delegation has aged out.
+  §6): two sources of truth, one of them a hardcoded anycast IP Cloudflare can
+  stop routing. It cannot simply be deleted — one.com's zone republishes its own
+  `NS` RRset every 4 hours, so a resolver already asking one.com never learns
+  about Cloudflare and deleting the record drops it onto the parking page. The
+  zone has to go first, which is a one.com support request.

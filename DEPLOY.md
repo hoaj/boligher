@@ -265,12 +265,60 @@ sources disagreeing: point the **old** zone at the same destination.
 one.com:  A  @  ->  104.21.88.24     # a Cloudflare edge IP for this zone
 ```
 
-Both answers then lead to Cloudflare, and the delegation ages out unnoticed.
+Mirror **both** Cloudflare apex addresses rather than betting on one anycast IP,
+and use the lowest TTL the panel offers. Both answers then lead to Cloudflare.
 
-**Delete that `A` record — ideally the whole one.com zone — once the old
-delegation has expired everywhere** (safe after 24h; a week is generous). It is
-a bridge, not a config: it hardcodes one Cloudflare anycast IP that Cloudflare is
-free to stop routing, and while it exists the domain has two sources of truth.
+### Trap: the stale delegation does not age out on its own
+
+An earlier version of this file said the bridge record was safe to delete "after
+24h; a week is generous". **That is wrong, and deleting it caused a second
+outage.** The delegation does not expire on a timer, because one.com's zone
+publishes its *own* `NS` RRset:
+
+```sh
+$ dig NS boligher.dk @ns01.one.com
+boligher.dk.  14400  IN  NS  ns01.one.com.
+boligher.dk.  14400  IN  NS  ns02.one.com.
+```
+
+A resolver that is already asking one.com gets told, every four hours, to keep
+asking one.com. It never re-consults the registry, so it never learns about
+Cloudflare. Nearly two days after the nameserver move, this machine's resolver
+still held `ns01/ns02.one.com` with 7455s to run and was refreshing it from
+one.com indefinitely. The registry has been correct the whole time:
+
+```sh
+$ dig +norec NS boligher.dk @c.nic.dk
+pola.ns.cloudflare.com.  malcolm.ns.cloudflare.com.
+```
+
+So the order is the opposite of what it looks like:
+
+1. **Delete the one.com DNS zone**, so one.com answers `REFUSED` instead of an
+   authoritative answer. Their panel usually will not delete a zone for a domain
+   they still register — this is a support request.
+2. **Only then** delete the bridge `A` record.
+
+Deleting the record while the zone is still alive hands every stale resolver
+straight back to one.com's parking server. Verify with `dig NS boligher.dk
+@ns01.one.com`: while that returns an answer with the `aa` flag rather than
+`REFUSED`, the bridge record must stay.
+
+### What the failure looks like
+
+one.com's parking host serves `CN=*.one.com`, with no SAN for the domain, so
+HTTPS does not merely bypass the CDN — it **hard-fails**, and the browser falls
+back to plain HTTP:
+
+```sh
+$ openssl s_client -connect 46.30.211.38:443 -servername boligher.dk </dev/null \
+    | openssl x509 -noout -subject
+subject= /CN=*.one.com
+```
+
+**`404 Not Found` from `nginx/1.18.0 (Ubuntu)`, with Chrome showing "Not Secure"
+and a struck-through `https`, means one.com is answering and the bridge record is
+gone.** Neither Cloudflare nor Railway runs nginx or would produce that page.
 
 ### Trap: enable the Cloudflare proxy in the right order
 
@@ -290,28 +338,45 @@ Ask each party separately — a single `curl` cannot tell you which of them is
 wrong.
 
 ```sh
-dig +short NS boligher.dk                              # expect the two cloudflare NS
+# The only authoritative answer to "where is this domain delegated". Ask the
+# registry directly — `dig +short NS boligher.dk` returns whatever YOUR resolver
+# has cached, which is the one.com pair on a stale resolver and looks alarming
+# while being normal. (The .dk set is b, c, h, l, s, t — there is no a.nic.dk.)
+dig +norec NS boligher.dk @c.nic.dk
+
 dig +short boligher.dk @malcolm.ns.cloudflare.com      # what Cloudflare itself serves
 dig +short boligher.dk @1.1.1.1                        # what a cold public resolver sees
 dig +short boligher.dk @8.8.8.8                        # a second one, different POP
 dig +short boligher.dk @ns01.one.com                   # is the old zone still answering?
+dig NS boligher.dk @ns01.one.com                       # `aa` here = the zone still lives
 dig +short TXT _railway-verify.boligher.dk
+
+# What Chrome and curl ACTUALLY resolve. macOS keeps its own cache, so this can
+# disagree with every dig above — and when it does, this one is what breaks.
+dscacheutil -q host -a name boligher.dk
 
 # Pin the IP so DNS is out of the picture and only the origin is under test.
 curl -sS -o /dev/null --resolve boligher.dk:443:104.21.88.24 \
   -w 'http=%{http_code} ver=%{http_version} size=%{size_download}\n' https://boligher.dk/
 ```
 
-Your own machine is the **least** reliable witness. macOS caches separately from
-`dig`, so `dig` can be correct while the browser is not:
+Your own machine is the **least** reliable witness, and during the second outage
+`dig` was correct and the system resolver was wrong at the same instant. Flush
+both, plus Chrome's own cache, before concluding anything is broken:
 
 ```sh
-dscacheutil -q host -a name boligher.dk     # what apps actually get
 sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+# then in Chrome: chrome://net-internals/#dns  → Clear host cache
+#                 chrome://net-internals/#sockets → Flush socket pools
 ```
 
 A stale local entry is not evidence of a DNS problem. Check `@1.1.1.1` and
 `@8.8.8.8` before touching any record.
+
+`_railway-verify.boligher.dk` resolves empty on any resolver still using the old
+delegation — one.com's zone has no such `TXT`. It is present at Cloudflare and
+Railway reports `verified: true`, so an empty answer here is a symptom of the
+stale delegation, not a verification failure to go and fix.
 
 ## 7. Verify
 
