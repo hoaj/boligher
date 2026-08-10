@@ -182,7 +182,40 @@ async function readCapped(body: ReadableStream<Uint8Array>): Promise<Uint8Array>
   return bytes;
 }
 
+/**
+ * The scraper's CDN URLs carry two size fields: `cstp=mx…` names the largest
+ * render the CDN holds and `ctp=s…` the small one this URL actually asks for —
+ * typically 590px against a 1500px original. `ctp` sits outside the `oh=`
+ * signature, and a URL without it serves the `cstp` maximum, so dropping it
+ * upgrades the download for free. Asking for a size above the maximum is a
+ * 400, so never invent one.
+ */
+function fullSizeUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (!parsed.searchParams.has("ctp") || !parsed.searchParams.has("cstp")) return null;
+    parsed.searchParams.delete("ctp");
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 async function download(url: string): Promise<DownloadedImage> {
+  const upgraded = fullSizeUrl(url);
+  if (upgraded !== null) {
+    try {
+      return await fetchImage(upgraded);
+    } catch {
+      // The no-ctp form is observed CDN behaviour, not documented; if it stops
+      // working — or the original outgrows the byte cap — the small render is
+      // still better than no photo.
+    }
+  }
+  return fetchImage(url);
+}
+
+async function fetchImage(url: string): Promise<DownloadedImage> {
   const response = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -256,6 +289,90 @@ export async function storePostImages(legacyId: string, post: FacebookGroupPost)
   });
 
   return stored.reduce((total, count) => total + count, 0);
+}
+
+/** `oe=` is a hex unix expiry; a link past it answers an error page, not bytes. */
+function urlExpired(url: string): boolean {
+  try {
+    const oe = new URL(url).searchParams.get("oe");
+    if (!oe) return false;
+    const expiry = Number.parseInt(oe, 16);
+    return Number.isFinite(expiry) && expiry * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
+
+interface ReimageStats {
+  posts: number;
+  upgraded: number;
+  kept: number;
+  expired: number;
+  failed: number;
+}
+
+/**
+ * Re-download stored photos at full size while their signed URLs still work.
+ *
+ * Ingest only fetches images for posts that have none (`postsNeedingImages`),
+ * so photos stored before the `ctp` upgrade in `download` would stay at 590px
+ * forever. This walks every post that already has rows, re-reads the URLs from
+ * `posts.raw`, and swaps each row whose full-size bytes hash differently —
+ * row first, then the orphaned object, so nothing ever references a missing key.
+ */
+export async function reimageStoredPosts(): Promise<ReimageStats> {
+  const posts = (await sql`
+    SELECT p.legacy_id, p.raw
+    FROM posts p
+    WHERE EXISTS (SELECT 1 FROM images i WHERE i.legacy_id = p.legacy_id)
+    ORDER BY p.legacy_id
+  `) as Array<{ legacy_id: string; raw: FacebookGroupPost }>;
+
+  const stats: ReimageStats = { posts: posts.length, upgraded: 0, kept: 0, expired: 0, failed: 0 };
+
+  // Images within a post go one at a time, posts DOWNLOAD_CONCURRENCY at a
+  // time — the same ceiling as ingest without nesting two limits.
+  await mapLimit(posts, DOWNLOAD_CONCURRENCY, async ({ legacy_id: legacyId, raw }) => {
+    const rows = (await sql`
+      SELECT hash, position, key FROM images WHERE legacy_id = ${legacyId}
+    `) as Array<{ hash: string; position: number; key: string }>;
+
+    for (const [position, url] of imageUrlsFrom(raw).entries()) {
+      if (urlExpired(url)) {
+        stats.expired++;
+        continue;
+      }
+
+      try {
+        const image = await download(url);
+        const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
+        const replaced = rows.filter((row) => row.position === position && row.hash !== hash);
+
+        const known = (await sql`SELECT 1 FROM images WHERE hash = ${hash}`) as unknown[];
+        if (known.length === 0) {
+          const key = `img/${hash}.${image.ext}`;
+          await s3().file(key).write(image.bytes, { type: image.contentType });
+          await sql`
+            INSERT INTO images (hash, legacy_id, position, key, content_type, bytes)
+            VALUES (${hash}, ${legacyId}, ${position}, ${key}, ${image.contentType}, ${image.bytes.byteLength})
+            ON CONFLICT (hash) DO NOTHING`;
+        }
+
+        for (const old of replaced) {
+          await sql`DELETE FROM images WHERE hash = ${old.hash}`;
+          await s3().file(old.key).delete();
+        }
+
+        if (replaced.length > 0 || known.length === 0) stats.upgraded += Math.max(replaced.length, 1);
+        else stats.kept++;
+      } catch (error) {
+        stats.failed++;
+        console.warn(`  image ${position} of post ${legacyId}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  });
+
+  return stats;
 }
 
 /**
