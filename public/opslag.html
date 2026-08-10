@@ -206,6 +206,14 @@ const DWELLING = {
   lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus",
   kollegium: "Kollegium", kolonihave: "Kolonihavehus",
 };
+// A room offer, phrased with the building it sits in. Unlike the card badge,
+// which shortens "Værelse i lejlighed" to "Værelse" to avoid repeating the
+// title, a facts table is the place to be explicit.
+const ROOM_IN_DWELLING = {
+  lejlighed: "Værelse i lejlighed", kollektiv: "Værelse i kollektiv",
+  hus: "Værelse i hus", kollegium: "Kollegieværelse",
+  kolonihave: "Værelse i kolonihavehus",
+};
 const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
 const RESTRICTION = {
   no_children: "Ingen børn", no_pets: "Ingen kæledyr", no_smoking_indoors: "Rygning forbudt indendørs",
@@ -289,8 +297,13 @@ function aiFacts(l, d) {
     dl.append(div);
   };
 
-  row("Type", TYPE[l.record_type]);
-  row("Boligform", DWELLING[d.dwelling]);
+  // One row, one question: what do you rent? Splitting it into "Type: Værelse"
+  // and "Boligform: Lejlighed" read as a contradiction — and clashed with the
+  // filter panel, where Boligform is the what-do-you-rent axis.
+  const boligform =
+    l.record_type === "room_offer" ? ROOM_IN_DWELLING[d.dwelling] :
+    l.record_type === "home_offer" ? DWELLING[d.dwelling] : null;
+  row("Boligform", boligform ?? TYPE[l.record_type]);
   row("Område", l.neighborhood);
   row("Adresse i opslaget", l.neighborhood_raw);
   row("Kommune", d.kommune);
