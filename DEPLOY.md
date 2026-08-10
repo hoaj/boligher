@@ -208,107 +208,81 @@ railway domain status boligher.dk --service web --json
 The custom-domain call returns two records — the routing `CNAME` and an
 ownership `TXT`. Railway serves 404 for the domain until the `TXT` verifies.
 
-### The shape that ended up working
+### Topology
 
 ```
-one.com            registrar; its DNS zone still exists — see the trap below
-  └─ NS ─────────> malcolm.ns.cloudflare.com, pola.ns.cloudflare.com
-                     └─ CNAME @ ──────────────> tz6k9j60.up.railway.app  (proxied)
-                        TXT   @ ──────────────> google-site-verification=…
-                        TXT   _railway-verify ─> railway-verify=…
+.dk registry ── NS ──> pola.ns.cloudflare.com, malcolm.ns.cloudflare.com
+                         ├─ CNAME @               -> tz6k9j60.up.railway.app  (proxied)
+                         ├─ TXT   @               -> google-site-verification=…
+                         └─ TXT   _railway-verify -> railway-verify=…
+
+one.com    registrar; its DNS zone still exists and still answers — see below
+                         └─ A @ -> 104.21.88.24      (bridge to Cloudflare)
 ```
 
 Cloudflare is in the path for one reason: **Railway routes the apex by `CNAME`,
-and a bare apex cannot hold a `CNAME`.** RFC 1034 forbids a `CNAME` alongside
-the `SOA` and `NS` that every zone apex must carry, so registrars either refuse
-it or offer a proprietary alias. one.com offers neither — its `CNAME` form
-hardcodes a `.boligher.dk` suffix on the name field, so the record can only ever
-be a subdomain. Cloudflare's CNAME flattening resolves the target itself and
-answers the apex query with `A` records, which is legal and invisible to Railway.
+and a zone apex cannot hold one** — RFC 1034 forbids a `CNAME` beside the `SOA`
+and `NS` every apex must carry. one.com offers no alias workaround (its `CNAME`
+form hardcodes a `.boligher.dk` suffix, so the record can only ever be a
+subdomain). Cloudflare's CNAME flattening resolves the target itself and answers
+the apex query with `A` records, which is legal and invisible to Railway.
 
-Current live answers, for comparison when something looks wrong:
+Who is answering, at a glance:
 
-| Name | Answered by | Value |
+| Address | Belongs to | Meaning |
 | --- | --- | --- |
-| `boligher.dk` | Cloudflare, proxied | `104.21.88.24`, `172.67.150.73`, `188.114.96.1`, … — anycast, varies by POP |
-| `tz6k9j60.up.railway.app` | Railway edge | `69.46.46.110` |
-| `boligher.dk` | one.com, if the resolver still has the old delegation | `46.30.211.38` — parking page |
+| `104.21.88.24`, `172.67.150.73` | Cloudflare anycast, this zone | correct — proxied |
+| `188.114.96.1`, `188.114.97.1` | Cloudflare anycast, other POPs | correct — proxied |
+| `69.46.46.110` | Railway edge | record unproxied; works, just no CDN |
+| `46.30.211.38` | one.com parking host | the query never reached Cloudflare |
 
-Any `188.114.*`, `104.21.*` or `172.67.*` answer is Cloudflare and correct.
-`69.46.46.110` means the record is unproxied — also fine, just no CDN.
-`46.30.211.38` is the one.com parking page and means the query never reached
-Cloudflare.
+### Why one.com is still in the picture
 
-### Trap: changing nameservers does not stop the old provider answering
-
-This cost hours. After the nameservers were moved to Cloudflare, the site loaded
-on some networks and showed one.com's parking page on others — including the
-author's phone, which is what proved it was not a local cache.
-
-Two things have to be true for a delegation change to take effect, and only the
-first is under your control:
-
-1. The registry publishes the new `NS` records. Immediate.
-2. Every resolver on earth expires the **old** `NS` delegation it already
-   cached. That TTL was 86400s, and it is not shortened by the change.
-
-Until (2) completes, a resolver holding the old delegation keeps asking one.com
-— and **one.com keeps answering authoritatively**, because deleting the records
-in their panel did not delete the zone. It still had a parking `A` record and
-still considered itself authoritative. So the split was not propagation lag but
-two live authoritative sources disagreeing.
-
-There is no way to flush other people's resolvers. What works is to stop the two
-sources disagreeing: point the **old** zone at the same destination.
-
-```
-one.com:  A  @  ->  104.21.88.24     # a Cloudflare edge IP for this zone
-```
-
-Mirror **both** Cloudflare apex addresses rather than betting on one anycast IP,
-and use the lowest TTL the panel offers. Both answers then lead to Cloudflare.
-
-### Trap: the stale delegation does not age out on its own
-
-An earlier version of this file said the bridge record was safe to delete "after
-24h; a week is generous". **That is wrong, and deleting it caused a second
-outage.** The delegation does not expire on a timer, because one.com's zone
-publishes its *own* `NS` RRset:
+Moving the nameservers updated the registry immediately, but a delegation
+change only completes when every resolver drops the **old** `NS` set it cached —
+TTL 86400, not shortened by the change. And here the stale state never ages out
+at all, because one.com's zone publishes its *own* `NS` RRset:
 
 ```sh
-$ dig NS boligher.dk @ns01.one.com
+$ dig NS boligher.dk @ns01.one.com        # `aa` flag: still authoritative
 boligher.dk.  14400  IN  NS  ns01.one.com.
 boligher.dk.  14400  IN  NS  ns02.one.com.
 ```
 
-A resolver that is already asking one.com gets told, every four hours, to keep
-asking one.com. It never re-consults the registry, so it never learns about
-Cloudflare. Nearly two days after the nameserver move, this machine's resolver
-still held `ns01/ns02.one.com` with 7455s to run and was refreshing it from
-one.com indefinitely. The registry has been correct the whole time:
+A resolver already asking one.com is re-told every four hours to keep asking
+one.com; it never re-consults the registry, so it never learns about Cloudflare.
+Deleting the records in one.com's panel did not delete the zone — it stayed
+authoritative and served its parking `A`, which is why the site worked on some
+networks and showed a parking page on others. Not propagation lag: two live
+authoritative sources disagreeing.
 
-```sh
-$ dig +norec NS boligher.dk @c.nic.dk
-pola.ns.cloudflare.com.  malcolm.ns.cloudflare.com.
-```
+There is no flushing other people's resolvers. The fix is to stop the sources
+disagreeing: the one.com zone holds a bridge record, `A @ -> 104.21.88.24`, a
+Cloudflare edge address for this zone, so both answers lead to the same site.
 
-So the order is the opposite of what it looks like:
+### The rule: zone first, bridge second
 
-1. **Delete the one.com DNS zone**, so one.com answers `REFUSED` instead of an
-   authoritative answer. Their panel usually will not delete a zone for a domain
-   they still register — this is a support request.
-2. **Only then** delete the bridge `A` record.
+Two steps remain, strictly in this order:
 
-Deleting the record while the zone is still alive hands every stale resolver
-straight back to one.com's parking server. Verify with `dig NS boligher.dk
-@ns01.one.com`: while that returns an answer with the `aa` flag rather than
-`REFUSED`, the bridge record must stay.
+1. **Get one.com to delete the DNS zone.** Their panel will not delete a zone
+   for a domain they still register, so this is a support request. Done means
+   `dig NS boligher.dk @ns01.one.com` returns `REFUSED` instead of an `aa`
+   answer.
+2. **Only then delete the bridge `A` record.**
 
-### What the failure looks like
+Deleting the bridge while the zone is alive hands every stale resolver straight
+to one.com's parking server — that was the second outage. While step 1 is not
+done, the bridge stays. It cannot stay forever, though: it hardcodes an anycast
+address Cloudflare can stop routing, which is why the zone has to go.
 
-one.com's parking host serves `CN=*.one.com`, with no SAN for the domain, so
-HTTPS does not merely bypass the CDN — it **hard-fails**, and the browser falls
-back to plain HTTP:
+### Recognising the parking host instantly
+
+one.com's parking host serves `CN=*.one.com` with no SAN for the domain, so
+HTTPS does not merely bypass the CDN — it **hard-fails**, and the browser drops
+to plain HTTP: Chrome shows "Not Secure" and a struck-through `https`. Over
+HTTP, `/` is a "Hosted by one.com" page and every other path — deep links,
+`/health` — is `404 Not Found` from `nginx/1.18.0 (Ubuntu)`. Neither Cloudflare
+nor Railway runs nginx or would produce that page.
 
 ```sh
 $ openssl s_client -connect 46.30.211.38:443 -servername boligher.dk </dev/null \
@@ -316,57 +290,51 @@ $ openssl s_client -connect 46.30.211.38:443 -servername boligher.dk </dev/null 
 subject= /CN=*.one.com
 ```
 
-**`404 Not Found` from `nginx/1.18.0 (Ubuntu)`, with Chrome showing "Not Secure"
-and a struck-through `https`, means one.com is answering and the bridge record is
-gone.** Neither Cloudflare nor Railway runs nginx or would produce that page.
+### Cloudflare proxy order
 
-### Trap: enable the Cloudflare proxy in the right order
+Set **SSL/TLS → Overview → Full (strict)** *before* proxying the record.
+Railway serves a valid public certificate, so strict verification passes. With
+mode Flexible, Cloudflare speaks plain HTTP to Railway, Railway redirects to
+HTTPS, and the loop surfaces as `ERR_TOO_MANY_REDIRECTS`. `525`/`526` is a TLS
+failure between Cloudflare and Railway — for a Railway origin, usually the
+custom domain's certificate not yet issued.
 
-Turning the orange cloud on while SSL mode is **Flexible** gives a redirect loop:
-Cloudflare speaks plain HTTP to Railway, Railway redirects to HTTPS, repeat.
-Set **SSL/TLS → Overview → Full (strict)** *first*, then proxy the record.
-Railway serves a valid public certificate, so strict verification passes.
+### Verifying: ask each party separately
 
-Failure signatures worth recognising: `ERR_TOO_MANY_REDIRECTS` is the mode being
-Flexible; `525`/`526` is a TLS handshake or certificate failure between
-Cloudflare and Railway, which for a Railway origin usually means the custom
-domain has not finished issuing its cert.
-
-### Verifying
-
-Ask each party separately — a single `curl` cannot tell you which of them is
-wrong.
+A single `curl` cannot tell you who answered. The registry, Cloudflare, one.com
+and your own caches can all disagree at once.
 
 ```sh
-# The only authoritative answer to "where is this domain delegated". Ask the
-# registry directly — `dig +short NS boligher.dk` returns whatever YOUR resolver
-# has cached, which is the one.com pair on a stale resolver and looks alarming
-# while being normal. (The .dk set is b, c, h, l, s, t — there is no a.nic.dk.)
+# The only authoritative answer to "where is the domain delegated". The reply
+# is a delegation in the AUTHORITY section, so `+short` prints nothing — read
+# the full output. (`dig +short NS boligher.dk` shows your resolver's cache
+# instead, which on a stale resolver is still the one.com pair. The .dk servers
+# are b, c, h, l, s, t — there is no a.nic.dk.)
 dig +norec NS boligher.dk @c.nic.dk
 
-dig +short boligher.dk @malcolm.ns.cloudflare.com      # what Cloudflare itself serves
-dig +short boligher.dk @1.1.1.1                        # what a cold public resolver sees
-dig +short boligher.dk @8.8.8.8                        # a second one, different POP
-dig +short boligher.dk @ns01.one.com                   # is the old zone still answering?
-dig NS boligher.dk @ns01.one.com                       # `aa` here = the zone still lives
-dig +short TXT _railway-verify.boligher.dk
+dig +short boligher.dk @malcolm.ns.cloudflare.com    # what Cloudflare serves
+dig +short boligher.dk @1.1.1.1                      # a cold public resolver
+dig +short boligher.dk @8.8.8.8                      # a second one, other POP
+dig NS boligher.dk @ns01.one.com                     # `aa` = old zone still alive
+dig +short boligher.dk @ns01.one.com                 # the bridge: 104.21.88.24
+dig +short TXT _railway-verify.boligher.dk @malcolm.ns.cloudflare.com
 
-# What Chrome and curl ACTUALLY resolve. macOS keeps its own cache, so this can
-# disagree with every dig above — and when it does, this one is what breaks.
+# What curl and Chrome ACTUALLY use. macOS keeps its own cache, separate from
+# the one `dig` consults — the two can disagree, and when they do, this one is
+# what breaks.
 dscacheutil -q host -a name boligher.dk
 
 # Pin the IP so DNS is out of the picture and only the origin is under test.
-curl -sS -o /dev/null --resolve boligher.dk:443:104.21.88.24 \
-  -w 'http=%{http_code} ver=%{http_version} size=%{size_download}\n' https://boligher.dk/
+curl -sS --resolve boligher.dk:443:104.21.88.24 https://boligher.dk/health
 ```
 
-Your own machine is the **least** reliable witness, and during the second outage
-`dig` was correct and the system resolver was wrong at the same instant. Flush
-both, plus Chrome's own cache, before concluding anything is broken:
+Your own machine is the **least** reliable witness — `dig` and the system
+resolver have been wrong here in both combinations. Flush both, plus Chrome's
+own cache, before concluding anything is broken:
 
 ```sh
 sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-# then in Chrome: chrome://net-internals/#dns  → Clear host cache
+# then in Chrome: chrome://net-internals/#dns     → Clear host cache
 #                 chrome://net-internals/#sockets → Flush socket pools
 ```
 
@@ -375,8 +343,8 @@ A stale local entry is not evidence of a DNS problem. Check `@1.1.1.1` and
 
 `_railway-verify.boligher.dk` resolves empty on any resolver still using the old
 delegation — one.com's zone has no such `TXT`. It is present at Cloudflare and
-Railway reports `verified: true`, so an empty answer here is a symptom of the
-stale delegation, not a verification failure to go and fix.
+Railway reports `verified: true`, so an empty answer is a symptom of the stale
+delegation, not a verification failure to go and fix.
 
 ## 7. Verify
 
