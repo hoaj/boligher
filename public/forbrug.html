@@ -18,16 +18,12 @@
     --s-apify: #0f7a4c;
     --s-deepinfra: #c76a1a;
     --s-railway: #3565c0;
-    --drum: #24262a;
-    --drum-ink: #f2f1ec;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --s-apify: #2f9e69;
       --s-deepinfra: #c8821b;
       --s-railway: #5b87e0;
-      --drum: #171917;
-      --drum-ink: #e8e7e2;
     }
   }
 
@@ -151,27 +147,17 @@
   }
   .who .role { font-size: 12px; color: var(--faint); text-align: right; }
 
-  /* The register: the reading as the drums of a Danish utility meter — dark
-     cells, one digit each, the decimals framed in the accent like the red
-     tenths-drum on an electricity meter. The one loud thing on the page. */
-  .register { display: flex; align-items: flex-end; gap: 3px; min-height: 44px; }
-  .register .d {
-    min-width: 26px;
-    padding: 8px 0 7px;
-    border-radius: 4px;
-    background: var(--drum);
-    color: var(--drum-ink);
-    font: 600 24px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    text-align: center;
+  /* The reading: one large, quiet figure. The meter language lives in the
+     copy and the gauges — the number itself needs no costume. */
+  .reading { display: flex; align-items: baseline; gap: 7px; min-height: 40px; }
+  .reading .amount {
+    font-size: 31px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
   }
-  .register .d.dec { box-shadow: inset 0 -3px 0 var(--accent); }
-  .register .sep {
-    padding-bottom: 6px;
-    font: 600 20px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    color: var(--faint);
-  }
-  .register .unit { padding-bottom: 7px; font-size: 12px; color: var(--faint); }
-  .register.quiet .d { background: transparent; color: var(--faint); box-shadow: none; border: 1px solid var(--line); padding: 7px 0 6px; }
+  .reading .unit { font-size: 13px; color: var(--faint); }
+  .reading.quiet .amount { color: var(--faint); font-weight: 500; }
 
   .meter .period { font-size: 12px; color: var(--faint); }
   .meter .note { font-size: 12px; color: var(--muted); }
@@ -418,26 +404,17 @@
     load();
   });
 
-  /* ---------- the register ---------- */
+  /* ---------- the reading ---------- */
 
-  function register(value, { quiet = false } = {}) {
-    const wrap = el("span", { class: "register", role: "img", "aria-label": money(value) });
+  function reading(value, { quiet = false } = {}) {
     const text = (Number(value) * factor()).toLocaleString("da-DK", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-    let afterComma = false;
-    for (const ch of text) {
-      if (ch >= "0" && ch <= "9") {
-        wrap.append(el("span", { class: afterComma ? "d dec" : "d", text: ch, "aria-hidden": "true" }));
-      } else {
-        wrap.append(el("span", { class: "sep", text: ch, "aria-hidden": "true" }));
-        if (ch === ",") afterComma = true;
-      }
-    }
-    wrap.append(el("span", { class: "unit", text: unitLabel(), "aria-hidden": "true" }));
-    if (quiet) wrap.classList.add("quiet");
-    return wrap;
+    return el("span", { class: quiet ? "reading quiet" : "reading" }, [
+      el("span", { class: "amount", text }),
+      el("span", { class: "unit", text: unitLabel() }),
+    ]);
   }
 
   function gauge(left, total, label) {
@@ -465,7 +442,7 @@
     if (!snapshot) {
       card.classList.add("err");
       card.append(
-        el("div", { class: "register quiet" }, [el("span", { class: "d", text: "—" })]),
+        el("span", { class: "reading quiet" }, [el("span", { class: "amount", text: "—" })]),
         el("p", { class: "warntext", text: error ?? "Ingen aflæsning endnu — tryk på Aflæs nu." }),
       );
       return card;
@@ -473,7 +450,7 @@
 
     const data = snapshot.data;
     const quiet = provider.key === "cloudflare";
-    card.append(register(Number(data.totalUsd ?? 0), { quiet }));
+    card.append(reading(Number(data.totalUsd ?? 0), { quiet }));
 
     if (provider.key === "apify") {
       card.append(
