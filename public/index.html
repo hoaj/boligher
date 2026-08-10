@@ -173,7 +173,9 @@
     text-transform: uppercase;
     color: var(--muted);
   }
-  .sort-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+  /* 8px, not 4: with separate bordered pills the tight gap read as one
+     crowded block rather than four comfortable targets. */
+  .sort-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .sort-seg label { position: relative; cursor: pointer; }
   /* The radio is the state and the focus stop; the pill is its face. */
   .sort-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; pointer-events: none; }
