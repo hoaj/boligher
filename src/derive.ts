@@ -110,7 +110,6 @@ export interface Derived {
   /** Stated dates beat the model's own `tenancy.term` label. */
   lease_term_resolved: "open_ended" | "fixed_term" | "unknown";
   duration_months: number | null;
-  is_expired: 0 | 1;
   in_scope: 0 | 1;
   /** Model warnings plus the ones only code can see. */
   warnings: string[];
@@ -195,7 +194,7 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
-export function derive(listing: ExtractedListing, postText: string, now = new Date()): Derived {
+export function derive(listing: ExtractedListing, postText: string): Derived {
   const dwelling = dwellingFor(listing, postText);
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
@@ -253,10 +252,6 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
   const leaseTerm =
     listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
 
-  // A listing dies at its deadline; failing that, at its move-in date.
-  const deadline = listing.application_deadline ?? listing.available_from;
-  const isExpired = deadline ? (Date.parse(deadline) < now.getTime() ? 1 : 0) : 0;
-
   const inScope =
     (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
     listing.neighborhood !== null &&
@@ -275,7 +270,6 @@ export function derive(listing: ExtractedListing, postText: string, now = new Da
     rent_covers_resolved: resolved,
     lease_term_resolved: leaseTerm,
     duration_months: durationMonths,
-    is_expired: isExpired,
     in_scope: inScope,
     warnings,
     title: titleFor(listing, dwelling),

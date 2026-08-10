@@ -10,7 +10,7 @@
 <!-- Bump ?v= whenever tokens.css changes: Cloudflare edge-caches CSS for
      hours regardless of origin cache headers, so only a new URL is a new file.
      Same string in opslag.html — the two must move together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
 <style>
   /* ---------- header ---------- */
 
@@ -321,9 +321,6 @@
   .chip::after { content: "✕"; font-size: 11px; color: var(--muted); }
   .chip:hover { border-color: var(--accent); color: var(--accent); }
   .chip:hover::after { color: var(--accent); }
-  /* Not a filter the user set — a consequence of one. Dashed, like the unknown
-     values it is about. */
-  .chip.info { border-style: dashed; color: var(--muted); }
   .chip.clear { padding-right: 12px; color: var(--muted); }
   .chip.clear::after { content: none; }
 
@@ -386,19 +383,6 @@
     border-bottom: 1px solid var(--line);
   }
   .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  /* No 4:3 box for a card that has nothing to show in it: on a 375px screen the
-     kept ratio spent ~260px of scroll on an empty rectangle. The label is a
-     footnote, not an announcement — it used to be the loudest thing on the card. */
-  .thumb.is-empty {
-    aspect-ratio: auto;
-    display: grid;
-    place-items: center;
-    padding: 6px 16px;
-    background: var(--bg);
-  }
-  /* --muted, not --faint: this band sits on --bg rather than --panel, where
-     --faint measures 4.36:1 and falls just under AA. */
-  .placeholder { font-size: 12px; color: var(--muted); }
   .more-images {
     position: absolute;
     right: 8px;
@@ -455,7 +439,6 @@
      accessible name is the title, not 609 characters of pills and post text. */
   .card-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
   .card-title a:focus-visible { outline: none; }
-  .place { margin: 0; font-size: 13px; color: var(--muted); }
 
   /* The two numbers that eliminate a listing, on one line, in the same place on
      every card. Tabular figures so the prices line up down a column. nowrap and
@@ -550,18 +533,7 @@
 
   /* The two numbers this audience compares, in the same place on every card,
      always both present — an unknown keeps its slot instead of vanishing. */
-  .rent .note { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
   .rent.unknown { font-size: 15px; font-weight: 600; color: var(--muted); }
-  .measure.unknown { color: var(--faint); }
-
-
-  /* Quoted from the post, unlike everything above it, which the model wrote.
-     The rule is the only thing that says so, and it costs no words. */
-  /* A card the model could read almost nothing out of has the post text as its
-     only content, so it gets the emphasis the missing pills would have had. */
-
-
-  .card-foot .ext::before { content: none; }
 
   /* ---------- skeleton ---------- */
 
@@ -1114,7 +1086,7 @@ function relaxable() {
  */
 function chipsFor() {
   const out = [];
-  const add = (label, undo, cls) => out.push({ label, undo, cls });
+  const add = (label, undo) => out.push({ label, undo });
 
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
@@ -1146,7 +1118,7 @@ function renderChips() {
   if (!chips.length) return;
 
   for (const chip of chips) {
-    const button = el("button", `chip ${chip.cls ?? ""}`.trim(), chip.label);
+    const button = el("button", "chip", chip.label);
     button.type = "button";
     button.setAttribute("aria-label", `Fjern filter: ${chip.label}`);
     button.addEventListener("click", () => { chip.undo(); load(); });
@@ -1211,8 +1183,6 @@ function dwellingBadge(listing, derived) {
   return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
 }
 
-const placeholder = () => el("span", "placeholder", "ingen billeder");
-
 function thumb(listing, text, badge) {
   const wrap = el("div", "thumb");
   const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
@@ -1254,43 +1224,22 @@ function thumb(listing, text, badge) {
 /** The image slot, filled with the post itself. */
 function textThumb(wrap, text) {
   wrap.classList.add("is-text");
-  wrap.classList.remove("is-empty");
   wrap.append(el("p", null, text && text.length > 15 ? text : "Opslaget har hverken billede eller tekst."));
   return wrap;
 }
 
 /**
- * The headline number. rent_all_in_dkk is computed — rent plus priced extras —
- * and the user will see the bare rent when they open the Facebook post, so the
- * card has to say which one it is printing.
+ * The headline number: rent_all_in_dkk — rent plus priced extras — with the
+ * bare rent as the fallback. The rent-vs-extras breakdown lives on the detail
+ * page, at reading size; the card prints one figure.
  */
-function rentLine(listing, derived, warnings) {
-  const base = listing.rent?.dkk ?? null;
-  const all = derived.rent_all_in_dkk ?? null;
-  const rent = all ?? base;
+function rentLine(listing, derived) {
+  const rent = derived.rent_all_in_dkk ?? listing.rent?.dkk ?? null;
   // "ikke oplyst" would be a claim about the post that we cannot back: all we
   // know is that we did not find one.
   if (rent == null) return { text: "Ingen pris fundet", unknown: true };
-  let note = null;
-  let detail = null;
-  if (base != null && all != null && all > base) {
-    // Short enough not to wrap in a 240px column — a wrapping note moves the kvm
-    // line to a different height on every card, which is what the fixed slots
-    // exist to prevent. The full sum is in the title.
-    note = "i alt";
-    // The breakdown belongs on the card, but not at the price's size — it would
-    // wrap and push the kvm line to a different height on every card.
-    detail = `${nf.format(base)} kr. husleje + ${nf.format(all - base)} kr. faste udgifter`;
-  }
-  if (warnings.includes("unpriced_extras")) {
-    note = "+ udgifter";
-    detail = "Opslaget nævner faste månedlige udgifter, men ikke hvad de koster";
-  }
-  return { text: `${nf.format(rent)} kr./md.`, note, detail };
+  return { text: `${nf.format(rent)} kr./md.` };
 }
-
-
-
 
 /**
  * A card carries only what a listing can be RULED OUT on: photo, price, size,
@@ -1332,8 +1281,7 @@ function card(listing) {
   heading.append(link);
   body.append(heading);
 
-  const warnings = Array.isArray(derived.warnings) ? derived.warnings : [];
-  const rent = rentLine(listing, derived, warnings);
+  const rent = rentLine(listing, derived);
   const sqm = listing.room_sqm ?? listing.home_sqm ?? null;
 
   const figures = el("div", "figures");
