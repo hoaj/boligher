@@ -9,11 +9,30 @@
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
 <link rel="stylesheet" href="/admin/admin.css?v=adm1">
+<style>
+  .filterbar { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+  .filterbar label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+  .filterbar input {
+    padding: 6px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+  }
+</style>
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
+    <section class="panel filterbar" aria-label="Periode">
+      <h2>Periode</h2>
+      <label>Fra <input type="date" id="date-from"></label>
+      <label>Til <input type="date" id="date-to"></label>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>Udvikling pr. dag</h2>
@@ -32,7 +51,7 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>Udbytte pr. gruppe, alt i alt</h2></div>
+      <div class="panel-head"><h2>Udbytte pr. gruppe i perioden</h2></div>
       <div class="tablewrap"><table id="funnel-table"></table></div>
     </section>
 
@@ -70,8 +89,16 @@
       ? `${v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${money().unit}`
       : String(Math.round(v));
 
+  // Every day in the chosen period, empty ones included — a gap in the data
+  // must not compress the time axis.
   function chartDays() {
-    return [...new Set(payload.groupDaily.map((row) => row.day))].sort().slice(-30);
+    const out = [];
+    const start = Date.parse(payload.period.from + "T12:00:00Z");
+    const end = Date.parse(payload.period.to + "T12:00:00Z");
+    for (let t = start; t <= end; t += 86_400_000) {
+      out.push(new Date(t).toISOString().slice(0, 10));
+    }
+    return out;
   }
 
   function drawLegend() {
@@ -138,7 +165,7 @@
       svg.append(tick);
     }
     days.forEach((day, i) => {
-      const every = days.length > 9 ? 2 : 1;
+      const every = Math.max(1, Math.ceil(days.length / 10));
       if (i % every !== 0) return;
       const d = new Date(day + "T12:00:00");
       const label = svgEl("text", {
@@ -162,15 +189,18 @@
         d: d.trim(), fill: "none", stroke: colorOf(gi),
         "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
       }));
-      // Markers with a surface ring so crossings stay legible.
-      days.forEach((day, i) => {
-        const v = valueOf(group.url, day);
-        if (v == null) return;
-        svg.append(svgEl("circle", {
-          cx: x(i), cy: y(v), r: 3.5,
-          fill: colorOf(gi), stroke: "var(--panel)", "stroke-width": 2,
-        }));
-      });
+      // Markers with a surface ring so crossings stay legible — dropped on
+      // long ranges where they would fuse into a rope.
+      if (days.length <= 45) {
+        days.forEach((day, i) => {
+          const v = valueOf(group.url, day);
+          if (v == null) return;
+          svg.append(svgEl("circle", {
+            cx: x(i), cy: y(v), r: 3.5,
+            fill: colorOf(gi), stroke: "var(--panel)", "stroke-width": 2,
+          }));
+        });
+      }
     });
 
     // Hover: the whole day column, bigger than any mark.
@@ -231,13 +261,17 @@
     const table = $("#funnel-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Gruppe", "Opslag i alt", "Brugbare opslag", "Heraf unikke boliger", "Andel brugbar"].entries()) {
+    for (const [i, h] of ["Gruppe", "Opslag", "Brugbare opslag", "Heraf unikke boliger", "Andel brugbar"].entries()) {
       head.append(el("th", { class: i >= 1 ? "num" : "", text: h }));
     }
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
+    const byUrl = new Map((payload.groupPeriod ?? []).map((row) => [row.url, row]));
     for (const group of payload.groups) {
-      const share = group.postsTotal > 0 ? Math.round((group.usablePosts / group.postsTotal) * 100) : null;
+      const period = byUrl.get(group.url) ?? { stored: 0, usablePosts: 0, usableListings: 0 };
+      // A group that left the config and has nothing in the period is noise.
+      if (!group.configured && period.stored === 0) continue;
+      const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
       const nameCell = el("td", {}, [
         el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
         el("div", { class: "groupurl", text: group.url }),
@@ -245,9 +279,9 @@
       if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
       body.append(el("tr", {}, [
         nameCell,
-        el("td", { class: "num", text: String(group.postsTotal) }),
-        el("td", { class: "num", text: String(group.usablePosts) }),
-        el("td", { class: "num", text: String(group.usableListings) }),
+        el("td", { class: "num", text: String(period.stored) }),
+        el("td", { class: "num", text: String(period.usablePosts) }),
+        el("td", { class: "num", text: String(period.usableListings) }),
         el("td", { class: "num dim", text: share == null ? "—" : `${share} %` }),
       ]));
     }
@@ -255,6 +289,8 @@
   }
 
   function render() {
+    $("#date-from").value = payload.period.from;
+    $("#date-to").value = payload.period.to;
     drawLegend();
     drawChart();
     devTable();
@@ -263,18 +299,31 @@
       ? ` Prisen er ca.: hentede opslag × aktor-taksten, omregnet med ECB-kursen.`
       : ` Prisen er ca.: hentede opslag × aktor-taksten i dollars.`;
     $("#foot").textContent =
-      "Nye og brugbare opslag beregnes fra arkivet og går tilbage i tiden; prisen bygger på hentede opslag, som logges pr. gruppe fra og med i nat." + rateNote;
+      "Graf og tabel følger den valgte periode, hele dage. Nye og brugbare opslag beregnes fra arkivet; prisen bygger på hentede opslag, som logges pr. gruppe pr. kørsel." + rateNote;
   }
 
-  adminPage({
+  const { api } = adminPage({
     current: "grupper",
-    onLoad: async (api) => {
-      const data = await api("/api/admin/indhentning");
+    onLoad: async (fetcher) => {
+      const data = await fetcher("/api/admin/indhentning");
       if (!data) return false;
       payload = data;
       render();
     },
   });
+
+  async function refetch() {
+    const from = $("#date-from").value;
+    const to = $("#date-to").value;
+    if (!from || !to) return;
+    const data = await api(`/api/admin/indhentning?from=${from}&to=${to}`);
+    if (data) {
+      payload = data;
+      render();
+    }
+  }
+  $("#date-from").addEventListener("change", refetch);
+  $("#date-to").addEventListener("change", refetch);
 
   segControl($("#metric-seg"), (value) => {
     metric = value;

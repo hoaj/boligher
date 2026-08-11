@@ -152,7 +152,7 @@ export type GroupDay = {
  * the posts table and reach all the way back; the fetched (paid) count joins
  * from ingest_group_runs and exists from the night the log shipped.
  */
-export async function groupDaily(): Promise<GroupDay[]> {
+export async function groupDaily(from: string, to: string): Promise<GroupDay[]> {
   const stored = await sql<
     Array<{ group_url: string; day: string; stored: number; usable: number }>
   >`
@@ -162,12 +162,15 @@ export async function groupDaily(): Promise<GroupDay[]> {
       count(*) FILTER (WHERE l.in_scope)::int AS usable
     FROM posts p
     LEFT JOIN listings l ON l.listing_group = p.listing_group
-    WHERE p.group_url IS NOT NULL AND p.first_seen_at > now() - interval '60 days'
+    WHERE p.group_url IS NOT NULL
+      AND p.first_seen_at >= ${from}::date
+      AND p.first_seen_at < ${to}::date + interval '1 day'
     GROUP BY 1, 2`;
   const fetched = await sql<Array<{ group_url: string; day: string; fetched: number }>>`
     SELECT group_url, to_char(run_started_at, 'YYYY-MM-DD') AS day, sum(fetched)::int AS fetched
     FROM ingest_group_runs
-    WHERE run_started_at > now() - interval '60 days'
+    WHERE run_started_at >= ${from}::date
+      AND run_started_at < ${to}::date + interval '1 day'
     GROUP BY 1, 2`;
 
   const map = new Map<string, GroupDay>();
@@ -198,4 +201,37 @@ export async function latestFxRate(): Promise<number | null> {
     LIMIT 1`;
   const rate = Number(row?.rate);
   return Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+
+export type GroupPeriod = {
+  url: string;
+  stored: number;
+  usablePosts: number;
+  usableListings: number;
+};
+
+/**
+ * The funnel per group inside [from, to] (inclusive, whole days). Distinct
+ * homes cannot be summed from daily rows, so the period gets its own query.
+ */
+export async function groupPeriod(from: string, to: string): Promise<GroupPeriod[]> {
+  const rows = await sql<
+    Array<{ group_url: string; stored: number; usable_posts: number; usable_listings: number }>
+  >`
+    SELECT p.group_url,
+      count(*)::int AS stored,
+      count(*) FILTER (WHERE l.in_scope)::int AS usable_posts,
+      count(DISTINCT p.listing_group) FILTER (WHERE l.in_scope)::int AS usable_listings
+    FROM posts p
+    LEFT JOIN listings l ON l.listing_group = p.listing_group
+    WHERE p.group_url IS NOT NULL
+      AND p.first_seen_at >= ${from}::date
+      AND p.first_seen_at < ${to}::date + interval '1 day'
+    GROUP BY p.group_url`;
+  return rows.map((row) => ({
+    url: row.group_url,
+    stored: row.stored,
+    usablePosts: row.usable_posts,
+    usableListings: row.usable_listings,
+  }));
 }

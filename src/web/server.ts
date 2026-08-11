@@ -2,7 +2,7 @@ import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { getImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { groupDaily, groupStatuses, ingestRuns, latestFxRate } from "../admin";
+import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate } from "../admin";
 import { ACTOR_USD_PER_POST } from "../config";
 import {
   DEFAULT_FILTERS,
@@ -179,11 +179,24 @@ async function handle(request: Request): Promise<Response> {
       return json({ ...(await usagePayload()), errors }, request, { "cache-control": "no-store" });
     }
     if (url.pathname === "/api/admin/indhentning") {
+      // Whole days, inclusive. Anything malformed falls back to the last
+      // seven days rather than erroring — the page always has a period.
+      const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+      const today = new Date().toISOString().slice(0, 10);
+      let from = url.searchParams.get("from") ?? "";
+      let to = url.searchParams.get("to") ?? "";
+      if (!DATE_RE.test(to)) to = today;
+      if (!DATE_RE.test(from)) {
+        from = new Date(Date.parse(to) - 6 * 86_400_000).toISOString().slice(0, 10);
+      }
+      if (from > to) [from, to] = [to, from];
       return json(
         {
           groups: await groupStatuses(),
           runs: await ingestRuns(),
-          groupDaily: await groupDaily(),
+          groupDaily: await groupDaily(from, to),
+          groupPeriod: await groupPeriod(from, to),
+          period: { from, to },
           postUsd: ACTOR_USD_PER_POST,
           usdToDkk: await latestFxRate(),
         },
