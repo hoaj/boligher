@@ -1374,8 +1374,13 @@ function card(listing) {
   };
   const timing = el("div", "timing");
   timing.append(el("span", "where", hood || "Område ukendt"));
-  const from = shortDate(listing.available_from);
-  if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
+  // An asap row prints no date at all: its available_from is the model echoing
+  // the post's own date, and "klar 10. aug" on an ad from the 10th is a claim
+  // the post never made.
+  if (!derived.move_in_asap) {
+    const from = shortDate(listing.available_from);
+    if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
+  }
   // Last activity, not first listing: a repost restarts the clock, and the
   // default view hides anything without activity for two weeks — the age
   // printed here has to be the stamp that filter reads.

@@ -266,7 +266,17 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
   if (f.rentMax !== null) nullable("l.rent_all_in", "<=", f.rentMax);
   if (f.roomSqmMin !== null) nullable(DISPLAYED_SQM, ">=", f.roomSqmMin);
   // available_from is stored as an ISO text column, so `<=` sorts as dates do.
-  if (f.availableFrom) nullable("l.available_from", "<=", f.availableFrom);
+  // An asap listing offers the next 1st a mover can realistically hit — the
+  // following month's when the 1st is under a week out. A question about
+  // today, like expiry, so it is computed here rather than stored: an asap
+  // room bumped for three weeks still means "the coming 1st", not a 1st that
+  // has since passed. nextFirst() in derive.ts is the same rule anchored on
+  // the posting date.
+  const effectiveFrom =
+    "(CASE WHEN l.move_in_asap" +
+    " THEN to_char(date_trunc('month', current_date + 6) + interval '1 month', 'YYYY-MM-DD')" +
+    " ELSE l.available_from END)";
+  if (f.availableFrom) nullable(effectiveFrom, "<=", f.availableFrom);
 
   if (f.search) {
     // ILIKE, not LIKE: SQLite's LIKE was case-insensitive, Postgres' is not.

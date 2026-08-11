@@ -179,6 +179,13 @@ export interface Derived {
   title: string;
   /** What the dwelling is — read from the post text, never from the model. */
   dwelling: Dwelling;
+  /**
+   * Move-in is "med det samme" / "hurtigst muligt" / unstated. The stored
+   * available_from is discarded for these rows — card and detail print no
+   * date; the realistic move-in date (the coming 1st) depends on today and
+   * is computed in the query, like expiry.
+   */
+  move_in_asap: boolean;
 }
 
 /**
@@ -206,6 +213,20 @@ function monthsBetween(startIso: string | null, endIso: string | null): number |
 
   const leftoverDays = (endMs - anchorAt(months)) / 86_400_000;
   return leftoverDays > 15 ? months + 1 : months;
+}
+
+/**
+ * The 1st a mover can realistically hit, seen from `iso`: the next one, or the
+ * following month's when the next is under a week away. Used here only as the
+ * lease-duration anchor for asap listings; the query applies the same rule to
+ * current_date for the move-in filter, where "seen from" must mean today.
+ */
+export function nextFirst(iso: string | null): string | null {
+  if (!iso) return null;
+  const t = Date.parse(iso.slice(0, 10));
+  if (Number.isNaN(t)) return null;
+  const d = new Date(t + 6 * 86_400_000);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
 }
 
 /**
@@ -259,7 +280,7 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
-export function derive(listing: ExtractedListing, postText: string): Derived {
+export function derive(listing: ExtractedListing, postText: string, listedAt: string | null): Derived {
   const dwelling = dwellingFor(listing, postText);
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
@@ -320,9 +341,23 @@ export function derive(listing: ExtractedListing, postText: string): Derived {
     warnings.push("implausible_rent_per_sqm");
   }
 
+  // "Indflytningsklart med det samme", "hurtigst muligt", "ASAP" and a post
+  // that names no move-in at all mean the same thing: the room is free now.
+  // The model kept answering these with the post's own date — six of the ten
+  // rows carrying it had no asap wording, pure invention — and expires_on
+  // falls back to available_from, so the listing expired the morning after it
+  // was posted. A date on or before the posting day is therefore evidence of
+  // "available now", never a real constraint, and is discarded.
+  const postedOn = listedAt?.slice(0, 10) ?? null;
+  const moveInAsap =
+    listing.available_from === null || (postedOn !== null && listing.available_from <= postedOn);
+
   // A stated end date is evidence; tenancy.term is an assertion, and posts that
   // spell out "1. maj til 1. september" still label themselves "open_ended".
-  const durationMonths = monthsBetween(listing.available_from, listing.tenancy.end_date);
+  // An asap sublet still has a length: it runs from the 1st a mover could
+  // realistically hit at posting time, not from the discarded date.
+  const moveInAnchor = moveInAsap ? nextFirst(postedOn) : listing.available_from;
+  const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
   const leaseTerm =
     listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
 
@@ -348,5 +383,6 @@ export function derive(listing: ExtractedListing, postText: string): Derived {
     warnings,
     title: titleFor(listing, dwelling),
     dwelling,
+    move_in_asap: moveInAsap,
   };
 }
