@@ -80,8 +80,22 @@
   white-space: nowrap;
 }
 
-.adminnav { display: flex; gap: 14px; margin-left: 4px; }
-.adminnav a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 3px 0; }
+/* Equal-width tabs: every column takes the widest label, so the row reads as
+   one unit and nothing shifts when the current page changes. */
+.adminnav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  margin-left: 4px;
+}
+.adminnav a {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 3px 10px;
+  text-align: center;
+}
 /* Every tab reserves its bold width, so the active tab's weight cannot push
    its neighbours sideways. data-label is set alongside the link text. */
 .adminnav a::after {
@@ -98,8 +112,6 @@
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--accent);
 }
-
-.header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 
 /* ---------- layout ---------- */
 

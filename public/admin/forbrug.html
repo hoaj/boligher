@@ -8,7 +8,7 @@
 <title>boligher — forbrug</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
-<link rel="stylesheet" href="/admin/admin.css?v=adm2">
+<link rel="stylesheet" href="/admin/admin.css?v=adm3">
 <style>
   /* Spend chart series, validated (dataviz six checks) against --panel in
      both modes. Fixed identity: a provider keeps its hue. */
@@ -25,6 +25,7 @@
     }
   }
 
+  .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
   #status { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
   .meters {
@@ -76,6 +77,7 @@
 
 <main>
   <div id="board" hidden>
+    <div class="toolbar"></div>
     <section class="meters" aria-label="Målere"></section>
 
     <section class="panel">
@@ -104,7 +106,7 @@
   import {
     adminPage, el, $, dayFmt, clockFmt, moneyFormatter, setCurrencyPreference,
     svgEl, topRoundedPath, tooltip, segControl,
-  } from "/admin/admin.js?v=adm2";
+  } from "/admin/admin.js?v=adm3";
 
   const PROVIDERS = [
     { key: "apify", label: "Apify", role: "skrab af opslag" },
@@ -133,7 +135,7 @@
   const money = (n) => mf.fmt(n);
   const fxRate = () => Number(payload?.latest.fx?.data.usdToDkk) || null;
 
-  /* ---------- header controls ---------- */
+  /* ---------- toolbar controls ---------- */
 
   const statusEl = el("span", { id: "status", "aria-live": "polite" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "Valuta" }, [
@@ -533,7 +535,7 @@
     },
   });
 
-  $("#admin-actions").append(statusEl, seg, refreshButton);
+  $(".toolbar").append(statusEl, seg, refreshButton);
   segControl(seg, (value) => {
     setCurrencyPreference(value);
     if (payload) render();

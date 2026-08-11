@@ -88,7 +88,6 @@ export function adminPage({ current, onLoad }) {
             "data-label": label,
             ...(page === current ? { "aria-current": "page" } : {}),
           }))),
-      el("div", { class: "header-actions", id: "admin-actions" }),
     ]),
   );
 
@@ -110,7 +109,6 @@ export function adminPage({ current, onLoad }) {
   function showGate(message) {
     gate.hidden = false;
     board.hidden = true;
-    $("#admin-actions").hidden = true;
     $("#gate-error").textContent = message;
     $("#gate-key").focus();
   }
@@ -132,7 +130,6 @@ export function adminPage({ current, onLoad }) {
       if (done !== false) {
         gate.hidden = true;
         board.hidden = false;
-        $("#admin-actions").hidden = false;
       }
     } catch (error) {
       showGate(String(error.message ?? error));
