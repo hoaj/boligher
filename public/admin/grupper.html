@@ -257,11 +257,17 @@
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
     const byUrl = new Map((payload.groupPeriod ?? []).map((row) => [row.url, row]));
-    for (const group of payload.groups) {
-      const period = byUrl.get(group.url) ?? { stored: 0, usablePosts: 0, usableListings: 0 };
+    const rows = payload.groups
+      .map((group) => {
+        const period = byUrl.get(group.url) ?? { stored: 0, usablePosts: 0, usableListings: 0 };
+        const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
+        return { group, period, share };
+      })
       // A group that left the config and has nothing in the period is noise.
-      if (!group.configured && period.stored === 0) continue;
-      const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
+      .filter(({ group, period }) => group.configured || period.stored > 0)
+      // Best yield on top; a group with no posts has no share and sinks below 0 %.
+      .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
+    for (const { group, period, share } of rows) {
       const nameCell = el("td", {}, [
         el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
         el("div", { class: "groupurl", text: group.url }),
