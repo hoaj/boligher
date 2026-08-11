@@ -84,6 +84,7 @@ async function main(): Promise<void> {
   const client = new ApifyClient({ token });
 
   let totalNew = 0;
+  let totalFetched = 0;
   const freshPosts: FacebookGroupPost[] = [];
   let groupsOk = 0;
   let groupsFailed = 0;
@@ -96,6 +97,7 @@ async function main(): Promise<void> {
       const posts = await fetchGroup(client, groupUrl);
       const stats = await upsertPosts(posts);
       totalNew += stats.inserted;
+      totalFetched += posts.length;
       console.log(
         `[store] ${stats.inserted} new, ${stats.alreadyKnown} known, ` +
           `${stats.duplicateListings} duplicate listings, ${stats.skipped} skipped`,
@@ -159,6 +161,7 @@ async function main(): Promise<void> {
     await recordIngestRun({
       startedAt: new Date(startedAt),
       ok: !extractionBroken,
+      fetched: totalFetched,
       newPosts: totalNew,
       images: storedImages,
       extracted: ok,
@@ -185,6 +188,7 @@ try {
     await recordIngestRun({
       startedAt: runStartedAt,
       ok: false,
+      fetched: 0,
       newPosts: 0,
       images: 0,
       extracted: 0,

@@ -181,5 +181,7 @@ export async function migrate(): Promise<void> {
         error          text
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_ingest_runs_started ON ingest_runs(started_at DESC)`;
+    // Everything Apify returned, not just what was new — the paid-for number.
+    await tx`ALTER TABLE ingest_runs ADD COLUMN IF NOT EXISTS fetched int NOT NULL DEFAULT 0`;
   });
 }
