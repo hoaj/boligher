@@ -433,6 +433,7 @@ export async function postsNeedingImages(legacyIds: string[]): Promise<Set<strin
 export async function recordIngestRun(run: {
   startedAt: Date;
   ok: boolean;
+  fetched: number;
   newPosts: number;
   images: number;
   extracted: number;
@@ -443,8 +444,8 @@ export async function recordIngestRun(run: {
 }): Promise<void> {
   await sql`
     INSERT INTO ingest_runs
-      (started_at, ok, new_posts, images, extracted, extract_failed, groups_ok, groups_failed, error)
+      (started_at, ok, fetched, new_posts, images, extracted, extract_failed, groups_ok, groups_failed, error)
     VALUES
-      (${run.startedAt}, ${run.ok}, ${run.newPosts}, ${run.images}, ${run.extracted},
+      (${run.startedAt}, ${run.ok}, ${run.fetched}, ${run.newPosts}, ${run.images}, ${run.extracted},
        ${run.extractFailed}, ${run.groupsOk}, ${run.groupsFailed}, ${run.error ?? null})`;
 }

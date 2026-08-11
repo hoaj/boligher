@@ -132,6 +132,10 @@
   details.astable { margin-top: 10px; }
   details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer; }
 
+  .lastrun { margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+  .lastrun strong { font-weight: 600; color: var(--ink); }
+  .subcell { font-size: 12px; color: var(--faint); }
+
   /* ---------- tables ---------- */
 
   table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
@@ -231,6 +235,7 @@
           <li><span class="swatch" style="background: var(--bad)"></span>Fejlet</li>
         </ul>
       </div>
+      <p id="last-run" class="lastrun" hidden></p>
       <div id="chart"></div>
       <details class="astable">
         <summary>Vis som tabel</summary>
@@ -421,7 +426,7 @@
       tooltip.append(
         el("div", { class: "row" }, [
           el("span", { class: "k", text: new Date(run.startedAt).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) }),
-          el("span", { text: run.ok ? `OK · ${run.newPosts} nye` : "Fejlet" }),
+          el("span", { text: run.ok ? `OK · ${run.fetched} hentet · ${run.usablePosts} brugbare` : "Fejlet" }),
         ]),
       );
     }
@@ -447,7 +452,7 @@
     const table = $("#runs-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Tidspunkt", "Status", "Nye opslag", "Udtræk ok", "Udtræk fejlet", "Grupper ok", "Grupper fejlet"].entries()) {
+    for (const [i, h] of ["Tidspunkt", "Status", "Hentet", "Nye", "Brugbare", "Udtræk ok/fejl", "Grupper ok/fejl"].entries()) {
       head.append(el("th", { class: i >= 2 ? "num" : "", text: h }));
     }
     table.append(el("thead", {}, [head]));
@@ -456,21 +461,39 @@
       body.append(el("tr", {}, [
         el("td", { class: "dim", text: timeFmt.format(new Date(run.startedAt)) }),
         el("td", { class: run.ok ? "" : "warn", text: run.ok ? "OK" : `Fejlet${run.error ? ` — ${run.error}` : ""}` }),
+        el("td", { class: "num", text: String(run.fetched) }),
         el("td", { class: "num", text: String(run.newPosts) }),
-        el("td", { class: "num", text: String(run.extracted) }),
-        el("td", { class: "num", text: String(run.extractFailed) }),
-        el("td", { class: "num", text: String(run.groupsOk) }),
-        el("td", { class: "num", text: String(run.groupsFailed) }),
+        el("td", { class: "num", text: String(run.usablePosts) }),
+        el("td", { class: "num dim", text: `${run.extracted} / ${run.extractFailed}` }),
+        el("td", { class: "num dim", text: `${run.groupsOk} / ${run.groupsFailed}` }),
       ]));
     }
     table.append(body);
+  }
+
+  function lastRunSummary(runs) {
+    const host = $("#last-run");
+    if (!runs.length) {
+      host.hidden = true;
+      return;
+    }
+    const last = runs[runs.length - 1];
+    host.hidden = false;
+    host.textContent = "";
+    host.append(
+      document.createTextNode(`Sidste kørsel ${timeFmt.format(new Date(last.startedAt))}: hentede `),
+      el("strong", { text: `${last.fetched} opslag` }),
+      document.createTextNode(`, ${last.newPosts} nye, `),
+      el("strong", { text: `${last.usablePosts} brugbare` }),
+      document.createTextNode(last.groupsFailed ? ` — ${last.groupsFailed} gruppe${last.groupsFailed === 1 ? "" : "r"} fejlede.` : "."),
+    );
   }
 
   function groupsTable(groups) {
     const table = $("#groups-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Gruppe", "Status", "Sidste kørsel", "Opslag set", "Nyeste opslag"].entries()) {
+    for (const [i, h] of ["Gruppe", "Status", "Sidste kørsel", "Opslag i alt", "Brugbare opslag", "Brugbare boliger"].entries()) {
       head.append(el("th", { class: i >= 3 ? "num" : "", text: h }));
     }
     table.append(el("thead", {}, [head]));
@@ -491,12 +514,19 @@
         statusCell = el("td", { class: "dim" }, [el("span", { class: "dot wait" }), document.createTextNode("venter på første kørsel")]);
       }
 
+      const lastRunCell = el("td", { class: "dim", text: group.lastRunAt ? timeFmt.format(new Date(group.lastRunAt)) : "—" });
+      if (group.lastRunAt) {
+        const newest = group.lastPostAt ? ` · nyeste ${dayFmt.format(new Date(group.lastPostAt))}` : "";
+        lastRunCell.append(el("div", { class: "subcell", text: `${group.postsSeen} set${newest}` }));
+      }
+
       body.append(el("tr", {}, [
         nameCell,
         statusCell,
-        el("td", { class: "dim", text: group.lastRunAt ? timeFmt.format(new Date(group.lastRunAt)) : "—" }),
-        el("td", { class: "num", text: String(group.postsSeen) }),
-        el("td", { class: "num dim", text: group.lastPostAt ? dayFmt.format(new Date(group.lastPostAt)) : "—" }),
+        lastRunCell,
+        el("td", { class: "num", text: String(group.postsTotal) }),
+        el("td", { class: "num", text: String(group.usablePosts) }),
+        el("td", { class: "num", text: String(group.usableListings) }),
       ]));
     }
     table.append(body);
@@ -507,8 +537,8 @@
   function render(payload) {
     $("#gate").hidden = true;
     $("#board").hidden = false;
-    const days = byDay(payload.runs);
-    drawChart(days);
+    lastRunSummary(payload.runs);
+    drawChart(byDay(payload.runs));
     runsTable(payload.runs);
     groupsTable(payload.groups);
   }

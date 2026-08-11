@@ -16,6 +16,9 @@ export type GroupStatus = {
   lastPostAt: string | null;
   status: string | null;
   postsSeen: number;
+  postsTotal: number;
+  usablePosts: number;
+  usableListings: number;
 };
 
 const nameFor = (url: string) =>
@@ -32,9 +35,26 @@ export async function groupStatuses(): Promise<GroupStatus[]> {
     }>
   >`SELECT group_url, last_post_at, last_run_at, last_run_status, posts_seen FROM ingest_state`;
 
+  // What each group has yielded, all time: posts stored, posts that belong to
+  // an in-scope listing, and distinct in-scope listings. Computed at read time
+  // so a rederive that changes scope changes these numbers with it.
+  const totals = await sql<
+    Array<{ group_url: string; posts: number; usable_posts: number; usable_listings: number }>
+  >`
+    SELECT p.group_url,
+      count(*)::int AS posts,
+      count(*) FILTER (WHERE l.in_scope)::int AS usable_posts,
+      count(DISTINCT p.listing_group) FILTER (WHERE l.in_scope)::int AS usable_listings
+    FROM posts p
+    LEFT JOIN listings l ON l.listing_group = p.listing_group
+    WHERE p.group_url IS NOT NULL
+    GROUP BY p.group_url`;
+  const totalsByUrl = new Map(totals.map((row) => [row.group_url, row]));
+
   const byUrl = new Map(rows.map((row) => [row.group_url, row]));
   const toStatus = (url: string, configured: boolean): GroupStatus => {
     const state = byUrl.get(url);
+    const total = totalsByUrl.get(url);
     return {
       url,
       name: nameFor(url),
@@ -43,6 +63,9 @@ export async function groupStatuses(): Promise<GroupStatus[]> {
       lastPostAt: state?.last_post_at?.toISOString() ?? null,
       status: state?.last_run_status ?? null,
       postsSeen: state?.posts_seen ?? 0,
+      postsTotal: total?.posts ?? 0,
+      usablePosts: total?.usable_posts ?? 0,
+      usableListings: total?.usable_listings ?? 0,
     };
   };
 
@@ -57,7 +80,9 @@ export type IngestRun = {
   startedAt: string;
   finishedAt: string;
   ok: boolean;
+  fetched: number;
   newPosts: number;
+  usablePosts: number;
   images: number;
   extracted: number;
   extractFailed: number;
@@ -67,12 +92,17 @@ export type IngestRun = {
 };
 
 export async function ingestRuns(): Promise<IngestRun[]> {
+  // usable_posts is derived, not stored: the run's new posts joined to the
+  // scope verdict their listing carries now — so it updates when a later
+  // extraction or rederive lands.
   const rows = await sql<
     Array<{
       started_at: Date;
       finished_at: Date;
       ok: boolean;
+      fetched: number;
       new_posts: number;
+      usable_posts: number;
       images: number;
       extracted: number;
       extract_failed: number;
@@ -81,17 +111,24 @@ export async function ingestRuns(): Promise<IngestRun[]> {
       error: string | null;
     }>
   >`
-    SELECT started_at, finished_at, ok, new_posts, images, extracted,
-           extract_failed, groups_ok, groups_failed, error
-    FROM ingest_runs
-    WHERE started_at > now() - interval '90 days'
-    ORDER BY started_at`;
+    SELECT r.started_at, r.finished_at, r.ok, r.fetched, r.new_posts, r.images,
+           r.extracted, r.extract_failed, r.groups_ok, r.groups_failed, r.error,
+           (SELECT count(*) FILTER (WHERE l.in_scope)
+            FROM posts p
+            LEFT JOIN listings l ON l.listing_group = p.listing_group
+            WHERE p.first_seen_at >= r.started_at
+              AND p.first_seen_at <= r.finished_at)::int AS usable_posts
+    FROM ingest_runs r
+    WHERE r.started_at > now() - interval '90 days'
+    ORDER BY r.started_at`;
 
   return rows.map((row) => ({
     startedAt: row.started_at.toISOString(),
     finishedAt: row.finished_at.toISOString(),
     ok: row.ok,
+    fetched: row.fetched,
     newPosts: row.new_posts,
+    usablePosts: row.usable_posts,
     images: row.images,
     extracted: row.extracted,
     extractFailed: row.extract_failed,

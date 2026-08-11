@@ -24,9 +24,6 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/lejlighederNorrebro",
   // Boliger København — whole homes city-wide
   "https://www.facebook.com/groups/boliger.koebenhavn",
-  // Lejligheder, værelser til leje og udleje i KBH V. NV. Ø. N, S og K —
-  // apartments and rooms, resolvable logged-out 2026-08
-  "https://www.facebook.com/groups/46683458652",
 ];
 
 /**
@@ -42,6 +39,11 @@ export const GROUP_URLS = [
  * Tested BAD in 2023 — do not re-pay for these:
  *   246497169585891 ("gav dårlige resultat"), 927654390605074, 202556487836655,
  *   roomsrentcopenhagen — the last three now redirect to login and look private.
+ *
+ * Duplicates — do not re-add:
+ *   46683458652 is the numeric id of LedigeLejlighederKBH (one group, two
+ *   URLs); adding it re-buys every post. Removed 2026-08 after one ABORTED
+ *   cold start.
  */
 
 /** Posts per group per run. The actor bills ~$0.0026/post. */
@@ -65,6 +67,5 @@ export const GROUP_NAMES: Record<string, string> = {
   "https://www.facebook.com/groups/vaerlserkobenhavn": "Værelser København",
   "https://www.facebook.com/groups/lejlighederNorrebro": "Lejligheder til leje på Nørrebro",
   "https://www.facebook.com/groups/boliger.koebenhavn": "Boliger København",
-  "https://www.facebook.com/groups/46683458652": "Lejligheder, værelser til leje og udleje i KBH",
 };
 
