@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>boligher — moderation</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
+<link rel="stylesheet" href="/admin/admin.css?v=adm1">
+</head>
+<body>
+
+<main>
+  <div id="board" hidden>
+    <section class="panel">
+      <div class="panel-head"><h2>Afventer kontrol</h2></div>
+      <div id="pending"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Seneste opslag</h2></div>
+      <div id="recent"></div>
+    </section>
+
+    <p class="foot">Spamkontrollen læser kun teksten — billederne ses kun her, så kig på dem.
+      Afvist er endeligt for udlejeren; kun Godkend bringer et opslag tilbage.</p>
+  </div>
+</main>
+
+<style>
+  .modcard { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .modcard h3 { margin: 0 0 4px; font-size: 15px; }
+  .modmeta { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+  .modverdict { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+  .modverdict.bad { color: var(--bad); }
+  .modphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .modphotos img { width: 104px; height: 78px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+  .modtext { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; max-height: 14rem; overflow-y: auto; }
+  .modactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .modactions .warntext { margin-left: 4px; }
+</style>
+
+<script type="module">
+  import { adminPage, el, $, timeFmt } from "/admin/admin.js?v=adm2";
+
+  const STATUS_LABEL = {
+    live: "Online",
+    flagged: "Afventer kontrol",
+    rejected: "Afvist",
+    deactivated: "Deaktiveret",
+  };
+
+  /* Every landlord- and model-authored string goes through el()'s textContent —
+     a stored XSS on this page would exfiltrate the admin key from localStorage. */
+  function card(api, row) {
+    const meta = [
+      STATUS_LABEL[row.status] ?? row.status,
+      row.createdAt ? timeFmt.format(new Date(row.createdAt)) : "",
+      row.contactEmail ?? "",
+      row.contactPhone ?? "",
+    ].filter(Boolean);
+
+    const verdictLine = row.verdict
+      ? `Automatisk kontrol: ${row.verdict.ok ? "ok" : "afvist"}${row.verdict.reason ? ` — ${row.verdict.reason}` : ""}`
+      : "Automatisk kontrol: intet svar endnu";
+
+    const error = el("span", { class: "warntext" });
+    const act = async (action) => {
+      error.textContent = "";
+      try {
+        const done = await api(`/api/admin/moderation/${encodeURIComponent(row.id)}/${action}`, { method: "POST" });
+        if (done) await refresh(api);
+      } catch (e) {
+        error.textContent = String(e.message ?? e);
+      }
+    };
+    const approve = el("button", { class: "btn btn-primary", type: "button", text: "Godkend" });
+    approve.addEventListener("click", () => act("approve"));
+    const reject = el("button", { class: "btn", type: "button", text: "Afvis" });
+    reject.addEventListener("click", () => act("reject"));
+
+    return el("article", { class: "modcard" }, [
+      el("h3", { text: row.title || "(uden overskrift)" }),
+      el("p", { class: "modmeta" }, meta.map((text) => el("span", { text }))),
+      el("p", { class: `modverdict${row.verdict && !row.verdict.ok ? " bad" : ""}`, text: verdictLine }),
+      el("div", { class: "modphotos" },
+        (row.photos ?? []).map((p) =>
+          el("img", { src: `/img/${encodeURIComponent(p.thumb ?? p.hash)}`, alt: "", loading: "lazy" }))),
+      el("p", { class: "modtext", text: row.text }),
+      el("div", { class: "modactions" }, [
+        approve,
+        reject,
+        el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis på sitet" }),
+        error,
+      ]),
+    ]);
+  }
+
+  function renderList(api, host, rows, emptyText) {
+    host.textContent = "";
+    if (!rows.length) {
+      host.append(el("p", { class: "empty", text: emptyText }));
+      return;
+    }
+    for (const row of rows) host.append(card(api, row));
+  }
+
+  async function refresh(api) {
+    const data = await api("/api/admin/moderation");
+    if (!data) return false;
+    renderList(api, $("#pending"), data.pending, "Intet afventer kontrol.");
+    renderList(api, $("#recent"), data.recent, "Ingen udlejer-opslag endnu.");
+  }
+
+  adminPage({ current: "moderation", onLoad: refresh });
+</script>
+
+</body>
+</html>

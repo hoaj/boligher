@@ -167,6 +167,9 @@ Not set, deliberately:
 No `preDeployCommand`: `migrate()` is idempotent and runs on boot in both
 services, so the schema is applied by whichever container starts first.
 
+Login and mail (OAuth clients, Resend, `ADMIN_EMAIL`) have their own variables
+and their own third-party setup — §8.
+
 ## 5. First deploy
 
 `railway up` uploads the working tree, not a git ref — uncommitted changes ship.
@@ -354,6 +357,126 @@ delegation, not a verification failure to go and fix.
 curl -fsS https://<domain>/health
 curl -fsS "https://<domain>/api/listings?limit=1"
 railway logs --service web --lines 100
+```
+
+## 8. Login and mail: Google, Facebook, Resend
+
+The web service runs OAuth login (Google + Facebook) and both services send
+mail through Resend. Everything here degrades instead of crashing: missing
+OAuth vars make `/auth/*` answer 503 with a Danish message, a missing
+`RESEND_API_KEY` makes mail calls throw where each caller decides what a lost
+mail costs, and an unset `ADMIN_EMAIL` silently skips moderation alerts. The
+site boots and serves listings with none of this configured — the variables
+turn the features on.
+
+### Google OAuth client
+
+1. [console.cloud.google.com](https://console.cloud.google.com) → a project →
+   **APIs & Services → OAuth consent screen**. External, app name `boligher`.
+   The login asks only for `openid email profile` — all non-sensitive scopes,
+   so there is no Google verification review. **Publish** the app: in Testing
+   status only allow-listed test users can log in, which looks exactly like a
+   working integration until the first real user.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID**,
+   type *Web application*. Authorized redirect URIs, both of them:
+
+   ```
+   https://boligher.dk/auth/google/callback
+   http://localhost:4173/auth/google/callback
+   ```
+
+   No authorized JavaScript origins — this is a server-side code flow, the
+   browser never loads Google's JS.
+3. Client ID and secret → `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` on web.
+
+The redirect URI is rebuilt per request from `x-forwarded-proto` + host, so
+the one client serves boligher.dk and local dev — as long as both URIs above
+are registered. A missing URI fails on Google's own consent screen with
+`redirect_uri_mismatch` and never reaches our logs.
+
+### Facebook app
+
+1. [developers.facebook.com](https://developers.facebook.com) → **Create
+   app** → use case "Authenticate and request data from users with Facebook
+   Login". Add the **Facebook Login** product to the app.
+2. **Facebook Login → Settings → Valid OAuth Redirect URIs**:
+
+   ```
+   https://boligher.dk/auth/facebook/callback
+   http://localhost:4173/auth/facebook/callback
+   ```
+
+3. Switch the app to **Live** (the toggle wants a privacy policy URL under
+   **Settings → Basic** first). In Development mode only the app's own
+   admins and testers can log in — the same silent trap as Google's Testing
+   status.
+4. **No app review.** `public_profile` and `email` sit at the default access
+   level; review only starts at permissions beyond those two, and the login
+   asks for nothing more.
+5. App ID and secret → `FACEBOOK_APP_ID` / `FACEBOOK_APP_SECRET` on web.
+
+Facebook does not assert that the email it returns is verified, and the code
+treats it accordingly — stored, never trusted, never used for account
+linking. The rule is in `CLAUDE.md` and `src/auth.ts`; do not loosen it here
+to save a verification mail.
+
+### Resend
+
+1. [resend.com](https://resend.com) → **Domains → Add domain** →
+   `boligher.dk`.
+2. Resend answers with DNS records — a DKIM `TXT` plus an SPF `TXT`/`MX` pair
+   on a sending subdomain. They go into the **Cloudflare** zone, every one of
+   them **DNS only (grey cloud), never proxied**: these names exist for other
+   mail servers to look up, and the proxy would answer with Cloudflare edge
+   IPs instead of the record. Cloudflare defaults TXT/MX to DNS-only — just
+   don't "fix" it.
+3. Once the domain verifies: **API Keys → Create** (sending access is
+   enough) → `RESEND_API_KEY` on **both** services. Web sends verification
+   mails and admin alerts; worker sends agent digests and stale-listing
+   warnings.
+4. `MAIL_FROM` must be an address on the verified domain. The code defaults
+   to `Boligher <ingen-svar@boligher.dk>`, so the variable exists only to
+   override that.
+
+### The variables
+
+| Variable | web | worker | Value |
+| --- | :-: | :-: | --- |
+| `GOOGLE_CLIENT_ID` | yes | — | **paste by hand** |
+| `GOOGLE_CLIENT_SECRET` | yes | — | **paste by hand** |
+| `FACEBOOK_APP_ID` | yes | — | **paste by hand** |
+| `FACEBOOK_APP_SECRET` | yes | — | **paste by hand** |
+| `RESEND_API_KEY` | yes | yes | **paste by hand** |
+| `ADMIN_EMAIL` | yes | yes | literal — where moderation alerts land; unset skips them |
+| `MAIL_FROM` | optional | optional | defaults to `Boligher <ingen-svar@boligher.dk>` |
+| `PUBLIC_ORIGIN` | optional | optional | defaults to `https://boligher.dk` — absolute links in worker mail; web prefers the request origin |
+
+Same idiom as step 4 — secrets through `--stdin`, literals as arguments:
+
+```sh
+# Web only — the OAuth client credentials
+railway variable set GOOGLE_CLIENT_ID="<id>" FACEBOOK_APP_ID="<id>" --service web
+printf "%s" "$GOOGLE_CLIENT_SECRET" | railway variable set GOOGLE_CLIENT_SECRET --stdin --service web
+printf "%s" "$FACEBOOK_APP_SECRET"  | railway variable set FACEBOOK_APP_SECRET  --stdin --service web
+
+# Both services
+for svc in web worker; do
+  printf "%s" "$RESEND_API_KEY" | railway variable set RESEND_API_KEY --stdin --service "$svc"
+  railway variable set ADMIN_EMAIL="<address>" --service "$svc"
+done
+```
+
+`MAIL_FROM` and `PUBLIC_ORIGIN` stay unset in production — the defaults *are*
+the production values, and an unset variable cannot drift from them.
+
+Not in the table, but part of going live with landlord posting: the spam
+check runs in the **web** container (`src/moderate.ts`) and reuses
+`DEEPINFRA_API_KEY` (with the `BOLIGHER_MODEL` default from `src/llm.ts`).
+Without the key on web nothing crashes — the check fails closed and every
+landlord listing waits in the moderation queue for a human:
+
+```sh
+printf "%s" "$DEEPINFRA_API_KEY" | railway variable set DEEPINFRA_API_KEY --stdin --service web
 ```
 
 ## Operating notes

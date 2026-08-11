@@ -15,8 +15,12 @@ const KOMMUNE: Partial<Record<Neighborhood, string>> = {
   Skovlunde: "Ballerup", Ballerup: "Ballerup",
 };
 
-/** Neighborhoods we consider "greater Copenhagen" for the in-scope gate. */
-const METRO = new Set<Neighborhood>([
+/**
+ * Neighborhoods we consider "greater Copenhagen" for the in-scope gate.
+ * Exported for the udlejer form: its område dropdown offers exactly these, so
+ * a manual listing can never be created out of scope.
+ */
+export const METRO = new Set<Neighborhood>([
   "Indre By", "Christianshavn", "Vesterbro", "Nørrebro", "Østerbro", "Nordhavn",
   "Bispebjerg / Nordvest", "Brønshøj-Husum", "Vanløse", "Valby", "Sydhavn",
   "Amager", "Islands Brygge", "Ørestad", "Frederiksberg", "Hellerup", "Gentofte",

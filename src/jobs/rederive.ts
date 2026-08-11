@@ -23,6 +23,10 @@ const rows = (await sql`
   SELECT l.listing_group, l.data, p.text
   FROM listings l
   LEFT JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+  -- Landlord rows are settled at create/edit time: rederive recomputes dwelling
+  -- from text regexes and title from titleFor(), which would clobber the
+  -- landlord's explicit boligtype and validated overskrift.
+  WHERE l.model <> 'manual'
 `) as Array<{
   listing_group: string;
   data: ExtractedListing | string;

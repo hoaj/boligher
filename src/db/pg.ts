@@ -198,5 +198,104 @@ export async function migrate(): Promise<void> {
         error          text
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_group_runs ON ingest_group_runs(group_url, run_started_at DESC)`;
+
+    // Accounts. Ids are text ('u' + 16 hex, generated in JS) like every other
+    // key here — a malformed id in a URL must 404, never 500 on a uuid cast.
+    await tx`
+      CREATE TABLE IF NOT EXISTS users (
+        id             text PRIMARY KEY,
+        email          text,
+        email_verified boolean NOT NULL DEFAULT false,
+        name           text,
+        -- 'lejer' | 'udlejer' | null. A UI preference for /konto's sections,
+        -- NEVER authorization: no API grants anything on it.
+        role           text,
+        created_at     timestamptz NOT NULL DEFAULT now(),
+        last_login_at  timestamptz
+      )`;
+    // Unique only among VERIFIED emails: unverified duplicates are harmless —
+    // nothing mail-bearing works unverified, and verification enforces the claim.
+    await tx`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_verified ON users(lower(email)) WHERE email_verified`;
+
+    // One row per provider account; a user may hold both a Google and a
+    // Facebook identity. Linking rules live in src/auth.ts.
+    await tx`
+      CREATE TABLE IF NOT EXISTS auth_identities (
+        provider         text NOT NULL,
+        provider_user_id text NOT NULL,
+        user_id          text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at       timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (provider, provider_user_id)
+      )`;
+
+    // Only the sha256 of the cookie token is stored: a database leak must not
+    // hand out working sessions.
+    await tx`
+      CREATE TABLE IF NOT EXISTS sessions (
+        token_hash text PRIMARY KEY,
+        user_id    text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS email_tokens (
+        token_hash text PRIMARY KEY,
+        user_id    text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        email      text NOT NULL,
+        -- Drives the send caps; never derive it from expires_at.
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL
+      )`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS agents (
+        id                text PRIMARY KEY,
+        user_id           text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name              text NOT NULL,
+        -- The canonical /api/listings query string, so the digest job and the
+        -- site filter with the exact same parser.
+        query             text NOT NULL,
+        active            boolean NOT NULL DEFAULT true,
+        created_at        timestamptz NOT NULL DEFAULT now(),
+        last_run_at       timestamptz,
+        unsubscribe_token text NOT NULL
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_agents_user ON agents(user_id)`;
+    await tx`CREATE UNIQUE INDEX IF NOT EXISTS idx_agents_unsub ON agents(unsubscribe_token)`;
+
+    // What each agent has already been mailed, so the digest diff happens in
+    // SQL and a bump never re-notifies.
+    await tx`
+      CREATE TABLE IF NOT EXISTS agent_notified (
+        agent_id      text NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+        listing_group text NOT NULL,
+        sent_at       timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (agent_id, listing_group)
+      )`;
+
+    // Moderation state for landlord-authored listings. dataVersion() reads
+    // max(updated_at) and Postgres does not auto-touch it, so EVERY update on
+    // this table must set updated_at = now() itself.
+    await tx`
+      CREATE TABLE IF NOT EXISTS user_listings (
+        listing_group   text PRIMARY KEY REFERENCES posts(legacy_id) ON DELETE CASCADE,
+        user_id         text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        -- 'live' | 'flagged' | 'rejected' | 'deactivated'
+        status          text NOT NULL,
+        spam_verdict    jsonb,
+        -- Last "your listing is hidden" warning, so the worker mails once per
+        -- staleness, not once per night.
+        stale_warned_at timestamptz,
+        created_at      timestamptz NOT NULL DEFAULT now(),
+        updated_at      timestamptz NOT NULL DEFAULT now()
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_user_listings_user ON user_listings(user_id)`;
+
+    // Manual listings share posts/listings with the scraper; `source` is how
+    // extraction, clustering and rederive keep their hands off landlord rows.
+    await tx`ALTER TABLE posts ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'facebook'`;
+    await tx`ALTER TABLE listings ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'facebook'`;
   });
 }

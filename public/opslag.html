@@ -126,6 +126,14 @@
 
   .provenance { font-size: 13px; line-height: 1.6; color: var(--muted); }
 
+  /* The owner's private preview of a hidden listing — quiet, but unmissable. */
+  .owner-note {
+    padding: 10px 14px; margin: 0 0 16px;
+    border: 1px solid var(--accent); border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    font-size: 14px;
+  }
+
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
 </style>
 </head>
@@ -218,6 +226,10 @@ const ROOM_IN_DWELLING = {
   kolonihave: "Værelse i kolonihavehus",
 };
 const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
+// Only the owner-preview response (/api/mine/:id) carries `status`; a status in
+// this map is what flips the page into preview mode. 'live' is absent on
+// purpose — a live listing is served by the public route and needs no banner.
+const OWN_STATUS = { flagged: "Afventer kontrol", rejected: "Afvist", deactivated: "Deaktiveret" };
 const RESTRICTION = {
   no_children: "Ingen børn", no_pets: "Ingen kæledyr", no_smoking_indoors: "Rygning forbudt indendørs",
   no_couples: "Ikke til par", couples_welcome: "Par er velkomne",
@@ -380,6 +392,11 @@ function render(l) {
 
   document.title = `${d.title ?? "Opslag"} — boligher`;
 
+  const ownStatus = OWN_STATUS[l.status];
+  if (ownStatus) {
+    main.append(el("p", "owner-note", `Kun du kan se det her opslag lige nu (${ownStatus}).`));
+  }
+
   // No place line under the title: Område lives in the key figures, where the
   // reader can see it next to what it is and what it costs.
   main.append(el("h1", null, d.title || l.title || "Boligopslag"));
@@ -390,15 +407,37 @@ function render(l) {
   main.append(keyFigures(l, d));
 
   const cta = el("div", "cta");
-  cta.append(el("p", null, "Du ansøger på Facebook — boligher viser kun opslaget."));
-  if (/^https?:\/\//i.test(String(l.url ?? ""))) {
-    const a = el("a", null, "Åbn opslaget på Facebook ↗");
-    a.href = l.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    cta.append(a);
+  if (l.source === "manual") {
+    // The landlord posted here, not on Facebook — so the contact details ARE
+    // the way to apply, and there is no outbound link to defer to.
+    cta.append(el("p", null, "Opslaget er oprettet af udlejeren her på boligher."));
+    const email = typeof l.contact_email === "string" && l.contact_email ? l.contact_email : null;
+    const phone = typeof l.contact_phone === "string" && l.contact_phone ? l.contact_phone : null;
+    if (email) {
+      const a = el("a", null, "Skriv til udlejeren");
+      a.href = `mailto:${email}`;
+      cta.append(a);
+    }
+    if (phone) {
+      const a = el("a", null, "Ring til udlejeren");
+      // tel: wants digits and + only — spaces and dashes are for humans.
+      a.href = `tel:${phone.replace(/[^\d+]/g, "")}`;
+      cta.append(a);
+    }
+    if (!email && !phone) {
+      cta.append(el("p", null, "Opslaget har ingen kontaktoplysninger."));
+    }
   } else {
-    cta.append(el("p", null, "Der er ikke noget link til det oprindelige opslag."));
+    cta.append(el("p", null, "Du ansøger på Facebook — boligher viser kun opslaget."));
+    if (/^https?:\/\//i.test(String(l.url ?? ""))) {
+      const a = el("a", null, "Åbn opslaget på Facebook ↗");
+      a.href = l.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      cta.append(a);
+    } else {
+      cta.append(el("p", null, "Der er ikke noget link til det oprindelige opslag."));
+    }
   }
   main.append(cta);
 
@@ -408,22 +447,29 @@ function render(l) {
   main.append(postSection);
 
   const aiSection = el("section");
-  const h2 = el("h2", null, "Læst af AI");
-  h2.append(el("span", "count", "— tjek altid mod opslaget"));
-  aiSection.append(h2);
+  if (l.source === "manual") {
+    // The landlord typed these fields into a form — no model read anything, so
+    // neither the AI label nor its "tjek mod opslaget" caveat applies.
+    aiSection.append(el("h2", null, "Detaljer"));
+  } else {
+    const h2 = el("h2", null, "Læst af AI");
+    h2.append(el("span", "count", "— tjek altid mod opslaget"));
+    aiSection.append(h2);
+  }
   aiSection.append(aiFacts(l, d));
   main.append(aiSection);
 
   const prov = el("section", "provenance");
   const bits = [];
-  if (l.author) bits.push(`Slået op af ${l.author}`);
+  if (l.author) bits.push(l.source === "manual" ? `Oprettet af ${l.author}` : `Slået op af ${l.author}`);
   // Same stamp as the card: the latest repost, not the first outing.
   const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
   if (age) bits.push(age);
   if (l.copies > 1) bits.push(`slået op ${l.copies} gange`);
   prov.append(el("p", null, `${bits.join(" · ")}.`));
-  prov.append(el("p", null,
-    "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord."));
+  prov.append(el("p", null, l.source === "manual"
+    ? "Oplysningerne er indtastet af udlejeren og ikke kontrolleret af boligher."
+    : "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord."));
   main.append(prov);
 }
 
@@ -436,7 +482,21 @@ async function load() {
   try {
     const res = await fetch(`/api/listing/${encodeURIComponent(id)}`);
     if (res.status === 404) {
-      $("#state").textContent = "Opslaget findes ikke længere.";
+      const body = await res.json().catch(() => null);
+      // A 404 can be the viewer's own hidden listing: the public route is
+      // cached and must never vary by session, so the owner's preview rides
+      // its own no-store channel. Strangers get a 401/404 and fall through —
+      // to the tombstone when the listing existed (inactive), else "findes
+      // ikke". The tombstone must not show first: an owner whose opslag just
+      // went into kontrol would read "sandsynligvis udlejet" about themselves.
+      const mine = await fetch(`/api/mine/${encodeURIComponent(id)}`).catch(() => null);
+      if (mine && mine.ok) {
+        render(await mine.json());
+        return;
+      }
+      $("#state").textContent = body && body.inactive
+        ? "Opslaget er ikke længere aktivt — boligen er sandsynligvis udlejet."
+        : "Opslaget findes ikke længere.";
       return;
     }
     if (!res.ok) throw new Error(String(res.status));

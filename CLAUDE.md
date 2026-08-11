@@ -96,6 +96,33 @@ permalink URL.
 date. `resolveText`/`resolveListedAt` in `src/dedup.ts` own this; don't read
 `post.text` directly anywhere.
 
+**Never link a Facebook identity to an existing account by email.** Facebook
+does not assert the address is verified, so an attacker who puts a victim's
+address on their own Facebook profile must not walk into the victim's boligher
+account. Google links only verified-claim to verified-row. The rules live in
+`resolveUser()` in `src/auth.ts`; loosening them is an account takeover.
+
+**Manual (landlord) listings must never re-enter the ingest pipeline.** They
+share `posts`/`listings` with the scraper and are protected only by the
+`source = 'facebook'` filters in `pendingExtractions()` and `clusterListings()`
+(`src/store.ts`) and the `model <> 'manual'` skip in `src/jobs/rederive.ts`.
+Drop one and a `SCHEMA_VERSION` bump pays the LLM to overwrite the landlord's
+own structured data, clustering re-keys their post into a Facebook cluster and
+orphans its `user_listings` row, or rederive clobbers their explicit boligtype
+with text regexes.
+
+**Agents store the wire-format query string.** `agents.query` is the canonical
+`/api/listings` querystring, produced by parse → `serializeFilters()` at
+creation and re-parsed with `parseFilters()` every night by the digest job.
+Renaming or re-keying a filter parameter silently changes what every stored
+agent matches; keep `serializeFilters` the exact inverse of `parseFilters` for
+the matching fields.
+
+**Every UPDATE on `user_listings` must set `updated_at = now()`.** It is the
+ETag basis: `dataVersion()` reads `max(updated_at)` and Postgres does not
+auto-touch the column, so a forgotten touch means an approve or deactivate
+that never busts the `/api/listings` cache.
+
 ## Behaviour that looks like a bug but is not
 
 **`includeUnknown` defaults to true and must stay that way.** With LLM
@@ -150,6 +177,7 @@ bun run seed        # load data/posts-*.json into Postgres (no Apify call)
 bun run ingest      # the full cron job: fetch → dedupe → images → extract
 bun run extract     # extraction only, for pending rows
 bun run rederive    # recompute derived from stored extractions, no API calls
+bun run notify      # agent digests + stale warnings — sends real mail via Resend
 bun run dev         # http://localhost:4173
 ```
 
@@ -194,6 +222,15 @@ the old file lacks silently falls back to the body font.
 - `contact_method` is extracted and stored but nothing reads it: the detail
   page's "Kontakt" row prints only email/phone, so a Facebook-only contact
   shows nothing. The outbound link to the post covers it, barely.
+- **Photos never pass the spam check.** The moderation LLM sees title and text
+  only, at create and at photo replace alike — an approved listing can swap in
+  any image without re-review. Mitigation: `/admin/moderation` also lists
+  recent manual listings with their photos for spot-checks, and reject is
+  terminal. LLM image moderation would be the fix.
+- A cluster-canonical rename re-keys a listing and can re-mail it to agents
+  once: `agent_notified` keys on `listing_group`, and when clustering picks a
+  new canonical post the group id changes and the digest sees it as unseen.
+  Rare (needs a repost that wins the canonical vote), accepted.
 - **one.com still holds a DNS zone for `boligher.dk` with an `A` record to a
   Cloudflare edge IP.** It is the bridge from the nameserver move (`DEPLOY.md`
   §6): two sources of truth, one of them a hardcoded anycast IP Cloudflare can

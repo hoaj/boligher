@@ -1,15 +1,31 @@
 import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
-import { getImage } from "../images";
+import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
 import { groupDaily, groupStatuses, ingestRuns, latestFxRate } from "../admin";
 import { ACTOR_USD_PER_POST } from "../config";
+import { authCallback, authStart, currentUser, logout, newId, randomToken, type AuthUser } from "../auth";
+import { escapeHtml, sendMail } from "../mail";
 import {
-  DEFAULT_FILTERS,
+  MANUAL_CAP,
+  adminSetStatus,
+  createManualListing,
+  listOwnListings,
+  moderationQueue,
+  ownListing,
+  renewListing,
+  setOwnStatus,
+  updateManualListing,
+} from "../manual-listings";
+import { moderateCreated, moderateEdited } from "../moderate";
+import {
   dataVersion,
   facets,
   listingById,
+  ownerListingById,
+  parseFilters,
   queryListings,
+  serializeFilters,
   type Filters,
 } from "./query";
 
@@ -21,45 +37,6 @@ const PORT = Number(process.env.PORT ?? 4173);
  * else would otherwise 404 the whole site.
  */
 const PUBLIC_DIR = `${import.meta.dir}/../../public`;
-
-const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"] as const;
-
-function parseFilters(url: URL): Filters {
-  const list = (key: string) => url.searchParams.getAll(key).filter(Boolean);
-  const num = (key: string) => {
-    const raw = url.searchParams.get(key);
-    if (raw === null || raw === "") return null;
-    const n = Number(raw);
-    return Number.isFinite(n) ? n : null;
-  };
-  const sort = url.searchParams.get("sort");
-
-  return {
-    ...DEFAULT_FILTERS,
-    neighborhoods: list("neighborhood"),
-    types: list("type"),
-    forms: list("form"),
-    // The panel's "Kollektiv/kollegie" tick is sugar for two dwelling values;
-    // bare dwelling= parameters from older links still work unchanged.
-    dwellings:
-      url.searchParams.get("shared") === "1"
-        ? [...list("dwelling"), "kollektiv", "kollegium"]
-        : list("dwelling"),
-    furnishing: list("furnishing"),
-    gender: list("gender"),
-    rentMax: num("rentMax"),
-    roomSqmMin: num("roomSqmMin"),
-    availableFrom: url.searchParams.get("availableFrom") || null,
-    search: url.searchParams.get("q") || null,
-    includeUnknown: url.searchParams.get("includeUnknown") !== "0",
-    qualityOnly: url.searchParams.get("quality") === "1",
-    includeExpired: url.searchParams.get("includeExpired") === "1",
-    includeOld: url.searchParams.get("includeOld") === "1",
-    sort: SORTS.includes(sort as never) ? (sort as Filters["sort"]) : "newest",
-    limit: Math.min(num("limit") ?? DEFAULT_FILTERS.limit, 500),
-    offset: Math.max(num("offset") ?? 0, 0),
-  };
-}
 
 /** Compress when the client asked and the body is big enough to be worth it. */
 const MIN_GZIP_BYTES = 1024;
@@ -158,8 +135,222 @@ function adminKeyOk(url: URL, request: Request): boolean {
   return mismatch === 0;
 }
 
+/**
+ * CSRF gate for cookie-authenticated POSTs only. Browsers attach Origin to
+ * every cross-site POST, so a mismatch is an attack (or a broken proxy) and an
+ * absent header is a non-browser client the cookie requirement already covers.
+ * Token-authenticated routes (unsubscribe One-Click) stay exempt: those POSTs
+ * legitimately arrive from mail providers with a foreign or missing Origin.
+ */
+function sameOrigin(request: Request, origin: string): boolean {
+  const header = request.headers.get("origin");
+  return header === null || header === origin;
+}
+
+/** JSON body or null — a malformed body is the caller's 400, never a 500. */
+async function jsonBody(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body = (await request.json()) as unknown;
+    return body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The /api/me shape. Counts ride along so /konto can render its sections from
+ * what the user actually has, not just the role preference.
+ */
+async function mePayload(user: AuthUser): Promise<unknown> {
+  const [counts] = await sql<Array<{ agents: number; listings: number }>>`
+    SELECT
+      (SELECT count(*)::int FROM agents WHERE user_id = ${user.id}) AS agents,
+      (SELECT count(*)::int FROM user_listings WHERE user_id = ${user.id}) AS listings`;
+  return {
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      role: user.role,
+      counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0 },
+    },
+  };
+}
+
+/** Small self-contained Danish page for flows a browser navigates to directly. */
+const htmlPage = (message: string, status: number) =>
+  new Response(
+    `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boligher</title>` +
+      `<body style="font-family: system-ui, sans-serif; max-width: 30rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">` +
+      `<p>${escapeHtml(message)}</p><p><a href="/">Til forsiden</a></p></body></html>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+  );
+
+/** Syntactic check only — the verification mail is the real proof. */
+const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+/**
+ * Every wire key an agent query may carry — parseFilters' matching fields, and
+ * nothing else. Checked against the SUBMITTED string before parsing: parseFilters
+ * silently ignores what it doesn't know, so a typo like "rentmax" would
+ * otherwise widen the agent to the whole corpus and mail everything.
+ */
+const AGENT_QUERY_KEYS = new Set([
+  "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "gender",
+  "rentMax", "roomSqmMin", "availableFrom", "q", "quality", "includeUnknown",
+]);
+
+/** How many agents one user may keep — enough for real use, a lid on abuse. */
+const AGENT_CAP = 5;
+
+const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+
+/** Same rendering as index.html's shortDate(), so the name reads like the chip. */
+function shortDate(iso: string): string {
+  const date = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return iso;
+  const text = dayFmt.format(date);
+  return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
+}
+
+// Chip spellings lifted from index.html's filter panel (data-label attributes
+// and chipsFor()), so a composed agent name reads exactly like the chips the
+// user was looking at when they pressed Opret.
+const FORM_LABEL: Record<string, string> = {
+  vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus",
+};
+const TYPE_LABEL: Record<string, string> = {
+  room_offer: "værelse", home_offer: "helt lejemål",
+};
+const FURNISHING_LABEL: Record<string, string> = {
+  furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
+};
+const GENDER_LABEL: Record<string, string> = {
+  woman: "kvinde", man: "mand", nonbinary: "non-binær",
+  woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
+};
+
+/** Danish default name for an agent created without one, in the chips' order. */
+function defaultAgentName(f: Filters): string {
+  const parts: string[] = [];
+  if (f.search) parts.push(`“${f.search}”`);
+  for (const form of f.forms) parts.push(FORM_LABEL[form] ?? form);
+  const dwellings = [...new Set(f.dwellings)];
+  if (dwellings.length === 2 && dwellings.includes("kollektiv") && dwellings.includes("kollegium")) {
+    parts.push("kollektiv/kollegie");
+  } else {
+    parts.push(...dwellings);
+  }
+  parts.push(...f.neighborhoods);
+  for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
+  for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
+  for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
+  if (f.rentMax !== null) parts.push(`maks. ${nf.format(f.rentMax)} kr.`);
+  if (f.roomSqmMin !== null) parts.push(`mindst ${nf.format(f.roomSqmMin)} kvm`);
+  if (f.availableFrom) parts.push(`indflytning senest ${shortDate(f.availableFrom)}`);
+  if (f.qualityOnly) parts.push("kun opslag med pris, boligform og område");
+  return parts.length ? parts.join(", ") : "Alle opslag";
+}
+
+interface AgentRow {
+  id: string;
+  name: string;
+  query: string;
+  active: boolean;
+  created_at: Date | string;
+  last_run_at: Date | string | null;
+}
+
+const isoDate = (value: Date | string | null): string | null =>
+  value == null ? null : value instanceof Date ? value.toISOString() : String(value);
+
+const agentPayload = (a: AgentRow) => ({
+  id: a.id,
+  name: a.name,
+  query: a.query,
+  active: a.active,
+  createdAt: isoDate(a.created_at),
+  lastRunAt: isoDate(a.last_run_at),
+});
+
+/**
+ * Whole multipart create request: 6 photos × 5 MB, the JSON payload and the
+ * multipart boundaries, with headroom.
+ */
+const MAX_UPLOAD_BYTES = 35 * 1024 * 1024;
+
+/**
+ * The declared body size, or null when absent or unreadable. Uploads must
+ * declare it: a chunked body has no length and formData() would read it
+ * unbounded — with one declared, Bun frames the body at that length, so the
+ * 413 in the route is the only size gate the request needs.
+ */
+function declaredLength(request: Request): number | null {
+  const header = request.headers.get("content-length");
+  if (header === null) return null;
+  const n = Number(header);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Typed off Request itself: Bun's fetch types come from undici, whose FormData
+// is not assignable to the DOM lib's — annotating the ambient name won't compile.
+type MultipartForm = Awaited<ReturnType<Request["formData"]>>;
+type UploadPart = Exclude<ReturnType<MultipartForm["getAll"]>[number], string>;
+
+/**
+ * Photo parts from a multipart body, validated BEFORE any database or bucket
+ * write: count, per-file size, and the magic-byte sniff — the browser's part
+ * content type is a claim, detectFormat reads the bytes (same stance as the
+ * scrape pipeline).
+ */
+async function readPhotoParts(form: MultipartForm): Promise<{ images: DownloadedImage[] } | { error: string }> {
+  const parts = form.getAll("photo").filter((part): part is UploadPart => typeof part !== "string");
+  if (parts.length > MAX_IMAGES_PER_POST) {
+    return { error: `Du kan højst uploade ${MAX_IMAGES_PER_POST} billeder` };
+  }
+  const images: DownloadedImage[] = [];
+  for (const part of parts) {
+    if (part.size > MAX_IMAGE_BYTES) return { error: "Hvert billede må højst fylde 5 MB" };
+    const bytes = new Uint8Array(await part.arrayBuffer());
+    const format = detectFormat(bytes);
+    if (!format) return { error: "Billedet kunne ikke læses — brug JPEG, PNG, WebP eller GIF" };
+    images.push({ bytes, ...format });
+  }
+  return { images };
+}
+
+/** Write validated photos; one bad write degrades to a photo-less post, never a failed request. */
+async function storeUploadedImages(legacyId: string, images: DownloadedImage[]): Promise<void> {
+  for (const [position, image] of images.entries()) {
+    try {
+      const stored = await putImage(legacyId, position, image);
+      // Zero rows means the bytes already belong to another post — the
+      // content hash is the primary key, so the first claim keeps it.
+      if (stored === 0) console.log(`[mine] image ${position} of ${legacyId} already stored under another post`);
+    } catch (error) {
+      console.warn(`[mine] image ${position} of ${legacyId}: ${describe(error)}`);
+    }
+  }
+}
+
+/** The unsubscribe flow's pages: htmlPage's skeleton, but the body carries markup. */
+const afmeldPage = (body: string, status: number) =>
+  new Response(
+    `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boligher</title>` +
+      `<body style="font-family: system-ui, sans-serif; max-width: 30rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">` +
+      `${body}</body></html>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+  );
+
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
+  // TLS ends at the proxy, so absolute redirects and OAuth redirect URIs
+  // rebuild the origin from the forwarded proto — url.origin would say http.
+  const origin = `${request.headers.get("x-forwarded-proto") ?? url.protocol.slice(0, -1)}://${url.host}`;
 
   // Everything under /api/admin/ shares the one key gate, so a future admin
   // endpoint only needs a branch inside it. Sits above the method guard:
@@ -191,7 +382,479 @@ async function handle(request: Request): Promise<Response> {
         { "cache-control": "no-store" },
       );
     }
+    if (url.pathname === "/api/admin/moderation") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+      }
+      return json(await moderationQueue(), request, { "cache-control": "no-store" });
+    }
+    const moderation = /^\/api\/admin\/moderation\/([^/]+)\/(approve|reject)$/.exec(url.pathname);
+    if (moderation) {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      // The admin key can ride in ?key=, which a cross-site form could carry
+      // too — so the moderation POSTs take the same Origin check as the
+      // cookie-authenticated routes.
+      if (!sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+      }
+      const id = decodeURIComponent(moderation[1]!);
+      const ok = await adminSetStatus(id, moderation[2] === "approve" ? "live" : "rejected");
+      if (!ok) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+      return json({ ok: true }, request, { "cache-control": "no-store" });
+    }
     return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+  }
+
+  // Auth polices its own methods — logout is a POST, the rest are GET
+  // navigations — so the block sits above the global guard.
+  if (url.pathname.startsWith("/auth/")) {
+    for (const provider of ["google", "facebook"] as const) {
+      if (url.pathname === `/auth/${provider}/start` || url.pathname === `/auth/${provider}/callback`) {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET" }, 405);
+        }
+        return url.pathname.endsWith("/start")
+          ? authStart(provider, request, url, origin)
+          : authCallback(provider, request, url, origin);
+      }
+    }
+    if (url.pathname === "/auth/logout") {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      if (!sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+      }
+      return logout(request, origin);
+    }
+    return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+  }
+
+  if (url.pathname === "/api/me" || url.pathname.startsWith("/api/me/")) {
+    if (url.pathname === "/api/me") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+      }
+      const user = await currentUser(request);
+      if (!user) return json({ user: null }, request, { "cache-control": "no-store" });
+      return json(await mePayload(user), request, { "cache-control": "no-store" });
+    }
+
+    if (url.pathname === "/api/me/role" || url.pathname === "/api/me/email") {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      if (!sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+      }
+      const user = await currentUser(request);
+      if (!user) {
+        return json({ error: "Du skal være logget ind" }, request, { "cache-control": "no-store" }, 401);
+      }
+      const body = await jsonBody(request);
+      if (!body) return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 400);
+
+      if (url.pathname === "/api/me/role") {
+        const role = body.role;
+        if (role !== "lejer" && role !== "udlejer") {
+          return json({ error: "Ugyldig rolle" }, request, { "cache-control": "no-store" }, 422);
+        }
+        await sql`UPDATE users SET role = ${role} WHERE id = ${user.id}`;
+        return json(await mePayload({ ...user, role }), request, { "cache-control": "no-store" });
+      }
+
+      const email = typeof body.email === "string" ? body.email.trim() : "";
+      if (!looksLikeEmail(email)) {
+        return json({ error: "Det ligner ikke en mailadresse" }, request, { "cache-control": "no-store" }, 422);
+      }
+      // Three caps on the same created_at column: per address (a scanner or a
+      // double-click), per user (abuse) and global (a runaway bug must not
+      // spend the whole Resend quota overnight).
+      const [caps] = await sql<Array<{ per_email: number; per_user: number; global: number }>>`
+        SELECT
+          (SELECT count(*)::int FROM email_tokens
+             WHERE lower(email) = lower(${email}) AND created_at > now() - interval '10 minutes') AS per_email,
+          (SELECT count(*)::int FROM email_tokens
+             WHERE user_id = ${user.id} AND created_at > now() - interval '1 day') AS per_user,
+          (SELECT count(*)::int FROM email_tokens
+             WHERE created_at > now() - interval '1 day') AS global`;
+      if ((caps?.per_email ?? 0) >= 1) {
+        return json(
+          { error: "Der er lige sendt en mail til den adresse — vent ti minutter, før du beder om en ny" },
+          request, { "cache-control": "no-store" }, 429,
+        );
+      }
+      if ((caps?.per_user ?? 0) >= 3) {
+        return json(
+          { error: "Du har nået dagens grænse for bekræftelsesmails" },
+          request, { "cache-control": "no-store" }, 429,
+        );
+      }
+      if ((caps?.global ?? 0) >= 50) {
+        return json(
+          { error: "Der sendes for mange mails lige nu — prøv igen i morgen" },
+          request, { "cache-control": "no-store" }, 429,
+        );
+      }
+
+      const rawToken = randomToken();
+      const tokenHash = sha256Hex(rawToken);
+      await sql`
+        INSERT INTO email_tokens (token_hash, user_id, email, expires_at)
+        VALUES (${tokenHash}, ${user.id}, ${email}, now() + interval '24 hours')`;
+      const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(rawToken)}`;
+      try {
+        await sendMail({
+          to: email,
+          subject: "Bekræft din mailadresse på boligher",
+          html:
+            `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
+            `<p>Hej${user.name ? ` ${escapeHtml(user.name)}` : ""},</p>` +
+            `<p>Tryk på linket for at bekræfte din mailadresse på boligher:</p>` +
+            `<p><a href="${escapeHtml(link)}">Bekræft mailadresse</a></p>` +
+            `<p>Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.</p></div>`,
+          text:
+            `Bekræft din mailadresse på boligher: ${link}\n\n` +
+            `Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.\n`,
+        });
+      } catch (error) {
+        // The row must not burn a cap for a mail that never left the building.
+        await sql`DELETE FROM email_tokens WHERE token_hash = ${tokenHash}`;
+        console.error(`[web] verification mail to user ${user.id}: ${describe(error)}`);
+        return json(
+          { error: "Mailen kunne ikke sendes lige nu. Prøv igen senere" },
+          request, { "cache-control": "no-store" }, 502,
+        );
+      }
+      return json({ ok: true }, request, { "cache-control": "no-store" });
+    }
+
+    return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+  }
+
+  // Lejeagenter. Login required everywhere; ownership is the only authorization
+  // — no role checks, a "lejer" label grants nothing.
+  if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
+    const noStore = { "cache-control": "no-store" };
+
+    if (url.pathname === "/api/agents") {
+      const listing = request.method === "GET" || request.method === "HEAD";
+      if (!listing && request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD, POST" }, 405);
+      }
+      if (!listing && !sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+      }
+      const user = await currentUser(request);
+      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+
+      if (listing) {
+        const rows = await sql<AgentRow[]>`
+          SELECT id, name, query, active, created_at, last_run_at
+          FROM agents WHERE user_id = ${user.id} ORDER BY created_at`;
+        return json({ agents: rows.map(agentPayload) }, request, noStore);
+      }
+
+      const body = await jsonBody(request);
+      if (!body || typeof body.query !== "string") {
+        return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      }
+      // The same URLSearchParams both validates and parses: it strips a leading
+      // "?" where new URL() would keep it as part of the first key, and the two
+      // steps must see identical keys or a rejected spelling could still parse.
+      const submitted = new URLSearchParams(body.query);
+      for (const key of submitted.keys()) {
+        if (!AGENT_QUERY_KEYS.has(key)) {
+          return json({ error: `Ukendt filter: ${key}` }, request, noStore, 422);
+        }
+      }
+      const [cap] = await sql<Array<{ n: number }>>`
+        SELECT count(*)::int AS n FROM agents WHERE user_id = ${user.id}`;
+      if ((cap?.n ?? 0) >= AGENT_CAP) {
+        return json(
+          { error: `Du kan højst have ${AGENT_CAP} lejeagenter — slet en, før du opretter en ny` },
+          request, noStore, 409,
+        );
+      }
+
+      // Parse → serialize: the stored string is canonical, so the digest job,
+      // the konto chips and the match link all read the same spelling.
+      const filters = parseFilters(new URL(`http://x/?${submitted}`));
+      const query = serializeFilters(filters);
+      const givenName = typeof body.name === "string" ? body.name.trim() : "";
+      const name = (givenName || defaultAgentName(filters)).slice(0, 120);
+
+      const id = newId("a");
+      const [agent] = await sql<AgentRow[]>`
+        INSERT INTO agents (id, user_id, name, query, unsubscribe_token)
+        VALUES (${id}, ${user.id}, ${name}, ${query}, ${randomToken()})
+        RETURNING id, name, query, active, created_at, last_run_at`;
+
+      // Everything matching today counts as already seen: the first digest must
+      // only carry what arrives after the agent existed. Direct queryListings
+      // call — the 500-row wire cap lives in parseFilters, not here.
+      const seeded = await queryListings(
+        { ...filters, includeOld: false, includeExpired: false, sort: "newest", offset: 0, limit: 10_000 },
+        { excludeNotifiedFor: id },
+      );
+      const groups = (seeded.listings as Array<{ id: string }>).map((l) => ({ grp: l.id }));
+      if (groups.length) {
+        // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify
+        // would double-encode it into a jsonb string. See src/store.ts.
+        await sql`
+          INSERT INTO agent_notified (agent_id, listing_group)
+          SELECT ${id}, v.grp
+          FROM jsonb_to_recordset(${groups}::jsonb) AS v(grp text)
+          ON CONFLICT DO NOTHING`;
+      }
+      return json({ agent: agentPayload(agent!) }, request, noStore, 201);
+    }
+
+    const action = /^\/api\/agents\/([^/]+)\/(toggle|delete)$/.exec(url.pathname);
+    if (action) {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      if (!sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+      }
+      const user = await currentUser(request);
+      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+
+      // The one ownership lookup every branch shares. A foreign id gets the
+      // same 404 as a missing one — a 403 would leak that it exists.
+      const id = decodeURIComponent(action[1]!);
+      const [owned] = await sql<Array<{ id: string }>>`
+        SELECT id FROM agents WHERE id = ${id} AND user_id = ${user.id}`;
+      if (!owned) return json({ error: "Findes ikke" }, request, noStore, 404);
+
+      if (action[2] === "toggle") {
+        const [agent] = await sql<AgentRow[]>`
+          UPDATE agents SET active = NOT active WHERE id = ${id}
+          RETURNING id, name, query, active, created_at, last_run_at`;
+        return json({ agent: agentPayload(agent!) }, request, noStore);
+      }
+      // agent_notified rows cascade with the agent.
+      await sql`DELETE FROM agents WHERE id = ${id}`;
+      return json({ ok: true }, request, noStore);
+    }
+
+    return json({ error: "Findes ikke" }, request, noStore, 404);
+  }
+
+  // Udlejer-opslag. Login required everywhere, ownership is the only
+  // authorization. The moderation state machine (design §5, authoritative):
+  //
+  //   create:  INSERT user_listings status='flagged', spam_verdict=null (in the tx)
+  //            → post-commit LLM check: ok → UPDATE SET status='live'
+  //              WHERE listing_group=$1 AND status='flagged' AND spam_verdict IS NULL
+  //              (guard: an admin acting in the window wins);
+  //            not ok / LLM error (10 s timeout) → stays 'flagged', verdict stored
+  //            ('Automatisk kontrol utilgængelig' on error), admin alert mail.
+  //   edit:    allowed for owner in any status. Re-runs LLM check.
+  //              from 'live':    ok → 'live'; not ok → 'flagged' (+ admin alert).
+  //              from 'flagged'/'rejected'/'deactivated': store verdict, status
+  //              UNCHANGED — an edit never raises visibility; only admin approve
+  //              or owner activate can.
+  //   owner:   'live' → 'deactivated'; 'deactivated' → 'live'. NOTHING else —
+  //            never out of 'flagged' (pending admin) or 'rejected' (admin said
+  //            no; edits land back in the queue only via admin approve).
+  //   admin:   approve → 'live'; reject → 'rejected'; from any status.
+  //
+  // Every one of these UPDATEs sets updated_at = now() (the ETag basis).
+  if (url.pathname === "/api/mine" || url.pathname.startsWith("/api/mine/")) {
+    const noStore = { "cache-control": "no-store" };
+
+    if (url.pathname === "/api/mine") {
+      const listing = request.method === "GET" || request.method === "HEAD";
+      if (!listing && request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD, POST" }, 405);
+      }
+      if (!listing && !sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+      }
+      const user = await currentUser(request);
+      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+
+      if (listing) {
+        return json({ listings: await listOwnListings(user.id) }, request, noStore);
+      }
+
+      // Create. The size gate comes before the body is touched.
+      const declared = declaredLength(request);
+      if (declared === null) {
+        return json({ error: "Anmodningen mangler Content-Length" }, request, noStore, 411);
+      }
+      if (declared > MAX_UPLOAD_BYTES) {
+        return json({ error: "Anmodningen er for stor" }, request, noStore, 413);
+      }
+      let form: MultipartForm;
+      try {
+        form = await request.formData();
+      } catch {
+        return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      }
+      const payloadPart = form.get("payload");
+      let payload: Record<string, unknown> | null = null;
+      try {
+        const text = typeof payloadPart === "string" ? payloadPart : await payloadPart?.text();
+        const parsed: unknown = text == null ? null : JSON.parse(text);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          payload = parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Falls through to the 400 below.
+      }
+      if (!payload) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+
+      // Photos are fully validated before the create transaction, so a seventh
+      // file or a fake JPEG never leaves an orphaned post behind.
+      const photos = await readPhotoParts(form);
+      if ("error" in photos) return json({ error: photos.error }, request, noStore, 422);
+
+      const created = await createManualListing(user, payload);
+      if (created.kind === "invalid") return json({ errors: created.errors }, request, noStore, 422);
+      if (created.kind === "cap") {
+        return json({ error: `Du kan højst have ${MANUAL_CAP} opslag på boligher` }, request, noStore, 409);
+      }
+
+      await storeUploadedImages(created.id, photos.images);
+      const status = await moderateCreated(created.id, created.title, created.description);
+      return json({ id: created.id, status }, request, noStore, 201);
+    }
+
+    const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew))?$/.exec(url.pathname);
+    if (!mine) return json({ error: "Findes ikke" }, request, noStore, 404);
+    const id = decodeURIComponent(mine[1]!);
+    const action = mine[2];
+
+    if (!action) {
+      // The owner-preview channel: full detail incl. moderation status,
+      // no-store. /api/listing/:id stays strictly public and cacheable.
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+      }
+      const user = await currentUser(request);
+      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+      const owned = await ownListing(id, user.id);
+      if (!owned) return json({ error: "Findes ikke" }, request, noStore, 404);
+      const detail = await ownerListingById(id);
+      if (!detail) return json({ error: "Findes ikke" }, request, noStore, 404);
+      return json(detail, request, noStore);
+    }
+
+    if (request.method !== "POST") {
+      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+    }
+    if (!sameOrigin(request, origin)) {
+      return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+    }
+    const user = await currentUser(request);
+    if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+    // The one ownership lookup every branch shares. A foreign id gets the
+    // same 404 as a missing one — a 403 would leak that it exists.
+    const owned = await ownListing(id, user.id);
+    if (!owned) return json({ error: "Findes ikke" }, request, noStore, 404);
+
+    if (action === "update") {
+      const body = await jsonBody(request);
+      if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      const updated = await updateManualListing(id, body);
+      if (updated.kind === "invalid") return json({ errors: updated.errors }, request, noStore, 422);
+      const status = await moderateEdited(id, owned.status, updated.title, updated.description);
+      return json({ id, status }, request, noStore);
+    }
+
+    if (action === "images") {
+      const declared = declaredLength(request);
+      if (declared === null) {
+        return json({ error: "Anmodningen mangler Content-Length" }, request, noStore, 411);
+      }
+      if (declared > MAX_UPLOAD_BYTES) {
+        return json({ error: "Anmodningen er for stor" }, request, noStore, 413);
+      }
+      let form: MultipartForm;
+      try {
+        form = await request.formData();
+      } catch {
+        return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      }
+      const photos = await readPhotoParts(form);
+      if ("error" in photos) return json({ error: photos.error }, request, noStore, 422);
+      // Replaces this post's rows only; the bucket objects stay — they are
+      // content-addressed and may be shared with other posts' rows. Status is
+      // untouched: photos never pass the LLM (the documented moderation gap);
+      // the admin page's recent list exists for spot-checks.
+      await sql`DELETE FROM images WHERE legacy_id = ${id}`;
+      await storeUploadedImages(id, photos.images);
+      return json({ ok: true, images: photos.images.length }, request, noStore);
+    }
+
+    if (action === "status") {
+      const body = await jsonBody(request);
+      if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      const next =
+        body.status === "live" ? ("live" as const) : body.status === "deactivated" ? ("deactivated" as const) : null;
+      if (!next) {
+        return json({ error: "Ugyldig status" }, request, noStore, 422);
+      }
+      const ok = await setOwnStatus(id, owned.status, next);
+      if (!ok) {
+        const why =
+          owned.status === "flagged"
+            ? "Opslaget afventer kontrol og kan ikke ændres endnu"
+            : owned.status === "rejected"
+              ? "Opslaget er afvist efter kontrol og kan ikke genaktiveres"
+              : "Opslaget har allerede den status";
+        return json({ error: why }, request, noStore, 409);
+      }
+      return json({ id, status: next }, request, noStore);
+    }
+
+    // renew
+    await renewListing(id);
+    return json({ ok: true }, request, noStore);
+  }
+
+  // Unsubscribe. Authenticated by the token alone and deliberately EXEMPT from
+  // the Origin check: RFC 8058 One-Click POSTs arrive from mail providers with
+  // a foreign or absent Origin. The GET has no side effect — mail scanners
+  // prefetch every link, and a click they can trigger must not deactivate.
+  if (url.pathname === "/agent/afmeld") {
+    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "POST") {
+      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD, POST" }, 405);
+    }
+    const token = url.searchParams.get("token") ?? "";
+    const rows = token
+      ? await sql<Array<{ id: string; name: string }>>`
+          SELECT id, name FROM agents WHERE unsubscribe_token = ${token}`
+      : [];
+    const agent = rows[0];
+    if (!agent) {
+      // 200 on POST so a One-Click provider retrying a deleted agent's token
+      // gets a terminal answer instead of hammering the endpoint.
+      return afmeldPage(
+        `<p>Linket virker ikke længere. Dine lejeagenter kan du administrere under <a href="/konto">Min konto</a>.</p>`,
+        request.method === "POST" ? 200 : 404,
+      );
+    }
+    if (request.method === "POST") {
+      await sql`UPDATE agents SET active = false WHERE id = ${agent.id}`;
+      return afmeldPage(
+        `<p>Lejeagenten “${escapeHtml(agent.name)}” sender ikke flere mails. ` +
+          `Dine andre lejeagenter er stadig aktive — administrér dem under <a href="/konto">Min konto</a>.</p>`,
+        200,
+      );
+    }
+    return afmeldPage(
+      `<p>Vil du afmelde lejeagenten “${escapeHtml(agent.name)}”? Den sender så ikke flere mails.</p>` +
+        `<form method="post" action="/agent/afmeld?token=${escapeHtml(encodeURIComponent(token))}">` +
+        `<button type="submit">Afmeld lejeagent</button></form>` +
+        `<p><a href="/konto">Min konto</a></p>`,
+      200,
+    );
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -200,9 +863,7 @@ async function handle(request: Request): Promise<Response> {
 
   // Admin pages live under /admin/; forbrug is the first and the landing.
   // Shells are public like every static file; the numbers only arrive once
-  // the page presents the key. TLS ends at the proxy, so redirects rebuild
-  // the origin from the forwarded proto — url.origin would say http.
-  const origin = `${request.headers.get("x-forwarded-proto") ?? url.protocol.slice(0, -1)}://${url.host}`;
+  // the page presents the key.
   if (url.pathname === "/admin" || url.pathname === "/admin/") {
     return Response.redirect(`${origin}/admin/forbrug`, 308);
   }
@@ -210,11 +871,49 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/forbrug") {
     return Response.redirect(`${origin}/admin/forbrug${url.search}`, 308);
   }
-  for (const page of ["forbrug", "indhentning", "grupper"]) {
+  for (const page of ["forbrug", "indhentning", "grupper", "moderation"]) {
     if (url.pathname === `/admin/${page}`) {
       const shell = await serveStatic(`/admin/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;
       return new Response(`public/admin/${page}.html mangler`, { status: 500 });
+    }
+  }
+
+  // Email verification. Idempotent on purpose: the token is never deleted on
+  // use — it expires by time — because mail scanners prefetch links, and the
+  // first GET must not burn the click the human makes a second later.
+  if (url.pathname === "/konto/bekraeft") {
+    const rawToken = url.searchParams.get("token") ?? "";
+    const rows = rawToken
+      ? await sql<Array<{ user_id: string; email: string }>>`
+          SELECT user_id, email FROM email_tokens
+          WHERE token_hash = ${sha256Hex(rawToken)} AND expires_at > now()`
+      : [];
+    const token = rows[0];
+    if (!token) {
+      // Unknown or expired token, but the session user is already verified:
+      // the scanner got there first, and the human still lands on success.
+      const user = await currentUser(request);
+      if (user?.emailVerified) return Response.redirect(`${origin}/konto?bekraeftet=1`, 302);
+      return htmlPage("Linket er udløbet eller ugyldigt. Log ind og bed om en ny bekræftelsesmail under Min konto.", 410);
+    }
+    const taken = (await sql`
+      SELECT 1 FROM users
+      WHERE lower(email) = lower(${token.email}) AND email_verified AND id <> ${token.user_id}`) as unknown[];
+    if (taken.length > 0) {
+      return htmlPage("Mailadressen er allerede i brug på en anden konto.", 409);
+    }
+    await sql`UPDATE users SET email = ${token.email}, email_verified = true WHERE id = ${token.user_id}`;
+    return Response.redirect(`${origin}/konto?bekraeftet=1`, 302);
+  }
+
+  // Account and listing-creation shells. 404, not 500, while the pages are
+  // still being built — the routes ship ahead of the HTML.
+  for (const page of ["konto", "opret"]) {
+    if (url.pathname === `/${page}`) {
+      const shell = await serveStatic(`/${page}.html`, "public, max-age=60", request);
+      if (shell) return shell;
+      return new Response(`public/${page}.html mangler`, { status: 404 });
     }
   }
 
@@ -248,6 +947,12 @@ async function handle(request: Request): Promise<Response> {
     const id = decodeURIComponent(url.pathname.slice("/api/listing/".length));
     const listing = id ? await listingById(id) : null;
     if (!listing) return json({ error: "Opslaget findes ikke" }, request, { "cache-control": "no-store" }, 404);
+    // A manual listing that is no longer live answers a tombstone, so the
+    // detail page can say "sandsynligvis udlejet" instead of the generic
+    // missing-post line. Still a 404: the listing is not publicly there.
+    if ("inactive" in listing) {
+      return json({ error: "Opslaget er ikke længere aktivt", inactive: true }, request, { "cache-control": "no-store" }, 404);
+    }
     return json(listing, request, { "cache-control": "public, max-age=60" });
   }
 

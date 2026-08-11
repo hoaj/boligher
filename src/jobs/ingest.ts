@@ -5,6 +5,7 @@ import { storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
 import { collectUsage } from "../usage";
+import { runNotify } from "./notify";
 import {
   clusterListings,
   postsNeedingImages,
@@ -151,6 +152,20 @@ async function main(): Promise<void> {
   console.log(`[images] ${storedImages} stored`);
 
   const { ok, failed } = await extractPending();
+
+  // Agent digests and stale-listing warnings, right after extraction so the
+  // night's new listings go out while they are hours old. Isolated like the
+  // usage block below: Resend being down is not a reason to fail an ingest
+  // that already stored posts.
+  try {
+    const notify = await runNotify();
+    console.log(
+      `[notify] ${notify.digests} digests, ${notify.warnings} stale warnings` +
+        (notify.failed ? `, ${notify.failed} failed` : ""),
+    );
+  } catch (error) {
+    console.error(`[notify] ${describe(error)}`);
+  }
 
   // The nightly cost reading for /forbrug. After extraction so the night's own
   // spend is in the numbers; isolated because a billing API being down is not

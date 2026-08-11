@@ -64,6 +64,86 @@ export const DEFAULT_FILTERS: Filters = {
   offset: 0,
 };
 
+export const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"] as const;
+
+/**
+ * Wire format → Filters. Lives here rather than in server.ts because the
+ * worker's digest job parses stored agent queries with the exact same rules —
+ * and importing server.ts from a cron container would start Bun.serve and the
+ * run would never exit.
+ */
+export function parseFilters(url: URL): Filters {
+  const list = (key: string) => url.searchParams.getAll(key).filter(Boolean);
+  const num = (key: string) => {
+    const raw = url.searchParams.get(key);
+    if (raw === null || raw === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const sort = url.searchParams.get("sort");
+
+  return {
+    ...DEFAULT_FILTERS,
+    neighborhoods: list("neighborhood"),
+    types: list("type"),
+    forms: list("form"),
+    // The panel's "Kollektiv/kollegie" tick is sugar for two dwelling values;
+    // bare dwelling= parameters from older links still work unchanged.
+    dwellings:
+      url.searchParams.get("shared") === "1"
+        ? [...list("dwelling"), "kollektiv", "kollegium"]
+        : list("dwelling"),
+    furnishing: list("furnishing"),
+    gender: list("gender"),
+    rentMax: num("rentMax"),
+    roomSqmMin: num("roomSqmMin"),
+    availableFrom: url.searchParams.get("availableFrom") || null,
+    search: url.searchParams.get("q") || null,
+    includeUnknown: url.searchParams.get("includeUnknown") !== "0",
+    qualityOnly: url.searchParams.get("quality") === "1",
+    includeExpired: url.searchParams.get("includeExpired") === "1",
+    includeOld: url.searchParams.get("includeOld") === "1",
+    sort: SORTS.includes(sort as never) ? (sort as Filters["sort"]) : "newest",
+    limit: Math.min(num("limit") ?? DEFAULT_FILTERS.limit, 500),
+    offset: Math.max(num("offset") ?? 0, 0),
+  };
+}
+
+/**
+ * Filters → canonical wire format, the string an agent stores. Inverse of
+ * parseFilters for the MATCHING fields only: sort, paging and the two "show
+ * hidden" toggles are view preferences, not criteria — an agent that mailed
+ * expired listings because its creator once ticked "inkl. udløbne" would be a
+ * bug, so they are never serialized. Defaults are omitted, which makes the
+ * empty panel serialize to "" and lets the composed name fall back to
+ * "Alle opslag".
+ */
+export function serializeFilters(f: Filters): string {
+  const p = new URLSearchParams();
+  for (const value of f.forms) p.append("form", value);
+  for (const value of f.types) p.append("type", value);
+  // The panel's shared tick round-trips: exactly {kollektiv, kollegium}
+  // collapses back to shared=1; any other dwelling set stays bare parameters.
+  // Deduped first so serialize(parse(s)) is a fixed point even for a legacy
+  // link carrying both shared=1 and dwelling=kollektiv.
+  const dwellings = [...new Set(f.dwellings)];
+  if (dwellings.length === 2 && dwellings.includes("kollektiv") && dwellings.includes("kollegium")) {
+    p.set("shared", "1");
+  } else {
+    for (const value of dwellings) p.append("dwelling", value);
+  }
+  for (const value of f.neighborhoods) p.append("neighborhood", value);
+  for (const value of f.furnishing) p.append("furnishing", value);
+  for (const value of f.gender) p.append("gender", value);
+  if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
+  if (f.roomSqmMin !== null) p.set("roomSqmMin", String(f.roomSqmMin));
+  if (f.availableFrom) p.set("availableFrom", f.availableFrom);
+  if (f.search) p.set("q", f.search);
+  if (f.qualityOnly) p.set("quality", "1");
+  if (!f.includeUnknown) p.set("includeUnknown", "0");
+  return p.toString();
+}
+
 /**
  * The size a card actually prints. A room offer's size is its room — falling
  * back to the whole home sold a 414 m² kollektiv as a 414 kvm room, so an
@@ -81,9 +161,20 @@ const DISPLAYED_SQM =
  * the query means a listing lapses on the morning its deadline passes, with no
  * re-extraction and no cron; the alternative froze the answer at extraction
  * time and quietly kept stale rooms on the front page forever.
+ *
+ * Manual listings are exempt: a landlord's post lives until deactivated —
+ * their "ledig fra" is a move-in date, not a deadline. isFresh() still
+ * applies; Forny is their bump, and the stale mail warns before it lapses.
  */
 const notExpired = (alias: string) =>
-  `(${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
+  `(${alias}.source = 'manual' OR ${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
+
+/**
+ * What the public may see: every scraped listing (the Facebook group already
+ * published it), a landlord-authored one only while moderation says 'live'.
+ * Every statement using it must LEFT JOIN user_listings ul.
+ */
+const PUBLIC_GATE = "(l.source = 'facebook' OR ul.status = 'live')";
 
 /** How long a listing stays in the default view after its last posting activity. */
 const FRESH_DAYS = 14;
@@ -121,14 +212,16 @@ const ORDER: Record<Filters["sort"], string> = {
  */
 const LISTING_SOURCE = `
     SELECT
-      l.listing_group AS id, l.data, l.derived,
+      l.listing_group AS id, l.data, l.derived, l.source,
       p.url, p.author_name, p.posted_at, p.listed_at, p.text,
+      ul.status AS manual_status,
       c.copies, c.last_posted_at, i.images,
       -- How many rows the filters actually match, so the header can say
       -- "viser 20 af 47" without a second round trip.
       count(*) OVER ()::int AS match_count
     FROM listings l
     JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+    LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
     LEFT JOIN LATERAL (
       -- The canonical post is one of the copies, so a zero here means its own
       -- listing_group has gone stale rather than that the listing has no post.
@@ -154,6 +247,9 @@ interface ListingRow {
   id: string;
   data: unknown;
   derived: unknown;
+  source: string;
+  /** user_listings.status — null for every scraped listing. */
+  manual_status: string | null;
   url: string;
   author_name: string | null;
   posted_at: Date | string;
@@ -180,14 +276,32 @@ const iso = (value: Date | string | null | undefined): string | null => {
   return value instanceof Date ? value.toISOString() : String(value);
 };
 
-export async function queryListings(f: Filters): Promise<{ listings: unknown[]; matchCount: number }> {
+export interface QueryOptions {
+  /**
+   * Agent id whose already-mailed listings drop out of the result set. The
+   * digest diff happens in SQL rather than after the fetch, so a bump-heavy
+   * night cannot crowd genuinely new listings out of the LIMIT window.
+   */
+  excludeNotifiedFor?: string;
+}
+
+export async function queryListings(
+  f: Filters,
+  options: QueryOptions = {},
+): Promise<{ listings: unknown[]; matchCount: number }> {
   const params: unknown[] = [];
   // push returns the new length, which is exactly the 1-based $n this value gets.
   const bind = (value: unknown) => `$${params.push(value)}`;
 
-  const where: string[] = ["l.in_scope"];
+  const where: string[] = ["l.in_scope", PUBLIC_GATE];
   if (!f.includeExpired) where.push(notExpired("l"));
   if (!f.includeOld) where.push(isFresh("l"));
+  if (options.excludeNotifiedFor) {
+    where.push(
+      `NOT EXISTS (SELECT 1 FROM agent_notified an
+         WHERE an.agent_id = ${bind(options.excludeNotifiedFor)} AND an.listing_group = l.listing_group)`,
+    );
+  }
 
   /**
    * `unknownToken` is how this column spells "the post does not say" — the
@@ -299,6 +413,9 @@ function shape(r: ListingRow) {
   return {
     id: r.id,
     url: r.url,
+    // 'facebook' or 'manual' — the card badge and the detail page's contact
+    // section branch on it.
+    source: r.source,
     author: r.author_name,
     postedAt: iso(r.posted_at),
     listedAt: iso(r.listed_at),
@@ -314,22 +431,45 @@ function shape(r: ListingRow) {
   };
 }
 
-/**
- * One listing by id, for the detail page. Deliberately not scope-filtered: a
- * shared or bookmarked link must still open, even for a listing that has since
- * expired or fallen out of scope — the page says so rather than 404ing.
- */
-export async function listingById(id: string) {
+async function listingRow(id: string): Promise<ListingRow | null> {
   const rows = await sql.unsafe<ListingRow[]>(
     `${LISTING_SOURCE}
     WHERE l.listing_group = $1
     LIMIT 1`,
     [id],
   );
-  const row = rows[0];
+  return rows[0] ?? null;
+}
+
+/**
+ * One listing by id, for the detail page. Deliberately not scope-filtered: a
+ * shared or bookmarked link must still open, even for a listing that has since
+ * expired or fallen out of scope — the page says so rather than 404ing.
+ *
+ * Manual listings carry the same public gate as the list: a non-live one
+ * answers a tombstone rather than the listing, so the detail page can say
+ * "sandsynligvis udlejet" instead of the generic missing-post line. No viewer
+ * parameter — this endpoint is cached publicly and must never vary by session;
+ * the owner's preview channel is /api/mine/:id.
+ */
+export async function listingById(id: string) {
+  const row = await listingRow(id);
   if (!row) return null;
+  if (row.source === "manual" && row.manual_status !== "live") return { inactive: true } as const;
   // Full post text, not the card excerpt.
   return { ...shape(row), text: String(row.text ?? "") };
+}
+
+/**
+ * The owner-preview lookup behind /api/mine/:id — same shape as listingById so
+ * opret.html can prefill and opslag.html can render a banner-topped preview,
+ * but ungated and carrying the moderation status. The caller has already
+ * proven ownership; this must never serve a public route.
+ */
+export async function ownerListingById(id: string) {
+  const row = await listingRow(id);
+  if (!row) return null;
+  return { ...shape(row), text: String(row.text ?? ""), status: row.manual_status };
 }
 /** Facet counts for the sidebar, so empty options can be shown as disabled. */
 export async function facets(): Promise<unknown> {
@@ -339,7 +479,8 @@ export async function facets(): Promise<unknown> {
   const [counts, formRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
-      WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND l.neighborhood IS NOT NULL
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
     // The merged panel axis plus its shared-living refinement. Same combos the
     // forms clause in queryListings filters on, or the counts would lie.
@@ -350,7 +491,11 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'hus'))::int AS hus,
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
-      WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")}`),
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+    // The totals statement had no WHERE — its conditions are FILTER clauses —
+    // so the visibility gate becomes a new top-level WHERE: without it the
+    // sidebar would count hidden manual listings and disagree with the list.
     sql.unsafe<Array<Record<string, number>>>(`
       SELECT
         (count(*) FILTER (WHERE l.in_scope))::int AS in_scope,
@@ -363,7 +508,9 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
         -- Matches what the size filter and the card actually read.
         (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
-      FROM listings l`),
+      FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE ${PUBLIC_GATE}`),
   ]);
 
   return { neighborhoods: counts, forms: formRows[0] ?? {}, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
@@ -376,6 +523,8 @@ interface VersionRow {
   images_n: number;
   posts_at: Date | string | null;
   posts_n: number;
+  user_listings_at: Date | string | null;
+  user_listings_n: number;
   today: string;
 }
 
@@ -398,6 +547,11 @@ export async function dataVersion(): Promise<string> {
       (SELECT count(*)::int      FROM images)   AS images_n,
       (SELECT max(last_seen_at)  FROM posts)    AS posts_at,
       (SELECT count(*)::int      FROM posts)    AS posts_n,
+      -- Moderation moves visibility without touching any other table: an
+      -- approve or a deactivate must bust the listings ETag the same minute.
+      -- Every UPDATE on user_listings sets updated_at = now() by hand.
+      (SELECT max(updated_at)    FROM user_listings) AS user_listings_at,
+      (SELECT count(*)::int      FROM user_listings) AS user_listings_n,
       -- Expiry and freshness are functions of today, not of any table: without
       -- the date in the basis a cached 304 keeps serving yesterday's verdicts
       -- until the next ingest happens to move a timestamp.
@@ -410,6 +564,8 @@ export async function dataVersion(): Promise<string> {
     row?.images_n ?? 0,
     iso(row?.posts_at) ?? "empty",
     row?.posts_n ?? 0,
+    iso(row?.user_listings_at) ?? "empty",
+    row?.user_listings_n ?? 0,
     row?.today ?? "",
   ].join("|");
 
