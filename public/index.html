@@ -83,28 +83,35 @@
     /* Content clips at the padding box, so this transparent border is bottom
        air that survives internal scrolling — "Ryd filtre" scrolled to the end
        no longer sits on the clip edge. */
-    border-bottom: 12px solid transparent;
+    border-bottom: var(--bottom-air) solid transparent;
     /* Rows scrolled under an edge dissolve into the page background instead of
        clipping mid-line. The scroll listener raises each length only while
-       that edge actually hides more content, so nothing fades at rest. The
-       12px in the bottom stops mirrors the transparent border above: content
-       clips at the padding box, so without it the last 12px of ramp fade
-       nothing and the bottom edge eases visibly faster than the top. */
+       that edge actually hides more content, so nothing fades at rest.
+       --bottom-air ends the ramp at the padding box, where content actually
+       clips — measured from the border box the transparent border would eat
+       the ramp's tail and the bottom edge would ease faster than the top. */
+    --bottom-air: 12px;
+    --fade-len: 32px;
     --fade-top: 0px;
     --fade-bottom: 0px;
-    -webkit-mask-image: linear-gradient(to bottom,
+    --fade-mask: linear-gradient(to bottom,
       transparent 0, #000 var(--fade-top),
-      #000 calc(100% - var(--fade-bottom) - 12px), transparent calc(100% - 12px));
-    mask-image: linear-gradient(to bottom,
-      transparent 0, #000 var(--fade-top),
-      #000 calc(100% - var(--fade-bottom) - 12px), transparent calc(100% - 12px));
+      #000 calc(100% - var(--fade-bottom) - var(--bottom-air)),
+      transparent calc(100% - var(--bottom-air)));
+    -webkit-mask-image: var(--fade-mask);
+    mask-image: var(--fade-mask);
     transition: --fade-top 0.18s ease, --fade-bottom 0.18s ease;
     /* Focus-driven scrolling must park the focused row past the fade band,
        not under it, in engines that scroll the minimal distance. */
-    scroll-padding-block: 36px;
+    scroll-padding-block: calc(var(--fade-len) + 4px);
   }
-  #filters.can-scroll-up { --fade-top: 32px; }
-  #filters.can-scroll-down { --fade-bottom: 32px; }
+  #filters.can-scroll-up { --fade-top: var(--fade-len); }
+  #filters.can-scroll-down { --fade-bottom: var(--fade-len); }
+  /* Forced colors exist to guarantee contrast and do not neutralize masks, so
+     the alpha ramp would undo the guarantee; the crisp clip returns instead. */
+  @media (forced-colors: active) {
+    #filters { -webkit-mask-image: none; mask-image: none; }
+  }
   /* Registered, the lengths interpolate and the fade eases in; unregistered
      they snap, which is the same state a hair less gently. */
   @property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -636,15 +643,15 @@
       max-height: none;
       overflow-y: auto;
       padding: 14px clamp(16px, 3vw, 28px) 12px;
-      background: var(--bg);
     }
     /* The page behind the overlay must not scroll with it. hidden keeps the
        scroll offset frozen, so closing lands where the user left off. */
     body.filters-open { overflow: hidden; }
-    /* The fade mask erases the panel's entire paint, background included, and
-       here the panel floats over the card list — the fade bands became
-       windows onto the cards behind. The opaque ground lives on this fixed
-       underlay instead, safely outside the masked element. */
+    /* The panel itself paints no ground: the fade mask erases the element's
+       entire paint, background included, and here the panel floats over the
+       card list — a background of its own turned the fade bands into windows
+       onto the cards behind. This fixed underlay, safely outside the masked
+       element, is the overlay's single opaque ground. */
     body.filters-open::before {
       content: "";
       position: fixed;
@@ -1675,6 +1682,10 @@ async function loadFacets(boot) {
       const more = document.createElement("details");
       more.append(el("summary", null, `Vis ${rest.length} områder uden opslag lige nu`));
       for (const name of rest) more.append(hoodBox(name, counts.get(name) ?? 0, false));
+      // Opening the fold can grow the panel's content while its box stays
+      // put — the one growth neither the scroll listener nor the
+      // ResizeObserver sees, so the fade state is recomputed here.
+      more.addEventListener("toggle", renderFilterFade);
       box.append(more);
     }
   } catch {
@@ -1781,8 +1792,11 @@ addEventListener("keydown", (event) => {
 const filtersEl = $("#filters");
 function renderFilterFade() {
   const room = filtersEl.scrollHeight - filtersEl.clientHeight;
+  // 2px, not 1: at fractional zoom the two heights round independently of the
+  // fractional scrollTop, and a 1px slack left the bottom fade stuck on with
+  // the panel scrolled fully to the end.
   filtersEl.classList.toggle("can-scroll-up", filtersEl.scrollTop > 1);
-  filtersEl.classList.toggle("can-scroll-down", room - filtersEl.scrollTop > 1);
+  filtersEl.classList.toggle("can-scroll-down", room - filtersEl.scrollTop > 2);
 }
 filtersEl.addEventListener("scroll", renderFilterFade, { passive: true });
 // Fires once on observe, which is also the initial render; box-size changes
