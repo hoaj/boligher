@@ -2,6 +2,7 @@ import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { getImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
+import { groupStatuses, ingestRuns } from "../admin";
 import {
   DEFAULT_FILTERS,
   dataVersion,
@@ -176,6 +177,13 @@ async function handle(request: Request): Promise<Response> {
       const { errors } = await collectUsage();
       return json({ ...(await usagePayload()), errors }, request, { "cache-control": "no-store" });
     }
+    if (url.pathname === "/api/admin/indhentning") {
+      return json(
+        { groups: await groupStatuses(), runs: await ingestRuns() },
+        request,
+        { "cache-control": "no-store" },
+      );
+    }
     return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
   }
 
@@ -185,18 +193,22 @@ async function handle(request: Request): Promise<Response> {
 
   // Admin pages live under /admin/; forbrug is the first and the landing.
   // Shells are public like every static file; the numbers only arrive once
-  // the page presents the key.
+  // the page presents the key. TLS ends at the proxy, so redirects rebuild
+  // the origin from the forwarded proto — url.origin would say http.
+  const origin = `${request.headers.get("x-forwarded-proto") ?? url.protocol.slice(0, -1)}://${url.host}`;
   if (url.pathname === "/admin" || url.pathname === "/admin/") {
-    return Response.redirect(`${url.origin}/admin/forbrug`, 308);
+    return Response.redirect(`${origin}/admin/forbrug`, 308);
   }
   // The address the page first shipped on.
   if (url.pathname === "/forbrug") {
-    return Response.redirect(`${url.origin}/admin/forbrug${url.search}`, 308);
+    return Response.redirect(`${origin}/admin/forbrug${url.search}`, 308);
   }
-  if (url.pathname === "/admin/forbrug") {
-    const page = await serveStatic("/admin/forbrug.html", "public, max-age=60", request);
-    if (page) return page;
-    return new Response("public/admin/forbrug.html mangler", { status: 500 });
+  for (const page of ["forbrug", "indhentning"]) {
+    if (url.pathname === `/admin/${page}`) {
+      const shell = await serveStatic(`/admin/${page}.html`, "public, max-age=60", request);
+      if (shell) return shell;
+      return new Response(`public/admin/${page}.html mangler`, { status: 500 });
+    }
   }
 
   if (url.pathname === "/health") {

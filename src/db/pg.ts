@@ -163,5 +163,23 @@ export async function migrate(): Promise<void> {
         data        jsonb NOT NULL
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_usage_snapshots ON usage_snapshots(provider, captured_at DESC)`;
+
+    // One row per nightly ingest run, for /admin/indhentning's history.
+    // ingest_state only keeps the latest outcome per group; this is the log.
+    await tx`
+      CREATE TABLE IF NOT EXISTS ingest_runs (
+        id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        started_at     timestamptz NOT NULL,
+        finished_at    timestamptz NOT NULL DEFAULT now(),
+        ok             boolean NOT NULL,
+        new_posts      int NOT NULL DEFAULT 0,
+        images         int NOT NULL DEFAULT 0,
+        extracted      int NOT NULL DEFAULT 0,
+        extract_failed int NOT NULL DEFAULT 0,
+        groups_ok      int NOT NULL DEFAULT 0,
+        groups_failed  int NOT NULL DEFAULT 0,
+        error          text
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_ingest_runs_started ON ingest_runs(started_at DESC)`;
   });
 }

@@ -9,6 +9,7 @@ import {
   clusterListings,
   postsNeedingImages,
   getWatermark,
+  recordIngestRun,
   setWatermark,
   upsertPosts,
 } from "../store";
@@ -84,6 +85,8 @@ async function main(): Promise<void> {
 
   let totalNew = 0;
   const freshPosts: FacebookGroupPost[] = [];
+  let groupsOk = 0;
+  let groupsFailed = 0;
 
   // Each group has its own watermark and its own failure handling, so they are
   // independent; awaiting them in turn made the cron take the sum of four Apify
@@ -103,10 +106,12 @@ async function main(): Promise<void> {
       const newest = newestPostTime(posts);
       await setWatermark(groupUrl, newest, "ok", posts.length);
       freshPosts.push(...posts);
+      groupsOk += 1;
     } catch (error) {
       const message = describe(error);
       console.error(`[fetch] ${groupUrl} FAILED: ${message}`);
       await setWatermark(groupUrl, null, `error: ${message.slice(0, 200)}`, 0);
+      groupsFailed += 1;
     }
   });
 
@@ -146,12 +151,51 @@ async function main(): Promise<void> {
       `${ok} extracted · ${failed} failed`,
   );
 
-  if (failed > 0 && ok === 0 && totalNew > 0) {
-    // Every extraction failing while posts arrived means the model or its
-    // credentials are broken; fail the run so Railway surfaces it.
-    process.exit(1);
+  // Every extraction failing while posts arrived means the model or its
+  // credentials are broken; the run is recorded as failed and exits red so
+  // Railway surfaces it.
+  const extractionBroken = failed > 0 && ok === 0 && totalNew > 0;
+  try {
+    await recordIngestRun({
+      startedAt: new Date(startedAt),
+      ok: !extractionBroken,
+      newPosts: totalNew,
+      images: storedImages,
+      extracted: ok,
+      extractFailed: failed,
+      groupsOk,
+      groupsFailed,
+      error: extractionBroken ? "al udtrækning fejlede" : undefined,
+    });
+  } catch (error) {
+    console.error(`[runs] ${describe(error)}`);
   }
+
+  if (extractionBroken) process.exit(1);
 }
 
-await main();
+const runStartedAt = new Date();
+try {
+  await main();
+} catch (error) {
+  // The failure itself must land in the run log — a crash the admin page
+  // cannot see is a night silently lost.
+  console.error(`[ingest] ${describe(error)}`);
+  try {
+    await recordIngestRun({
+      startedAt: runStartedAt,
+      ok: false,
+      newPosts: 0,
+      images: 0,
+      extracted: 0,
+      extractFailed: 0,
+      groupsOk: 0,
+      groupsFailed: 0,
+      error: describe(error).slice(0, 500),
+    });
+  } catch {
+    // the database being the thing that is down is the one unloggable case
+  }
+  process.exit(1);
+}
 process.exit(0);

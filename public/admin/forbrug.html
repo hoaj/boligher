@@ -66,6 +66,15 @@
   h1.summary { margin: 0; font-size: 13px; font-weight: 400; color: var(--muted); }
   h1.summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
 
+  .adminnav { display: flex; gap: 14px; margin-left: 4px; }
+  .adminnav a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  .adminnav a:hover { color: var(--ink); }
+  .adminnav a[aria-current="page"] {
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
   .header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   #status { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
@@ -263,6 +272,10 @@
 <header class="site-header">
   <a class="wordmark" href="/">boligher</a>
   <h1 class="summary">Forbrug</h1>
+  <nav class="adminnav" aria-label="Admin">
+    <a href="/admin/forbrug" aria-current="page">Forbrug</a>
+    <a href="/admin/indhentning">Indhentning</a>
+  </nav>
   <div class="header-actions">
     <span id="status" aria-live="polite"></span>
     <div class="seg" role="group" aria-label="Valuta">

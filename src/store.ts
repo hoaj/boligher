@@ -428,3 +428,23 @@ export async function postsNeedingImages(legacyIds: string[]): Promise<Set<strin
   `) as Array<{ legacy_id: string }>;
   return new Set(rows.map((r) => r.legacy_id));
 }
+
+/** One row per ingest run — the history behind /admin/indhentning. */
+export async function recordIngestRun(run: {
+  startedAt: Date;
+  ok: boolean;
+  newPosts: number;
+  images: number;
+  extracted: number;
+  extractFailed: number;
+  groupsOk: number;
+  groupsFailed: number;
+  error?: string;
+}): Promise<void> {
+  await sql`
+    INSERT INTO ingest_runs
+      (started_at, ok, new_posts, images, extracted, extract_failed, groups_ok, groups_failed, error)
+    VALUES
+      (${run.startedAt}, ${run.ok}, ${run.newPosts}, ${run.images}, ${run.extracted},
+       ${run.extractFailed}, ${run.groupsOk}, ${run.groupsFailed}, ${run.error ?? null})`;
+}

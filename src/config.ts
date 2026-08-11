@@ -48,8 +48,23 @@ export const GROUP_URLS = [
 export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 
 /**
- * The Railway workspace the /forbrug dashboard reads usage for. Not a secret —
- * every query against it still needs RAILWAY_API_TOKEN.
+ * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
+ * secret — every query against it still needs RAILWAY_API_TOKEN.
  */
 export const RAILWAY_WORKSPACE_ID = "9a3a40c6-14fe-4717-aa12-b206402a7798";
+
+/**
+ * Display names for the admin pages only — the URL stays the identity
+ * everywhere else (see the watermark trap in CLAUDE.md). An unmapped group
+ * falls back to its URL slug.
+ */
+export const GROUP_NAMES: Record<string, string> = {
+  "https://www.facebook.com/groups/1882881398604112": "Kollektiver i København",
+  "https://www.facebook.com/groups/LedigeLejlighederKBH": "Ledige Lejligheder KBH",
+  "https://www.facebook.com/groups/lejeboligerKBH": "Lejeboliger København",
+  "https://www.facebook.com/groups/vaerlserkobenhavn": "Værelser København",
+  "https://www.facebook.com/groups/lejlighederNorrebro": "Lejligheder til leje på Nørrebro",
+  "https://www.facebook.com/groups/boliger.koebenhavn": "Boliger København",
+  "https://www.facebook.com/groups/46683458652": "Lejligheder, værelser til leje og udleje i KBH",
+};
 

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>boligher — indhentning</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<!-- Same ?v= as the other pages — they must move together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
+<style>
+  /* Status pair for the run chart: the site accent stepped up to mark chroma,
+     and a failure red. Never color alone — legend, labels and the table carry
+     identity. */
+  :root {
+    --ok: #0f7a4c;
+    --bad: #b3383d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ok: #2f9e69;
+      --bad: #e06c65;
+    }
+  }
+
+  /* ---------- header, as on the front page ---------- */
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px 12px;
+    flex-wrap: wrap;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .wordmark {
+    position: relative;
+    padding: 4px 11px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: inherit;
+    text-decoration: none;
+  }
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
+  h1.summary { margin: 0; font-size: 13px; font-weight: 400; color: var(--muted); }
+  h1.summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
+
+  .adminnav { display: flex; gap: 14px; margin-left: auto; }
+  .adminnav a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  .adminnav a:hover { color: var(--ink); }
+  .adminnav a[aria-current="page"] {
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  /* ---------- layout ---------- */
+
+  main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 48px;
+    display: grid;
+    gap: 16px;
+  }
+  [hidden] { display: none !important; }
+
+  .panel {
+    padding: 14px 16px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .panel h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .legend .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+  #chart svg { display: block; width: 100%; height: auto; }
+  .empty { padding: 24px 0 16px; font-size: 14px; color: var(--muted); text-align: center; }
+
+  #tooltip {
+    position: fixed;
+    z-index: 30;
+    max-width: 260px;
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  #tooltip .day { font-weight: 600; margin-bottom: 4px; }
+  #tooltip .row { display: flex; gap: 10px; justify-content: space-between; }
+  #tooltip .row .k { color: var(--muted); }
+
+  details.astable { margin-top: 10px; }
+  details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer; }
+
+  /* ---------- tables ---------- */
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th {
+    padding: 4px 8px 4px 0;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+    border-bottom: 1px solid var(--line);
+  }
+  td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.dim { color: var(--muted); }
+  td.warn { color: var(--warn); }
+  .tablewrap { overflow-x: auto; }
+
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+  .dot.ok { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .dot.wait { background: var(--line-strong); }
+
+  .grouplink { color: inherit; text-decoration: none; }
+  .grouplink:hover { text-decoration: underline; }
+  .groupurl { font-size: 12px; color: var(--faint); word-break: break-all; }
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .foot { margin: 4px 2px 0; font-size: 12px; color: var(--faint); }
+
+  /* ---------- key gate ---------- */
+
+  #gate { max-width: 380px; margin: 10vh auto 0; display: grid; gap: 10px; }
+  #gate p { margin: 0; font-size: 13px; color: var(--muted); }
+  #gate form { display: flex; gap: 8px; }
+  #gate input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+  }
+  .btn {
+    padding: 8px 14px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--panel);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #gate .warntext { font-size: 12px; color: var(--warn); min-height: 1em; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="wordmark" href="/">boligher</a>
+  <h1 class="summary">Indhentning</h1>
+  <nav class="adminnav" aria-label="Admin">
+    <a href="/admin/forbrug">Forbrug</a>
+    <a href="/admin/indhentning" aria-current="page">Indhentning</a>
+  </nav>
+</header>
+
+<main>
+  <section id="gate" class="panel" hidden>
+    <h2>Adgangsnøgle</h2>
+    <p>Siden viser, hvad der skrabes og hvordan kørslerne går. Nøglen er BOLIGHER_ADMIN_KEY fra miljøet.</p>
+    <form id="gate-form">
+      <input id="gate-key" type="password" autocomplete="current-password" aria-label="Adgangsnøgle">
+      <button class="btn" type="submit">Lås op</button>
+    </form>
+    <span id="gate-error" class="warntext"></span>
+  </section>
+
+  <div id="board" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Kørsler pr. dag</h2>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="swatch" style="background: var(--ok)"></span>OK</li>
+          <li><span class="swatch" style="background: var(--bad)"></span>Fejlet</li>
+        </ul>
+      </div>
+      <div id="chart"></div>
+      <details class="astable">
+        <summary>Vis som tabel</summary>
+        <div class="tablewrap"><table id="runs-table"></table></div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Grupper der skrabes</h2></div>
+      <div class="tablewrap"><table id="groups-table"></table></div>
+    </section>
+
+    <p class="foot">Én kørsel hver nat kl. 05 UTC. Grupperne hentes parallelt, så en enkelt gruppe kan
+      fejle uden at kørslen gør. Historikken starter ved siden af — nætter før den findes ikke i loggen.</p>
+  </div>
+</main>
+
+<div id="tooltip" hidden></div>
+
+<script type="module">
+  const KEY_STORE = "boligher-admin-key";
+  {
+    const url = new URL(location.href);
+    const fromUrl = url.searchParams.get("key");
+    if (fromUrl) {
+      localStorage.setItem(KEY_STORE, fromUrl);
+      history.replaceState(null, "", url.pathname);
+    }
+  }
+  let adminKey = localStorage.getItem(KEY_STORE) ?? "";
+
+  const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+  const timeFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "text") node.textContent = v;
+      else if (k === "class") node.className = v;
+      else node.setAttribute(k, v);
+    }
+    for (const child of children) node.append(child);
+    return node;
+  }
+  const $ = (sel) => document.querySelector(sel);
+
+  async function api(path) {
+    const response = await fetch(path, { headers: { "x-admin-key": adminKey } });
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 403) {
+      showGate(adminKey ? body.error ?? "Adgangsnøglen er forkert" : "");
+      return null;
+    }
+    if (!response.ok) throw new Error(body.error ?? `Serveren svarede ${response.status}`);
+    return body;
+  }
+
+  function showGate(message) {
+    $("#gate").hidden = false;
+    $("#board").hidden = true;
+    $("#gate-error").textContent = message;
+    $("#gate-key").focus();
+  }
+
+  $("#gate-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    adminKey = $("#gate-key").value.trim();
+    localStorage.setItem(KEY_STORE, adminKey);
+    load();
+  });
+
+  /* ---------- runs chart ---------- */
+
+  const SVG = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function topRoundedPath(x, y, w, h, r) {
+    const rr = Math.min(r, h, w / 2);
+    return (
+      `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} ` +
+      `H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`
+    );
+  }
+
+  function byDay(runs) {
+    const days = new Map();
+    for (const run of runs) {
+      const day = run.startedAt.slice(0, 10);
+      if (!days.has(day)) days.set(day, { day, okCount: 0, failCount: 0, runs: [] });
+      const entry = days.get(day);
+      entry.runs.push(run);
+      if (run.ok) entry.okCount += 1;
+      else entry.failCount += 1;
+    }
+    return [...days.values()].sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-30);
+  }
+
+  function drawChart(days) {
+    const host = $("#chart");
+    host.textContent = "";
+    if (!days.length) {
+      host.append(el("p", { class: "empty", text: "Ingen kørsler i loggen endnu — den første registreres ved næste natlige indhentning." }));
+      return;
+    }
+
+    const W = 720, H = 190;
+    const m = { top: 10, right: 8, bottom: 26, left: 34 };
+    const plotW = W - m.left - m.right;
+    const plotH = H - m.top - m.bottom;
+
+    const maxTotal = Math.max(...days.map((d) => d.okCount + d.failCount));
+    const step = maxTotal > 4 ? Math.ceil(maxTotal / 4) : 1;
+    const yMax = Math.max(step, Math.ceil(maxTotal / step) * step);
+    const y = (v) => m.top + plotH * (1 - v / yMax);
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      role: "img",
+      "aria-label": "Kørsler pr. dag, OK og fejlede — tallene står i tabellen nedenfor",
+    });
+
+    for (let v = 0; v <= yMax; v += step) {
+      svg.append(svgEl("line", {
+        x1: m.left, x2: W - m.right, y1: y(v), y2: y(v),
+        stroke: "var(--line)", "stroke-width": v === 0 ? 1.5 : 1,
+      }));
+      const tick = svgEl("text", {
+        x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end",
+        "font-size": 11, fill: "var(--faint)",
+      });
+      tick.textContent = String(v);
+      svg.append(tick);
+    }
+
+    const band = plotW / days.length;
+    const barW = Math.min(24, band * 0.6);
+    const GAP = 2;
+
+    days.forEach((entry, i) => {
+      const x = m.left + band * i + (band - barW) / 2;
+      const stack = [
+        { value: entry.okCount, color: "var(--ok)" },
+        { value: entry.failCount, color: "var(--bad)" },
+      ].filter((s) => s.value > 0);
+
+      let cursor = y(0);
+      stack.forEach((segment, j) => {
+        const h = (segment.value / yMax) * plotH;
+        const top = cursor - h;
+        const inset = j > 0 ? GAP : 0;
+        const height = Math.max(0.5, h - inset);
+        const mark = j === stack.length - 1
+          ? svgEl("path", { d: topRoundedPath(x, top, barW, height, 4), fill: segment.color })
+          : svgEl("rect", { x, y: top, width: barW, height, fill: segment.color });
+        svg.append(mark);
+        cursor = top;
+      });
+
+      const label = svgEl("text", {
+        x: x + barW / 2, y: H - 8, "text-anchor": "middle",
+        "font-size": 11, fill: "var(--faint)",
+      });
+      const d = new Date(entry.day + "T12:00:00");
+      if (i % (days.length > 9 ? 2 : 1) === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
+      svg.append(label);
+
+      const hit = svgEl("rect", {
+        x: m.left + band * i, y: m.top, width: band, height: plotH,
+        fill: "transparent",
+      });
+      hit.addEventListener("pointerenter", (event) => showTip(event, entry));
+      hit.addEventListener("pointermove", moveTip);
+      hit.addEventListener("pointerleave", hideTip);
+      svg.append(hit);
+    });
+
+    host.append(svg);
+  }
+
+  const tooltip = $("#tooltip");
+  function showTip(event, entry) {
+    tooltip.textContent = "";
+    tooltip.append(el("div", { class: "day", text: dayFmt.format(new Date(entry.day + "T12:00:00")) }));
+    for (const run of entry.runs) {
+      tooltip.append(
+        el("div", { class: "row" }, [
+          el("span", { class: "k", text: new Date(run.startedAt).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) }),
+          el("span", { text: run.ok ? `OK · ${run.newPosts} nye` : "Fejlet" }),
+        ]),
+      );
+    }
+    tooltip.hidden = false;
+    moveTip(event);
+  }
+  function moveTip(event) {
+    const pad = 14;
+    const rect = tooltip.getBoundingClientRect();
+    let x = event.clientX + pad;
+    if (x + rect.width > innerWidth - 8) x = event.clientX - rect.width - pad;
+    const yPos = Math.max(8, Math.min(event.clientY - rect.height / 2, innerHeight - rect.height - 8));
+    tooltip.style.left = `${x}px`;
+    tooltip.style.top = `${yPos}px`;
+  }
+  function hideTip() {
+    tooltip.hidden = true;
+  }
+
+  /* ---------- tables ---------- */
+
+  function runsTable(runs) {
+    const table = $("#runs-table");
+    table.textContent = "";
+    const head = el("tr");
+    for (const [i, h] of ["Tidspunkt", "Status", "Nye opslag", "Udtræk ok", "Udtræk fejlet", "Grupper ok", "Grupper fejlet"].entries()) {
+      head.append(el("th", { class: i >= 2 ? "num" : "", text: h }));
+    }
+    table.append(el("thead", {}, [head]));
+    const body = el("tbody");
+    for (const run of [...runs].reverse()) {
+      body.append(el("tr", {}, [
+        el("td", { class: "dim", text: timeFmt.format(new Date(run.startedAt)) }),
+        el("td", { class: run.ok ? "" : "warn", text: run.ok ? "OK" : `Fejlet${run.error ? ` — ${run.error}` : ""}` }),
+        el("td", { class: "num", text: String(run.newPosts) }),
+        el("td", { class: "num", text: String(run.extracted) }),
+        el("td", { class: "num", text: String(run.extractFailed) }),
+        el("td", { class: "num", text: String(run.groupsOk) }),
+        el("td", { class: "num", text: String(run.groupsFailed) }),
+      ]));
+    }
+    table.append(body);
+  }
+
+  function groupsTable(groups) {
+    const table = $("#groups-table");
+    table.textContent = "";
+    const head = el("tr");
+    for (const [i, h] of ["Gruppe", "Status", "Sidste kørsel", "Opslag set", "Nyeste opslag"].entries()) {
+      head.append(el("th", { class: i >= 3 ? "num" : "", text: h }));
+    }
+    table.append(el("thead", {}, [head]));
+    const body = el("tbody");
+    for (const group of groups) {
+      const nameCell = el("td", {}, [
+        el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
+        el("div", { class: "groupurl", text: group.url }),
+      ]);
+      if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
+
+      let statusCell;
+      if (group.status === "ok") {
+        statusCell = el("td", {}, [el("span", { class: "dot ok" }), document.createTextNode("OK")]);
+      } else if (group.status) {
+        statusCell = el("td", { class: "warn" }, [el("span", { class: "dot bad" }), document.createTextNode(group.status)]);
+      } else {
+        statusCell = el("td", { class: "dim" }, [el("span", { class: "dot wait" }), document.createTextNode("venter på første kørsel")]);
+      }
+
+      body.append(el("tr", {}, [
+        nameCell,
+        statusCell,
+        el("td", { class: "dim", text: group.lastRunAt ? timeFmt.format(new Date(group.lastRunAt)) : "—" }),
+        el("td", { class: "num", text: String(group.postsSeen) }),
+        el("td", { class: "num dim", text: group.lastPostAt ? dayFmt.format(new Date(group.lastPostAt)) : "—" }),
+      ]));
+    }
+    table.append(body);
+  }
+
+  /* ---------- assembly ---------- */
+
+  function render(payload) {
+    $("#gate").hidden = true;
+    $("#board").hidden = false;
+    const days = byDay(payload.runs);
+    drawChart(days);
+    runsTable(payload.runs);
+    groupsTable(payload.groups);
+  }
+
+  async function load() {
+    try {
+      const payload = await api("/api/admin/indhentning");
+      if (payload) render(payload);
+    } catch (error) {
+      showGate(String(error.message ?? error));
+    }
+  }
+
+  if (adminKey) load();
+  else showGate("");
+</script>
+</body>
+</html>
