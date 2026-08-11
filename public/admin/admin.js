@@ -72,15 +72,20 @@ export function adminPage({ current, onLoad }) {
   }
   let adminKey = localStorage.getItem(KEY_STORE) ?? "";
 
+  // The h1 is for screen readers only: a visible title between the wordmark
+  // and the nav made the tabs shift sideways on every page switch, because
+  // each page name has a different width. The highlighted tab is the visible
+  // page identity.
   document.body.prepend(
     el("header", { class: "site-header" }, [
       el("a", { class: "wordmark", href: "/", text: "boligher" }),
-      el("h1", { class: "summary", text: PAGES.find(([p]) => p === current)?.[1] ?? current }),
+      el("h1", { class: "sr-only", text: PAGES.find(([p]) => p === current)?.[1] ?? current }),
       el("nav", { class: "adminnav", "aria-label": "Admin" },
         PAGES.map(([page, label]) =>
           el("a", {
             href: `/admin/${page}`,
             text: label,
+            "data-label": label,
             ...(page === current ? { "aria-current": "page" } : {}),
           }))),
       el("div", { class: "header-actions", id: "admin-actions" }),
