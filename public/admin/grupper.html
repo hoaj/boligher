@@ -62,7 +62,7 @@
   const colorOf = (index) => `var(--g${index + 1})`;
 
   const money = () => moneyFormatter(payload?.usdToDkk ?? null);
-  const costPerPost = () => (payload?.postUsd ?? 0.0026) * money().factor;
+  const costPerPost = () => (payload?.postUsd ?? 0.007) * money().factor;
 
   function cell(url, day) {
     return payload.groupDaily.find((row) => row.url === url && row.day === day) ?? null;

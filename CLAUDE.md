@@ -137,7 +137,8 @@ Every model call is real money, and so is every Apify run.
 - **Bumping `SCHEMA_VERSION` re-extracts the whole corpus.** Only do it when the
   schema, the prompt, or the model genuinely changed.
 - **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
-  `bun run seed` loads them. Apify bills ~$2.60 per 1000 posts.
+  `bun run seed` loads them. Apify bills ~$7 per 1000 posts ($0.005/post plus
+  the $0.002 date-filter add-on; measured from run pricingInfo, Aug 2026).
 - Extraction is idempotent: a run with nothing new makes zero model calls.
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
   not re-paid for every night.

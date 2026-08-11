@@ -198,5 +198,19 @@ export async function migrate(): Promise<void> {
         error          text
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_group_runs ON ingest_group_runs(group_url, run_started_at DESC)`;
+
+    // Apify's own run log, copied home by the usage collector. The usage API
+    // meters the scraper in dollars, not posts, so the billed post count only
+    // exists per run — and Apify forgets runs after its retention window.
+    // This table is what lets /forbrug price a post for an arbitrary period.
+    await tx`
+      CREATE TABLE IF NOT EXISTS apify_runs (
+        run_id     text PRIMARY KEY,
+        started_at timestamptz NOT NULL,
+        status     text NOT NULL,
+        posts      int NOT NULL DEFAULT 0,
+        usd        double precision NOT NULL DEFAULT 0
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_apify_runs_started ON apify_runs(started_at DESC)`;
   });
 }
