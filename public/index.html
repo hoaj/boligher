@@ -71,15 +71,44 @@
     top: calc(var(--header-h) + 12px);
     max-height: calc(100vh - var(--header-h) - 12px - 16px);
     overflow-y: auto;
+    /* overflow-y alone computes the other axis to auto, which let a trackpad
+       pan shove the panel sideways; the panel scrolls vertically only. */
+    overflow-x: hidden;
     overscroll-behavior: contain;
     display: grid;
     gap: 12px;
-    padding-right: 6px;
+    /* 14px, not 6: the scrollbar paints in the rightmost ~8px, so anything
+       closer sat visually glued to the thumb. */
+    padding-right: 14px;
     /* Content clips at the padding box, so this transparent border is bottom
        air that survives internal scrolling — "Ryd filtre" scrolled to the end
        no longer sits on the clip edge. */
     border-bottom: 12px solid transparent;
+    /* Rows scrolled under an edge dissolve into the page background instead of
+       clipping mid-line. The scroll listener raises each length only while
+       that edge actually hides more content, so nothing fades at rest. The
+       12px in the bottom stops mirrors the transparent border above: content
+       clips at the padding box, so without it the last 12px of ramp fade
+       nothing and the bottom edge eases visibly faster than the top. */
+    --fade-top: 0px;
+    --fade-bottom: 0px;
+    -webkit-mask-image: linear-gradient(to bottom,
+      transparent 0, #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom) - 12px), transparent calc(100% - 12px));
+    mask-image: linear-gradient(to bottom,
+      transparent 0, #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom) - 12px), transparent calc(100% - 12px));
+    transition: --fade-top 0.18s ease, --fade-bottom 0.18s ease;
+    /* Focus-driven scrolling must park the focused row past the fade band,
+       not under it, in engines that scroll the minimal distance. */
+    scroll-padding-block: 36px;
   }
+  #filters.can-scroll-up { --fade-top: 32px; }
+  #filters.can-scroll-down { --fade-bottom: 32px; }
+  /* Registered, the lengths interpolate and the fade eases in; unregistered
+     they snap, which is the same state a hair less gently. */
+  @property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
   /* macOS overlay scrollbars drew a wide grey bar across the fieldsets'
      rounded corners. Styled, the bar becomes a thin gutter of its own: the
@@ -197,8 +226,10 @@
 
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
-     <details> with the empty områder stays inside the scroller. */
-  #hoods { max-height: 208px; overflow-y: auto; }
+     <details> with the empty områder stays inside the scroller. The right
+     padding keeps the counts out from under the scrollbar, which paints over
+     the rightmost ~8px of the box. */
+  #hoods { max-height: 208px; overflow-y: auto; overflow-x: hidden; padding-right: 12px; }
 
   /* The price control, hand-built from one native range input: no build step
      and no libraries, and the native element is the only thing that arrives
@@ -610,6 +641,17 @@
     /* The page behind the overlay must not scroll with it. hidden keeps the
        scroll offset frozen, so closing lands where the user left off. */
     body.filters-open { overflow: hidden; }
+    /* The fade mask erases the panel's entire paint, background included, and
+       here the panel floats over the card list — the fade bands became
+       windows onto the cards behind. The opaque ground lives on this fixed
+       underlay instead, safely outside the masked element. */
+    body.filters-open::before {
+      content: "";
+      position: fixed;
+      inset: var(--header-h) 0 0;
+      z-index: 14;
+      background: var(--bg);
+    }
   }
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
@@ -1733,6 +1775,20 @@ addEventListener("keydown", (event) => {
   $("#filterToggle").focus();
 });
 
+/* The panel clips scrolled-under rows mid-line; these classes drive the mask
+   that fades them out instead. Each edge fades only while it hides more
+   content, so a panel at rest keeps its crisp border. */
+const filtersEl = $("#filters");
+function renderFilterFade() {
+  const room = filtersEl.scrollHeight - filtersEl.clientHeight;
+  filtersEl.classList.toggle("can-scroll-up", filtersEl.scrollTop > 1);
+  filtersEl.classList.toggle("can-scroll-down", room - filtersEl.scrollTop > 1);
+}
+filtersEl.addEventListener("scroll", renderFilterFade, { passive: true });
+// Fires once on observe, which is also the initial render; box-size changes
+// (viewport resize, the mobile overlay opening) re-run it from here.
+new ResizeObserver(renderFilterFade).observe(filtersEl);
+
 // The header's height is not a constant across zoom levels and widths, so
 // whatever sticks below it reads the measured height.
 const header = $(".site-header");
@@ -1766,6 +1822,9 @@ $("#cards").replaceChildren(...Array.from({ length: 8 }, skeletonCard));
 // load() does not depend on the facets, so it no longer waits for them — the two
 // round trips were serialised, which doubled time to first listing.
 await Promise.all([loadFacets(boot), load()]);
+// The facets grew the panel's content without resizing its box, which is the
+// one change the ResizeObserver above cannot see.
+renderFilterFade();
 </script>
 </body>
 </html>
