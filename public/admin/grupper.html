@@ -231,7 +231,7 @@
     const table = $("#funnel-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Gruppe", "Opslag i alt", "Brugbare opslag", "Brugbare boliger", "Andel brugbar"].entries()) {
+    for (const [i, h] of ["Gruppe", "Opslag i alt", "Brugbare opslag", "Heraf unikke boliger", "Andel brugbar"].entries()) {
       head.append(el("th", { class: i >= 1 ? "num" : "", text: h }));
     }
     table.append(el("thead", {}, [head]));
