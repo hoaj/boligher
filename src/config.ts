@@ -20,8 +20,6 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/lejeboligerKBH",
   // Værelser København — single rooms
   "https://www.facebook.com/groups/vaerlserkobenhavn",
-  // Lejligheder til leje på Nørrebro — whole apartments, confirmed public 2026-08
-  "https://www.facebook.com/groups/lejlighederNorrebro",
   // Boliger København — whole homes city-wide
   "https://www.facebook.com/groups/boliger.koebenhavn",
 ];
@@ -33,6 +31,9 @@ export const GROUP_URLS = [
  *
  *   682227525150336                     ROOMMATE/ROOM COPENHAGEN DENMARK — rooms, English, confirmed public
  *   findroomandroommatesinCopenhagen    rooms, English
+ *   lejlighederNorrebro                 Lejligheder til leje på Nørrebro — whole apartments, confirmed
+ *                                       public; removed on request 2026-08, ingest_state watermark
+ *                                       deleted with it. Re-adding pays a cold start.
  *   392100670895026 / 276651505784150 / 903433176531524 / 714147912053272
  *                                       unidentifiable logged-out; check in a browser before paying a cold start
  *
@@ -72,7 +73,6 @@ export const GROUP_NAMES: Record<string, string> = {
   "https://www.facebook.com/groups/LedigeLejlighederKBH": "Ledige Lejligheder KBH",
   "https://www.facebook.com/groups/lejeboligerKBH": "Lejeboliger København",
   "https://www.facebook.com/groups/vaerlserkobenhavn": "Værelser København",
-  "https://www.facebook.com/groups/lejlighederNorrebro": "Lejligheder til leje på Nørrebro",
   "https://www.facebook.com/groups/boliger.koebenhavn": "Boliger København",
 };
 
