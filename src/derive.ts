@@ -181,8 +181,8 @@ export interface Derived {
   dwelling: Dwelling;
   /**
    * Move-in is "med det samme" / "hurtigst muligt" / unstated. The stored
-   * available_from is discarded for these rows and the UI says "Snarest
-   * muligt"; the realistic move-in date (the coming 1st) depends on today and
+   * available_from is discarded for these rows — card and detail print no
+   * date; the realistic move-in date (the coming 1st) depends on today and
    * is computed in the query, like expiry.
    */
   move_in_asap: boolean;
