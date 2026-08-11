@@ -838,7 +838,7 @@
 
   async function load() {
     try {
-      const payload = await api("/api/usage");
+      const payload = await api("/api/admin/usage");
       if (payload) render(payload);
     } catch (error) {
       showGate(String(error.message ?? error));
@@ -850,7 +850,7 @@
     button.disabled = true;
     $("#status").textContent = "Aflæser …";
     try {
-      const payload = await api("/api/usage/refresh", { method: "POST" });
+      const payload = await api("/api/admin/usage/refresh", { method: "POST" });
       if (payload) render(payload);
     } catch (error) {
       $("#status").textContent = String(error.message ?? error);

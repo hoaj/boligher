@@ -159,29 +159,44 @@ function adminKeyOk(url: URL, request: Request): boolean {
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
-  // Admin-gated usage data. Sits above the method guard: refresh is a POST.
-  if (url.pathname === "/api/usage" || url.pathname === "/api/usage/refresh") {
+  // Everything under /api/admin/ shares the one key gate, so a future admin
+  // endpoint only needs a branch inside it. Sits above the method guard:
+  // refresh is a POST.
+  if (url.pathname.startsWith("/api/admin/")) {
     if (!adminKeyOk(url, request)) {
       return json({ error: "Adgangsnøglen mangler eller er forkert" }, request, { "cache-control": "no-store" }, 403);
     }
-    const wantsRefresh = url.pathname === "/api/usage/refresh";
-    if (wantsRefresh && request.method !== "POST") {
-      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+    if (url.pathname === "/api/admin/usage") {
+      return json({ ...(await usagePayload()), errors: [] }, request, { "cache-control": "no-store" });
     }
-    const errors = wantsRefresh ? (await collectUsage()).errors : [];
-    return json({ ...(await usagePayload()), errors }, request, { "cache-control": "no-store" });
+    if (url.pathname === "/api/admin/usage/refresh") {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      const { errors } = await collectUsage();
+      return json({ ...(await usagePayload()), errors }, request, { "cache-control": "no-store" });
+    }
+    return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
   }
 
-  // The owner's meter cupboard. The shell is public like every static file;
-  // the numbers only arrive once the page presents the key.
+  // Admin pages live under /admin/; forbrug is the first and the landing.
+  // Shells are public like every static file; the numbers only arrive once
+  // the page presents the key.
+  if (url.pathname === "/admin" || url.pathname === "/admin/") {
+    return Response.redirect(`${url.origin}/admin/forbrug`, 308);
+  }
+  // The address the page first shipped on.
   if (url.pathname === "/forbrug") {
-    const page = await serveStatic("/forbrug.html", "public, max-age=60", request);
+    return Response.redirect(`${url.origin}/admin/forbrug${url.search}`, 308);
+  }
+  if (url.pathname === "/admin/forbrug") {
+    const page = await serveStatic("/admin/forbrug.html", "public, max-age=60", request);
     if (page) return page;
-    return new Response("public/forbrug.html mangler", { status: 500 });
+    return new Response("public/admin/forbrug.html mangler", { status: 500 });
   }
 
   if (url.pathname === "/health") {
