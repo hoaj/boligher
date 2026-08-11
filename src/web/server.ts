@@ -187,14 +187,14 @@ async function handle(request: Request): Promise<Response> {
       return json({ error: "Adgangsnøglen mangler eller er forkert" }, request, { "cache-control": "no-store" }, 403);
     }
     if (url.pathname === "/api/admin/usage") {
-      const period = parsePeriod(url, 14);
+      const period = parsePeriod(url, 7);
       return json({ ...(await usagePayload(period)), period, errors: [] }, request, { "cache-control": "no-store" });
     }
     if (url.pathname === "/api/admin/usage/refresh") {
       if (request.method !== "POST") {
         return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
       }
-      const period = parsePeriod(url, 14);
+      const period = parsePeriod(url, 7);
       const { errors } = await collectUsage();
       return json({ ...(await usagePayload(period)), period, errors }, request, { "cache-control": "no-store" });
     }
