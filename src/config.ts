@@ -47,15 +47,17 @@ export const GROUP_URLS = [
  *   cold start.
  */
 
-/** Posts per group per run. The actor bills ~$0.0026/post. */
+/** Posts per group per run. The actor bills ~$0.007/post — see below. */
 export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 
 /**
- * What one returned post costs (apify/facebook-groups-scraper, pay per
- * result). Only used to estimate cost per group on the admin page — Apify's
- * own meter on /admin/forbrug stays the authoritative total.
+ * What one returned post costs: $0.005 per post plus the $0.002 date-filter
+ * add-on our onlyPostsNewerThan input triggers (run pricingInfo, Aug 2026;
+ * each run also pays $0.001 to start). Only used to estimate cost per group
+ * on the admin page — Apify's own meter on /admin/forbrug stays the
+ * authoritative total.
  */
-export const ACTOR_USD_PER_POST = 0.0026;
+export const ACTOR_USD_PER_POST = 0.007;
 
 /**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
