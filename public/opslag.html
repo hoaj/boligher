@@ -46,8 +46,7 @@
     padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
   }
 
-  h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
-  .place { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+  h1 { margin: 0 0 18px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
 
   /* ---------- gallery ---------- */
 
@@ -58,7 +57,13 @@
     background: var(--accent-soft); border: 1px solid var(--line);
   }
   .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  /* The scroll container clips at its padding edge, so the selected thumb's
+     ring (2px outline, 1px offset) needs 3px of padding to render; the
+     negative margin keeps the thumbs aligned with the lead image. */
+  .strip {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 8px;
+    overflow-x: auto; padding: 3px 3px 7px; margin: -3px;
+  }
   .strip button {
     padding: 0; aspect-ratio: 1; border-radius: var(--radius-sm); overflow: hidden;
     border: 1px solid var(--line); background: var(--accent-soft); cursor: pointer;
@@ -278,10 +283,10 @@ function gallery(images) {
 }
 
 // One label, one question: what do you rent? Splitting it into "Type: Værelse"
-// and "Boligform: Lejlighed" read as a contradiction — and clashed with the
-// filter panel, where Boligform is the what-do-you-rent axis. Shared by the
-// key figures and the facts table so the two never disagree.
-function boligformText(l, d) {
+// and "Boligform: Lejlighed" read as a contradiction. The label here is
+// "Lejemål" — the thing on offer, e.g. "Værelse i lejlighed" — and the value
+// is shared by the key figures and the facts table so the two never disagree.
+function rentalUnitText(l, d) {
   const specific =
     l.record_type === "room_offer" ? ROOM_IN_DWELLING[d.dwelling] :
     l.record_type === "home_offer" ? DWELLING[d.dwelling] : null;
@@ -297,14 +302,15 @@ function keyFigures(l, d) {
     cell.append(el("dd", value ? null : "none", value ?? "Ikke oplyst"));
     dl.append(cell);
   };
+  // Most important first: what it is, where it is, what it costs — the rest after.
+  add("Lejemål", rentalUnitText(l, d));
+  add("Område", l.neighborhood ?? d.kommune);
   add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
   // room. The facts table below still carries that figure as "Hele lejemålet".
   const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
   add("Størrelse", sqm != null ? `${nf.format(sqm)} kvm` : null);
-  add("Boligform", boligformText(l, d));
-  add("Område", l.neighborhood ?? d.kommune);
   add("Indflytning", longDate(l.available_from));
   // A known length beats the bare open/fixed label; the label beats nothing.
   const lease =
@@ -327,7 +333,7 @@ function aiFacts(l, d) {
     dl.append(div);
   };
 
-  row("Boligform", boligformText(l, d));
+  row("Lejemål", rentalUnitText(l, d));
   row("Område", l.neighborhood);
   row("Adresse i opslaget", l.neighborhood_raw);
   row("Kommune", d.kommune);
@@ -374,12 +380,9 @@ function render(l) {
 
   document.title = `${d.title ?? "Opslag"} — boligher`;
 
+  // No place line under the title: Område lives in the key figures, where the
+  // reader can see it next to what it is and what it costs.
   main.append(el("h1", null, d.title || l.title || "Boligopslag"));
-  const place = [l.neighborhood, l.neighborhood_raw].filter(Boolean);
-  // The raw fragment is often just the bydel again; only add what it adds.
-  const placeText = place.length === 2 && place[0].toLowerCase() === place[1].toLowerCase()
-    ? place[0] : place.join(" · ");
-  main.append(el("p", "place", placeText || "Område ikke fundet"));
 
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
   if (images.length) main.append(gallery(images));
