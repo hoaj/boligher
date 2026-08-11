@@ -112,7 +112,7 @@
   } from "/admin/admin.js?v=adm4";
 
   const PROVIDERS = [
-    { key: "apify", label: "Apify", role: "skrab af opslag" },
+    { key: "apify", label: "Apify", role: "scraping af opslag" },
     { key: "deepinfra", label: "DeepInfra", role: "LLM-udtræk" },
     { key: "railway", label: "Railway", role: "drift og database" },
     { key: "cloudflare", label: "Cloudflare", role: "DNS" },
@@ -120,7 +120,7 @@
   const CHART_KEYS = ["apify", "deepinfra", "railway"];
 
   const APIFY_SERVICES = {
-    PAID_ACTORS_PER_EVENT: "Facebook-skraber",
+    PAID_ACTORS_PER_EVENT: "Facebook-scraper",
     DATASET_READS: "Dataset-læsninger",
     DATASET_TIMED_STORAGE_GBYTE_HOURS: "Dataset-lagring",
     KEY_VALUE_STORE_TIMED_STORAGE_GBYTE_HOURS: "Key-value-lagring",
@@ -224,7 +224,7 @@
           text: `Betalingsperiode ${cycleFmt.format(new Date(data.cycleStart))} – ${cycleFmt.format(new Date(data.cycleEnd))}`,
         }),
       );
-      if (left <= 0) card.append(el("p", { class: "warntext", text: "Kreditten er brugt — skrab står stille til næste periode." }));
+      if (left <= 0) card.append(el("p", { class: "warntext", text: "Kreditten er brugt — scraping står stille til næste periode." }));
     }
 
     if (provider.key === "deepinfra") {
@@ -535,16 +535,16 @@
     }
     host.append(
       detailPanel(
-        "Skrab · valgt periode",
+        "Scraping · valgt periode",
         ["Nøgletal", "Værdi"],
         scrapedPosts > 0
           ? [
               el("tr", {}, [
-                el("td", { text: "Opslag skrabet" }),
+                el("td", { text: "Opslag scrapet" }),
                 el("td", { class: "num", text: `${scrapedPosts.toLocaleString("da-DK")} (${scrapedRuns.toLocaleString("da-DK")} kørsler)` }),
               ]),
               el("tr", {}, [
-                el("td", { text: "Betalt for skrab" }),
+                el("td", { text: "Betalt for scraping" }),
                 el("td", { class: "num", text: money(scrapedUsd) }),
               ]),
               el("tr", {}, [
@@ -554,7 +554,7 @@
             ]
           : [],
         scrapeNote,
-        "Ingen skrab i den valgte periode.",
+        "Ingen scraping i den valgte periode.",
       ),
     );
   }
@@ -590,7 +590,7 @@
       (mf.currency === "dkk"
         ? `Omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
         : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.") +
-      " Målernes store tal, grafen og skrab-panelet følger den valgte periode; kredit-bjælkerne og de øvrige detaljetabeller er udbydernes egne opgørelser.";
+      " Målernes store tal, grafen og scraping-panelet følger den valgte periode; kredit-bjælkerne og de øvrige detaljetabeller er udbydernes egne opgørelser.";
   }
 
   const { api } = adminPage({
