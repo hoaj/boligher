@@ -206,7 +206,7 @@ const TYPE = {
 // Same vocabulary as the card badge in index.html — the card and this page
 // must not name the same dwelling differently.
 const DWELLING = {
-  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus",
+  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus", anneks: "Anneks",
   kollegium: "Kollegium", kolonihave: "Kolonihavehus",
 };
 // A room offer, phrased with the building it sits in. Unlike the card badge,
@@ -214,8 +214,13 @@ const DWELLING = {
 // title, a facts table is the place to be explicit.
 const ROOM_IN_DWELLING = {
   lejlighed: "Værelse i lejlighed", kollektiv: "Værelse i kollektiv",
-  hus: "Værelse i hus", kollegium: "Kollegieværelse",
+  hus: "Værelse i hus", anneks: "Værelse i anneks", kollegium: "Kollegieværelse",
   kolonihave: "Værelse i kolonihavehus",
+};
+// What home_sqm covers, named by the building; "Hele lejemålet" when unread.
+const HOME_SQM_LABEL = {
+  lejlighed: "Hele lejligheden", hus: "Hele huset", anneks: "Hele annekset",
+  kolonihave: "Hele kolonihavehuset",
 };
 const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
 const RESTRICTION = {
@@ -348,7 +353,7 @@ function aiFacts(l, d) {
   row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));
   row("Størrelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
   row(
-    d.dwelling === "lejlighed" ? "Hele lejligheden" : d.dwelling === "hus" ? "Hele huset" : "Hele lejemålet",
+    HOME_SQM_LABEL[d.dwelling] ?? "Hele lejemålet",
     l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null,
   );
   row("Indflytning", longDate(l.available_from));

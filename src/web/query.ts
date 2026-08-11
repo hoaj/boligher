@@ -230,6 +230,8 @@ export async function queryListings(f: Filters): Promise<{ listings: unknown[]; 
       if (form === "vaerelse") parts.push(`l.record_type = 'room_offer'`);
       else if (form === "lejlighed") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("lejlighed")})`);
       else if (form === "hus") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("hus")})`);
+      else if (form === "anneks") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("anneks")})`);
+      else if (form === "kolonihave") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("kolonihave")})`);
     }
     if (parts.length) where.push(`(${parts.join(" OR ")})`);
   }
@@ -348,6 +350,8 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.record_type = 'room_offer'))::int AS vaerelse,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'))::int AS lejlighed,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'hus'))::int AS hus,
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'anneks'))::int AS anneks,
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'kolonihave'))::int AS kolonihave,
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
       WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")}`),

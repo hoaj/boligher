@@ -39,7 +39,8 @@ const PLAUSIBLE_KR_PER_SQM = { min: 150, max: 900 };
  */
 const CREDIBLE_KR_PER_SQM = { min: 90, max: 1400 };
 
-export type Dwelling = "kolonihave" | "kollegium" | "kollektiv" | "hus" | "lejlighed" | "unknown";
+export type Dwelling =
+  | "kolonihave" | "kollegium" | "kollektiv" | "anneks" | "hus" | "lejlighed" | "unknown";
 
 /**
  * The subject region: the headline the model wrote, plus the opening of the
@@ -71,9 +72,11 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // Split rækkehus out the day the counts justify their own row.
   { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
   // An anneks is a freestanding building on a house's plot, let as a whole
-  // dwelling; it folds into hus for the same near-empty-row reason. Subject
-  // only: a house offer that merely has one names its hus up top anyway.
-  { key: "hus", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
+  // dwelling. It used to fold into hus, which sold a 6 m² garden building as
+  // "Hus" — its own key now, and the filter row hides while the corpus holds
+  // none, like Hus does. Subject only: a house offer that merely has one
+  // names its hus up top anyway.
+  { key: "anneks", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
   { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
   { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
   // Last resort, only reached when the post never names its dwelling: a storey
@@ -225,7 +228,7 @@ const PAA = new Set<string>([
  * dwelling; "Lejemål" is the honest generic when the text never says.
  */
 const TITLE_KIND: Record<Dwelling, string> = {
-  lejlighed: "Lejlighed", hus: "Hus", kollektiv: "Kollektiv",
+  lejlighed: "Lejlighed", hus: "Hus", anneks: "Anneks", kollektiv: "Kollektiv",
   kollegium: "Kollegium", kolonihave: "Kolonihavehus", unknown: "Lejemål",
 };
 
