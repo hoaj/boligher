@@ -71,6 +71,12 @@ export async function migrate(): Promise<void> {
         derived        jsonb NOT NULL
       )`;
 
+    // An asap row's stored available_from is the model echoing the post's own
+    // date (see derive.ts), so it must reach neither the move-in filter nor
+    // expiry — before this rule, every "med det samme" listing expired the
+    // morning after it was posted. Discarding it happens in the projection.
+    const soberFrom = "CASE WHEN (derived->>'move_in_asap')::boolean THEN NULL ELSE data->>'available_from' END";
+
     // Generated columns keep exactly one write path: the extractor writes `data`
     // and `derived`, every filter reads a projection of them.
     const generated: Array<[string, string, string]> = [
@@ -80,19 +86,37 @@ export async function migrate(): Promise<void> {
       ["home_sqm", "double precision", "(data->>'home_sqm')::double precision"],
       ["furnishing", "text", "data->>'furnishing'"],
       ["gender", "text", "data->>'seeking_gender'"],
-      ["available_from", "text", "data->>'available_from'"],
+      ["available_from", "text", soberFrom],
+      // False until the first rederive backfills move_in_asap; until then the
+      // pair above keeps its old meaning, so the window is harmless.
+      ["move_in_asap", "boolean", "COALESCE((derived->>'move_in_asap')::boolean, false)"],
       ["rent_all_in", "double precision", "(derived->>'rent_all_in_dkk')::double precision"],
       // The date a listing stops being actionable. Stored as a value, never as a
       // verdict: whether it has passed depends on when you ask, and the old
       // stored `is_expired` froze that answer at extraction time — a listing
       // whose move-in date passed the next day stayed "not expired" forever,
-      // because nothing re-derives a row whose text never changed.
-      ["expires_on", "text", "COALESCE(data->>'application_deadline', data->>'available_from')"],
+      // because nothing re-derives a row whose text never changed. An asap
+      // listing has no move-in date to lapse on: it expires by deadline or,
+      // failing that, leaves the default view via the 14-day freshness rule.
+      ["expires_on", "text", `COALESCE(data->>'application_deadline', ${soberFrom})`],
       ["in_scope", "boolean", "(derived->>'in_scope')::int::boolean"],
       // NULL until the first rederive after this column ships; the filter's
       // includeUnknown escape covers NULL, so the window is harmless.
       ["dwelling", "text", "derived->>'dwelling'"],
     ];
+
+    // available_from and expires_on changed expression when move_in_asap
+    // shipped, and a generated expression cannot be altered in place. The new
+    // column arrives in the same change, so its absence marks a database still
+    // holding the old pair: drop them once and let the loop re-add all three.
+    const hasAsap = await tx`
+      SELECT 1 FROM information_schema.columns
+      WHERE table_name = 'listings' AND column_name = 'move_in_asap'`;
+    if (hasAsap.length === 0) {
+      await tx`ALTER TABLE listings DROP COLUMN IF EXISTS available_from`;
+      await tx`ALTER TABLE listings DROP COLUMN IF EXISTS expires_on`;
+    }
+
     for (const [name, type, expr] of generated) {
       await tx.unsafe(
         `ALTER TABLE listings ADD COLUMN IF NOT EXISTS ${name} ${type} GENERATED ALWAYS AS (${expr}) STORED`,

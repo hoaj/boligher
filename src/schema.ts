@@ -141,7 +141,13 @@ export const listingSchema = z.object({
     .nullable()
     .describe("Forudbetalt leje as an explicit kroner amount. Never part of deposit, never the rent."),
 
-  available_from: z.string().nullable().describe("ISO YYYY-MM-DD. The EARLIEST move-in the post allows."),
+  available_from: z
+    .string()
+    .nullable()
+    .describe(
+      "ISO YYYY-MM-DD. The EARLIEST move-in the post allows. Null when none is stated or move-in is " +
+        '"med det samme" / "hurtigst muligt" / ASAP — never the post\'s own date.',
+    ),
   application_deadline: z.string().nullable().describe("ISO YYYY-MM-DD. The ansøgningsfrist — not the move-in date, not the interview date."),
 
   tenancy: z.object({
@@ -208,11 +214,15 @@ export const listingSchema = z.object({
 
 export type ExtractedListing = z.infer<typeof listingSchema>;
 
-/** Bump when the schema or prompt changes materially, so stale rows re-extract. */
 /**
  * Bump when the schema, the prompt, or the extraction model changes materially,
  * so stale rows re-extract. 4 = the move from GLM-5.2 to gemma-4-31B-it: two
  * models reading the same post make slightly different judgement calls, and a
  * corpus half-extracted by each is not comparable across cards.
+ *
+ * The asap move-in rule (available_from null for "med det samme" etc.)
+ * deliberately did NOT bump: derive.ts reaches the same verdict for old rows
+ * from the stored date and the posting day, so re-extracting the corpus would
+ * buy nothing.
  */
 export const SCHEMA_VERSION = 4;
