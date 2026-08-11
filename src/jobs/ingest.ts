@@ -9,6 +9,7 @@ import {
   clusterListings,
   postsNeedingImages,
   getWatermark,
+  recordGroupRun,
   recordIngestRun,
   setWatermark,
   upsertPosts,
@@ -109,11 +110,26 @@ async function main(): Promise<void> {
       await setWatermark(groupUrl, newest, "ok", posts.length);
       freshPosts.push(...posts);
       groupsOk += 1;
+      await recordGroupRun({
+        runStartedAt: new Date(startedAt),
+        groupUrl,
+        ok: true,
+        fetched: posts.length,
+        newPosts: stats.inserted,
+      });
     } catch (error) {
       const message = describe(error);
       console.error(`[fetch] ${groupUrl} FAILED: ${message}`);
       await setWatermark(groupUrl, null, `error: ${message.slice(0, 200)}`, 0);
       groupsFailed += 1;
+      await recordGroupRun({
+        runStartedAt: new Date(startedAt),
+        groupUrl,
+        ok: false,
+        fetched: 0,
+        newPosts: 0,
+        error: message.slice(0, 200),
+      }).catch(() => {});
     }
   });
 

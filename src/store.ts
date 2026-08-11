@@ -449,3 +449,18 @@ export async function recordIngestRun(run: {
       (${run.startedAt}, ${run.ok}, ${run.fetched}, ${run.newPosts}, ${run.images}, ${run.extracted},
        ${run.extractFailed}, ${run.groupsOk}, ${run.groupsFailed}, ${run.error ?? null})`;
 }
+
+/** Per-group outcome of one run — cost and yield per group per day. */
+export async function recordGroupRun(entry: {
+  runStartedAt: Date;
+  groupUrl: string;
+  ok: boolean;
+  fetched: number;
+  newPosts: number;
+  error?: string;
+}): Promise<void> {
+  await sql`
+    INSERT INTO ingest_group_runs (run_started_at, group_url, ok, fetched, new_posts, error)
+    VALUES (${entry.runStartedAt}, ${entry.groupUrl}, ${entry.ok}, ${entry.fetched},
+            ${entry.newPosts}, ${entry.error ?? null})`;
+}

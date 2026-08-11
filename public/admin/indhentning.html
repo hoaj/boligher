@@ -7,225 +7,12 @@
 <meta name="robots" content="noindex">
 <title>boligher — indhentning</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<!-- Same ?v= as the other pages — they must move together. -->
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
-<style>
-  /* Status pair for the run chart: the site accent stepped up to mark chroma,
-     and a failure red. Never color alone — legend, labels and the table carry
-     identity. */
-  :root {
-    --ok: #0f7a4c;
-    --bad: #b3383d;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --ok: #2f9e69;
-      --bad: #e06c65;
-    }
-  }
-
-  /* ---------- header, as on the front page ---------- */
-
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    gap: 10px 12px;
-    flex-wrap: wrap;
-    padding: 12px clamp(16px, 3vw, 28px);
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-  }
-  .wordmark {
-    position: relative;
-    padding: 4px 11px;
-    border: 1px solid var(--accent);
-    border-radius: 3px;
-    font-size: 17px;
-    line-height: 1;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: inherit;
-    text-decoration: none;
-  }
-  .wordmark::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: -2px;
-    width: 3px;
-    height: 6px;
-    transform: translateY(-50%);
-    background: var(--panel);
-  }
-  h1.summary { margin: 0; font-size: 13px; font-weight: 400; color: var(--muted); }
-  h1.summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
-
-  .adminnav { display: flex; gap: 14px; margin-left: auto; }
-  .adminnav a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 3px 0; }
-  .adminnav a:hover { color: var(--ink); }
-  .adminnav a[aria-current="page"] {
-    color: var(--ink);
-    font-weight: 600;
-    box-shadow: inset 0 -2px 0 var(--accent);
-  }
-
-  /* ---------- layout ---------- */
-
-  main {
-    max-width: 1060px;
-    margin: 0 auto;
-    padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 48px;
-    display: grid;
-    gap: 16px;
-  }
-  [hidden] { display: none !important; }
-
-  .panel {
-    padding: 14px 16px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--panel);
-    box-shadow: var(--shadow);
-  }
-  .panel h2 {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .panel-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px 16px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-  .legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
-  .legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-  .legend .swatch { width: 10px; height: 10px; border-radius: 3px; }
-
-  #chart svg { display: block; width: 100%; height: auto; }
-  .empty { padding: 24px 0 16px; font-size: 14px; color: var(--muted); text-align: center; }
-
-  #tooltip {
-    position: fixed;
-    z-index: 30;
-    max-width: 260px;
-    padding: 8px 11px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-    font-size: 12px;
-    pointer-events: none;
-  }
-  #tooltip .day { font-weight: 600; margin-bottom: 4px; }
-  #tooltip .row { display: flex; gap: 10px; justify-content: space-between; }
-  #tooltip .row .k { color: var(--muted); }
-
-  details.astable { margin-top: 10px; }
-  details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer; }
-
-  .lastrun { margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
-  .lastrun strong { font-weight: 600; color: var(--ink); }
-  .subcell { font-size: 12px; color: var(--faint); }
-
-  /* ---------- tables ---------- */
-
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-  th {
-    padding: 4px 8px 4px 0;
-    text-align: left;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--faint);
-    border-bottom: 1px solid var(--line);
-  }
-  td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.dim { color: var(--muted); }
-  td.warn { color: var(--warn); }
-  .tablewrap { overflow-x: auto; }
-
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
-  .dot.ok { background: var(--ok); }
-  .dot.bad { background: var(--bad); }
-  .dot.wait { background: var(--line-strong); }
-
-  .grouplink { color: inherit; text-decoration: none; }
-  .grouplink:hover { text-decoration: underline; }
-  .groupurl { font-size: 12px; color: var(--faint); word-break: break-all; }
-  .badge {
-    display: inline-block;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--warn-bg);
-    color: var(--warn);
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .foot { margin: 4px 2px 0; font-size: 12px; color: var(--faint); }
-
-  /* ---------- key gate ---------- */
-
-  #gate { max-width: 380px; margin: 10vh auto 0; display: grid; gap: 10px; }
-  #gate p { margin: 0; font-size: 13px; color: var(--muted); }
-  #gate form { display: flex; gap: 8px; }
-  #gate input {
-    flex: 1;
-    padding: 8px 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    color: inherit;
-    font: inherit;
-  }
-  .btn {
-    padding: 8px 14px;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-sm);
-    background: var(--accent);
-    color: var(--panel);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  #gate .warntext { font-size: 12px; color: var(--warn); min-height: 1em; }
-</style>
+<link rel="stylesheet" href="/admin/admin.css?v=adm1">
 </head>
 <body>
 
-<header class="site-header">
-  <a class="wordmark" href="/">boligher</a>
-  <h1 class="summary">Indhentning</h1>
-  <nav class="adminnav" aria-label="Admin">
-    <a href="/admin/forbrug">Forbrug</a>
-    <a href="/admin/indhentning" aria-current="page">Indhentning</a>
-  </nav>
-</header>
-
 <main>
-  <section id="gate" class="panel" hidden>
-    <h2>Adgangsnøgle</h2>
-    <p>Siden viser, hvad der skrabes og hvordan kørslerne går. Nøglen er BOLIGHER_ADMIN_KEY fra miljøet.</p>
-    <form id="gate-form">
-      <input id="gate-key" type="password" autocomplete="current-password" aria-label="Adgangsnøgle">
-      <button class="btn" type="submit">Lås op</button>
-    </form>
-    <span id="gate-error" class="warntext"></span>
-  </section>
-
   <div id="board" hidden>
     <section class="panel">
       <div class="panel-head">
@@ -236,7 +23,7 @@
         </ul>
       </div>
       <p id="last-run" class="lastrun" hidden></p>
-      <div id="chart"></div>
+      <div id="chart" class="chart"></div>
       <details class="astable">
         <summary>Vis som tabel</summary>
         <div class="tablewrap"><table id="runs-table"></table></div>
@@ -244,84 +31,24 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>Grupper der skrabes</h2></div>
+      <div class="panel-head"><h2>Gruppernes driftsstatus</h2></div>
       <div class="tablewrap"><table id="groups-table"></table></div>
     </section>
 
     <p class="foot">Én kørsel hver nat kl. 05 UTC. Grupperne hentes parallelt, så en enkelt gruppe kan
-      fejle uden at kørslen gør. Historikken starter ved siden af — nætter før den findes ikke i loggen.</p>
+      fejle uden at kørslen gør. Gruppernes udbytte står under Grupper.</p>
   </div>
 </main>
 
-<div id="tooltip" hidden></div>
+<style>
+  .lastrun { margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+  .lastrun strong { font-weight: 600; color: var(--ink); }
+</style>
 
 <script type="module">
-  const KEY_STORE = "boligher-admin-key";
-  {
-    const url = new URL(location.href);
-    const fromUrl = url.searchParams.get("key");
-    if (fromUrl) {
-      localStorage.setItem(KEY_STORE, fromUrl);
-      history.replaceState(null, "", url.pathname);
-    }
-  }
-  let adminKey = localStorage.getItem(KEY_STORE) ?? "";
-
-  const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
-  const timeFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-
-  function el(tag, attrs = {}, children = []) {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (k === "text") node.textContent = v;
-      else if (k === "class") node.className = v;
-      else node.setAttribute(k, v);
-    }
-    for (const child of children) node.append(child);
-    return node;
-  }
-  const $ = (sel) => document.querySelector(sel);
-
-  async function api(path) {
-    const response = await fetch(path, { headers: { "x-admin-key": adminKey } });
-    const body = await response.json().catch(() => ({}));
-    if (response.status === 403) {
-      showGate(adminKey ? body.error ?? "Adgangsnøglen er forkert" : "");
-      return null;
-    }
-    if (!response.ok) throw new Error(body.error ?? `Serveren svarede ${response.status}`);
-    return body;
-  }
-
-  function showGate(message) {
-    $("#gate").hidden = false;
-    $("#board").hidden = true;
-    $("#gate-error").textContent = message;
-    $("#gate-key").focus();
-  }
-
-  $("#gate-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    adminKey = $("#gate-key").value.trim();
-    localStorage.setItem(KEY_STORE, adminKey);
-    load();
-  });
-
-  /* ---------- runs chart ---------- */
-
-  const SVG = "http://www.w3.org/2000/svg";
-  function svgEl(tag, attrs = {}) {
-    const node = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    return node;
-  }
-  function topRoundedPath(x, y, w, h, r) {
-    const rr = Math.min(r, h, w / 2);
-    return (
-      `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} ` +
-      `H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`
-    );
-  }
+  import {
+    adminPage, el, $, dayFmt, timeFmt, svgEl, topRoundedPath, tooltip,
+  } from "/admin/admin.js?v=adm1";
 
   function byDay(runs) {
     const days = new Map();
@@ -375,7 +102,7 @@
 
     const band = plotW / days.length;
     const barW = Math.min(24, band * 0.6);
-    const GAP = 2;
+    const GAP = 2; // the surface gap between stacked segments
 
     days.forEach((entry, i) => {
       const x = m.left + band * i + (band - barW) / 2;
@@ -409,44 +136,43 @@
         x: m.left + band * i, y: m.top, width: band, height: plotH,
         fill: "transparent",
       });
-      hit.addEventListener("pointerenter", (event) => showTip(event, entry));
-      hit.addEventListener("pointermove", moveTip);
-      hit.addEventListener("pointerleave", hideTip);
+      hit.addEventListener("pointerenter", (event) => showDayTip(event, entry));
+      hit.addEventListener("pointermove", (event) => tooltip.move(event));
+      hit.addEventListener("pointerleave", () => tooltip.hide());
       svg.append(hit);
     });
 
     host.append(svg);
   }
 
-  const tooltip = $("#tooltip");
-  function showTip(event, entry) {
-    tooltip.textContent = "";
-    tooltip.append(el("div", { class: "day", text: dayFmt.format(new Date(entry.day + "T12:00:00")) }));
+  function showDayTip(event, entry) {
+    const content = el("div", {}, [el("div", { class: "day", text: dayFmt.format(new Date(entry.day + "T12:00:00")) })]);
     for (const run of entry.runs) {
-      tooltip.append(
-        el("div", { class: "row" }, [
-          el("span", { class: "k", text: new Date(run.startedAt).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) }),
-          el("span", { text: run.ok ? `OK · ${run.fetched} hentet · ${run.usablePosts} brugbare` : "Fejlet" }),
-        ]),
-      );
+      content.append(el("div", { class: "row" }, [
+        el("span", { class: "k", text: new Date(run.startedAt).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) }),
+        el("span", { text: run.ok ? `OK · ${run.fetched} hentet · ${run.usablePosts} brugbare` : "Fejlet" }),
+      ]));
     }
-    tooltip.hidden = false;
-    moveTip(event);
-  }
-  function moveTip(event) {
-    const pad = 14;
-    const rect = tooltip.getBoundingClientRect();
-    let x = event.clientX + pad;
-    if (x + rect.width > innerWidth - 8) x = event.clientX - rect.width - pad;
-    const yPos = Math.max(8, Math.min(event.clientY - rect.height / 2, innerHeight - rect.height - 8));
-    tooltip.style.left = `${x}px`;
-    tooltip.style.top = `${yPos}px`;
-  }
-  function hideTip() {
-    tooltip.hidden = true;
+    tooltip.show(event, content);
   }
 
-  /* ---------- tables ---------- */
+  function lastRunSummary(runs) {
+    const host = $("#last-run");
+    if (!runs.length) {
+      host.hidden = true;
+      return;
+    }
+    const last = runs[runs.length - 1];
+    host.hidden = false;
+    host.textContent = "";
+    host.append(
+      document.createTextNode(`Sidste kørsel ${timeFmt.format(new Date(last.startedAt))}: hentede `),
+      el("strong", { text: `${last.fetched} opslag` }),
+      document.createTextNode(`, ${last.newPosts} nye, `),
+      el("strong", { text: `${last.usablePosts} brugbare` }),
+      document.createTextNode(last.groupsFailed ? ` — ${last.groupsFailed} gruppe${last.groupsFailed === 1 ? "" : "r"} fejlede.` : "."),
+    );
+  }
 
   function runsTable(runs) {
     const table = $("#runs-table");
@@ -471,31 +197,11 @@
     table.append(body);
   }
 
-  function lastRunSummary(runs) {
-    const host = $("#last-run");
-    if (!runs.length) {
-      host.hidden = true;
-      return;
-    }
-    const last = runs[runs.length - 1];
-    host.hidden = false;
-    host.textContent = "";
-    host.append(
-      document.createTextNode(`Sidste kørsel ${timeFmt.format(new Date(last.startedAt))}: hentede `),
-      el("strong", { text: `${last.fetched} opslag` }),
-      document.createTextNode(`, ${last.newPosts} nye, `),
-      el("strong", { text: `${last.usablePosts} brugbare` }),
-      document.createTextNode(last.groupsFailed ? ` — ${last.groupsFailed} gruppe${last.groupsFailed === 1 ? "" : "r"} fejlede.` : "."),
-    );
-  }
-
   function groupsTable(groups) {
     const table = $("#groups-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Gruppe", "Status", "Sidste kørsel", "Opslag i alt", "Brugbare opslag", "Brugbare boliger"].entries()) {
-      head.append(el("th", { class: i >= 3 ? "num" : "", text: h }));
-    }
+    for (const h of ["Gruppe", "Status", "Sidste kørsel"]) head.append(el("th", { text: h }));
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
     for (const group of groups) {
@@ -520,40 +226,22 @@
         lastRunCell.append(el("div", { class: "subcell", text: `${group.postsSeen} set${newest}` }));
       }
 
-      body.append(el("tr", {}, [
-        nameCell,
-        statusCell,
-        lastRunCell,
-        el("td", { class: "num", text: String(group.postsTotal) }),
-        el("td", { class: "num", text: String(group.usablePosts) }),
-        el("td", { class: "num", text: String(group.usableListings) }),
-      ]));
+      body.append(el("tr", {}, [nameCell, statusCell, lastRunCell]));
     }
     table.append(body);
   }
 
-  /* ---------- assembly ---------- */
-
-  function render(payload) {
-    $("#gate").hidden = true;
-    $("#board").hidden = false;
-    lastRunSummary(payload.runs);
-    drawChart(byDay(payload.runs));
-    runsTable(payload.runs);
-    groupsTable(payload.groups);
-  }
-
-  async function load() {
-    try {
+  adminPage({
+    current: "indhentning",
+    onLoad: async (api) => {
       const payload = await api("/api/admin/indhentning");
-      if (payload) render(payload);
-    } catch (error) {
-      showGate(String(error.message ?? error));
-    }
-  }
-
-  if (adminKey) load();
-  else showGate("");
+      if (!payload) return false;
+      lastRunSummary(payload.runs);
+      drawChart(byDay(payload.runs));
+      runsTable(payload.runs);
+      groupsTable(payload.groups);
+    },
+  });
 </script>
 </body>
 </html>

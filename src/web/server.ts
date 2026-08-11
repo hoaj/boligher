@@ -2,7 +2,8 @@ import { describe, sha256Hex } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { getImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { groupStatuses, ingestRuns } from "../admin";
+import { groupDaily, groupStatuses, ingestRuns, latestFxRate } from "../admin";
+import { ACTOR_USD_PER_POST } from "../config";
 import {
   DEFAULT_FILTERS,
   dataVersion,
@@ -179,7 +180,13 @@ async function handle(request: Request): Promise<Response> {
     }
     if (url.pathname === "/api/admin/indhentning") {
       return json(
-        { groups: await groupStatuses(), runs: await ingestRuns() },
+        {
+          groups: await groupStatuses(),
+          runs: await ingestRuns(),
+          groupDaily: await groupDaily(),
+          postUsd: ACTOR_USD_PER_POST,
+          usdToDkk: await latestFxRate(),
+        },
         request,
         { "cache-control": "no-store" },
       );
@@ -203,7 +210,7 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/forbrug") {
     return Response.redirect(`${origin}/admin/forbrug${url.search}`, 308);
   }
-  for (const page of ["forbrug", "indhentning"]) {
+  for (const page of ["forbrug", "indhentning", "grupper"]) {
     if (url.pathname === `/admin/${page}`) {
       const shell = await serveStatic(`/admin/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;
@@ -281,7 +288,11 @@ async function handle(request: Request): Promise<Response> {
   // it revalidates on their 60s cadence — an hour of stale tokens.css under a
   // fresh index.html renders a half-deployed palette and any font shorthand
   // referencing a token the old file lacks falls back to the body font.
-  const cache = url.pathname.endsWith(".css") ? "public, max-age=60" : "public, max-age=3600";
+  // /admin/ assets ride the same short leash as CSS: admin.js ships page
+  // behaviour and would otherwise sit an hour in Cloudflare's edge cache.
+  const cache = url.pathname.endsWith(".css") || url.pathname.startsWith("/admin/")
+    ? "public, max-age=60"
+    : "public, max-age=3600";
   const asset = await serveStatic(url.pathname, cache, request);
   return asset ?? new Response("Not found", { status: 404 });
 }

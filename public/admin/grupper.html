@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>boligher — grupper</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
+<link rel="stylesheet" href="/admin/admin.css?v=adm1">
+</head>
+<body>
+
+<main>
+  <div id="board" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Udvikling pr. dag</h2>
+        <div class="seg" id="metric-seg" role="group" aria-label="Måling">
+          <button data-value="stored" class="on" aria-pressed="true" type="button">Nye opslag</button>
+          <button data-value="usable" aria-pressed="false" type="button">Brugbare</button>
+          <button data-value="cost" aria-pressed="false" type="button">Pris</button>
+        </div>
+      </div>
+      <ul class="legend" id="dev-legend" aria-hidden="true"></ul>
+      <div id="dev-chart" class="chart"></div>
+      <details class="astable">
+        <summary>Vis som tabel</summary>
+        <div class="tablewrap"><table id="dev-table"></table></div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Udbytte pr. gruppe, alt i alt</h2></div>
+      <div class="tablewrap"><table id="funnel-table"></table></div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<script type="module">
+  import {
+    adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl,
+  } from "/admin/admin.js?v=adm1";
+
+  let payload = null;
+  let metric = "stored";
+  const METRIC_LABEL = { stored: "nye opslag", usable: "brugbare opslag", cost: "pris" };
+
+  // Fixed identity: slot follows the group's position in the configured list.
+  const seriesGroups = () => (payload?.groups ?? []).filter((g) => g.configured).slice(0, 6);
+  const colorOf = (index) => `var(--g${index + 1})`;
+
+  const money = () => moneyFormatter(payload?.usdToDkk ?? null);
+  const costPerPost = () => (payload?.postUsd ?? 0.0026) * money().factor;
+
+  function cell(url, day) {
+    return payload.groupDaily.find((row) => row.url === url && row.day === day) ?? null;
+  }
+  function valueOf(url, day) {
+    const row = cell(url, day);
+    if (metric === "cost") return row && row.fetched != null ? row.fetched * costPerPost() : null;
+    if (!row) return 0;
+    return metric === "usable" ? row.usable : row.stored;
+  }
+  const fmtValue = (v) =>
+    metric === "cost"
+      ? `${v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${money().unit}`
+      : String(Math.round(v));
+
+  function chartDays() {
+    return [...new Set(payload.groupDaily.map((row) => row.day))].sort().slice(-30);
+  }
+
+  function drawLegend() {
+    const legend = $("#dev-legend");
+    legend.textContent = "";
+    seriesGroups().forEach((group, i) => {
+      legend.append(el("li", {}, [
+        el("span", { class: "swatch", style: `background: ${colorOf(i)}` }),
+        document.createTextNode(group.name),
+      ]));
+    });
+  }
+
+  function drawChart() {
+    const host = $("#dev-chart");
+    host.textContent = "";
+    const groups = seriesGroups();
+    const days = chartDays();
+    if (!days.length) {
+      host.append(el("p", { class: "empty", text: "Ingen data endnu." }));
+      return;
+    }
+    if (metric === "cost" && !payload.groupDaily.some((row) => row.fetched != null)) {
+      host.append(el("p", { class: "empty", text: "Prisen pr. gruppe logges fra næste natlige kørsel — kurven starter i morgen." }));
+      return;
+    }
+
+    const W = 720, H = 250;
+    const m = { top: 12, right: 12, bottom: 26, left: 46 };
+    const plotW = W - m.left - m.right;
+    const plotH = H - m.top - m.bottom;
+    const x = (i) => m.left + (days.length === 1 ? plotW / 2 : (plotW * i) / (days.length - 1));
+
+    let maxValue = 0;
+    for (const group of groups) {
+      for (const [i] of days.entries()) {
+        const v = valueOf(group.url, days[i]);
+        if (v != null && v > maxValue) maxValue = v;
+      }
+    }
+    const steps = metric === "cost"
+      ? [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50]
+      : [1, 2, 5, 10, 20, 50, 100, 200];
+    const step = steps.find((s) => maxValue / s <= 4) ?? steps[steps.length - 1];
+    const yMax = Math.max(step, Math.ceil(maxValue / step) * step);
+    const y = (v) => m.top + plotH * (1 - v / yMax);
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      role: "img",
+      "aria-label": `Udvikling pr. gruppe: ${METRIC_LABEL[metric]} pr. dag — tallene står i tabellen nedenfor`,
+    });
+
+    for (let v = 0; v <= yMax + 1e-9; v += step) {
+      svg.append(svgEl("line", {
+        x1: m.left, x2: W - m.right, y1: y(v), y2: y(v),
+        stroke: "var(--line)", "stroke-width": v === 0 ? 1.5 : 1,
+      }));
+      const tick = svgEl("text", {
+        x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end",
+        "font-size": 11, fill: "var(--faint)", style: "font-variant-numeric: tabular-nums",
+      });
+      tick.textContent = v.toLocaleString("da-DK", { maximumFractionDigits: 2 });
+      svg.append(tick);
+    }
+    days.forEach((day, i) => {
+      const every = days.length > 9 ? 2 : 1;
+      if (i % every !== 0) return;
+      const d = new Date(day + "T12:00:00");
+      const label = svgEl("text", {
+        x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 11, fill: "var(--faint)",
+      });
+      label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
+      svg.append(label);
+    });
+
+    groups.forEach((group, gi) => {
+      let d = "";
+      let pen = false;
+      days.forEach((day, i) => {
+        const v = valueOf(group.url, day);
+        if (v == null) { pen = false; return; }
+        d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)} `;
+        pen = true;
+      });
+      if (!d) return;
+      svg.append(svgEl("path", {
+        d: d.trim(), fill: "none", stroke: colorOf(gi),
+        "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
+      }));
+      // Markers with a surface ring so crossings stay legible.
+      days.forEach((day, i) => {
+        const v = valueOf(group.url, day);
+        if (v == null) return;
+        svg.append(svgEl("circle", {
+          cx: x(i), cy: y(v), r: 3.5,
+          fill: colorOf(gi), stroke: "var(--panel)", "stroke-width": 2,
+        }));
+      });
+    });
+
+    // Hover: the whole day column, bigger than any mark.
+    days.forEach((day, i) => {
+      const bandLeft = i === 0 ? m.left : (x(i - 1) + x(i)) / 2;
+      const bandRight = i === days.length - 1 ? W - m.right : (x(i) + x(i + 1)) / 2;
+      const hit = svgEl("rect", {
+        x: bandLeft, y: m.top, width: Math.max(1, bandRight - bandLeft), height: plotH,
+        fill: "transparent",
+      });
+      hit.addEventListener("pointerenter", (event) => showDayTip(event, day));
+      hit.addEventListener("pointermove", (event) => tooltip.move(event));
+      hit.addEventListener("pointerleave", () => tooltip.hide());
+      svg.append(hit);
+    });
+
+    host.append(svg);
+  }
+
+  function showDayTip(event, day) {
+    const content = el("div", {}, [el("div", { class: "day", text: dayFmt.format(new Date(day + "T12:00:00")) })]);
+    const rows = seriesGroups()
+      .map((group, i) => ({ group, i, v: valueOf(group.url, day) }))
+      .filter((entry) => entry.v != null)
+      .sort((a, b) => b.v - a.v);
+    for (const { group, i, v } of rows) {
+      content.append(el("div", { class: "row" }, [
+        el("span", { class: "k" }, [
+          el("span", { class: "swatch", style: `width:8px;height:8px;border-radius:2px;flex:none;background:${colorOf(i)}` }),
+          el("span", { text: group.name }),
+        ]),
+        el("span", { class: "num", text: fmtValue(v) }),
+      ]));
+    }
+    tooltip.show(event, content);
+  }
+
+  function devTable() {
+    const table = $("#dev-table");
+    table.textContent = "";
+    const groups = seriesGroups();
+    const head = el("tr", {}, [el("th", { text: "Dag" })]);
+    for (const group of groups) head.append(el("th", { class: "num", text: group.name }));
+    table.append(el("thead", {}, [head]));
+    const body = el("tbody");
+    for (const day of [...chartDays()].reverse()) {
+      const tr = el("tr", {}, [el("td", { class: "dim", text: dayFmt.format(new Date(day + "T12:00:00")) })]);
+      for (const group of groups) {
+        const v = valueOf(group.url, day);
+        tr.append(el("td", { class: "num", text: v == null ? "—" : fmtValue(v) }));
+      }
+      body.append(tr);
+    }
+    table.append(body);
+  }
+
+  function funnelTable() {
+    const table = $("#funnel-table");
+    table.textContent = "";
+    const head = el("tr");
+    for (const [i, h] of ["Gruppe", "Opslag i alt", "Brugbare opslag", "Brugbare boliger", "Andel brugbar"].entries()) {
+      head.append(el("th", { class: i >= 1 ? "num" : "", text: h }));
+    }
+    table.append(el("thead", {}, [head]));
+    const body = el("tbody");
+    for (const group of payload.groups) {
+      const share = group.postsTotal > 0 ? Math.round((group.usablePosts / group.postsTotal) * 100) : null;
+      const nameCell = el("td", {}, [
+        el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
+        el("div", { class: "groupurl", text: group.url }),
+      ]);
+      if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
+      body.append(el("tr", {}, [
+        nameCell,
+        el("td", { class: "num", text: String(group.postsTotal) }),
+        el("td", { class: "num", text: String(group.usablePosts) }),
+        el("td", { class: "num", text: String(group.usableListings) }),
+        el("td", { class: "num dim", text: share == null ? "—" : `${share} %` }),
+      ]));
+    }
+    table.append(body);
+  }
+
+  function render() {
+    drawLegend();
+    drawChart();
+    devTable();
+    funnelTable();
+    const rateNote = money().currency === "dkk"
+      ? ` Prisen er ca.: hentede opslag × aktor-taksten, omregnet med ECB-kursen.`
+      : ` Prisen er ca.: hentede opslag × aktor-taksten i dollars.`;
+    $("#foot").textContent =
+      "Nye og brugbare opslag beregnes fra arkivet og går tilbage i tiden; prisen bygger på hentede opslag, som logges pr. gruppe fra og med i nat." + rateNote;
+  }
+
+  adminPage({
+    current: "grupper",
+    onLoad: async (api) => {
+      const data = await api("/api/admin/indhentning");
+      if (!data) return false;
+      payload = data;
+      render();
+    },
+  });
+
+  segControl($("#metric-seg"), (value) => {
+    metric = value;
+    if (payload) {
+      drawChart();
+      devTable();
+    }
+  });
+</script>
+</body>
+</html>

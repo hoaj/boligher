@@ -50,6 +50,13 @@ export const GROUP_URLS = [
 export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 
 /**
+ * What one returned post costs (apify/facebook-groups-scraper, pay per
+ * result). Only used to estimate cost per group on the admin page — Apify's
+ * own meter on /admin/forbrug stays the authoritative total.
+ */
+export const ACTOR_USD_PER_POST = 0.0026;
+
+/**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
  * secret — every query against it still needs RAILWAY_API_TOKEN.
  */

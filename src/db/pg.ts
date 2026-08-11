@@ -183,5 +183,20 @@ export async function migrate(): Promise<void> {
     await tx`CREATE INDEX IF NOT EXISTS idx_ingest_runs_started ON ingest_runs(started_at DESC)`;
     // Everything Apify returned, not just what was new — the paid-for number.
     await tx`ALTER TABLE ingest_runs ADD COLUMN IF NOT EXISTS fetched int NOT NULL DEFAULT 0`;
+
+    // Per group per run: what Apify returned and what was new, so the admin
+    // page can draw cost and yield per group per day. posts(first_seen_at)
+    // covers stored/usable history; only the paid fetch count needs a log.
+    await tx`
+      CREATE TABLE IF NOT EXISTS ingest_group_runs (
+        id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        run_started_at timestamptz NOT NULL,
+        group_url      text NOT NULL,
+        ok             boolean NOT NULL,
+        fetched        int NOT NULL DEFAULT 0,
+        new_posts      int NOT NULL DEFAULT 0,
+        error          text
+      )`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_group_runs ON ingest_group_runs(group_url, run_started_at DESC)`;
   });
 }
