@@ -35,7 +35,7 @@
 
     <section class="panel">
       <div class="panel-head">
-        <h2>Udvikling pr. dag</h2>
+        <h2 id="dev-title">Nye opslag pr. gruppe pr. dag</h2>
         <div class="seg" id="metric-seg" role="group" aria-label="Måling">
           <button data-value="stored" class="on" aria-pressed="true" type="button">Nye opslag</button>
           <button data-value="usable" aria-pressed="false" type="button">Brugbare</button>
@@ -67,6 +67,12 @@
   let payload = null;
   let metric = "stored";
   const METRIC_LABEL = { stored: "nye opslag", usable: "brugbare opslag", cost: "pris" };
+  // The title names exactly what is plotted, so the chart never needs decoding.
+  const METRIC_TITLE = {
+    stored: "Nye opslag pr. gruppe pr. dag",
+    usable: "Brugbare opslag pr. gruppe pr. dag",
+    cost: "Pris pr. gruppe pr. dag (ca.)",
+  };
 
   // Fixed identity: slot follows the group's position in the configured list.
   const seriesGroups = () => (payload?.groups ?? []).filter((g) => g.configured).slice(0, 6);
@@ -113,6 +119,7 @@
   }
 
   function drawChart() {
+    $("#dev-title").textContent = METRIC_TITLE[metric];
     const host = $("#dev-chart");
     host.textContent = "";
     const groups = seriesGroups();
