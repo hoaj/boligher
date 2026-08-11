@@ -106,14 +106,20 @@
 main {
   max-width: 1060px;
   margin: 0 auto;
-  padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 48px;
+  padding: clamp(20px, 2.8vw, 32px) clamp(16px, 3vw, 28px) 56px;
+}
+
+/* Every page's sections sit inside the #board show/hide wrapper, so the grid
+   gap must live on both — on main alone it never reaches the sections. */
+main,
+#board {
   display: grid;
-  gap: 16px;
+  gap: clamp(20px, 2.4vw, 28px);
   align-content: start;
 }
 
 .panel {
-  padding: 14px 16px 16px;
+  padding: 18px 20px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
@@ -133,7 +139,7 @@ main {
   justify-content: space-between;
   gap: 10px 16px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 
 .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
