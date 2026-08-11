@@ -181,10 +181,6 @@ export const listingSchema = z.object({
     )
     .describe("Only rules the post STATES. Absence means unstated, never 'allowed'."),
 
-  household_size: z
-    .number()
-    .nullable()
-    .describe('People you would live with, counted from the OM OS/bio section. NEVER from "X-værelses".'),
   shared_dinners_per_week: z
     .number()
     .nullable()

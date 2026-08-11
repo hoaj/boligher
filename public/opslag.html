@@ -364,7 +364,6 @@ function aiFacts(l, d) {
   row("Lejeforhold", TERM[d.lease_term_resolved] !== "Ikke oplyst" ? TERM[d.lease_term_resolved] : null);
   row("Mindste lejetid", l.tenancy?.min_stay_months != null ? `${l.tenancy.min_stay_months} måneder` : null);
   row("Ansøgningsfrist", longDate(l.application_deadline));
-  row("Beboere i forvejen", l.household_size);
   row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
   row("Møblering", FURNISH[l.furnishing]);
   row("Søger", GENDER[l.seeking_gender]);
