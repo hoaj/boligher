@@ -67,11 +67,31 @@
   transform: translateY(-50%);
   background: var(--panel);
 }
-h1.summary { margin: 0; font-size: 13px; font-weight: 400; color: var(--muted); }
-h1.summary::before { content: "·" / ""; margin-right: 9px; color: var(--faint); }
+/* The page h1 is spoken, not shown — a visible title here would push the nav
+   a different distance on each page and make the tabs jump underfoot. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .adminnav { display: flex; gap: 14px; margin-left: 4px; }
 .adminnav a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 3px 0; }
+/* Every tab reserves its bold width, so the active tab's weight cannot push
+   its neighbours sideways. data-label is set alongside the link text. */
+.adminnav a::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
 .adminnav a:hover { color: var(--ink); }
 .adminnav a[aria-current="page"] {
   color: var(--ink);
