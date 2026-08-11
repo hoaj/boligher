@@ -297,7 +297,7 @@ export type UsagePayload = {
   history: Array<{ provider: ProviderKey; day: string; totalUsd: number }>;
 };
 
-export async function usagePayload(): Promise<UsagePayload> {
+export async function usagePayload(period: { from: string; to: string }): Promise<UsagePayload> {
   const latestRows = await sql<
     Array<{ provider: ProviderKey; captured_at: string; data: Record<string, unknown> }>
   >`
@@ -306,7 +306,10 @@ export async function usagePayload(): Promise<UsagePayload> {
     ORDER BY provider, captured_at DESC`;
 
   // One reading per provider per day feeds the daily-spend chart; the last of
-  // the day wins so a manual refresh after the cron doesn't double a bar.
+  // the day wins so a manual refresh after the cron doesn't double a bar. The
+  // window opens one day before the period: most providers only expose a
+  // running counter, so the period's first day needs the previous reading as
+  // its diff baseline.
   const historyRows = await sql<
     Array<{ provider: ProviderKey; day: string; total_usd: string | null }>
   >`
@@ -315,7 +318,8 @@ export async function usagePayload(): Promise<UsagePayload> {
       to_char(captured_at, 'YYYY-MM-DD') AS day,
       data->>'totalUsd' AS total_usd
     FROM usage_snapshots
-    WHERE captured_at > now() - interval '90 days'
+    WHERE captured_at >= ${period.from}::date - 1
+      AND captured_at < ${period.to}::date + 1
     ORDER BY provider, date_trunc('day', captured_at), captured_at DESC`;
 
   const latest: UsagePayload["latest"] = {};

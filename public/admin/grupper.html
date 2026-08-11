@@ -8,30 +8,13 @@
 <title>boligher — grupper</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
-<link rel="stylesheet" href="/admin/admin.css?v=adm3">
-<style>
-  .filterbar { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
-  .filterbar label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
-  .filterbar input {
-    padding: 6px 8px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    color: inherit;
-    font: inherit;
-    font-size: 13px;
-  }
-</style>
+<link rel="stylesheet" href="/admin/admin.css?v=adm4">
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
-    <section class="panel filterbar" aria-label="Periode">
-      <h2>Periode</h2>
-      <label>Fra <input type="date" id="date-from"></label>
-      <label>Til <input type="date" id="date-to"></label>
-    </section>
+    <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
 
     <section class="panel">
       <div class="panel-head">
@@ -61,8 +44,8 @@
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl,
-  } from "/admin/admin.js?v=adm3";
+    adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl, periodBar,
+  } from "/admin/admin.js?v=adm4";
 
   let payload = null;
   let metric = "stored";
@@ -296,8 +279,7 @@
   }
 
   function render() {
-    $("#date-from").value = payload.period.from;
-    $("#date-to").value = payload.period.to;
+    periodControls.set(payload.period);
     drawLegend();
     drawChart();
     devTable();
@@ -319,18 +301,13 @@
     },
   });
 
-  async function refetch() {
-    const from = $("#date-from").value;
-    const to = $("#date-to").value;
-    if (!from || !to) return;
+  const periodControls = periodBar($("#periodbar"), async (from, to) => {
     const data = await api(`/api/admin/indhentning?from=${from}&to=${to}`);
     if (data) {
       payload = data;
       render();
     }
-  }
-  $("#date-from").addEventListener("change", refetch);
-  $("#date-to").addEventListener("change", refetch);
+  });
 
   segControl($("#metric-seg"), (value) => {
     metric = value;

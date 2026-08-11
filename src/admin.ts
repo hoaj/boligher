@@ -91,7 +91,7 @@ export type IngestRun = {
   error: string | null;
 };
 
-export async function ingestRuns(): Promise<IngestRun[]> {
+export async function ingestRuns(from: string, to: string): Promise<IngestRun[]> {
   // usable_posts is derived, not stored: the run's new posts joined to the
   // scope verdict their listing carries now — so it updates when a later
   // extraction or rederive lands.
@@ -119,7 +119,8 @@ export async function ingestRuns(): Promise<IngestRun[]> {
             WHERE p.first_seen_at >= r.started_at
               AND p.first_seen_at <= r.finished_at)::int AS usable_posts
     FROM ingest_runs r
-    WHERE r.started_at > now() - interval '90 days'
+    WHERE r.started_at >= ${from}::date
+      AND r.started_at < ${to}::date + interval '1 day'
     ORDER BY r.started_at`;
 
   return rows.map((row) => ({
