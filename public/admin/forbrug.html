@@ -25,7 +25,7 @@
     }
   }
 
-  .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+  .filterbar .toolbar { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   #status { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
   .meters {
@@ -77,10 +77,9 @@
 
 <main>
   <div id="board" hidden>
-    <div class="toolbar"></div>
-    <section class="meters" aria-label="Målere"></section>
-
     <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
+
+    <section class="meters" aria-label="Målere"></section>
 
     <section class="panel">
       <div class="panel-head">
@@ -180,7 +179,10 @@
     ]);
   }
 
-  function meterCard(provider, snapshot, error) {
+  // The big figure is the period's spend, summed from the same series the
+  // chart draws — card, chart and table can never disagree. The gauges are
+  // account state (credit, saldo, plan) and do not periodise.
+  function meterCard(provider, snapshot, error, periodUsd) {
     const card = el("article", { class: "meter panel" });
     card.append(
       el("div", { class: "who" }, [
@@ -200,36 +202,40 @@
 
     const data = snapshot.data;
     const quiet = provider.key === "cloudflare";
-    card.append(reading(Number(data.totalUsd ?? 0), { quiet }));
+    card.append(reading(quiet ? Number(data.totalUsd ?? 0) : periodUsd, { quiet }));
+    if (!quiet) card.append(el("p", { class: "period", text: "I den valgte periode" }));
 
     if (provider.key === "apify") {
-      card.append(
-        el("p", {
-          class: "period",
-          text: `Periode ${cycleFmt.format(new Date(data.cycleStart))} – ${cycleFmt.format(new Date(data.cycleEnd))}`,
-        }),
-      );
       const credit = Number(data.creditUsd ?? 0);
       const left = Math.max(0, credit - Number(data.totalUsd ?? 0));
       card.append(gauge(left, credit, `Fri kredit tilbage: ${money(left)} af ${money(credit)}`));
+      card.append(
+        el("p", {
+          class: "note",
+          text: `Betalingsperiode ${cycleFmt.format(new Date(data.cycleStart))} – ${cycleFmt.format(new Date(data.cycleEnd))}`,
+        }),
+      );
       if (left <= 0) card.append(el("p", { class: "warntext", text: "Kreditten er brugt — skrab står stille til næste periode." }));
     }
 
     if (provider.key === "deepinfra") {
-      card.append(el("p", { class: "period", text: "Forbrugt i alt, siden kontoen åbnede" }));
       const prepaid = Number(data.prepaidUsd ?? 0);
       const balance = Math.max(0, Number(data.balanceUsd ?? 0));
       card.append(gauge(balance, prepaid, `Saldo: ${money(balance)} af ${money(prepaid)} indbetalt`));
     }
 
     if (provider.key === "railway") {
-      const trial = data.isTrialing
-        ? `Prøveperiode · ${data.trialDaysRemaining ?? "?"} dage tilbage`
-        : "Betalende plan";
-      card.append(el("p", { class: "period", text: trial }));
       const left = Number(data.creditLeftUsd ?? 0);
       const total = left + Number(data.totalUsd ?? 0);
       card.append(gauge(left, total, `Kredit tilbage: ${money(left)} af ${money(total)}`));
+      card.append(
+        el("p", {
+          class: "note",
+          text: data.isTrialing
+            ? `Prøveperiode · ${data.trialDaysRemaining ?? "?"} dage tilbage`
+            : "Betalende plan",
+        }),
+      );
     }
 
     if (provider.key === "cloudflare") {
@@ -474,7 +480,7 @@
             el("td", { class: "num", text: money(item.usd) }),
           ]),
         ),
-        "Indeværende måned.",
+        "Udbyderens egen månedsopgørelse — følger ikke den valgte periode.",
       ),
     );
 
@@ -489,7 +495,7 @@
             el("td", { class: "num", text: money(service.usd) }),
           ]),
         ),
-        "Cirka-fordeling af de seneste 30 dage; totalen på måleren er Railways egen.",
+        "Railways egen cirka-fordeling af de seneste 30 dage — følger ikke den valgte periode.",
       ),
     );
 
@@ -504,7 +510,7 @@
             el("td", { class: "num", text: money(service.usd) }),
           ]),
         ),
-        "Indeværende betalingsperiode.",
+        "Udbyderens egen opgørelse for betalingsperioden — følger ikke den valgte periode.",
       ),
     );
   }
@@ -516,14 +522,17 @@
     syncSeg();
     periodControls.set(payload.period);
 
+    const series = buildSeries();
+    const totals = { apify: 0, deepinfra: 0, railway: 0 };
+    for (const row of series) for (const key of CHART_KEYS) totals[key] += row[key];
+
     const errorFor = (key) => payload.errors?.find((e) => e.provider === key)?.error;
     const meters = $(".meters");
     meters.textContent = "";
     for (const provider of PROVIDERS) {
-      meters.append(meterCard(provider, payload.latest[provider.key], errorFor(provider.key)));
+      meters.append(meterCard(provider, payload.latest[provider.key], errorFor(provider.key), totals[provider.key] ?? 0));
     }
 
-    const series = buildSeries();
     drawChart(series);
     chartTable(series);
     renderDetails();
@@ -537,7 +546,7 @@
       (mf.currency === "dkk"
         ? `Omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
         : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.") +
-      " Dagligt forbrug følger den valgte periode; målerne og detaljerne viser altid den seneste aflæsning.";
+      " Målernes store tal og grafen viser forbruget i den valgte periode; kredit-bjælkerne og detaljetabellerne er udbydernes egne opgørelser.";
   }
 
   const { api } = adminPage({
@@ -550,18 +559,19 @@
     },
   });
 
-  $(".toolbar").append(statusEl, seg, refreshButton);
-  segControl(seg, (value) => {
-    setCurrencyPreference(value);
-    if (payload) render();
-  });
-
   const periodControls = periodBar($("#periodbar"), async (from, to) => {
     const data = await api(`/api/admin/usage?from=${from}&to=${to}`);
     if (data) {
       payload = data;
       render();
     }
+  });
+  // The currency and refresh controls share the top panel, right-aligned, so
+  // the period row is the page's one control strip.
+  $("#periodbar").append(el("div", { class: "toolbar" }, [statusEl, seg, refreshButton]));
+  segControl(seg, (value) => {
+    setCurrencyPreference(value);
+    if (payload) render();
   });
 
   refreshButton.addEventListener("click", async () => {
