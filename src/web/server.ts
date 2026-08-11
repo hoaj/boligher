@@ -158,6 +158,24 @@ function adminKeyOk(url: URL, request: Request): boolean {
   return mismatch === 0;
 }
 
+/**
+ * The from/to query of the admin pages: whole days, inclusive. Anything
+ * malformed falls back to the last `defaultDays` days rather than erroring —
+ * a page always has a period.
+ */
+function parsePeriod(url: URL, defaultDays: number): { from: string; to: string } {
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const today = new Date().toISOString().slice(0, 10);
+  let from = url.searchParams.get("from") ?? "";
+  let to = url.searchParams.get("to") ?? "";
+  if (!DATE_RE.test(to)) to = today;
+  if (!DATE_RE.test(from)) {
+    from = new Date(Date.parse(to) - (defaultDays - 1) * 86_400_000).toISOString().slice(0, 10);
+  }
+  if (from > to) [from, to] = [to, from];
+  return { from, to };
+}
+
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
@@ -169,31 +187,23 @@ async function handle(request: Request): Promise<Response> {
       return json({ error: "Adgangsnøglen mangler eller er forkert" }, request, { "cache-control": "no-store" }, 403);
     }
     if (url.pathname === "/api/admin/usage") {
-      return json({ ...(await usagePayload()), errors: [] }, request, { "cache-control": "no-store" });
+      const period = parsePeriod(url, 14);
+      return json({ ...(await usagePayload(period)), period, errors: [] }, request, { "cache-control": "no-store" });
     }
     if (url.pathname === "/api/admin/usage/refresh") {
       if (request.method !== "POST") {
         return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
       }
+      const period = parsePeriod(url, 14);
       const { errors } = await collectUsage();
-      return json({ ...(await usagePayload()), errors }, request, { "cache-control": "no-store" });
+      return json({ ...(await usagePayload(period)), period, errors }, request, { "cache-control": "no-store" });
     }
     if (url.pathname === "/api/admin/indhentning") {
-      // Whole days, inclusive. Anything malformed falls back to the last
-      // seven days rather than erroring — the page always has a period.
-      const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-      const today = new Date().toISOString().slice(0, 10);
-      let from = url.searchParams.get("from") ?? "";
-      let to = url.searchParams.get("to") ?? "";
-      if (!DATE_RE.test(to)) to = today;
-      if (!DATE_RE.test(from)) {
-        from = new Date(Date.parse(to) - 6 * 86_400_000).toISOString().slice(0, 10);
-      }
-      if (from > to) [from, to] = [to, from];
+      const { from, to } = parsePeriod(url, 7);
       return json(
         {
           groups: await groupStatuses(),
-          runs: await ingestRuns(),
+          runs: await ingestRuns(from, to),
           groupDaily: await groupDaily(from, to),
           groupPeriod: await groupPeriod(from, to),
           period: { from, to },

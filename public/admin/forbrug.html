@@ -8,7 +8,7 @@
 <title>boligher — forbrug</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
-<link rel="stylesheet" href="/admin/admin.css?v=adm3">
+<link rel="stylesheet" href="/admin/admin.css?v=adm4">
 <style>
   /* Spend chart series, validated (dataviz six checks) against --panel in
      both modes. Fixed identity: a provider keeps its hue. */
@@ -80,6 +80,8 @@
     <div class="toolbar"></div>
     <section class="meters" aria-label="Målere"></section>
 
+    <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>Dagligt forbrug</h2>
@@ -105,8 +107,8 @@
 <script type="module">
   import {
     adminPage, el, $, dayFmt, clockFmt, moneyFormatter, setCurrencyPreference,
-    svgEl, topRoundedPath, tooltip, segControl,
-  } from "/admin/admin.js?v=adm3";
+    svgEl, topRoundedPath, tooltip, segControl, periodBar,
+  } from "/admin/admin.js?v=adm4";
 
   const PROVIDERS = [
     { key: "apify", label: "Apify", role: "skrab af opslag" },
@@ -250,33 +252,44 @@
 
   /* ---------- daily series ---------- */
 
-  function buildSeries() {
-    const perDay = new Map();
-    const touch = (day) => {
-      if (!perDay.has(day)) perDay.set(day, { apify: 0, deepinfra: 0, railway: 0 });
-      return perDay.get(day);
-    };
+  // Every day in the chosen period, empty ones included — a gap in the data
+  // must not compress the time axis.
+  function chartDays() {
+    const out = [];
+    const start = Date.parse(payload.period.from + "T12:00:00Z");
+    const end = Date.parse(payload.period.to + "T12:00:00Z");
+    for (let t = start; t <= end; t += 86_400_000) {
+      out.push(new Date(t).toISOString().slice(0, 10));
+    }
+    return out;
+  }
 
-    // Apify reports exact daily numbers for the whole cycle; use them as-is.
+  function buildSeries() {
+    const days = chartDays();
+    const perDay = new Map(days.map((day) => [day, { day, apify: 0, deepinfra: 0, railway: 0 }]));
+
+    // Apify reports exact daily numbers for the whole cycle; keep the ones
+    // that fall inside the period.
     for (const entry of payload.latest.apify?.data.daily ?? []) {
-      touch(entry.date).apify = Number(entry.usd) || 0;
+      const row = perDay.get(entry.date);
+      if (row) row.apify = Number(entry.usd) || 0;
     }
 
     // The others only expose a running counter, so each day is the diff of
-    // one snapshot per day. A negative diff is a cycle reset, not a refund.
+    // one snapshot per day; the history reaches one day before the period so
+    // its first day keeps a baseline. A negative diff is a cycle reset, not
+    // a refund.
     for (const key of ["deepinfra", "railway"]) {
       const rows = payload.history
         .filter((row) => row.provider === key)
         .sort((a, b) => (a.day < b.day ? -1 : 1));
       for (let i = 1; i < rows.length; i++) {
-        touch(rows[i].day)[key] = Math.max(0, rows[i].totalUsd - rows[i - 1].totalUsd);
+        const row = perDay.get(rows[i].day);
+        if (row) row[key] = Math.max(0, rows[i].totalUsd - rows[i - 1].totalUsd);
       }
     }
 
-    return [...perDay.entries()]
-      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-      .slice(-14)
-      .map(([day, values]) => ({ day, ...values }));
+    return days.map((day) => perDay.get(day));
   }
 
   /* ---------- chart ---------- */
@@ -294,7 +307,7 @@
     const withData = series.filter((row) => CHART_KEYS.some((key) => row[key] > 0));
     if (!withData.length) {
       host.append(
-        el("p", { class: "empty", text: "Målingerne samler sig her dag for dag — første søjler kommer efter næste aflæsning." }),
+        el("p", { class: "empty", text: "Ingen målinger i den valgte periode — søjlerne samler sig dag for dag efter hver aflæsning." }),
       );
       return;
     }
@@ -366,7 +379,7 @@
         "font-size": 11, fill: "var(--faint)",
       });
       const d = new Date(row.day + "T12:00:00");
-      const every = disp.length > 9 ? 2 : 1;
+      const every = Math.max(1, Math.ceil(disp.length / 10));
       if (i % every === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
       svg.append(label);
 
@@ -419,7 +432,7 @@
     }
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
-    for (const row of series) {
+    for (const row of [...series].reverse()) {
       const tr = el("tr", {}, [el("td", { text: dayFmt.format(new Date(row.day + "T12:00:00")) })]);
       for (const key of CHART_KEYS) tr.append(el("td", { class: "num", text: money(row[key]) }));
       body.append(tr);
@@ -501,6 +514,7 @@
   function render() {
     mf = moneyFormatter(fxRate());
     syncSeg();
+    periodControls.set(payload.period);
 
     const errorFor = (key) => payload.errors?.find((e) => e.provider === key)?.error;
     const meters = $(".meters");
@@ -520,9 +534,10 @@
     statusEl.textContent = newest ? `Aflæst ${clockFmt.format(new Date(newest))}` : "";
 
     $("#foot").textContent =
-      mf.currency === "dkk"
+      (mf.currency === "dkk"
         ? `Omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
-        : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.";
+        : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.") +
+      " Dagligt forbrug følger den valgte periode; målerne og detaljerne viser altid den seneste aflæsning.";
   }
 
   const { api } = adminPage({
@@ -541,11 +556,21 @@
     if (payload) render();
   });
 
+  const periodControls = periodBar($("#periodbar"), async (from, to) => {
+    const data = await api(`/api/admin/usage?from=${from}&to=${to}`);
+    if (data) {
+      payload = data;
+      render();
+    }
+  });
+
   refreshButton.addEventListener("click", async () => {
     refreshButton.disabled = true;
     statusEl.textContent = "Aflæser …";
     try {
-      const data = await api("/api/admin/usage/refresh", { method: "POST" });
+      // The chosen period rides along, so the re-render doesn't snap back.
+      const { from, to } = payload.period;
+      const data = await api(`/api/admin/usage/refresh?from=${from}&to=${to}`, { method: "POST" });
       if (data) {
         payload = data;
         render();
