@@ -96,11 +96,21 @@ permalink URL.
 date. `resolveText`/`resolveListedAt` in `src/dedup.ts` own this; don't read
 `post.text` directly anywhere.
 
-**Never link a Facebook identity to an existing account by email.** Facebook
-does not assert the address is verified, so an attacker who puts a victim's
-address on their own Facebook profile must not walk into the victim's boligher
-account. Google links only verified-claim to verified-row. The rules live in
-`resolveUser()` in `src/auth.ts`; loosening them is an account takeover.
+**OAuth identities link by `(provider, provider_user_id)` only — never by
+email.** `resolveUser()` in `src/auth.ts` matches a known identity or creates a
+fresh user; it does not merge accounts across providers by address. Email
+auto-linking was removed because self-service verification (`POST
+/api/me/email`) lets any account set `email_verified` for an address it may not
+own, so a victim clicking a "confirm your email" link would have merged their
+real Google login into the attacker's account. The cost: someone using both
+Google and Facebook gets two separate accounts — add a *session-authenticated*
+"link account" action if that ever needs solving, never email-based auto-merge.
+Related: a new user whose verified email already belongs (verified) to another
+account is stored `email_verified = false` so the login can't collide on
+`idx_users_email_verified` or lock the person out. Facebook profile emails are
+always stored unverified. **Facebook token exchange is a POST with the secret in
+the body and the access token in an `Authorization` header** — never in the URL,
+where a logged request line would leak the permanent app secret.
 
 **Manual (landlord) listings must never re-enter the ingest pipeline.** They
 share `posts`/`listings` with the scraper and are protected only by the

@@ -1,7 +1,7 @@
 import { migrate, sql } from "../db/pg";
 import { describe } from "../runner";
 import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
-import { parseFilters, queryListings, type Filters } from "../web/query";
+import { FRESH_DAYS, parseFilters, queryListings, type Filters } from "../web/query";
 
 /**
  * The nightly mail step: agent digests first, then stale-listing warnings.
@@ -204,7 +204,10 @@ async function runStaleWarnings(): Promise<{ sent: number; failed: number }> {
     LEFT JOIN listings l ON l.listing_group = ul.listing_group
     WHERE ul.status = 'live'
       AND p.source = 'manual'
-      AND p.posted_at < now() - interval '14 days'
+      -- Same midnight boundary as isFresh() in query.ts — now()-based drift
+      -- would mail "vises ikke længere" while the listing is still visible
+      -- until midnight. ::int disambiguates date - $n to date - integer.
+      AND p.posted_at < current_date - ${FRESH_DAYS}::int
       AND (ul.stale_warned_at IS NULL OR ul.stale_warned_at < p.posted_at)
       AND u.email_verified AND u.email IS NOT NULL`;
 

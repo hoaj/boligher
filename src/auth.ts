@@ -230,19 +230,29 @@ async function googleProfile(code: string, redirectUri: string, verifier: string
 }
 
 async function facebookProfile(code: string, redirectUri: string, vars: OauthVars): Promise<OAuthProfile> {
+  // Secret and code go in the POST body, not the query string: a failed fetch
+  // can surface its URL in logs, and the app secret is a permanent credential
+  // (it mints app access tokens). Matches the Google path.
   const exchange = new URLSearchParams({
     client_id: vars.clientId,
     client_secret: vars.clientSecret,
     redirect_uri: redirectUri,
     code,
   });
-  const tokenResponse = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?${exchange}`);
+  const tokenResponse = await fetch("https://graph.facebook.com/v19.0/oauth/access_token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: exchange,
+  });
   if (!tokenResponse.ok) throw new Error(`facebook token exchange HTTP ${tokenResponse.status}`);
   const { access_token: accessToken } = (await tokenResponse.json()) as { access_token?: string };
   if (!accessToken) throw new Error("facebook token response carried no access_token");
 
-  const me = new URLSearchParams({ fields: "id,name,email", access_token: accessToken });
-  const meResponse = await fetch(`https://graph.facebook.com/v19.0/me?${me}`);
+  // The access token rides an Authorization header, so it can't land in a
+  // logged or proxied URL either.
+  const meResponse = await fetch("https://graph.facebook.com/v19.0/me?fields=id,name,email", {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
   if (!meResponse.ok) throw new Error(`facebook profile fetch HTTP ${meResponse.status}`);
   const profile = (await meResponse.json()) as { id?: string; name?: string; email?: string };
   if (!profile.id) throw new Error("facebook profile carried no id");
@@ -269,10 +279,17 @@ async function touchLogin(userId: string, name: string | null): Promise<void> {
 }
 
 /**
- * The account-resolution rules, in order. 1: the identity is known. 2: ONLY a
- * Google login with a verified email claim may attach to an existing user, and
- * only one whose stored email is itself verified — verified-to-verified.
- * 3: otherwise a fresh user; Facebook emails land unverified (see module doc).
+ * The account-resolution rules. 1: the identity is known → that user.
+ * 2: otherwise a fresh user, linked by identity only.
+ *
+ * Identities link by (provider, provider_user_id) — NEVER by email. Email
+ * auto-linking was removed: its only live trigger was a Google login matching
+ * a token-verified email (a genuine repeat Google login is already caught by
+ * rule 1, since Google's sub is stable per account), and self-service
+ * verification (POST /api/me/email) lets an account set email_verified for an
+ * address it may not own — so email-linking was an account-takeover vector.
+ * The cost is that a person using both Google and Facebook gets two accounts;
+ * a safe session-authenticated "link account" action can add merging later.
  */
 async function resolveUser(provider: Provider, profile: OAuthProfile): Promise<ResolvedUser> {
   const linked = await sql<ResolvedUser[]>`
@@ -284,22 +301,16 @@ async function resolveUser(provider: Provider, profile: OAuthProfile): Promise<R
     return linked[0];
   }
 
-  if (provider === "google" && profile.emailVerified && profile.email) {
-    const match = await sql<ResolvedUser[]>`
-      SELECT id, role FROM users
-      WHERE lower(email) = lower(${profile.email}) AND email_verified
-      LIMIT 1`;
-    if (match[0]) {
-      await sql`
-        INSERT INTO auth_identities (provider, provider_user_id, user_id)
-        VALUES (${provider}, ${profile.providerUserId}, ${match[0].id})`;
-      await touchLogin(match[0].id, profile.name);
-      return match[0];
-    }
-  }
-
   const id = newId("u");
-  const verified = provider === "google" && profile.emailVerified && profile.email !== null;
+  let verified = provider === "google" && profile.emailVerified && profile.email !== null;
+  if (verified) {
+    // A verified email already held by another account would collide on
+    // idx_users_email_verified and fail the whole login. Store it unverified
+    // instead: the user still gets in, and the squatter gained no merge.
+    const clash = (await sql`
+      SELECT 1 FROM users WHERE lower(email) = lower(${profile.email}) AND email_verified LIMIT 1`) as unknown[];
+    if (clash.length > 0) verified = false;
+  }
   await sql`
     INSERT INTO users (id, email, email_verified, name, last_login_at)
     VALUES (${id}, ${profile.email}, ${verified}, ${profile.name}, now())`;

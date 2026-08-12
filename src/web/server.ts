@@ -323,18 +323,29 @@ async function readPhotoParts(form: MultipartForm): Promise<{ images: Downloaded
   return { images };
 }
 
-/** Write validated photos; one bad write degrades to a photo-less post, never a failed request. */
-async function storeUploadedImages(legacyId: string, images: DownloadedImage[]): Promise<void> {
+type StoredUpload = { hash: string; outcome: "inserted" | "known" | "failed" };
+
+/**
+ * Write validated photos and report per-image outcomes. The create path
+ * tolerates failures (a photo-less post beats a failed request); the replace
+ * path must NOT prune the old rows unless every new write landed.
+ */
+async function storeUploadedImages(legacyId: string, images: DownloadedImage[]): Promise<StoredUpload[]> {
+  const outcomes: StoredUpload[] = [];
   for (const [position, image] of images.entries()) {
+    const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
     try {
       const stored = await putImage(legacyId, position, image);
-      // Zero rows means the bytes already belong to another post — the
-      // content hash is the primary key, so the first claim keeps it.
-      if (stored === 0) console.log(`[mine] image ${position} of ${legacyId} already stored under another post`);
+      // Zero rows means the bytes are already stored — under this post (a
+      // re-upload) or another one; the content hash is the primary key, so
+      // the first claim keeps it.
+      outcomes.push({ hash, outcome: stored === 0 ? "known" : "inserted" });
     } catch (error) {
       console.warn(`[mine] image ${position} of ${legacyId}: ${describe(error)}`);
+      outcomes.push({ hash, outcome: "failed" });
     }
   }
+  return outcomes;
 }
 
 /** The unsubscribe flow's pages: htmlPage's skeleton, but the body carries markup. */
@@ -587,29 +598,34 @@ async function handle(request: Request): Promise<Response> {
       const name = (givenName || defaultAgentName(filters)).slice(0, 120);
 
       const id = newId("a");
-      const [agent] = await sql<AgentRow[]>`
-        INSERT INTO agents (id, user_id, name, query, unsubscribe_token)
-        VALUES (${id}, ${user.id}, ${name}, ${query}, ${randomToken()})
-        RETURNING id, name, query, active, created_at, last_run_at`;
-
       // Everything matching today counts as already seen: the first digest must
       // only carry what arrives after the agent existed. Direct queryListings
-      // call — the 500-row wire cap lives in parseFilters, not here.
-      const seeded = await queryListings(
-        { ...filters, includeOld: false, includeExpired: false, sort: "newest", offset: 0, limit: 10_000 },
-        { excludeNotifiedFor: id },
-      );
+      // call — the 500-row wire cap lives in parseFilters, not here. The seed
+      // SELECT runs before the transaction (queryListings uses the shared
+      // pool), and both inserts commit together: an agent committed without
+      // its seed would mail the whole backlog as "nye boliger" — and the user,
+      // shown an error, would create a duplicate on top.
+      const seeded = await queryListings({
+        ...filters, includeOld: false, includeExpired: false, sort: "newest", offset: 0, limit: 10_000,
+      });
       const groups = (seeded.listings as Array<{ id: string }>).map((l) => ({ grp: l.id }));
-      if (groups.length) {
-        // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify
-        // would double-encode it into a jsonb string. See src/store.ts.
-        await sql`
-          INSERT INTO agent_notified (agent_id, listing_group)
-          SELECT ${id}, v.grp
-          FROM jsonb_to_recordset(${groups}::jsonb) AS v(grp text)
-          ON CONFLICT DO NOTHING`;
-      }
-      return json({ agent: agentPayload(agent!) }, request, noStore, 201);
+      const agent = await sql.begin(async (tx) => {
+        const [row] = await tx<AgentRow[]>`
+          INSERT INTO agents (id, user_id, name, query, unsubscribe_token)
+          VALUES (${id}, ${user.id}, ${name}, ${query}, ${randomToken()})
+          RETURNING id, name, query, active, created_at, last_run_at`;
+        if (groups.length) {
+          // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify
+          // would double-encode it into a jsonb string. See src/store.ts.
+          await tx`
+            INSERT INTO agent_notified (agent_id, listing_group)
+            SELECT ${id}, v.grp
+            FROM jsonb_to_recordset(${groups}::jsonb) AS v(grp text)
+            ON CONFLICT DO NOTHING`;
+        }
+        return row!;
+      });
+      return json({ agent: agentPayload(agent) }, request, noStore, 201);
     }
 
     const action = /^\/api\/agents\/([^/]+)\/(toggle|delete)$/.exec(url.pathname);
@@ -787,9 +803,25 @@ async function handle(request: Request): Promise<Response> {
       // content-addressed and may be shared with other posts' rows. Status is
       // untouched: photos never pass the LLM (the documented moderation gap);
       // the admin page's recent list exists for spot-checks.
-      await sql`DELETE FROM images WHERE legacy_id = ${id}`;
-      await storeUploadedImages(id, photos.images);
-      return json({ ok: true, images: photos.images.length }, request, noStore);
+      // Store first, prune after: deleting the old rows before the new writes
+      // land would turn an S3 hiccup into a silently photo-less listing.
+      const stored = await storeUploadedImages(id, photos.images);
+      if (stored.some((s) => s.outcome === "failed")) {
+        return json({ error: "Billederne kunne ikke gemmes. Prøv igen om lidt." }, request, noStore, 502);
+      }
+      const hashes = stored.map((s) => s.hash);
+      for (const [position, s] of stored.entries()) {
+        // Re-uploaded bytes keep their old row; give it the new slot so the
+        // display order follows the upload order. A hash owned by another
+        // post is a no-op here — the first claim keeps it, as on create.
+        await sql`UPDATE images SET position = ${position} WHERE hash = ${s.hash} AND legacy_id = ${id}`;
+      }
+      await sql`
+        DELETE FROM images WHERE legacy_id = ${id}
+        AND hash NOT IN (SELECT value FROM jsonb_array_elements_text(${hashes}::jsonb))`;
+      const [kept] = await sql<Array<{ n: number }>>`
+        SELECT count(*)::int AS n FROM images WHERE legacy_id = ${id}`;
+      return json({ ok: true, images: kept?.n ?? 0 }, request, noStore);
     }
 
     if (action === "status") {

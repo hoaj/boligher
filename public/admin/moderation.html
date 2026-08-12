@@ -92,7 +92,13 @@
       el("div", { class: "modactions" }, [
         approve,
         reject,
-        el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis på sitet" }),
+        // Only live listings render publicly — for anything else /opslag/:id
+        // answers the "sandsynligvis udlejet" tombstone, which is misinformation
+        // about a listing the admin is actively reviewing. The card above
+        // already shows the full text, photos and contact.
+        ...(row.status === "live"
+          ? [el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis på sitet" })]
+          : []),
         error,
       ]),
     ]);

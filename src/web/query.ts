@@ -177,7 +177,7 @@ const notExpired = (alias: string) =>
 const PUBLIC_GATE = "(l.source = 'facebook' OR ul.status = 'live')";
 
 /** How long a listing stays in the default view after its last posting activity. */
-const FRESH_DAYS = 14;
+export const FRESH_DAYS = 14;
 
 /**
  * Freshness belongs to the cluster, not the canonical post: a repost or a bump

@@ -2218,6 +2218,21 @@ if (boot.getAll("form").includes("hus")) $("#formHus").hidden = false;
 if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium")) {
   document.querySelector('input[name="shared"]').checked = true;
 }
+// A failed or cancelled OAuth round lands on /?login=fejl. Without a visible
+// line the most common case — pressing Annuller on the consent screen — reads
+// as "the button did nothing". currentParams() never writes the flag, so the
+// replaceState in load() strips it from the address bar on its own.
+if (boot.get("login") === "fejl") {
+  const failed = el("div", "notice");
+  failed.setAttribute("role", "alert");
+  failed.append(el("strong", null, "Login mislykkedes eller blev afbrudt"));
+  failed.append(el("p", null, "Der blev ikke logget ind. Prøv igen med knappen øverst."));
+  const dismiss = el("button", "btn", "OK");
+  dismiss.addEventListener("click", () => failed.remove());
+  failed.append(dismiss);
+  $("#cards").before(failed);
+}
+
 // Resume after login: /?…&opretagent=1 reopens the naming row the login
 // hand-off interrupted. currentParams() never writes the flag, so the
 // replaceState in load() below strips it from the address bar on its own.

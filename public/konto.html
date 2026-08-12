@@ -540,9 +540,14 @@ function listingRow(listing, reload) {
   head.append(el("strong", null, listing.title || "(uden overskrift)"));
 
   // "Skjult — forny" is computed, not stored: the 14-day clock ticks against
-  // today, and a stored verdict would freeze at write time.
+  // today, and a stored verdict would freeze at write time. Compare against
+  // UTC midnight, not Date.now(): isFresh() cuts at current_date - 14 in the
+  // database's UTC day, and a rolling-hours clock would call a listing hidden
+  // (or visible) hours before the server does.
   const at = Date.parse(listing.lastPostedAt ?? "");
-  const stale = listing.status === "live" && Number.isFinite(at) && Date.now() - at > FRESH_DAYS * DAY;
+  const now = new Date();
+  const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const stale = listing.status === "live" && Number.isFinite(at) && at < utcMidnight - FRESH_DAYS * DAY;
   const status = stale
     ? { label: "Skjult — forny", cls: "status warn" }
     : (LISTING_STATUS[listing.status] ?? { label: listing.status, cls: "status" });

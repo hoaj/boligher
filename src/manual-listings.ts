@@ -449,8 +449,15 @@ export async function setOwnStatus(
   const allowed =
     (current === "live" && next === "deactivated") || (current === "deactivated" && next === "live");
   if (!allowed) return false;
-  await sql`UPDATE user_listings SET status = ${next}, updated_at = now() WHERE listing_group = ${id}`;
-  return true;
+  // Compare-and-swap on the status read at request start: an admin reject
+  // landing between that read and this write must win, or the owner's toggle
+  // would silently lift the terminal state (same stance as moderateCreated's
+  // guarded flip).
+  const rows = await sql<Array<{ listing_group: string }>>`
+    UPDATE user_listings SET status = ${next}, updated_at = now()
+    WHERE listing_group = ${id} AND status = ${current}
+    RETURNING listing_group`;
+  return rows.length > 0;
 }
 
 /**
