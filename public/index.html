@@ -928,6 +928,14 @@
     </fieldset>
 
     <fieldset>
+      <legend>Lejeperiode</legend>
+      <!-- "Tidsubegrænset" reads as "Tidsbegrænset" at a glance — one letter
+           apart, opposite meaning. Same spellings as the detail page. -->
+      <label class="check"><input type="checkbox" name="leaseTerm" value="open_ended" data-label="ubegrænset"><span>Ubegrænset</span></label>
+      <label class="check"><input type="checkbox" name="leaseTerm" value="fixed_term" data-label="tidsbegrænset"><span>Tidsbegrænset</span></label>
+    </fieldset>
+
+    <fieldset>
       <legend>Møblering</legend>
       <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span></label>
       <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span></label>
@@ -1006,7 +1014,7 @@
  *
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
- * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
+ * q -> search. neighborhood, type, furnishing, leaseTerm and gender repeat; rentMax,
  * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1,
  * includeExpired=1 is the non-default spelling, so a default
  * view carries an empty query string. includeUnknown is a wire parameter the server
@@ -1227,7 +1235,7 @@ function renderSqm() {
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["form", "shared", "neighborhood", "furnishing"]) {
+  for (const name of ["form", "shared", "neighborhood", "furnishing", "leaseTerm"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // The top stop is "no cap" and the bottom one "no floor", so a default
@@ -1291,6 +1299,8 @@ function activeFilters() {
   if (forms.length) out.push(`fjerne boligform (${forms.join(", ")})`);
   const furnishing = checkedLabels("furnishing");
   if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
+  const leaseTerm = checkedLabels("leaseTerm");
+  if (leaseTerm.length) out.push(`fjerne lejeperiode (${leaseTerm.join(", ")})`);
   if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
   return out;
 }
@@ -1321,7 +1331,7 @@ function chipsFor() {
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
 
-  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="leaseTerm"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -2110,6 +2120,7 @@ function composedAgentName() {
   parts.push(...checkedLabels("shared"));
   parts.push(...checkedValues("neighborhood"));
   parts.push(...checkedLabels("furnishing"));
+  parts.push(...checkedLabels("leaseTerm"));
   const rentMax = rentValue();
   if (rentMax != null) parts.push(`maks. ${nf.format(rentMax)} kr.`);
   const sqmMin = sqmValue();

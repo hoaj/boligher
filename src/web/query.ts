@@ -18,6 +18,8 @@ export interface Filters {
   roomSqmMin: number | null;
   availableFrom: string | null;
   furnishing: string[];
+  /** `lease_term_resolved` values: open_ended, fixed_term. */
+  leaseTerm: string[];
   gender: string[];
   /**
    * Whether a listing with no value for an active numeric filter still shows.
@@ -48,6 +50,7 @@ export const DEFAULT_FILTERS: Filters = {
   roomSqmMin: null,
   availableFrom: null,
   furnishing: [],
+  leaseTerm: [],
   gender: [],
   includeUnknown: true,
   qualityOnly: false,
@@ -88,6 +91,7 @@ export function parseFilters(url: URL): Filters {
         ? [...list("dwelling"), "kollektiv", "kollegium"]
         : list("dwelling"),
     furnishing: list("furnishing"),
+    leaseTerm: list("leaseTerm"),
     gender: list("gender"),
     rentMax: num("rentMax"),
     roomSqmMin: num("roomSqmMin"),
@@ -127,6 +131,7 @@ export function serializeFilters(f: Filters): string {
   }
   for (const value of f.neighborhoods) p.append("neighborhood", value);
   for (const value of f.furnishing) p.append("furnishing", value);
+  for (const value of f.leaseTerm) p.append("leaseTerm", value);
   for (const value of f.gender) p.append("gender", value);
   if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
   if (f.roomSqmMin !== null) p.set("roomSqmMin", String(f.roomSqmMin));
@@ -326,6 +331,7 @@ export async function queryListings(
   oneOf("l.record_type", f.types);
   oneOf("l.dwelling", f.dwellings, "unknown");
   oneOf("l.furnishing", f.furnishing, "unknown");
+  oneOf("l.lease_term", f.leaseTerm, "unknown");
 
   /**
    * The merged axis: værelse is a record_type alone (a room is a room whatever

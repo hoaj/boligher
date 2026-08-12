@@ -206,7 +206,8 @@ const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
  */
 const AGENT_QUERY_KEYS = new Set([
   "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "gender",
-  "rentMax", "roomSqmMin", "availableFrom", "q", "quality", "includeUnknown",
+  "leaseTerm", "rentMax", "roomSqmMin", "availableFrom", "q", "quality",
+  "includeUnknown",
 ]);
 
 /** How many agents one user may keep — enough for real use, a lid on abuse. */
@@ -235,6 +236,11 @@ const TYPE_LABEL: Record<string, string> = {
 const FURNISHING_LABEL: Record<string, string> = {
   furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
 };
+// "Tidsubegrænset" reads as "Tidsbegrænset" at a glance — one letter apart,
+// opposite meaning. Same spellings as opslag.html's TERM.
+const LEASE_TERM_LABEL: Record<string, string> = {
+  open_ended: "ubegrænset", fixed_term: "tidsbegrænset",
+};
 const GENDER_LABEL: Record<string, string> = {
   woman: "kvinde", man: "mand", nonbinary: "non-binær",
   woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
@@ -253,6 +259,7 @@ function defaultAgentName(f: Filters): string {
   }
   parts.push(...f.neighborhoods);
   for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
+  for (const value of f.leaseTerm) parts.push(LEASE_TERM_LABEL[value] ?? value);
   for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
   for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
   if (f.rentMax !== null) parts.push(`maks. ${nf.format(f.rentMax)} kr.`);

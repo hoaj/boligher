@@ -103,6 +103,10 @@ export async function migrate(): Promise<void> {
       // NULL until the first rederive after this column ships; the filter's
       // includeUnknown escape covers NULL, so the window is harmless.
       ["dwelling", "text", "derived->>'dwelling'"],
+      // The resolved term, not data->>'tenancy', because a stated end date beats
+      // the model's own label — posts spelling out "1. maj til 1. september"
+      // still call themselves open_ended. Same rederive window as dwelling.
+      ["lease_term", "text", "derived->>'lease_term_resolved'"],
     ];
 
     // available_from and expires_on changed expression when move_in_asap
