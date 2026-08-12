@@ -73,6 +73,10 @@
   }
   .create-nav a:hover,
   .create-nav button:hover { color: var(--ink); }
+  /* Dead until a filter is picked — an agent with no criteria mails the whole
+     site every night. The title says why on hover; the label stays readable. */
+  .create-nav button:disabled { color: var(--faint); cursor: default; opacity: 0.55; }
+  .create-nav button:disabled:hover { color: var(--faint); }
   .account { position: relative; }
   .popover {
     position: absolute;
@@ -414,7 +418,6 @@
 
   /* ---------- lejeagent ---------- */
 
-  .agent-box .btn { width: 100%; }
   /* Naming an agent draws one bubble around the chips and the naming row
      together: the criteria the agent stores are exactly the chips the user is
      looking at, and a shared outline says so without spending words on it.
@@ -951,14 +954,6 @@
       <label class="check"><input type="checkbox" id="includeOld"><span>Vis opslag ældre end 2 uger</span></label>
     </fieldset>
 
-    <!-- Not a filter: the fieldsets above describe a search, this button turns
-         that search into a standing agent. Only the trigger lives here; the
-         naming row it opens sits above the grid, next to the chips it names. -->
-    <div class="agent-box" id="agentBox">
-      <button type="button" class="btn" id="agentCreate" aria-expanded="false" aria-controls="agentForm">Opret lejeagent ud fra dine filtre</button>
-      <p class="hint">Få en mail, når nye opslag matcher dine filtre.</p>
-    </div>
-
     <button type="button" class="btn" id="reset">Ryd filtre</button>
   </aside>
 
@@ -1357,6 +1352,10 @@ function chipsFor() {
 function renderChips() {
   const row = $("#chips");
   const chips = chipsFor();
+  // Same state, same moment: the chips are the agent's criteria, so the
+  // trigger's dead-or-alive state is settled here rather than in its own
+  // listener that could miss a filter path.
+  syncAgentTrigger();
   row.replaceChildren();
   if (!chips.length) return;
 
@@ -2027,8 +2026,9 @@ function renderAccount() {
 /**
  * The two create actions, one click from anywhere — logged out too, so the
  * header advertises them: "Opret opslag" lands on /opret's own login gate,
- * and the lejeagent button hands off to login the same way the filter
- * panel's does, resuming with the naming row open.
+ * and the lejeagent button hands off to login, resuming with the naming row
+ * open. This is the only lejeagent trigger: the filter panel used to carry a
+ * second one, but the naming row sits by the chips now, not in the panel.
  */
 function renderCreateNav() {
   createNavEl.replaceChildren();
@@ -2036,17 +2036,48 @@ function renderCreateNav() {
   opret.href = "/opret";
   const agent = el("button", null, "Opret lejeagent");
   agent.type = "button";
+  agent.id = "agentCreate";
+  agent.setAttribute("aria-controls", "agentForm");
+  agent.setAttribute("aria-expanded", "false");
   agent.addEventListener("click", () => {
     // Rendered only after /api/me answers, so me is settled here.
     if (!me) {
       location.href = agentLoginUrl();
       return;
     }
-    if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") openAgentForm();
+    // A second press folds an open naming row away; from the confirm state it
+    // starts the next agent instead.
+    if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
+      closeAgentForm();
+      return;
+    }
+    openAgentForm();
     // focus() also scrolls the row into view, open or just opened.
     agentFormEl.querySelector("input")?.focus();
   });
   createNavEl.append(opret, agent);
+  syncAgentTrigger();
+}
+
+/**
+ * An agent with no criteria would mail every new opslag every night, so the
+ * trigger is dead until at least one filter is up — the same rule the server
+ * enforces on POST /api/agents. Disabled rather than hidden: gone, it would
+ * take the whole feature with it on a page that opens unfiltered.
+ */
+function syncAgentTrigger() {
+  const trigger = $("#agentCreate");
+  if (!trigger) return;
+  const empty = !agentParams().toString();
+  trigger.disabled = empty;
+  trigger.title = empty ? "Vælg mindst ét filter, før du opretter en lejeagent" : "";
+  // Clearing the last filter under an open row would leave it naming an agent
+  // with no criteria, which the server refuses. Fold it away — without the
+  // focus hand-back, since the user is busy clicking chips, not dismissing.
+  if (empty && !agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
+    agentOpener = null;
+    closeAgentForm();
+  }
 }
 
 function closeAccountMenu() {
@@ -2243,16 +2274,19 @@ function closeAgentForm() {
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
   delete agentFormEl.dataset.mode;
-  $("#agentCreate").setAttribute("aria-expanded", "false");
+  $("#agentCreate")?.setAttribute("aria-expanded", "false");
   agentOpener?.focus();
   agentOpener = null;
 }
 
 function openAgentForm() {
+  // No criteria, no agent. The trigger is already dead in that state, but the
+  // login-resume path opens the row too — one guard here covers every caller.
+  if (!agentParams().toString()) return;
   agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   agentFormEl.dataset.mode = "name";
   agentFormEl.hidden = false;
-  $("#agentCreate").setAttribute("aria-expanded", "true");
+  $("#agentCreate")?.setAttribute("aria-expanded", "true");
   agentFormEl.replaceChildren();
   const field = el("label", "field");
   field.append(el("span", null, "Navn på lejeagenten"));
@@ -2297,23 +2331,6 @@ agentFormEl.addEventListener("keydown", (event) => {
   event.stopPropagation();
   closeAgentForm();
 }, { capture: true });
-
-$("#agentCreate").addEventListener("click", async () => {
-  // The click may land before /api/me has answered; the state must be known
-  // before choosing between the naming row and the login hand-off.
-  await mePromise;
-  if (!me) {
-    location.href = agentLoginUrl();
-    return;
-  }
-  // A second press folds an open naming row away; from the confirm state it
-  // starts the next agent instead.
-  if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
-    closeAgentForm();
-    return;
-  }
-  openAgentForm();
-});
 
 /* ---------- wiring ---------- */
 
