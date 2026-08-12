@@ -73,10 +73,6 @@
   }
   .create-nav a:hover,
   .create-nav button:hover { color: var(--ink); }
-  /* Dead until a filter is picked — an agent with no criteria mails the whole
-     site every night. The title says why on hover; the label stays readable. */
-  .create-nav button:disabled { color: var(--faint); cursor: default; opacity: 0.55; }
-  .create-nav button:disabled:hover { color: var(--faint); }
   .account { position: relative; }
   .popover {
     position: absolute;
@@ -413,6 +409,9 @@
     cursor: pointer;
   }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
+  /* Only Opret uses this, while the row waits for its first filter. The line
+     above it carries the reason, so the button does not have to. */
+  .btn:disabled, .btn:disabled:hover { border-color: var(--line); color: var(--faint); cursor: default; }
 
   .filter-toggle { display: none; }
 
@@ -1352,10 +1351,10 @@ function chipsFor() {
 function renderChips() {
   const row = $("#chips");
   const chips = chipsFor();
-  // Same state, same moment: the chips are the agent's criteria, so the
-  // trigger's dead-or-alive state is settled here rather than in its own
-  // listener that could miss a filter path.
-  syncAgentTrigger();
+  // Same state, same moment: the chips are the agent's criteria, so an open
+  // naming row is re-settled here rather than in its own listener that could
+  // miss a filter path.
+  syncAgentForm();
   row.replaceChildren();
   if (!chips.length) return;
 
@@ -2056,28 +2055,29 @@ function renderCreateNav() {
     agentFormEl.querySelector("input")?.focus();
   });
   createNavEl.append(opret, agent);
-  syncAgentTrigger();
 }
 
+/* What the row says about its own criteria, in both states. */
+const AGENT_SCOPE_NOTE = "Agenten gemmer filtrene herover og mailer dig nye opslag, der matcher.";
+const AGENT_EMPTY_NOTE = "Vælg mindst ét filter, før du kan oprette lejeagenten — ellers ville den maile hvert eneste nye opslag.";
+
 /**
- * An agent with no criteria would mail every new opslag every night, so the
- * trigger is dead until at least one filter is up — the same rule the server
- * enforces on POST /api/agents. Disabled rather than hidden: gone, it would
- * take the whole feature with it on a page that opens unfiltered.
+ * The row opens in any state; an agent with no criteria would mail every new
+ * opslag every night, so it is the submit that waits for a filter — the same
+ * rule POST /api/agents enforces where it cannot be skipped. Runs on every
+ * filter change, so an open row unlocks under the user as they tick boxes.
  */
-function syncAgentTrigger() {
-  const trigger = $("#agentCreate");
-  if (!trigger) return;
+function syncAgentForm() {
+  if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") return;
   const empty = !agentParams().toString();
-  trigger.disabled = empty;
-  trigger.title = empty ? "Vælg mindst ét filter, før du opretter en lejeagent" : "";
-  // Clearing the last filter under an open row would leave it naming an agent
-  // with no criteria, which the server refuses. Fold it away — without the
-  // focus hand-back, since the user is busy clicking chips, not dismissing.
-  if (empty && !agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
-    agentOpener = null;
-    closeAgentForm();
-  }
+  const submit = agentFormEl.querySelector(".agent-submit");
+  if (submit) submit.disabled = empty;
+  const note = agentFormEl.querySelector(".agent-scope-note");
+  if (note) note.textContent = empty ? AGENT_EMPTY_NOTE : AGENT_SCOPE_NOTE;
+  // The prefill is a description of the filters, so it follows them — until
+  // the user types, after which it is theirs and nothing overwrites it.
+  const name = agentFormEl.querySelector("input");
+  if (name && !name.dataset.touched) name.value = composedAgentName();
 }
 
 function closeAccountMenu() {
@@ -2280,9 +2280,6 @@ function closeAgentForm() {
 }
 
 function openAgentForm() {
-  // No criteria, no agent. The trigger is already dead in that state, but the
-  // login-resume path opens the row too — one guard here covers every caller.
-  if (!agentParams().toString()) return;
   agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   agentFormEl.dataset.mode = "name";
   agentFormEl.hidden = false;
@@ -2292,10 +2289,9 @@ function openAgentForm() {
   field.append(el("span", null, "Navn på lejeagenten"));
   const name = document.createElement("input");
   name.type = "text";
-  name.value = composedAgentName();
   name.autocomplete = "off";
   field.append(name);
-  const submit = el("button", "btn", "Opret");
+  const submit = el("button", "btn agent-submit", "Opret");
   submit.type = "button";
   const cancel = el("button", "btn", "Annullér");
   cancel.type = "button";
@@ -2305,13 +2301,20 @@ function openAgentForm() {
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
   // The bubble ties the chips to this row for anyone who can see it; the line
-  // is the same sentence for anyone who cannot.
-  const scope = el("p", "agent-note", "Agenten gemmer filtrene herover og mailer dig nye opslag, der matcher.");
+  // is the same sentence for anyone who cannot — and with no filters yet, it
+  // is where the disabled Opret explains itself. aria-live, because that
+  // sentence changes under a user who may be reading it with a screen reader.
+  const scope = el("p", "agent-note agent-scope-note");
+  scope.setAttribute("aria-live", "polite");
   agentFormEl.append(scope, field, actions, status);
   submit.addEventListener("click", () => submitAgent(name, submit, status));
+  name.addEventListener("input", () => { name.dataset.touched = "1"; });
   name.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") submitAgent(name, submit, status);
+    if (event.key === "Enter" && !submit.disabled) submitAgent(name, submit, status);
   });
+  // Fills the note, the prefill and the submit's state in one place, so the
+  // freshly built row and a row watching the filters change agree.
+  syncAgentForm();
   // On a phone the filter panel is a full-screen overlay, and the row just
   // opened is behind it. Close it so the user sees what they pressed — and
   // point the way out at the toggle, since the opener went with the overlay.
