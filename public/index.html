@@ -75,6 +75,12 @@
        pan shove the panel sideways; the panel scrolls vertically only. */
     overflow-x: hidden;
     overscroll-behavior: contain;
+    /* A wheel in the page gutter left of the panel used to scroll the grid.
+       Stretch the panel's box to the viewport edge (the negative margin is
+       main's padding-left) and give the width back as padding, so the gutter
+       feeds the panel's own scroll and nothing moves visually. */
+    margin-left: calc(-1 * clamp(16px, 3vw, 28px));
+    padding-left: clamp(16px, 3vw, 28px);
     display: grid;
     gap: 12px;
     /* 14px, not 6: the scrollbar paints in the rightmost ~8px, so anything
@@ -642,6 +648,8 @@
       z-index: 15;
       max-height: none;
       overflow-y: auto;
+      /* The desktop gutter-margin would drag the fixed overlay off-screen. */
+      margin-left: 0;
       padding: 14px clamp(16px, 3vw, 28px) 12px;
     }
     /* The page behind the overlay must not scroll with it. hidden keeps the
