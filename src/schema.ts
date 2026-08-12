@@ -108,7 +108,16 @@ export const listingSchema = z.object({
       .describe(
         "Monthly rent in DKK for the advertised unit, single occupant. Anchor on husleje/lejen/leje/rent. " +
           'REJECT any number following depositum, indskud, forudbetalt, indflytningspris, "i alt" or "Move-In-Price" — ' +
-          "the largest figure in a post is usually the move-in total, not the rent.",
+          "the largest figure in a post is usually the move-in total, not the rent. " +
+          "A lump sum priced for the whole stay belongs in period_total_dkk, never here.",
+      ),
+    period_total_dkk: z
+      .number()
+      .nullable()
+      .describe(
+        'One price for the WHOLE fixed-term stay ("13.000 kr. i alt for perioden", "8.500 for hele opholdet"). ' +
+          "Only when the post prices the stay as a single total instead of a monthly rent. " +
+          "Never a move-in sum of deposit + prepaid + rent.",
       ),
     couple_dkk: z.number().nullable().describe("The distinct second price when the room is also offered to a couple."),
     covers: z
@@ -220,5 +229,10 @@ export type ExtractedListing = z.infer<typeof listingSchema>;
  * deliberately did NOT bump: derive.ts reaches the same verdict for old rows
  * from the stored date and the posting day, so re-extracting the corpus would
  * buy nothing.
+ *
+ * 5 = rent.period_total_dkk. Short sublets priced as one lump sum ("13.000 kr.
+ * i alt for perioden") tripped the anti-move-in-total rule on "i alt" and came
+ * out priceless; the stored extractions hold no number to rederive from, so
+ * only a re-extraction can recover the price.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;

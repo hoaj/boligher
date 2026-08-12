@@ -286,8 +286,39 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
   // (implausible kr/m²), which are not part of the extraction enum.
   const warnings: string[] = [...listing.warnings];
 
+  // "Indflytningsklart med det samme", "hurtigst muligt", "ASAP" and a post
+  // that names no move-in at all mean the same thing: the room is free now.
+  // The model kept answering these with the post's own date — six of the ten
+  // rows carrying it had no asap wording, pure invention — and expires_on
+  // falls back to available_from, so the listing expired the morning after it
+  // was posted. A date on or before the posting day is therefore evidence of
+  // "available now", never a real constraint, and is discarded.
+  const postedOn = listedAt?.slice(0, 10) ?? null;
+  const moveInAsap =
+    listing.available_from === null || (postedOn !== null && listing.available_from <= postedOn);
+
+  // A stated end date is evidence; tenancy.term is an assertion, and posts that
+  // spell out "1. maj til 1. september" still label themselves "open_ended".
+  // An asap sublet still has a length: it runs from the 1st a mover could
+  // realistically hit at posting time, not from the discarded date.
+  const moveInAnchor = moveInAsap ? nextFirst(postedOn) : listing.available_from;
+  const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
+  const leaseTerm =
+    listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
+
+  // A lump sum for the stay ("13.000 kr. i alt for perioden") is a real price,
+  // not a move-in total; normalise it to the monthly figure every filter, sort
+  // and card speaks. That needs the stay's length: a lump sum with no dates
+  // stays unpriced, and so does a sub-month stay — zero whole months is
+  // nothing to divide by, and one would overstate a two-week rent.
+  const monthlyRent =
+    listing.rent.dkk ??
+    (listing.rent.period_total_dkk !== null && durationMonths !== null && durationMonths >= 1
+      ? Math.round(listing.rent.period_total_dkk / durationMonths)
+      : null);
+
   const extras = listing.monthly_extras.reduce((sum, e) => sum + (e.dkk ?? 0), 0);
-  const rentAllIn = listing.rent.dkk === null ? null : listing.rent.dkk + extras;
+  const rentAllIn = monthlyRent === null ? null : monthlyRent + extras;
   if (listing.monthly_extras.some((e) => e.dkk === null) && !warnings.includes("unpriced_extras")) {
     warnings.push("unpriced_extras");
   }
@@ -296,16 +327,16 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
   // multiply, and only when both halves are actually present.
   const depositDkk =
     listing.deposit?.dkk ??
-    (listing.deposit?.months != null && listing.rent.dkk != null
-      ? listing.deposit.months * listing.rent.dkk
+    (listing.deposit?.months != null && monthlyRent != null
+      ? listing.deposit.months * monthlyRent
       : null);
 
   // Forudbetalt leje is real cash at move-in but never refundable deposit, so
   // it is resolved the same way and kept in its own column.
   const prepaidDkk =
     listing.prepaid_rent_dkk ??
-    (listing.prepaid_rent_months != null && listing.rent.dkk != null
-      ? listing.prepaid_rent_months * listing.rent.dkk
+    (listing.prepaid_rent_months != null && monthlyRent != null
+      ? listing.prepaid_rent_months * monthlyRent
       : null);
 
   // What a tenant actually has to have in the bank. Unknown rent makes the
@@ -340,26 +371,6 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
   if (rentPerSqm !== null && (rentPerSqm < CREDIBLE_KR_PER_SQM.min || rentPerSqm > CREDIBLE_KR_PER_SQM.max)) {
     warnings.push("implausible_rent_per_sqm");
   }
-
-  // "Indflytningsklart med det samme", "hurtigst muligt", "ASAP" and a post
-  // that names no move-in at all mean the same thing: the room is free now.
-  // The model kept answering these with the post's own date — six of the ten
-  // rows carrying it had no asap wording, pure invention — and expires_on
-  // falls back to available_from, so the listing expired the morning after it
-  // was posted. A date on or before the posting day is therefore evidence of
-  // "available now", never a real constraint, and is discarded.
-  const postedOn = listedAt?.slice(0, 10) ?? null;
-  const moveInAsap =
-    listing.available_from === null || (postedOn !== null && listing.available_from <= postedOn);
-
-  // A stated end date is evidence; tenancy.term is an assertion, and posts that
-  // spell out "1. maj til 1. september" still label themselves "open_ended".
-  // An asap sublet still has a length: it runs from the 1st a mover could
-  // realistically hit at posting time, not from the discarded date.
-  const moveInAnchor = moveInAsap ? nextFirst(postedOn) : listing.available_from;
-  const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
-  const leaseTerm =
-    listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
 
   const inScope =
     (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
