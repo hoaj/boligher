@@ -57,7 +57,7 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
       failed++;
       const message = describe(error);
       // saveExtractionFailure owns the length cap.
-      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message);
+      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message, candidate.text);
       console.error(`  FAIL ${label}: ${message.slice(0, 160)}`);
     }
   });

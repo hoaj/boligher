@@ -126,7 +126,17 @@ const LISTING_SOURCE = `
       -- "viser 20 af 47" without a second round trip.
       count(*) OVER ()::int AS match_count
     FROM listings l
-    JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+    -- The canonical post must still own its group, or the listing has gone
+    -- stale after a re-cluster and must not surface.
+    JOIN posts canon ON canon.legacy_id = l.listing_group AND canon.listing_group = l.listing_group
+    -- What the visitor reads is the *newest* copy: an edited repost overwrites
+    -- what the older copies said, while the canonical id keeps naming the
+    -- cluster so the URL and the extraction key stay stable.
+    JOIN LATERAL (
+      SELECT x.url, x.author_name, x.posted_at, x.listed_at, x.text
+      FROM posts x WHERE x.listing_group = l.listing_group
+      ORDER BY x.posted_at DESC, x.legacy_id DESC LIMIT 1
+    ) p ON true
     LEFT JOIN LATERAL (
       -- The canonical post is one of the copies, so a zero here means its own
       -- listing_group has gone stale rather than that the listing has no post.
@@ -328,11 +338,15 @@ function shape(r: ListingRow) {
  * One listing by id, for the detail page. Deliberately not scope-filtered: a
  * shared or bookmarked link must still open, even for a listing that has since
  * expired or fallen out of scope — the page says so rather than 404ing.
+ *
+ * Resolved through the posts table so *any* copy's id opens the cluster: when
+ * two duplicates merge, the absorbed post's URL keeps working instead of dying
+ * with the deleted listing row.
  */
 export async function listingById(id: string) {
   const rows = await sql.unsafe<ListingRow[]>(
     `${LISTING_SOURCE}
-    WHERE l.listing_group = $1
+    WHERE l.listing_group = (SELECT listing_group FROM posts WHERE legacy_id = $1)
     LIMIT 1`,
     [id],
   );

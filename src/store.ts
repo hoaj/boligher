@@ -1,7 +1,16 @@
 import { sql } from "./db/pg";
 import { contentHash, normalizeText, resolveListedAt, resolveText } from "./dedup";
 import { SCHEMA_VERSION } from "./schema";
-import { SIMILARITY_THRESHOLD, UnionFind, jaccard, shingles } from "./similarity";
+import {
+  AUTHOR_SIMILARITY_THRESHOLD,
+  SIMILARITY_THRESHOLD,
+  UnionFind,
+  jaccard,
+  numericFingerprint,
+  sameSet,
+  shingles,
+  wordSet,
+} from "./similarity";
 import type { FacebookGroupPost } from "./types";
 
 /**
@@ -170,18 +179,27 @@ export async function upsertPosts(posts: FacebookGroupPost[]): Promise<IngestSta
 export async function clusterListings(): Promise<{ posts: number; groups: number }> {
   // Bounded on purpose: the write-back only touches ids present in the
   // assignment map, so posts outside the window keep the group they were given.
-  const rows = await sql<Array<{ legacy_id: string; posted_at: Date; text: string }>>`
-    SELECT legacy_id, posted_at, text FROM posts
+  const rows = await sql<
+    Array<{ legacy_id: string; author_id: string | null; posted_at: Date; text: string }>
+  >`
+    SELECT legacy_id, author_id, posted_at, text FROM posts
     WHERE posted_at > now() - make_interval(days => ${CLUSTER_LOOKBACK_DAYS}::int)
   `;
   if (rows.length === 0) return { posts: 0, groups: 0 };
 
   const uf = new UnionFind();
-  const prints = new Map<string, { at: number; grams: Set<string> }>();
+  const prints = new Map<
+    string,
+    { at: number; author: string | null; grams: Set<string>; words: Set<string>; nums: Set<string> }
+  >();
   for (const row of rows) {
+    const normalized = normalizeText(row.text);
     prints.set(row.legacy_id, {
       at: row.posted_at.getTime(),
-      grams: shingles(normalizeText(row.text)),
+      author: row.author_id,
+      grams: shingles(normalized),
+      words: wordSet(normalized),
+      nums: numericFingerprint(normalized),
     });
   }
 
@@ -212,7 +230,22 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
         const pa = prints.get(a)!;
         const pb = prints.get(b)!;
         if (Math.abs(pa.at - pb.at) > windowMs) continue;
-        if (jaccard(pa.grams, pb.grams) >= SIMILARITY_THRESHOLD) uf.union(a, b);
+        if (jaccard(pa.grams, pb.grams) >= SIMILARITY_THRESHOLD) {
+          uf.union(a, b);
+          continue;
+        }
+        // Same author cross-posting one listing to several groups: short texts
+        // fail the shingle bar on a single edited word. Word overlap plus an
+        // unchanged numeric fingerprint separates that from the same author's
+        // agency template, where the differing number *is* the listing.
+        if (
+          pa.author !== null &&
+          pa.author === pb.author &&
+          jaccard(pa.words, pb.words) >= AUTHOR_SIMILARITY_THRESHOLD &&
+          sameSet(pa.nums, pb.nums)
+        ) {
+          uf.union(a, b);
+        }
       }
     }
   }
@@ -273,6 +306,11 @@ export interface Candidate {
  * Listings needing extraction: never extracted, or extracted against an older
  * schema, or whose text changed since (an edited or newly-bumped post).
  *
+ * The text a cluster is extracted from is its *newest* copy's, not the
+ * canonical post's own: the latest repost is where an edited date or deadline
+ * lives, so it overwrites what the older copies said. The canonical id still
+ * names the cluster — only the input text follows the newest copy.
+ *
  * Minus anything that failed recently on exactly this input — a post the model
  * cannot parse would otherwise be re-sent on every run for the rest of time. A
  * schema bump or an edit makes it a different question, so those retry at once.
@@ -294,18 +332,23 @@ export async function pendingExtractions(): Promise<Candidate[]> {
       failed_text_hash: string | null;
     }>
   >`
-    SELECT p.listing_group, p.text, p.posted_at, p.listed_at,
+    SELECT n.listing_group, n.text, n.posted_at, n.listed_at,
            l.schema_version, l.text_hash,
            f.schema_version AS failed_schema_version,
            f.text_hash      AS failed_text_hash,
            (f.failed_at IS NOT NULL
               AND f.failed_at > now() - make_interval(days => ${FAILURE_COOLDOWN_DAYS}::int))
              AS failed_recently
-    FROM posts p
-    LEFT JOIN listings l ON l.listing_group = p.listing_group
-    LEFT JOIN extraction_failures f ON f.listing_group = p.listing_group
-    WHERE p.legacy_id = p.listing_group
-    ORDER BY p.posted_at DESC
+    FROM (
+      SELECT DISTINCT ON (p.listing_group)
+             p.listing_group, p.text, p.posted_at, p.listed_at
+      FROM posts p
+      WHERE p.listing_group IS NOT NULL
+      ORDER BY p.listing_group, p.posted_at DESC, p.legacy_id DESC
+    ) n
+    LEFT JOIN listings l ON l.listing_group = n.listing_group
+    LEFT JOIN extraction_failures f ON f.listing_group = n.listing_group
+    ORDER BY n.posted_at DESC
   `;
 
   return rows
@@ -360,15 +403,22 @@ export async function saveListing(
  * Posts the pipeline refused, with the reason. The schema version and text hash
  * pin the failure to the input it happened on, which is what lets
  * `pendingExtractions` hold off on a retry without hiding a changed post.
+ *
+ * The caller hands over the text it actually sent — re-reading the canonical
+ * post here would hash a different string than the newest-copy text
+ * `pendingExtractions` selects, and a hash that never matches turns the
+ * cooldown into a nightly re-payment for the same failure.
  */
-export async function saveExtractionFailure(group: string, model: string, error: string): Promise<void> {
-  const [row] = await sql<Array<{ text: string }>>`
-    SELECT text FROM posts WHERE legacy_id = ${group}
-  `;
+export async function saveExtractionFailure(
+  group: string,
+  model: string,
+  error: string,
+  text: string,
+): Promise<void> {
   await sql`
     INSERT INTO extraction_failures (listing_group, failed_at, model, error, schema_version, text_hash)
     VALUES (${group}, now(), ${model}, ${error.slice(0, MAX_ERROR_CHARS)}, ${SCHEMA_VERSION},
-            ${row ? textHash(row.text) : null})
+            ${textHash(text)})
     ON CONFLICT (listing_group) DO UPDATE SET
       failed_at      = excluded.failed_at,
       model          = excluded.model,

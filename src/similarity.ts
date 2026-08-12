@@ -6,6 +6,65 @@ const SHINGLE_SIZE = 5;
  * the Småland case: three housemates posting edits of one room description. */
 export const SIMILARITY_THRESHOLD = 0.6;
 
+/**
+ * Word-level Jaccard for two posts by the same author. Shingles are too
+ * brittle for short texts — one edited word in a 14-word post kills half its
+ * 5-grams (the Sydhavn case: the same one-month sublet cross-posted to four
+ * groups with only the date changed scored 0.33). Word overlap barely moves
+ * on such an edit, so the same-author rule reads it instead.
+ */
+export const AUTHOR_SIMILARITY_THRESHOLD = 0.75;
+
+export function wordSet(normalized: string): Set<string> {
+  return new Set(normalized.split(" ").filter(Boolean));
+}
+
+const MONTHS = new Set(
+  (
+    "januar februar marts april maj juni juli august september oktober november december " +
+    "january february march may june july october " +
+    "jan feb mar apr jun jul aug sep sept okt oct nov dec"
+  ).split(" "),
+);
+
+/** A day-of-month or year sitting next to a month name — date arithmetic an
+ * edited repost is allowed to change without becoming a different listing. */
+const isDatePart = (token: string): boolean => {
+  if (!/^\d+$/.test(token)) return false;
+  const n = Number(token);
+  return n <= 31 || (n >= 1900 && n <= 2099);
+};
+
+/**
+ * The numbers that identify a listing: rent, room count, square metres,
+ * postcode. Word overlap alone cannot tell "same sublet, new date" from an
+ * agency template where only the price differs — the dry run against real
+ * data showed both at ~0.85 word Jaccard. What separates them is that in the
+ * true duplicates the differing token is a date, so numbers adjacent to a
+ * month name are dropped before comparing.
+ */
+export function numericFingerprint(normalized: string): Set<string> {
+  const tokens = normalized.split(" ").filter(Boolean);
+  const skip = new Set<number>();
+  for (let i = 0; i < tokens.length; i++) {
+    if (!MONTHS.has(tokens[i]!)) continue;
+    if (i > 0 && isDatePart(tokens[i - 1]!)) skip.add(i - 1);
+    if (i + 1 < tokens.length && isDatePart(tokens[i + 1]!)) skip.add(i + 1);
+  }
+  const out = new Set<string>();
+  for (let i = 0; i < tokens.length; i++) {
+    if (skip.has(i)) continue;
+    for (const digits of tokens[i]!.match(/\d+/g) ?? []) out.add(digits);
+  }
+  return out;
+}
+
+export function sameSet(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const x of a) if (!b.has(x)) return false;
+  return true;
+}
+
 export function shingles(normalized: string): Set<string> {
   const words = normalized.split(" ").filter(Boolean);
   if (words.length < SHINGLE_SIZE) return new Set(words.length ? [words.join(" ")] : []);
