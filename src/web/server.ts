@@ -941,7 +941,7 @@ async function handle(request: Request): Promise<Response> {
 
   // Account and listing-creation shells. 404, not 500, while the pages are
   // still being built — the routes ship ahead of the HTML.
-  for (const page of ["konto", "opret"]) {
+  for (const page of ["konto", "opret", "privatliv"]) {
     if (url.pathname === `/${page}`) {
       const shell = await serveStatic(`/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;

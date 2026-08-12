@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Privatlivspolitik — boligher</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<!-- Same version string as index.html — bump both together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { color: inherit; text-decoration: none; }
+  .wordmark {
+    position: relative;
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
+  .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+
+  main {
+    max-width: 720px; margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+  }
+  h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  .updated { margin: 0 0 26px; color: var(--muted); font-size: 14px; }
+  h2 { margin: 30px 0 10px; font-size: 17px; letter-spacing: -0.01em; }
+  p, li { line-height: 1.6; }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .lead { font-size: 16px; color: var(--ink); }
+  dl { margin: 10px 0; }
+  dt { font-weight: 600; margin-top: 12px; }
+  dd { margin: 2px 0 0; color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand wordmark" href="/">boligher</a>
+  <a class="back" href="/">← Til forsiden</a>
+</header>
+<main>
+  <h1>Privatlivspolitik</h1>
+  <p class="updated">Senest opdateret 12. august 2026</p>
+
+  <p class="lead">boligher samler boligopslag fra offentlige Facebook-grupper i
+  Storkøbenhavn og lader dig filtrere dem. Du kan oprette en konto for at gemme
+  lejeagenter og for at oprette dine egne udlejningsopslag. Denne politik
+  beskriver, hvilke oplysninger vi behandler, og hvorfor.</p>
+
+  <h2>Hvem er dataansvarlig</h2>
+  <p>boligher drives som et privat projekt. Har du spørgsmål til dine
+  oplysninger, eller vil du have din konto slettet, så skriv til
+  <a href="mailto:andreas220495@gmail.com">andreas220495@gmail.com</a>.</p>
+
+  <h2>Hvilke oplysninger vi behandler</h2>
+  <dl>
+    <dt>Når du logger ind (Google eller Facebook)</dt>
+    <dd>Vi modtager dit navn, din mailadresse og et bruger-id fra den tjeneste,
+    du logger ind med. Det bruges til at genkende din konto. Vi henter ikke dine
+    venner, billeder, opslag eller andre oplysninger fra din profil.</dd>
+
+    <dt>Når du opretter en lejeagent</dt>
+    <dd>Vi gemmer de søgekriterier, du vælger, sammen med din konto, og bruger
+    din bekræftede mailadresse til at sende dig en daglig mail, når nye opslag
+    matcher. Du kan til enhver tid sætte agenten på pause, slette den eller
+    afmelde mailen via linket i bunden af hver mail.</dd>
+
+    <dt>Når du opretter et udlejningsopslag</dt>
+    <dd>Det, du skriver i opslaget — beskrivelse, pris, område, billeder og de
+    kontaktoplysninger, du selv angiver — vises offentligt på boligher. Del kun
+    kontaktoplysninger, du er indforstået med at vise frem.</dd>
+
+    <dt>For at holde dig logget ind</dt>
+    <dd>Vi sætter én nødvendig cookie med en tilfældig sessionsnøgle. Der er
+    ingen sporings- eller analysecookies og ingen tredjepartsannoncering.</dd>
+  </dl>
+
+  <h2>Hvem vi deler oplysninger med</h2>
+  <p>Vi sælger ikke dine oplysninger. Vi bruger nogle databehandlere til at drive
+  tjenesten:</p>
+  <ul>
+    <li><strong>Google og Meta (Facebook)</strong> — login, når du vælger at
+    bruge dem.</li>
+    <li><strong>Resend</strong> — udsendelse af mails (bekræftelses- og
+    lejeagentmails).</li>
+    <li><strong>DeepInfra</strong> — automatisk kontrol af udlejningsopslag for
+    spam; modtager opslagets tekst, ikke din konto.</li>
+    <li><strong>Railway</strong> — hosting af server og database.</li>
+    <li><strong>Cloudflare</strong> — levering af siden og DNS.</li>
+  </ul>
+
+  <h2>Hvor længe vi gemmer oplysningerne</h2>
+  <p>Din konto og dens indhold gemmes, indtil du beder om at få den slettet.
+  Boligopslag fra Facebook vises, så længe de er aktuelle, og fjernes automatisk,
+  når de er forældede.</p>
+
+  <h2>Dine rettigheder</h2>
+  <p>Du har ret til at få indsigt i, rette eller slette de oplysninger, vi har om
+  dig, og til at trække dit samtykke tilbage. Skriv til adressen ovenfor, så
+  hjælper vi dig. Du kan også klage til Datatilsynet.</p>
+
+  <h2>Ændringer</h2>
+  <p>Ændrer vi denne politik væsentligt, opdaterer vi datoen øverst.</p>
+</main>
+</body>
+</html>
