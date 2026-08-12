@@ -52,6 +52,56 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
+  /* The create cluster owns the header's right edge — empty while logged out
+     and before /api/me answers, so account and toggle never jump. */
+  /* Empty (logged out, and until /api/me answers) it stays in the flow at
+     zero width: the auto margin is what parks the account cluster on the
+     right edge, whether or not the buttons are there. */
+  .create-nav { display: flex; gap: 8px; margin-left: auto; }
+  .create-nav a {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .account { position: relative; }
+  .popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    /* Inside the sticky header's own stacking context, so this only has to
+       clear the trigger — the header already floats over page and overlay. */
+    z-index: 30;
+    min-width: 210px;
+    display: grid;
+    padding: 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  /* display:grid outranks the UA's [hidden] rule — same story as .check[hidden]. */
+  .popover[hidden] { display: none; }
+  /* Links and the logout submit share one row shape: the menu reads as one
+     device whether the row navigates or POSTs. */
+  .popover a,
+  .popover button {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .popover a:hover,
+  .popover button:hover { background: var(--accent-soft); color: var(--accent); }
+  .popover form { margin: 0; }
+
   /* ---------- layout ---------- */
 
   main {
@@ -318,7 +368,7 @@
   input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
   input[type="range"]:active::-moz-range-thumb { cursor: grabbing; }
 
-  input[type="number"], input[type="search"], input[type="date"] {
+  input[type="number"], input[type="search"], input[type="date"], input[type="text"], input[type="email"] {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--line-strong);
@@ -348,7 +398,17 @@
   }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
 
-  .filter-toggle { display: none; margin-left: auto; }
+  .filter-toggle { display: none; }
+
+  /* ---------- lejeagent ---------- */
+
+  .agent-box .btn { width: 100%; }
+  #agentForm { display: grid; gap: 8px; margin-top: 10px; }
+  #agentForm[hidden] { display: none; }
+  .agent-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+  .agent-note a { color: var(--accent); }
+  .agent-status { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .agent-status:empty { display: none; }
 
   /* ---------- active filters ---------- */
 
@@ -452,12 +512,20 @@
     font-variant-numeric: tabular-nums;
   }
   /* What the listing IS, over the photo — same device and register as the +N
-     counter in the opposite corner. Out of flow, so no label costs height. */
-  .kind {
+     counter in the opposite corner. Out of flow, so no label costs height.
+     A wrapper rather than a lone pill: a manual listing carries a second pill
+     ("Privat udlejer") next to the dwelling badge, and two absolutes in the
+     same corner would stack instead of sitting side by side. */
+  .badges {
     position: absolute;
     left: 8px;
     bottom: 8px;
+    display: flex;
+    gap: 6px;
     max-width: calc(100% - 60px); /* never under .more-images */
+  }
+  .kind {
+    min-width: 0; /* a flex item refuses to shrink below content without it */
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -635,6 +703,14 @@
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
     .filter-toggle { display: inline-flex; }
+    /* Inline beside the wordmark the two create buttons wrapped the account
+       cluster onto a ragged second row; as a deliberate full-width row of
+       their own they read as the page's actions, not header overflow. */
+    .create-nav { order: 5; width: 100%; margin-left: 0; }
+    /* Empty at 100% width it would wrap a phantom row into the gap grid. */
+    .create-nav:empty { display: none; }
+    .create-nav > * { flex: 1; justify-content: center; }
+    .account { margin-left: auto; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
@@ -691,6 +767,12 @@
 
 <header class="site-header">
   <h1 class="wordmark">boligher</h1>
+  <!-- Deliberately empty until /api/me answers: rendering "Log ind" first and
+       swapping to the name a beat later would flash the wrong state at every
+       logged-in visitor. The create cluster fills only for a logged-in user —
+       these are the two actions the account menu used to bury. -->
+  <div class="create-nav" id="createNav"></div>
+  <div class="account" id="account"></div>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
 </header>
 
@@ -800,6 +882,16 @@
       <label class="check"><input type="checkbox" id="includeOld"><span>Vis opslag ældre end 2 uger</span></label>
     </fieldset>
 
+    <!-- Not a filter: the fieldsets above describe a search, this row turns
+         that search into a standing agent. One panel, so the button rides
+         along into the mobile overlay unchanged. The naming/confirm row is
+         built in JS — its states depend on /api/me. -->
+    <div class="agent-box" id="agentBox">
+      <button type="button" class="btn" id="agentCreate">Opret lejeagent ud fra dine filtre</button>
+      <p class="hint">Få en mail, når nye opslag matcher dine filtre.</p>
+      <div id="agentForm" hidden></div>
+    </div>
+
     <button type="button" class="btn" id="reset">Ryd filtre</button>
   </aside>
 
@@ -815,7 +907,7 @@
 </main>
 
 <footer class="site-foot">
-  <p>Opslagene er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. Listen opdateres én gang i døgnet.</p>
+  <p>De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. Listen opdateres én gang i døgnet.</p>
 </footer>
 
 <script type="module">
@@ -834,6 +926,15 @@
  *         derived: Derived }] }
  *
  *   GET /img/<hash>  ->  the stored image bytes.
+ *
+ *   GET /api/me
+ *     { user: null } or { user: { id, name, email, emailVerified, role,
+ *       counts: { agents, listings } } } — the header cluster and the
+ *       lejeagent row key on it.
+ *   POST /api/agents { name?, query }  ->  201 { agent } — query is the wire
+ *     format below minus view preferences: the server refuses sort,
+ *     includeExpired and includeOld as agent criteria.
+ *   POST /api/me/email { email }  ->  { ok: true } — sends a verification mail.
  *
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
@@ -1338,8 +1439,19 @@ function card(listing) {
   // cost the card a pixel of height. It is the answer to "what am I renting",
   // which the figures alone cannot give: a room with no stated room size
   // prints no kvm at all, so the badge is what separates it from a whole flat.
+  // A landlord-authored listing gets a second pill: its numbers are the
+  // owner's own words, not a model's reading, and there is no Facebook post
+  // behind it — provenance the reader should see before the click.
   const kind = dwellingBadge(listing, derived);
-  article.append(thumb(listing, text, kind ? el("span", "kind", kind) : null));
+  const pills = [];
+  if (kind) pills.push(el("span", "kind", kind));
+  if (listing.source === "manual") pills.push(el("span", "kind", "Privat udlejer"));
+  let badge = null;
+  if (pills.length) {
+    badge = el("div", "badges");
+    badge.append(...pills);
+  }
+  article.append(thumb(listing, text, badge));
 
   const body = el("div", "card-body");
 
@@ -1735,6 +1847,324 @@ function refreshAges() {
 addEventListener("visibilitychange", () => { if (!document.hidden) refreshAges(); });
 addEventListener("pageshow", () => refreshAges());
 
+/* ---------- account ---------- */
+
+const accountEl = $("#account");
+const createNavEl = $("#createNav");
+
+/** The /api/me user — null while unanswered and while logged out. */
+let me = null;
+
+/**
+ * Fired at module evaluation so it runs alongside the facets and the first
+ * listings fetch. The cluster renders only when the answer is in: painting
+ * "Log ind" first and swapping to the name a beat later would flash the wrong
+ * state at every logged-in visitor. An error renders the logged-out cluster —
+ * a dead /api/me is almost always no session, and an empty header forever
+ * would hide login exactly when it is needed.
+ */
+const mePromise = (async () => {
+  try {
+    const res = await fetch("/api/me", { headers: { accept: "application/json" } });
+    if (res.ok) me = (await res.json()).user ?? null;
+  } catch {
+    // Logged-out rendering below is the fallback.
+  }
+  renderAccount();
+  return me;
+})();
+
+function renderAccount() {
+  renderCreateNav();
+  accountEl.replaceChildren();
+  const first = (me?.name ?? "").trim().split(/\s+/)[0];
+  const trigger = el("button", "btn", me ? (first || "Konto") : "Log ind");
+  trigger.type = "button";
+  trigger.setAttribute("aria-haspopup", "true");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-controls", "accountMenu");
+
+  const pop = el("div", "popover");
+  pop.id = "accountMenu";
+  pop.hidden = true;
+
+  if (me) {
+    const konto = el("a", null, "Min konto");
+    konto.href = "/konto";
+    // A real form: logout is a POST (the server refuses GET), and a full
+    // navigation is the point — the whole page changes state.
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "/auth/logout";
+    const out = el("button", null, "Log ud");
+    out.type = "submit";
+    form.append(out);
+    pop.append(konto, form);
+  } else {
+    // Facebook login is hidden until the Facebook app works; the backend route stays.
+    for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
+      const a = el("a", null, label);
+      a.dataset.provider = provider;
+      pop.append(a);
+    }
+  }
+
+  trigger.addEventListener("click", () => {
+    const open = pop.hidden;
+    // The hrefs are written at open time, not render time: replaceState moves
+    // the address bar under the page, and login must land back on the filters
+    // the user is looking at now.
+    if (open && !me) {
+      const next = encodeURIComponent(location.pathname + location.search);
+      for (const a of pop.querySelectorAll("a[data-provider]")) {
+        a.href = `/auth/${a.dataset.provider}/start?next=${next}`;
+      }
+    }
+    pop.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+  });
+
+  accountEl.append(trigger, pop);
+}
+
+/**
+ * The two create actions, one click from anywhere once logged in. Logged out
+ * the cluster stays empty: "Opret opslag" gates on login at /opret anyway, and
+ * the lejeagent button in the filter panel already routes through login.
+ */
+function renderCreateNav() {
+  createNavEl.replaceChildren();
+  if (!me) return;
+  const opret = el("a", "btn", "Opret opslag");
+  opret.href = "/opret";
+  const agent = el("button", "btn", "Opret lejeagent");
+  agent.type = "button";
+  agent.addEventListener("click", () => {
+    // The naming row lives in the filter panel, next to the filters it reads —
+    // on a narrow screen that panel is the overlay, so it must open first.
+    if (getComputedStyle($("#filters")).display === "none") $("#filterToggle").click();
+    if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") openAgentForm();
+    // focus() also scrolls the panel to the row, open or just opened.
+    agentFormEl.querySelector("input")?.focus();
+  });
+  createNavEl.append(opret, agent);
+}
+
+function closeAccountMenu() {
+  const pop = accountEl.querySelector(".popover");
+  if (!pop || pop.hidden) return false;
+  pop.hidden = true;
+  accountEl.querySelector("button")?.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+addEventListener("click", (event) => {
+  if (!accountEl.contains(event.target)) closeAccountMenu();
+});
+
+// Capture, so an open menu swallows the Escape before the filter overlay's own
+// handler reads the same press as "close the overlay".
+addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (!closeAccountMenu()) return;
+  event.stopPropagation();
+  accountEl.querySelector("button")?.focus();
+}, { capture: true });
+
+/* ---------- lejeagent ---------- */
+
+const agentFormEl = $("#agentForm");
+
+/**
+ * The prefilled agent name, spelled like the chips the user is looking at —
+ * and like the server's own defaultAgentName(), so an untouched prefill and a
+ * blank one store the same words.
+ */
+function composedAgentName() {
+  const parts = [];
+  const q = $("#q").value.trim();
+  if (q) parts.push(`“${q}”`);
+  parts.push(...checkedLabels("form"));
+  parts.push(...checkedLabels("shared"));
+  parts.push(...checkedValues("neighborhood"));
+  parts.push(...checkedLabels("furnishing"));
+  const rentMax = rentValue();
+  if (rentMax != null) parts.push(`maks. ${nf.format(rentMax)} kr.`);
+  const sqmMin = sqmValue();
+  if (sqmMin != null) parts.push(`mindst ${nf.format(sqmMin)} kvm`);
+  if ($("#availableFrom").value) {
+    parts.push(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`);
+  }
+  if ($("#qualityOnly").checked) parts.push("kun opslag med pris, boligform og område");
+  return parts.length ? parts.join(", ") : "Alle opslag";
+}
+
+/**
+ * currentParams() minus the view preferences. The server's key allowlist
+ * refuses sort, includeExpired and includeOld on purpose — an agent that
+ * mailed expired listings because the panel happened to show them would be a
+ * bug — so they never leave the page as agent criteria.
+ */
+function agentParams() {
+  const p = currentParams();
+  for (const key of ["sort", "includeExpired", "includeOld"]) p.delete(key);
+  return p;
+}
+
+/**
+ * Where a logged-out click goes: the provider choice lives on /konto, and next
+ * carries the whole current view plus the resume flag, so login lands back
+ * here with the naming row already open.
+ */
+function agentLoginUrl() {
+  const p = currentParams();
+  p.set("opretagent", "1");
+  return `/konto?login=1&next=${encodeURIComponent(`/?${p}`)}`;
+}
+
+/** A "Min konto" sentence: the fixed text around a real link, textContent throughout. */
+function agentNote(before, after) {
+  const p = el("p", "agent-note", before);
+  const a = el("a", null, "Min konto");
+  a.href = "/konto";
+  p.append(a, after);
+  return p;
+}
+
+/** The confirm state, including the two degraded-mail states. */
+function agentCreated(agent) {
+  agentFormEl.dataset.mode = "done";
+  agentFormEl.replaceChildren();
+  agentFormEl.append(agentNote(`Lejeagenten “${agent.name}” er oprettet — se den under `, "."));
+  if (me && !me.emailVerified) {
+    if (me.email) {
+      agentFormEl.append(agentNote("Sender, når din mail er bekræftet — tilføj den under ", "."));
+    } else {
+      // No address on the account at all (a Facebook login without one): the
+      // agent must not be lost at the finish line, so the address is asked for
+      // right here instead of sending the user away mid-flow.
+      agentFormEl.append(el("p", "agent-note", "Lejeagenten sender, når din mail er bekræftet."));
+      const field = el("label", "field");
+      field.append(el("span", null, "Din mail"));
+      const input = document.createElement("input");
+      input.type = "email";
+      input.autocomplete = "email";
+      field.append(input);
+      const send = el("button", "btn", "Send bekræftelsesmail");
+      send.type = "button";
+      const status = el("p", "agent-status");
+      status.setAttribute("role", "status");
+      agentFormEl.append(field, send, status);
+      send.addEventListener("click", async () => {
+        const email = input.value.trim();
+        if (!email) {
+          input.focus();
+          return;
+        }
+        if (send.dataset.busy) return;
+        send.dataset.busy = "1";
+        send.textContent = "Sender…";
+        // The server's Danish error when it gives one; a fixed line otherwise —
+        // a network error's message is English and not for the page.
+        let message = "Mailen kunne ikke sendes lige nu. Prøv igen senere.";
+        try {
+          const res = await fetch("/api/me/email", {
+            method: "POST",
+            headers: { "content-type": "application/json", accept: "application/json" },
+            body: JSON.stringify({ email }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok) {
+            field.remove();
+            send.remove();
+            status.remove();
+            agentFormEl.append(el("p", "agent-note", `Bekræftelsesmailen er sendt til ${email} — tryk på linket i den.`));
+            return;
+          }
+          if (data?.error) message = data.error;
+        } catch {
+          // The fixed line above covers it.
+        }
+        delete send.dataset.busy;
+        send.textContent = "Send bekræftelsesmail";
+        status.textContent = message;
+      });
+    }
+  }
+}
+
+async function submitAgent(nameEl, submit, status) {
+  // Same busy device as "Hent flere": `disabled` would blur the focused button.
+  if (submit.dataset.busy) return;
+  submit.dataset.busy = "1";
+  submit.textContent = "Opretter…";
+  let message = "Lejeagenten kunne ikke oprettes lige nu. Prøv igen.";
+  try {
+    const res = await fetch("/api/agents", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ name: nameEl.value.trim(), query: agentParams().toString() }),
+    });
+    if (res.status === 401) {
+      // The session lapsed under the open row; login brings the flow back.
+      location.href = agentLoginUrl();
+      return;
+    }
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.agent) {
+      agentCreated(data.agent);
+      return;
+    }
+    if (data?.error) message = data.error;
+  } catch {
+    // The fixed line above covers it.
+  }
+  delete submit.dataset.busy;
+  submit.textContent = "Opret";
+  status.textContent = message;
+}
+
+function openAgentForm() {
+  agentFormEl.dataset.mode = "name";
+  agentFormEl.hidden = false;
+  agentFormEl.replaceChildren();
+  const field = el("label", "field");
+  field.append(el("span", null, "Navn på lejeagenten"));
+  const name = document.createElement("input");
+  name.type = "text";
+  name.value = composedAgentName();
+  name.autocomplete = "off";
+  field.append(name);
+  const submit = el("button", "btn", "Opret");
+  submit.type = "button";
+  const status = el("p", "agent-status");
+  status.setAttribute("role", "status");
+  agentFormEl.append(field, submit, status);
+  submit.addEventListener("click", () => submitAgent(name, submit, status));
+  name.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") submitAgent(name, submit, status);
+  });
+  name.focus();
+  name.select();
+}
+
+$("#agentCreate").addEventListener("click", async () => {
+  // The click may land before /api/me has answered; the state must be known
+  // before choosing between the naming row and the login hand-off.
+  await mePromise;
+  if (!me) {
+    location.href = agentLoginUrl();
+    return;
+  }
+  // A second press folds an open naming row away; from the confirm state it
+  // starts the next agent instead.
+  if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
+    agentFormEl.hidden = true;
+    return;
+  }
+  openAgentForm();
+});
+
 /* ---------- wiring ---------- */
 
 let timer;
@@ -1748,6 +2178,9 @@ const debounced = () => {
 // A drag on the slider restarts the 250ms timer on every pixel, so it still
 // costs exactly one request, fired after release.
 $("#filters").addEventListener("input", (event) => {
+  // The lejeagent row lives in the panel but is not a filter: a keystroke in
+  // its name or mail field must not re-run the query.
+  if (event.target.closest("#agentBox")) return;
   // A typed number is applied on change (blur/Enter), never mid-keystroke —
   // "6" on the way to "6000" must not run as a 3.000 kr cap.
   if (event.target === rentNumEl || event.target === sqmNumEl) return;
@@ -1850,6 +2283,34 @@ for (const row of document.querySelectorAll("[data-optional-form]")) {
 // the same meaning for the two values it covered.
 if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium")) {
   document.querySelector('input[name="shared"]').checked = true;
+}
+// A failed or cancelled OAuth round lands on /?login=fejl. Without a visible
+// line the most common case — pressing Annuller on the consent screen — reads
+// as "the button did nothing". currentParams() never writes the flag, so the
+// replaceState in load() strips it from the address bar on its own.
+if (boot.get("login") === "fejl") {
+  const failed = el("div", "notice");
+  failed.setAttribute("role", "alert");
+  failed.append(el("strong", null, "Login mislykkedes eller blev afbrudt"));
+  failed.append(el("p", null, "Der blev ikke logget ind. Prøv igen med knappen øverst."));
+  const dismiss = el("button", "btn", "OK");
+  dismiss.addEventListener("click", () => failed.remove());
+  failed.append(dismiss);
+  $("#cards").before(failed);
+}
+
+// Resume after login: /?…&opretagent=1 reopens the naming row the login
+// hand-off interrupted. currentParams() never writes the flag, so the
+// replaceState in load() below strips it from the address bar on its own.
+if (boot.get("opretagent") === "1") {
+  mePromise.then(() => {
+    if (!me) return;
+    // Below 860px the panel only exists as the overlay, so the row the user
+    // came back for has to bring the overlay with it.
+    if (matchMedia("(max-width: 860px)").matches) setFiltersOpen(true);
+    openAgentForm();
+    $("#agentBox").scrollIntoView({ block: "nearest" });
+  });
 }
 
 // Something card-shaped before the first byte lands: the two requests are ~1.4s

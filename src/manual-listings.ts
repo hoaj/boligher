@@ -1,0 +1,547 @@
+import { newId, type AuthUser } from "./auth";
+import { sql } from "./db/pg";
+import { METRO, derive, type Derived, type Dwelling } from "./derive";
+import { SCHEMA_VERSION, listingSchema, type ExtractedListing, type Neighborhood } from "./schema";
+import { textHash } from "./store";
+import { iso } from "./web/query";
+
+/**
+ * Landlord-authored listings ("udlejer-opslag"). They share posts/listings
+ * with the scraped corpus — one card pipeline, one detail page — and differ
+ * only in source='manual' plus a moderation row in user_listings. The payload
+ * is a structured Danish form, not free text, so validation here builds a
+ * COMPLETE ExtractedListing: every field the model would have answered gets
+ * the schema's null/sentinel/[], and nothing downstream can tell the two
+ * sources apart.
+ */
+
+/** A lid on abuse, not a product limit — the agents cap's sibling. */
+export const MANUAL_CAP = 10;
+
+/** The boligtyper the form offers; kolonihave is deliberately not lettable here. */
+const DWELLINGS = new Set<Dwelling>(["lejlighed", "hus", "kollektiv", "kollegium"]);
+
+// Mirrors of listingSchema's enums. listingSchema.parse() at the end enforces
+// them at runtime; these sets exist to produce field-level Danish errors first.
+const FURNISHINGS = new Set(["furnished", "partly_furnished", "unfurnished", "tenant_choice", "unknown"]);
+const GENDERS = new Set(["any", "woman", "man", "nonbinary", "woman_or_nonbinary", "man_or_nonbinary"]);
+const RESTRICTIONS = new Set([
+  "no_children", "no_pets", "no_smoking_indoors", "no_couples",
+  "couples_welcome", "children_welcome", "pets_welcome",
+]);
+
+const RENT_MIN = 500;
+const RENT_MAX = 150_000;
+const EXTRAS_MAX = 4;
+const DESCRIPTION_MIN = 80;
+// A lid, not a product rule: the description goes to the spam-check model,
+// and an unbounded text would be an unbounded token bill.
+const DESCRIPTION_MAX = 10_000;
+// Sanity lids on free numeric fields; the form never legitimately exceeds them.
+const SQM_MAX = 2_000;
+const EXTRA_DKK_MAX = 100_000;
+
+const asString = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
+
+/** Forms post JSON, but a numeric string from a text input must not 422. */
+const asNumber = (value: unknown): number | null => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+};
+
+const isIsoDate = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+
+/** Syntactic checks only — the ad's contact details are the landlord's claim. */
+const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const looksLikePhone = (value: string) => /^\+?[\d\s\-()]{6,24}$/.test(value);
+
+export interface ManualListing {
+  data: ExtractedListing;
+  /** posts.text — the free-text description the detail page prints. */
+  description: string;
+  dwelling: Dwelling;
+}
+
+export type ValidationResult =
+  | { ok: true; value: ManualListing }
+  | { ok: false; errors: Record<string, string> };
+
+/**
+ * Payload → complete ExtractedListing, or per-field Danish errors keyed on the
+ * payload field names. Everything the form does not ask for gets the schema's
+ * null/sentinel/[] so a manual row is indistinguishable from an extracted one.
+ */
+export function validateManualPayload(payload: Record<string, unknown>): ValidationResult {
+  const errors: Record<string, string> = {};
+
+  const recordType =
+    payload.record_type === "room_offer" || payload.record_type === "home_offer"
+      ? payload.record_type
+      : null;
+  if (!recordType) errors.record_type = "Vælg, om du udlejer et værelse eller en hel bolig";
+
+  const dwelling =
+    typeof payload.dwelling === "string" && DWELLINGS.has(payload.dwelling as Dwelling)
+      ? (payload.dwelling as Dwelling)
+      : null;
+  if (!dwelling) errors.dwelling = "Vælg en boligtype";
+
+  // METRO only: a neighborhood off the metro list derives in_scope=0 and the
+  // listing would be invisible — better to refuse than to publish into a void.
+  const neighborhood =
+    typeof payload.neighborhood === "string" && METRO.has(payload.neighborhood as Neighborhood)
+      ? (payload.neighborhood as Neighborhood)
+      : null;
+  if (!neighborhood) errors.neighborhood = "Vælg et område — boligher dækker Storkøbenhavn";
+
+  const neighborhoodRaw = asString(payload.neighborhood_raw)?.slice(0, 120) ?? null;
+
+  const sqm = (key: "room_sqm" | "home_sqm", required: boolean, message: string): number | null => {
+    const value = payload[key];
+    if (value == null || value === "") {
+      if (required) errors[key] = message;
+      return null;
+    }
+    const n = asNumber(value);
+    if (n === null || n <= 0 || n > SQM_MAX) {
+      errors[key] = "Det ligner ikke en størrelse i kvm";
+      return null;
+    }
+    return n;
+  };
+  const roomSqm = sqm("room_sqm", recordType === "room_offer", "Angiv værelsets størrelse i kvm");
+  const homeSqm = sqm("home_sqm", recordType === "home_offer", "Angiv boligens størrelse i kvm");
+
+  const rentDkk = asNumber(payload.rent_dkk);
+  if (rentDkk === null || rentDkk < RENT_MIN || rentDkk > RENT_MAX) {
+    errors.rent_dkk = "Angiv en månedlig husleje mellem 500 og 150.000 kr.";
+  }
+
+  const extras: ExtractedListing["monthly_extras"] = [];
+  if (payload.monthly_extras != null) {
+    if (!Array.isArray(payload.monthly_extras) || payload.monthly_extras.length > EXTRAS_MAX) {
+      errors.monthly_extras = `Højst ${EXTRAS_MAX} faste udgifter`;
+    } else {
+      for (const row of payload.monthly_extras) {
+        const record = row && typeof row === "object" ? (row as Record<string, unknown>) : null;
+        const label = record ? asString(record.label) : null;
+        const dkk = record ? asNumber(record.dkk) : null;
+        if (!label || dkk === null || dkk < 0 || dkk > EXTRA_DKK_MAX) {
+          errors.monthly_extras = "Hver fast udgift skal have en beskrivelse og et beløb i kroner";
+          break;
+        }
+        extras.push({ label: label.slice(0, 60), dkk });
+      }
+    }
+  }
+
+  // 0 and "" mean the field's "Intet"/empty choice, not the number zero.
+  const optionalInt = (key: string, min: number, max: number, message: string): number | null => {
+    const value = payload[key];
+    if (value == null || value === "" || value === 0) return null;
+    const n = asNumber(value);
+    if (n === null || !Number.isInteger(n) || n < min || n > max) {
+      errors[key] = message;
+      return null;
+    }
+    return n;
+  };
+  const optionalDkk = (key: string): number | null => {
+    const value = payload[key];
+    if (value == null || value === "" || value === 0) return null;
+    const n = asNumber(value);
+    if (n === null || n < 0) {
+      errors[key] = "Det ligner ikke et beløb i kroner";
+      return null;
+    }
+    return n;
+  };
+
+  // Måneder XOR kroner, both for depositum and forudbetalt leje. The kroner
+  // form carries lejeloven's cap of three months' rent; the måneder select
+  // cannot exceed it by construction.
+  const depositMonths = optionalInt("deposit_months", 1, 3, "Depositum kan højst være tre måneders husleje");
+  const depositDkk = optionalDkk("deposit_dkk");
+  if (depositMonths !== null && depositDkk !== null) {
+    errors.deposit_dkk = "Angiv depositum enten i måneder eller i kroner — ikke begge dele";
+  } else if (depositDkk !== null && rentDkk !== null && depositDkk > 3 * rentDkk) {
+    errors.deposit_dkk = "Depositum må højst være tre måneders husleje";
+  }
+
+  const prepaidMonths = optionalInt("prepaid_months", 1, 3, "Forudbetalt leje kan højst være tre måneders husleje");
+  const prepaidDkk = optionalDkk("prepaid_dkk");
+  if (prepaidMonths !== null && prepaidDkk !== null) {
+    errors.prepaid_dkk = "Angiv forudbetalt leje enten i måneder eller i kroner — ikke begge dele";
+  } else if (prepaidDkk !== null && rentDkk !== null && prepaidDkk > 3 * rentDkk) {
+    errors.prepaid_dkk = "Forudbetalt leje må højst være tre måneders husleje";
+  }
+
+  const availableFrom = asString(payload.available_from);
+  if (!availableFrom || !isIsoDate(availableFrom)) {
+    errors.available_from = "Angiv en gyldig dato for, hvornår boligen er ledig";
+  }
+
+  const term =
+    payload.tenancy_term === "open_ended" || payload.tenancy_term === "fixed_term"
+      ? payload.tenancy_term
+      : null;
+  if (!term) errors.tenancy_term = "Vælg en lejeperiode";
+  let endDate: string | null = null;
+  if (term === "fixed_term") {
+    endDate = asString(payload.tenancy_end_date);
+    if (!endDate || !isIsoDate(endDate)) errors.tenancy_end_date = "Angiv slutdatoen for lejeperioden";
+  }
+  const minStay = optionalInt("min_stay_months", 1, 120, "Det ligner ikke et antal måneder");
+
+  let furnishing: ExtractedListing["furnishing"] = "unknown";
+  if (payload.furnishing != null && payload.furnishing !== "") {
+    if (typeof payload.furnishing === "string" && FURNISHINGS.has(payload.furnishing)) {
+      furnishing = payload.furnishing as ExtractedListing["furnishing"];
+    } else {
+      errors.furnishing = "Vælg en møblering";
+    }
+  }
+
+  // Room-only fields; a whole home is let to whoever signs, so they are forced
+  // to the schema's "not applicable" values rather than silently stored.
+  let gender: ExtractedListing["seeking_gender"] = "any";
+  if (recordType === "room_offer" && payload.seeking_gender != null && payload.seeking_gender !== "") {
+    if (typeof payload.seeking_gender === "string" && GENDERS.has(payload.seeking_gender)) {
+      gender = payload.seeking_gender as ExtractedListing["seeking_gender"];
+    } else {
+      errors.seeking_gender = "Ugyldigt valg af lejer";
+    }
+  }
+  const restrictions: ExtractedListing["restrictions"] = [];
+  if (payload.restrictions != null) {
+    if (!Array.isArray(payload.restrictions)) {
+      errors.restrictions = "Ugyldige regler";
+    } else {
+      for (const value of new Set(payload.restrictions)) {
+        if (typeof value === "string" && RESTRICTIONS.has(value)) {
+          restrictions.push(value as ExtractedListing["restrictions"][number]);
+        } else {
+          errors.restrictions = "Ugyldige regler";
+          break;
+        }
+      }
+    }
+  }
+
+  // The exact normalisation titleFor() applies, so a title that validates here
+  // is one titleFor() keeps verbatim — the repair must never fire on validated
+  // landlord input. The 12-char floor also rules out its "unknown" trigger.
+  const title = (typeof payload.title === "string" ? payload.title : "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[^\p{Letter}\p{Number}]+/u, "");
+  const titleLetters = title.replace(/[^\p{Letter}]/gu, "");
+  if (title.length < 12 || title.length > 70) {
+    errors.title = "Overskriften skal være på 12-70 tegn";
+  } else if (titleLetters.length > 6 && titleLetters === titleLetters.toUpperCase()) {
+    errors.title = "Skriv overskriften med små og store bogstaver — ikke KUN store";
+  }
+
+  const description = typeof payload.description === "string" ? payload.description.trim() : "";
+  if (description.length < DESCRIPTION_MIN) {
+    errors.description = `Beskrivelsen skal være på mindst ${DESCRIPTION_MIN} tegn`;
+  } else if (description.length > DESCRIPTION_MAX) {
+    errors.description = "Beskrivelsen må højst være på 10.000 tegn";
+  }
+
+  const contactEmail = asString(payload.contact_email);
+  if (contactEmail && !looksLikeEmail(contactEmail)) errors.contact_email = "Det ligner ikke en mailadresse";
+  const contactPhone = asString(payload.contact_phone);
+  if (contactPhone && !looksLikePhone(contactPhone)) errors.contact_phone = "Det ligner ikke et telefonnummer";
+  if (!contactEmail && !contactPhone) {
+    errors.contact = "Angiv mindst én kontaktmulighed — mail eller telefon";
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  // Belt and braces: parse guarantees the row matches what extraction writes,
+  // so no consumer ever meets a manual-only shape.
+  const data = listingSchema.parse({
+    record_type: recordType!,
+    neighborhood: neighborhood!,
+    neighborhood_raw: neighborhoodRaw,
+    room_sqm: roomSqm,
+    home_sqm: homeSqm,
+    rent: {
+      dkk: rentDkk!,
+      period_total_dkk: null,
+      couple_dkk: null,
+      covers: recordType === "room_offer" ? "room" : "whole_home",
+    },
+    monthly_extras: extras,
+    deposit: depositMonths !== null || depositDkk !== null ? { dkk: depositDkk, months: depositMonths } : null,
+    prepaid_rent_months: prepaidMonths,
+    prepaid_rent_dkk: prepaidDkk,
+    available_from: availableFrom!,
+    application_deadline: null,
+    tenancy: { term: term!, min_stay_months: minStay, end_date: endDate },
+    seeking_gender: gender,
+    age_range: null,
+    restrictions,
+    shared_dinners_per_week: null,
+    furnishing,
+    contact_email: contactEmail,
+    contact_phone: contactPhone,
+    contact_method: contactEmail ? "email" : "phone",
+    title,
+    warnings: [],
+  } satisfies ExtractedListing);
+
+  return { ok: true, value: { data, description, dwelling: dwelling! } };
+}
+
+/**
+ * derive() runs on manual rows too — rent_all_in, move-in cost and in_scope
+ * come from the same code path as everything else — but the landlord chose the
+ * boligtype from a radio and wrote a validated overskrift, so the text regexes
+ * in dwellingFor() and the titleFor() repair must not get a vote.
+ */
+function deriveManual(value: ManualListing): Derived {
+  // No listedAt: a manual post is not a reshare — posted_at is now(), listed_at null.
+  const derived = derive(value.data, value.description, null);
+  derived.dwelling = value.dwelling;
+  derived.title = value.data.title;
+  return derived;
+}
+
+export type CreateResult =
+  | { kind: "invalid"; errors: Record<string, string> }
+  | { kind: "cap" }
+  | { kind: "created"; id: string; title: string; description: string };
+
+export async function createManualListing(
+  user: AuthUser,
+  payload: Record<string, unknown>,
+): Promise<CreateResult> {
+  const validated = validateManualPayload(payload);
+  if (!validated.ok) return { kind: "invalid", errors: validated.errors };
+
+  // Rejected listings do not count against the cap: rejection is terminal, and
+  // it must not eat a slot forever.
+  const [cap] = await sql<Array<{ n: number }>>`
+    SELECT count(*)::int AS n FROM user_listings
+    WHERE user_id = ${user.id} AND status <> 'rejected'`;
+  if ((cap?.n ?? 0) >= MANUAL_CAP) return { kind: "cap" };
+
+  const { data, description } = validated.value;
+  const derived = deriveManual(validated.value);
+  const id = newId("m");
+
+  // posts + listings + the moderation row land in ONE transaction; images and
+  // the spam check happen after commit — a crash between leaves a photo-less
+  // or pending post, which is harmless, never a half-created one. The post is
+  // its own listing_group (self-canonical) and clustering never touches it.
+  await sql.begin(async (tx) => {
+    await tx`
+      INSERT INTO posts (legacy_id, url, author_name, posted_at, text, content_hash, listing_group, source, raw)
+      VALUES (${id}, '', ${user.name}, now(), ${description}, ${`post:${id}`}, ${id}, 'manual', ${payload}::jsonb)`;
+    await tx`
+      INSERT INTO listings (listing_group, model, schema_version, text_hash, source, data, derived)
+      VALUES (${id}, 'manual', ${SCHEMA_VERSION}, ${textHash(description)}, 'manual', ${data}::jsonb, ${derived}::jsonb)`;
+    await tx`
+      INSERT INTO user_listings (listing_group, user_id, status)
+      VALUES (${id}, ${user.id}, 'flagged')`;
+  });
+
+  return { kind: "created", id, title: data.title, description };
+}
+
+export type UpdateResult =
+  | { kind: "invalid"; errors: Record<string, string> }
+  | { kind: "updated"; title: string; description: string };
+
+export async function updateManualListing(
+  id: string,
+  payload: Record<string, unknown>,
+): Promise<UpdateResult> {
+  const validated = validateManualPayload(payload);
+  if (!validated.ok) return { kind: "invalid", errors: validated.errors };
+
+  const { data, description } = validated.value;
+  const derived = deriveManual(validated.value);
+  await sql.begin(async (tx) => {
+    // posted_at stays put: an edit is not a bump — Forny is.
+    await tx`
+      UPDATE posts SET text = ${description}, raw = ${payload}::jsonb
+      WHERE legacy_id = ${id} AND source = 'manual'`;
+    await tx`
+      UPDATE listings SET data = ${data}::jsonb, derived = ${derived}::jsonb,
+        text_hash = ${textHash(description)}, schema_version = ${SCHEMA_VERSION}, extracted_at = now()
+      WHERE listing_group = ${id}`;
+  });
+  return { kind: "updated", title: data.title, description };
+}
+
+export interface OwnedListing {
+  id: string;
+  status: string;
+}
+
+/**
+ * The one ownership lookup every /api/mine/:id branch shares. A foreign id
+ * gets the same null (→ 404) as a missing one — a 403 would leak existence.
+ */
+export async function ownListing(id: string, userId: string): Promise<OwnedListing | null> {
+  const rows = await sql<OwnedListing[]>`
+    SELECT listing_group AS id, status FROM user_listings
+    WHERE listing_group = ${id} AND user_id = ${userId}`;
+  return rows[0] ?? null;
+}
+
+
+interface OwnRow {
+  id: string;
+  status: string;
+  title: string;
+  last_posted_at: Date | string;
+  thumb: string | null;
+}
+
+/** Own listings for /api/mine — lastPostedAt lets konto compute "Skjult — forny". */
+export async function listOwnListings(userId: string): Promise<unknown[]> {
+  const rows = await sql<OwnRow[]>`
+    SELECT ul.listing_group AS id, ul.status,
+           COALESCE(l.derived->>'title', '') AS title,
+           p.posted_at AS last_posted_at,
+           img.thumb
+    FROM user_listings ul
+    JOIN posts p ON p.legacy_id = ul.listing_group
+    LEFT JOIN listings l ON l.listing_group = ul.listing_group
+    LEFT JOIN LATERAL (
+      SELECT COALESCE(im.thumb_hash, im.hash) AS thumb
+      FROM images im WHERE im.legacy_id = ul.listing_group
+      ORDER BY im.position, im.hash
+      LIMIT 1
+    ) img ON true
+    WHERE ul.user_id = ${userId}
+    ORDER BY ul.created_at DESC`;
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    status: r.status,
+    lastPostedAt: iso(r.last_posted_at),
+    thumb: r.thumb,
+  }));
+}
+
+/** Owner toggle per the state machine: live ↔ deactivated, nothing else. */
+export async function setOwnStatus(
+  id: string,
+  current: string,
+  next: "live" | "deactivated",
+): Promise<boolean> {
+  const allowed =
+    (current === "live" && next === "deactivated") || (current === "deactivated" && next === "live");
+  if (!allowed) return false;
+  // Compare-and-swap on the status read at request start: an admin reject
+  // landing between that read and this write must win, or the owner's toggle
+  // would silently lift the terminal state (same stance as moderateCreated's
+  // guarded flip).
+  const rows = await sql<Array<{ listing_group: string }>>`
+    UPDATE user_listings SET status = ${next}, updated_at = now()
+    WHERE listing_group = ${id} AND status = ${current}
+    RETURNING listing_group`;
+  return rows.length > 0;
+}
+
+/**
+ * Forny: the same clock a Facebook bump restarts — isFresh() reads the
+ * cluster's newest posted_at, which for a manual listing is this one row.
+ */
+export async function renewListing(id: string): Promise<void> {
+  await sql`
+    UPDATE posts SET posted_at = now(), last_seen_at = now()
+    WHERE legacy_id = ${id} AND source = 'manual'`;
+  // updated_at rides along: dataVersion() reads max(updated_at) and Postgres
+  // does not auto-touch it.
+  await sql`UPDATE user_listings SET updated_at = now() WHERE listing_group = ${id}`;
+}
+
+interface ModerationRow {
+  id: string;
+  status: string;
+  title: string;
+  text: string;
+  contact_email: string | null;
+  contact_phone: string | null;
+  verdict: unknown;
+  created_at: Date | string;
+  photos: unknown;
+}
+
+/** json/jsonb comes back parsed, but a driver upgrade returning text must not break the panel. */
+const asJson = (value: unknown): unknown => {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return null;
+  }
+};
+
+const MODERATION_SELECT = `
+  SELECT ul.listing_group AS id, ul.status, ul.spam_verdict AS verdict, ul.created_at,
+         COALESCE(l.derived->>'title', '') AS title,
+         COALESCE(p.text, '') AS text,
+         l.data->>'contact_email' AS contact_email,
+         l.data->>'contact_phone' AS contact_phone,
+         ph.photos
+  FROM user_listings ul
+  JOIN posts p ON p.legacy_id = ul.listing_group
+  LEFT JOIN listings l ON l.listing_group = ul.listing_group
+  LEFT JOIN LATERAL (
+    SELECT COALESCE(
+      json_agg(json_build_object('hash', im.hash, 'thumb', im.thumb_hash) ORDER BY im.position, im.hash),
+      '[]'::json
+    ) AS photos
+    FROM images im WHERE im.legacy_id = ul.listing_group
+  ) ph ON true`;
+
+const shapeModeration = (r: ModerationRow) => ({
+  id: r.id,
+  status: r.status,
+  title: r.title,
+  text: r.text,
+  contactEmail: r.contact_email,
+  contactPhone: r.contact_phone,
+  verdict: asJson(r.verdict),
+  createdAt: iso(r.created_at),
+  photos: asJson(r.photos) ?? [],
+});
+
+/**
+ * The admin queue plus the last 20 manual listings in any status — the recent
+ * list exists for photo spot-checks, because the LLM only ever reads text.
+ */
+export async function moderationQueue(): Promise<{ pending: unknown[]; recent: unknown[] }> {
+  // sql.unsafe for the shared SELECT text; there is no user input in either.
+  const [pending, recent] = await Promise.all([
+    sql.unsafe<ModerationRow[]>(`${MODERATION_SELECT}
+  WHERE ul.status = 'flagged'
+  ORDER BY ul.created_at`),
+    sql.unsafe<ModerationRow[]>(`${MODERATION_SELECT}
+  ORDER BY ul.created_at DESC
+  LIMIT 20`),
+  ]);
+  return { pending: pending.map(shapeModeration), recent: recent.map(shapeModeration) };
+}
+
+/** Admin verdicts move a listing from ANY status — approve wins over the machine. */
+export async function adminSetStatus(id: string, status: "live" | "rejected"): Promise<boolean> {
+  const rows = await sql<Array<{ id: string }>>`
+    UPDATE user_listings SET status = ${status}, updated_at = now()
+    WHERE listing_group = ${id}
+    RETURNING listing_group AS id`;
+  return rows.length > 0;
+}

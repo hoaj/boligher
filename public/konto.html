@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Min konto — boligher</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<!-- Same version string as index.html — bump both together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
+<style>
+  /* Same shell as opslag.html: the fused wordmark is the way home. */
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { color: inherit; text-decoration: none; }
+  .wordmark {
+    position: relative;
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
+  .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+
+  /* Narrower than the detail page: this is lists and buttons, not a letter. */
+  main {
+    max-width: 760px; margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+  }
+  main a:not(.btn) { color: var(--accent); }
+
+  h1 { margin: 0 0 4px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  .whoami { margin: 0 0 24px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+  section { margin: 0 0 26px; }
+  h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+
+  .lede { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 52ch; }
+  .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .hint:first-child { margin-top: 0; }
+
+  .ok-note {
+    margin: 0 0 22px; padding: 12px 16px;
+    border: 1px solid var(--accent); border-radius: var(--radius);
+    background: var(--accent-soft); font-size: 14px;
+  }
+
+  /* One bordered box per list, rows divided by hairlines — the .facts idiom. */
+  .box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+  .row { display: grid; gap: 10px; padding: 14px 16px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .row-head strong { margin-right: auto; font-size: 15px; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+
+  .row.listing { display: flex; gap: 12px; align-items: flex-start; }
+  .listing-thumb {
+    flex: none; width: 84px; height: 63px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    object-fit: cover; background: var(--accent-soft);
+  }
+  .listing-main { flex: 1; min-width: 0; display: grid; gap: 8px; }
+
+  .status {
+    display: inline-flex; align-items: center;
+    min-height: 24px; padding: 2px 10px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    color: var(--muted); font-size: 12px; white-space: nowrap;
+  }
+  .status.ok { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .status.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+
+  /* Read-only labels, not the removable filter chips from index.html — same
+     pill shape so they read as the same vocabulary, smaller because nothing
+     here is a 36px touch target. */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center;
+    min-height: 28px; padding: 2px 10px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    background: var(--panel); color: var(--muted); font-size: 12.5px;
+  }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .actions .link { font-size: 13.5px; }
+
+  .btn {
+    padding: 10px 14px;
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
+  a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .btn.small { min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
+
+  /* The welcome choices and the provider buttons: stacked, one decision per row. */
+  .choices, .providers { display: grid; gap: 10px; max-width: 340px; }
+  .btn.choice { justify-content: flex-start; text-align: left; padding: 12px 16px; font-size: 15px; }
+  .btn.subtle { min-height: 36px; border-color: transparent; background: transparent; color: var(--muted); justify-self: start; }
+  .btn.subtle:hover { color: var(--accent); }
+
+  .field { display: grid; gap: 5px; max-width: 420px; }
+  .field > span { font-size: 13px; color: var(--muted); }
+  input[type="email"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    /* 16px, not 14px: anything smaller makes iOS Safari zoom the page on focus. */
+    font-size: 16px;
+  }
+  .email-actions { margin-top: 10px; }
+
+  .msg { margin: 8px 0 0; font-size: 13px; }
+  .msg.error { color: var(--warn); }
+  .msg.ok-text { color: var(--accent); }
+  .actions .msg { margin: 0; }
+
+  .state { padding: 48px 16px; text-align: center; color: var(--muted); }
+  .state .btn { margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand wordmark" href="/">boligher</a>
+  <a class="back" href="/">← Alle opslag</a>
+</header>
+
+<main id="main">
+  <noscript><p class="state">Siden kræver JavaScript.</p></noscript>
+  <p class="state" id="state">Henter din konto…</p>
+</main>
+
+<script type="module">
+/**
+ * Server contract this page is written against (owned by src/web/server.ts):
+ *
+ *   GET  /api/me                    -> { user: null } | { user: { id, name, email,
+ *                                      emailVerified, role, counts: { agents, listings } } }
+ *   POST /api/me/role  { role }     -> { user } — role is 'lejer' | 'udlejer', a UI preference only
+ *   POST /api/me/email { email }    -> { ok } | { error } (422/429/502, Danish)
+ *   GET  /api/agents                -> { agents: [{ id, name, query, active, createdAt, lastRunAt }] }
+ *   POST /api/agents/:id/toggle     -> { agent }
+ *   POST /api/agents/:id/delete     -> { ok }
+ *   GET  /api/mine                  -> { listings: [{ id, title, status, lastPostedAt, thumb }] }
+ *   POST /api/mine/:id/status { status: 'live' | 'deactivated' } -> { id, status } | { error }
+ *   POST /api/mine/:id/renew        -> { ok }
+ *   POST /auth/logout               -> 303 / (plain form POST)
+ *
+ * The page states, driven by the query string:
+ *   ?login=1&next=      the provider buttons (also the logged-out fallback)
+ *   ?velkommen=1&next=  first-login role choice; next is carried through, also by "Spring over"
+ *   ?bekraeftet=1       the email-verified banner
+ */
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+
+/** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
+function parseDay(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+function shortDate(value) {
+  const date = parseDay(value);
+  if (!date) return null;
+  const text = dayFmt.format(date);
+  return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
+}
+
+const DAY = 86_400_000;
+/** Same clock as isFresh() in src/web/query.ts: no activity for 14 days hides a listing. */
+const FRESH_DAYS = 14;
+
+/**
+ * Same rule as the server's sanitizeNext: a relative path only, no "//" or "\"
+ * smuggling a foreign host in — anything else is treated as absent.
+ */
+function safeNext(value) {
+  if (typeof value !== "string" || !/^\/(?![/\\])/.test(value)) return null;
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) return null;
+  return value;
+}
+
+const boot = new URLSearchParams(location.search);
+const wantLogin = boot.get("login") === "1";
+const wantWelcome = boot.get("velkommen") === "1";
+const confirmed = boot.get("bekraeftet") === "1";
+const next = safeNext(boot.get("next"));
+
+// A network failure is just another {ok:false} here, so every caller can read
+// the result without its own try/catch.
+async function postJson(path, body) {
+  try {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: body === undefined
+        ? { accept: "application/json" }
+        : { "content-type": "application/json", accept: "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok, data };
+  } catch {
+    return { ok: false, data: null };
+  }
+}
+
+const okNote = (text) => {
+  const p = el("p", "ok-note", text);
+  p.setAttribute("role", "status");
+  return p;
+};
+
+const statusMsg = (cls) => {
+  const p = el("p", cls);
+  p.setAttribute("role", "status");
+  return p;
+};
+
+/* ---------- login prompt ---------- */
+
+function renderLogin() {
+  document.title = "Log ind — boligher";
+  const main = $("#main");
+  main.replaceChildren();
+  // The verify link works without a session, so the banner must too: the user
+  // may have opened the mail in a browser where boligher is logged out.
+  if (confirmed) main.append(okNote("Din mailadresse er bekræftet. Log ind for at fortsætte."));
+  main.append(el("h1", null, "Log ind"));
+  main.append(el("p", "lede",
+    next?.includes("opretagent")
+      ? "Log ind for at oprette din lejeagent. Du får en mail, når nye opslag matcher dine filtre."
+      : "Log ind med Google — boligher bruger ingen adgangskoder."));
+
+  // Without a next of its own, login lands back here — the page the user asked for.
+  const target = next ?? "/konto";
+  const providers = el("div", "providers");
+  // Facebook login is hidden until the Facebook app works; the backend route stays.
+  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
+    const a = el("a", "btn choice", label);
+    a.href = `/auth/${provider}/start?next=${encodeURIComponent(target)}`;
+    providers.append(a);
+  }
+  main.append(providers);
+}
+
+/* ---------- welcome step ---------- */
+
+function renderWelcome(user) {
+  document.title = "Velkommen — boligher";
+  const main = $("#main");
+  main.replaceChildren();
+  main.append(el("h1", null, "Hvad vil du bruge boligher til?"));
+  main.append(el("p", "lede", "Valget bestemmer kun, hvad din konto viser først — du kan altid begge dele."));
+
+  const choices = el("div", "choices");
+  const err = statusMsg("msg error");
+
+  // The caller's next (fx en halvfærdig lejeagent) survives the role step —
+  // and "Spring over" follows it too: nothing depends on the role.
+  const finish = (u) => {
+    if (next) location.replace(next);
+    else renderAccount(u);
+  };
+  const choose = async (role) => {
+    err.textContent = "";
+    for (const b of choices.querySelectorAll("button")) b.disabled = true;
+    const { ok, data } = await postJson("/api/me/role", { role });
+    if (!ok) {
+      for (const b of choices.querySelectorAll("button")) b.disabled = false;
+      err.textContent = data?.error ?? "Valget kunne ikke gemmes. Prøv igen.";
+      return;
+    }
+    finish(data?.user ?? { ...user, role });
+  };
+
+  const button = (cls, label, onClick) => {
+    const b = el("button", cls, label);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  choices.append(
+    button("btn choice", "Jeg leder efter bolig", () => choose("lejer")),
+    button("btn choice", "Jeg vil udleje", () => choose("udlejer")),
+    button("btn subtle", "Spring over", () => finish(user)),
+  );
+  main.append(choices, err);
+}
+
+/* ---------- email section ---------- */
+
+function emailSection(user) {
+  const section = el("section");
+  section.append(el("h2", null, "Mailadresse"));
+  section.append(el("p", "hint",
+    user.email
+      ? `${user.email} er ikke bekræftet endnu — mails sendes først, når adressen er bekræftet.`
+      : "Tilføj en mailadresse — den bruges til dine lejeagenter og til beskeder om dine opslag."));
+
+  const form = document.createElement("form");
+  const field = el("label", "field");
+  field.append(el("span", null, "Mailadresse"));
+  const input = document.createElement("input");
+  input.type = "email";
+  input.autocomplete = "email";
+  input.value = user.email ?? "";
+  field.append(input);
+  form.append(field);
+
+  const actionRow = el("div", "email-actions");
+  const send = el("button", "btn", "Send bekræftelsesmail");
+  send.type = "submit";
+  actionRow.append(send);
+  form.append(actionRow);
+
+  const msg = statusMsg("msg");
+  form.append(msg);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = input.value.trim();
+    msg.className = "msg";
+    msg.textContent = "";
+    if (!email) {
+      msg.classList.add("error");
+      msg.textContent = "Skriv en mailadresse.";
+      return;
+    }
+    send.disabled = true;
+    send.textContent = "Sender…";
+    const { ok, data } = await postJson("/api/me/email", { email });
+    if (!ok) {
+      // The server's 429-texts name the cooldown ("vent ti minutter…"), so they
+      // are shown verbatim rather than paraphrased.
+      send.disabled = false;
+      send.textContent = "Send bekræftelsesmail";
+      msg.classList.add("error");
+      msg.textContent = data?.error ?? "Mailen kunne ikke sendes. Prøv igen senere.";
+      return;
+    }
+    send.textContent = "Mail sendt";
+    msg.classList.add("ok-text");
+    msg.textContent = `Bekræftelsesmailen er sendt til ${email} — tjek din indbakke. Linket virker i 24 timer.`;
+  });
+  // A new address re-arms the button; the server's per-address cap still rules.
+  input.addEventListener("input", () => {
+    if (send.textContent === "Mail sendt") {
+      send.disabled = false;
+      send.textContent = "Send bekræftelsesmail";
+    }
+  });
+
+  section.append(form);
+  return section;
+}
+
+/* ---------- agents section ---------- */
+
+// The same spellings as index.html's chips (data-label attributes and
+// chipsFor()) and the server's composed agent names — the agent's criteria
+// must read exactly like the filters the user set.
+const FORM_LABEL = { vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus" };
+const TYPE_LABEL = { room_offer: "værelse", home_offer: "helt lejemål" };
+const FURNISHING_LABEL = { furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret" };
+const GENDER_LABEL = {
+  woman: "kvinde", man: "mand", nonbinary: "non-binær",
+  woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
+};
+
+/**
+ * The stored query string is serializeFilters()'s canonical wire format —
+ * matching criteria only, defaults omitted — so every key here is a criterion
+ * worth a chip, and an empty string means the agent watches everything.
+ */
+function criteriaChips(query) {
+  const p = new URLSearchParams(query);
+  const chips = [];
+  const q = p.get("q");
+  if (q) chips.push(`“${q}”`);
+  for (const value of p.getAll("form")) chips.push(FORM_LABEL[value] ?? value);
+  for (const value of p.getAll("type")) chips.push(TYPE_LABEL[value] ?? value);
+  if (p.get("shared") === "1") chips.push("kollektiv/kollegie");
+  for (const value of p.getAll("dwelling")) chips.push(value);
+  for (const value of p.getAll("neighborhood")) chips.push(value);
+  for (const value of p.getAll("furnishing")) chips.push(FURNISHING_LABEL[value] ?? value);
+  for (const value of p.getAll("gender")) chips.push(GENDER_LABEL[value] ?? value);
+  const rentMax = Number(p.get("rentMax"));
+  if (rentMax > 0) chips.push(`maks. ${nf.format(rentMax)} kr.`);
+  const sqmMin = Number(p.get("roomSqmMin"));
+  if (sqmMin > 0) chips.push(`mindst ${nf.format(sqmMin)} kvm`);
+  const from = p.get("availableFrom");
+  if (from) chips.push(`indflytning senest ${shortDate(from) ?? from}`);
+  if (p.get("quality") === "1") chips.push("kun opslag med pris, boligform og område");
+  if (p.get("includeUnknown") === "0") chips.push("ekskl. ukendte");
+  return chips.length ? chips : ["alle opslag"];
+}
+
+function agentRow(agent, user, reload) {
+  const row = el("div", "row");
+  const head = el("div", "row-head");
+  head.append(el("strong", null, agent.name));
+  if (!agent.active) head.append(el("span", "status", "På pause"));
+  else if (!user.emailVerified) head.append(el("span", "status warn", "Sender, når din mail er bekræftet"));
+  row.append(head);
+
+  const chips = el("div", "chips");
+  for (const label of criteriaChips(agent.query)) chips.append(el("span", "chip", label));
+  row.append(chips);
+
+  const actions = el("div", "actions");
+  const err = statusMsg("msg error");
+
+  const act = async (path, button) => {
+    err.textContent = "";
+    button.disabled = true;
+    const { ok, data } = await postJson(path);
+    if (!ok) {
+      button.disabled = false;
+      err.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
+      return;
+    }
+    reload();
+  };
+
+  const see = el("a", "link", "Se matchende opslag");
+  see.href = agent.query ? `/?${agent.query}` : "/";
+  actions.append(see);
+
+  const toggle = el("button", "btn small", agent.active ? "Sæt på pause" : "Aktivér");
+  toggle.type = "button";
+  toggle.addEventListener("click", () => act(`/api/agents/${encodeURIComponent(agent.id)}/toggle`, toggle));
+  actions.append(toggle);
+
+  const remove = el("button", "btn small", "Slet");
+  remove.type = "button";
+  remove.addEventListener("click", () => {
+    if (confirm(`Vil du slette lejeagenten “${agent.name}”?`)) {
+      act(`/api/agents/${encodeURIComponent(agent.id)}/delete`, remove);
+    }
+  });
+  actions.append(remove, err);
+  row.append(actions);
+  return row;
+}
+
+async function loadAgents(host, user, reload) {
+  host.replaceChildren(el("p", "hint", "Henter lejeagenter…"));
+  let agents;
+  try {
+    const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(String(res.status));
+    agents = (await res.json()).agents ?? [];
+  } catch {
+    host.replaceChildren(retryLine("Lejeagenterne kunne ikke hentes.", reload));
+    return;
+  }
+  if (!agents.length) {
+    const p = el("p", "hint");
+    p.append("Du har ingen lejeagenter endnu. Opret en fra filtrene på ");
+    const a = el("a", null, "forsiden");
+    a.href = "/";
+    p.append(a, ".");
+    host.replaceChildren(p);
+    return;
+  }
+  const box = el("div", "box");
+  for (const agent of agents) box.append(agentRow(agent, user, reload));
+  host.replaceChildren(box);
+}
+
+function agentsSection(user) {
+  const section = el("section");
+  section.append(el("h2", null, "Lejeagenter"));
+  const host = el("div");
+  section.append(host);
+  const reload = () => loadAgents(host, user, reload);
+  reload();
+  return section;
+}
+
+/* ---------- listings section ---------- */
+
+const LISTING_STATUS = {
+  live: { label: "Online", cls: "status ok" },
+  flagged: { label: "Afventer kontrol", cls: "status warn" },
+  rejected: { label: "Afvist", cls: "status warn" },
+  deactivated: { label: "Deaktiveret", cls: "status" },
+};
+
+function listingRow(listing, reload) {
+  const row = el("div", "row listing");
+  if (listing.thumb) {
+    const img = document.createElement("img");
+    img.className = "listing-thumb";
+    img.src = `/img/${encodeURIComponent(listing.thumb)}`;
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    // A purged object degrades to no thumb, never the broken-image glyph.
+    img.addEventListener("error", () => img.remove(), { once: true });
+    row.append(img);
+  }
+
+  const body = el("div", "listing-main");
+  const head = el("div", "row-head");
+  head.append(el("strong", null, listing.title || "(uden overskrift)"));
+
+  // "Skjult — forny" is computed, not stored: the 14-day clock ticks against
+  // today, and a stored verdict would freeze at write time. Compare against
+  // UTC midnight, not Date.now(): isFresh() cuts at current_date - 14 in the
+  // database's UTC day, and a rolling-hours clock would call a listing hidden
+  // (or visible) hours before the server does.
+  const at = Date.parse(listing.lastPostedAt ?? "");
+  const now = new Date();
+  const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const stale = listing.status === "live" && Number.isFinite(at) && at < utcMidnight - FRESH_DAYS * DAY;
+  const status = stale
+    ? { label: "Skjult — forny", cls: "status warn" }
+    : (LISTING_STATUS[listing.status] ?? { label: listing.status, cls: "status" });
+  head.append(el("span", status.cls, status.label));
+  body.append(head);
+
+  if (stale) {
+    body.append(el("p", "hint", "Opslaget vises ikke længere på forsiden — tryk Forny, så kommer det frem igen."));
+  } else if (listing.status === "flagged") {
+    body.append(el("p", "hint", "Opslaget bliver tjekket, før det vises."));
+  } else if (listing.status === "rejected") {
+    body.append(el("p", "hint", "Afvist efter kontrol. Kontakt boligher, hvis det er en fejl."));
+  }
+
+  const actions = el("div", "actions");
+  const err = statusMsg("msg error");
+
+  const act = async (path, payload, button) => {
+    err.textContent = "";
+    button.disabled = true;
+    const { ok, data } = await postJson(path, payload);
+    if (!ok) {
+      button.disabled = false;
+      err.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
+      return;
+    }
+    reload();
+  };
+
+  const button = (label, onClick) => {
+    const b = el("button", "btn small", label);
+    b.type = "button";
+    b.addEventListener("click", () => onClick(b));
+    return b;
+  };
+  const edit = el("a", "btn small", "Rediger");
+  edit.href = `/opret?id=${encodeURIComponent(listing.id)}`;
+
+  const id = encodeURIComponent(listing.id);
+  if (listing.status === "live") {
+    actions.append(
+      button("Forny", (b) => act(`/api/mine/${id}/renew`, undefined, b)),
+      edit,
+      button("Deaktiver", (b) => act(`/api/mine/${id}/status`, { status: "deactivated" }, b)),
+    );
+  } else if (listing.status === "deactivated") {
+    actions.append(
+      button("Aktivér", (b) => act(`/api/mine/${id}/status`, { status: "live" }, b)),
+      edit,
+    );
+  } else if (listing.status === "flagged") {
+    // An edit while flagged is allowed (it lands in the same queue); status
+    // changes are not — so Rediger is the only button.
+    actions.append(edit);
+  }
+  // rejected: no actions at all — the hint above says why.
+  if (actions.childElementCount > 0) {
+    actions.append(err);
+    body.append(actions);
+  }
+
+  row.append(body);
+  return row;
+}
+
+async function loadListings(host, reload) {
+  host.replaceChildren(el("p", "hint", "Henter dine opslag…"));
+  let listings;
+  try {
+    const res = await fetch("/api/mine", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(String(res.status));
+    listings = (await res.json()).listings ?? [];
+  } catch {
+    host.replaceChildren(retryLine("Dine opslag kunne ikke hentes.", reload));
+    return;
+  }
+  if (!listings.length) {
+    const p = el("p", "hint");
+    p.append("Du har ingen opslag endnu. ");
+    const a = el("a", null, "Opret et opslag");
+    a.href = "/opret";
+    p.append(a, ", når du vil udleje.");
+    host.replaceChildren(p);
+    return;
+  }
+  const box = el("div", "box");
+  for (const listing of listings) box.append(listingRow(listing, reload));
+  host.replaceChildren(box);
+}
+
+function listingsSection() {
+  const section = el("section");
+  section.append(el("h2", null, "Dine opslag"));
+  const host = el("div");
+  section.append(host);
+  const reload = () => loadListings(host, reload);
+  reload();
+  return section;
+}
+
+/* ---------- account view ---------- */
+
+function retryLine(text, reload) {
+  const p = el("p", "hint", `${text} `);
+  const retry = el("button", "btn small", "Prøv igen");
+  retry.type = "button";
+  retry.addEventListener("click", reload);
+  p.append(retry);
+  return p;
+}
+
+function logoutSection() {
+  const section = el("section");
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = "/auth/logout";
+  const button = el("button", "btn", "Log ud");
+  button.type = "submit";
+  form.append(button);
+  section.append(form);
+  return section;
+}
+
+function renderAccount(user) {
+  document.title = "Min konto — boligher";
+  const main = $("#main");
+  main.replaceChildren();
+  main.append(el("h1", null, "Min konto"));
+  const who = [user.name, user.email].filter(Boolean).join(" · ");
+  main.append(el("p", "whoami", who ? `Logget ind som ${who}` : "Du er logget ind."));
+
+  if (confirmed) main.append(okNote("Din mailadresse er bekræftet."));
+  if (!user.email || !user.emailVerified) main.append(emailSection(user));
+
+  // Sections render by data, not role alone: the role is a preference, and an
+  // udlejer who also made a lejeagent must still see it.
+  const counts = user.counts ?? { agents: 0, listings: 0 };
+  const showAgents = user.role === "lejer" || counts.agents > 0;
+  const showListings = user.role === "udlejer" || counts.listings > 0;
+  if (showAgents) main.append(agentsSection(user));
+  if (showListings) main.append(listingsSection());
+  if (!showAgents && !showListings) {
+    const p = el("p", "lede");
+    p.append("Din konto er tom endnu. Opret en lejeagent fra filtrene på ");
+    const front = el("a", null, "forsiden");
+    front.href = "/";
+    p.append(front, ", eller ");
+    const create = el("a", null, "opret et opslag");
+    create.href = "/opret";
+    p.append(create, " som udlejer.");
+    main.append(p);
+  }
+
+  main.append(logoutSection());
+  // The one-shot params (velkommen, login, bekraeftet, next) are spent once
+  // the account view is up — a reload must not replay them.
+  if (location.search) history.replaceState(null, "", "/konto");
+}
+
+/* ---------- boot ---------- */
+
+async function start() {
+  let payload;
+  try {
+    const res = await fetch("/api/me", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(String(res.status));
+    payload = await res.json();
+  } catch {
+    const state = $("#state");
+    state.textContent = "Din konto kunne ikke hentes.";
+    const retry = el("button", "btn small", "Prøv igen");
+    retry.type = "button";
+    retry.addEventListener("click", () => location.reload());
+    state.append(retry);
+    return;
+  }
+
+  const user = payload.user;
+  if (!user) {
+    // Also the ?login=1 case: logged out, every path leads to the providers.
+    renderLogin();
+    return;
+  }
+  if (wantWelcome && user.role == null) {
+    renderWelcome(user);
+    return;
+  }
+  // Already logged in behind a login link: pass straight through to its next.
+  if (wantLogin && next) {
+    location.replace(next);
+    return;
+  }
+  renderAccount(user);
+}
+
+await start();
+</script>
+</body>
+</html>

@@ -184,6 +184,10 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
   >`
     SELECT legacy_id, author_id, posted_at, text FROM posts
     WHERE posted_at > now() - make_interval(days => ${CLUSTER_LOOKBACK_DAYS}::int)
+      -- Manual (landlord-authored) posts stay self-canonical: shingled into a
+      -- Facebook cluster they could be re-keyed, which would orphan their
+      -- user_listings row and hand the listing to the cleanup DELETE below.
+      AND source = 'facebook'
   `;
   if (rows.length === 0) return { posts: 0, groups: 0 };
 
@@ -344,6 +348,10 @@ export async function pendingExtractions(): Promise<Candidate[]> {
              p.listing_group, p.text, p.posted_at, p.listed_at
       FROM posts p
       WHERE p.listing_group IS NOT NULL
+        -- Manual listings are landlord-typed structured data, not model output:
+        -- a future SCHEMA_VERSION bump must never send their text to the LLM
+        -- and overwrite what the landlord actually entered.
+        AND p.source = 'facebook'
       ORDER BY p.listing_group, p.posted_at DESC, p.legacy_id DESC
     ) n
     LEFT JOIN listings l ON l.listing_group = n.listing_group

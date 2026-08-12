@@ -17,11 +17,12 @@
    │  2 dedupe          │                │ download billeder
    │  3 images ─────────┼──────────────► │ mens FB-URL'en lever
    │  4 LLM extract     │                ▼
-   │  5 watermark       │        ┌──────────────────┐
-   └─────────┬──────────┘        │  Bucket (S3)     │
-             │                   │  img/<sha256>    │
-             │ SQL               │  immutable       │
-             ▼                   └────────┬─────────┘
+   │  5 notify (mail)   │        ┌──────────────────┐
+   │  6 watermark       │        │  Bucket (S3)     │
+   └─────────┬──────────┘        │  img/<sha256>    │
+             │                   │  immutable       │
+             │ SQL               └────────┬─────────┘
+             ▼                            │
    ┌──────────────────────┐               │
    │  Postgres            │               │
    │  posts               │               │
@@ -29,6 +30,13 @@
    │  images              │               │
    │  ingest_state        │               │
    │  extraction_failures │               │
+   │  users               │               │
+   │  auth_identities     │               │
+   │  sessions            │               │
+   │  email_tokens        │               │
+   │  agents              │               │
+   │  agent_notified      │               │
+   │  user_listings       │               │
    └─────────┬────────────┘               │
              │                            │
              ▼                            │
@@ -40,6 +48,9 @@
    │  GET /api/listings      │   filtrering i SQL, ETag
    │  GET /api/listing/:id   │   ét opslag, fuld tekst + billeder
    │  GET /api/facets        │   tællinger pr. område
+   │  /auth/*  /api/me       │   login (Google/Facebook), konto
+   │  /api/agents  /api/mine │   lejeagenter og udlejer-opslag
+   │  /konto  /opret         │   kontoside og opret-formular
    └─────────┬───────────────┘
              │
       Cloudflare (proxy)
@@ -47,7 +58,7 @@
         boligher.dk
 ```
 
-Tre Railway-ressourcer: **worker** (cron), **web** (HTTP + domæne), **Postgres**, plus en **bucket** til billeder.
+Tre Railway-ressourcer: **worker** (cron), **web** (HTTP + domæne), **Postgres**, plus en **bucket** til billeder. Mail (lejeagent-digests, mailbekræftelser, admin-varsler) går gennem **Resend** — ét HTTP-kald fra worker og web, ingen fjerde service.
 
 Cloudflare ligger foran, fordi Railway ruter apex-domænet via `CNAME`, og et
 apex ikke må have en `CNAME`. Cloudflares CNAME-flattening svarer med `A`-records
@@ -106,16 +117,100 @@ Indholdsadresseringen gør to ting: identiske billeder på tværs af opslag lagr
 
 Grænser: maks 6 billeder pr. opslag, maks 5 MB pr. billede, og videoer gemmes kun som thumbnail.
 
+## Konti og login
+
+Login sker udelukkende via Google og Facebook OAuth (authorization code-flow,
+håndrullet i `src/auth.ts` — fire fetches og en cookie er ikke et bibliotek
+værd). Ingen adgangskoder at lække, ingen magic links at vedligeholde.
+
+`users` og `auth_identities` er adskilt, fordi én bruger kan have begge
+udbydere. Reglen, der betyder mere end resten af flowet: **en
+Facebook-identitet kobles aldrig på en eksisterende konto via mailadressen.**
+Facebook påstår ikke, at adressen er verificeret, så en angriber med ofrets
+adresse på sin egen Facebook-profil må ikke kunne gå lige ind i ofrets
+boligher-konto. Google kobler kun verificeret claim til verificeret række.
+
+Sessioner ligger i `sessions` som sha256 af cookie-tokenet — et databaselæk
+udleverer ingen brugbare sessioner. 90 dage med glidende fornyelse.
+
+`email_tokens` driver mailbekræftelsen: en Facebook-bruger (eller en
+Google-bruger uden verificeret claim) aktiverer mailfunktioner ved at klikke
+et link, og selve mailen beviser, at adressen er ægte. Tokenet slettes ikke
+ved brug — mailscannere prefetcher links, og scannerens GET må ikke brænde
+menneskets klik. Det udløber på tid i stedet.
+
+`users.role` (`lejer`/`udlejer`) er en UI-præference for `/konto` — aldrig
+autorisation. Al adgangskontrol er ejerskab: `WHERE id = $1 AND user_id = $2`,
+og et fremmed id svarer 404, ikke 403 — en 403 ville afsløre, at det findes.
+
+## Lejeagenter
+
+En lejeagent er en gemt søgning, der mailes som ét dagligt digest. `agents`
+gemmer selve wire-query-strengen fra `/api/listings`, kanoniseret ved
+oprettelse (parse → serialize i `src/web/query.ts`), så digestjobbet,
+kontosidens filter-chips og "se match"-linket alle læser præcis den samme
+parser som sitet. Visningsvalg (sortering, "vis udløbne") serialiseres
+aldrig — en agents kriterier handler om boliger, ikke om hvordan nogen
+engang browsede.
+
+`agent_notified` er diffen: hvad en agent allerede har fået mail om,
+ekskluderet i SQL (`NOT EXISTS`) *før* LIMIT — en nat fuld af bumps må ikke
+skubbe ægte nye opslag ud af vinduet. Ved oprettelse seedes tabellen med alt,
+der matcher nu, så første digest kun indeholder det, der er kommet til, efter
+agenten fandtes.
+
+Digestet er notify-steppet i worker-cronen (`src/jobs/notify.ts`), lige efter
+extraction — nattens nye opslag er timer gamle, når mailen lander. Brugere
+uden bekræftet mail springes over; agenten venter, den slettes ikke.
+`agent_notified` skrives først efter en vellykket afsendelse: en fejlet mail
+i nat betyder et nyt forsøg i morgen, aldrig et opslag stiltiende markeret
+som set.
+
+Afmelding er token-autentificeret (RFC 8058 One-Click): GET viser en side
+uden sideeffekt — scannere igen — og først POST deaktiverer agenten.
+
+## Udlejer-opslag
+
+Udlejere kan oprette opslag direkte på sitet. De genbruger `posts` og
+`listings` med `source = 'manual'` (id `m` + 16 hex, der er sin egen
+`listing_group`), så hele læsevejen — filtre, facetter, detaljeside — er den
+samme som for skrabede opslag. Tre værn holder ingest-pipelinen fra dem:
+extraction tager kun `source = 'facebook'` (et SCHEMA_VERSION-bump må aldrig
+sende udlejerens tekst til modellen og overskrive det, der faktisk blev
+indtastet), clustering shingler kun Facebook-posts (en manuel post må aldrig
+re-keyes ind i et FB-cluster), og rederive skipper `model = 'manual'`
+(udlejerens eksplicitte boligtype må ikke klobbes af tekst-regexes).
+
+`user_listings` holder moderationstilstanden: nye opslag indsættes `flagged`
+og spam-tjekkes af LLM'en efter commit — fail-closed, så et modeltimeout
+aldrig publicerer noget; det parkerer opslaget til manuel kontrol under
+`/admin/moderation` og mailer admin. Ejeren kan kun skifte live ↔
+deactivated; ud af `flagged` og `rejected` kommer kun admin.
+Synlighedsgaten `(source = 'facebook' OR status = 'live')` sidder i
+listevisningen og i alle tre facet-statements, så sidebarens tal aldrig
+tæller skjulte opslag.
+
+Manuelle opslag udløber ikke — `notExpired()` undtager dem, for "ledig fra"
+er en indflytningsdato, ikke en deadline — men 14-dages-friskheden gælder
+stadig: Forny-knappen er udlejerens bump, og notify-steppet mailer én
+advarsel pr. lapse, når et live opslag er gledet af forsiden.
+
+`user_listings.updated_at` er en del af ETag-grundlaget (`dataVersion()`), og
+Postgres rører den ikke selv — hver eneste UPDATE på tabellen sætter den i
+hånden. En godkendelse skal buste cachen samme minut, ikke ved næste ingest.
+
 ## Caching
 
 | Lag | Politik |
 |---|---|
 | `/img/:hash` | `max-age=31536000, immutable` — indholdsadresseret |
-| `/api/listings` | `ETag` af nyeste tidsstempel + rækketal for `listings`, `images` og `posts`, plus filtrene; `304` ved match |
+| `/api/listings` | `ETag` af nyeste tidsstempel + rækketal for `listings`, `images`, `posts` og `user_listings`, plus dagens dato og filtrene; `304` ved match |
 | `/api/facets` | `max-age=300` — tællinger må gerne være 5 min gamle |
 | `/` | `max-age=60`, CSS inlinet i shellen; kun `tokens.css` hentes separat (med `?v=`-cache-bust, se `CLAUDE.md`) |
 
-Data ændrer sig én gang i døgnet, så alt kan caches aggressivt. LLM-kald sker kun for opslag, hvis `text_hash` eller `schema_version` er ændret — et gen-run uden nye opslag koster nul i API-forbrug.
+Skrabede data ændrer sig én gang i døgnet; udlejer-opslag og moderation kan
+ændre sig når som helst, men de indgår i samme ETag-grundlag, så alt kan
+stadig caches aggressivt. LLM-kald sker kun for opslag, hvis `text_hash` eller `schema_version` er ændret — et gen-run uden nye opslag koster nul i API-forbrug.
 
 ## Omkostninger
 

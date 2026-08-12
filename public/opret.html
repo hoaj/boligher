@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Opret opslag — boligher</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<!-- Same version string as index.html — bump both together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
+<style>
+  /* ---------- header ---------- */
+
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  /* Same fused mark as index.html, one step smaller; here it is the way home. */
+  .brand { color: inherit; text-decoration: none; }
+  .wordmark {
+    position: relative;
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .wordmark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -2px;
+    width: 3px;
+    height: 6px;
+    transform: translateY(-50%);
+    background: var(--panel);
+  }
+  .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--accent); }
+
+  /* ---------- layout ---------- */
+
+  main {
+    max-width: 720px; margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+  }
+  h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  .lede { margin: 0 0 20px; max-width: 62ch; font-size: 14px; color: var(--muted); }
+
+  form { display: grid; gap: 14px; }
+
+  /* The one display rule strong enough to lose to nothing: half this form
+     shows and hides by record_type and lejeperiode, and .field's display:grid
+     would otherwise outrank the [hidden] attribute (same trap index.html
+     documents on .check[hidden]). */
+  [hidden] { display: none !important; }
+
+  /* ---------- fields ---------- */
+
+  fieldset {
+    margin: 0;
+    padding: 8px 14px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  legend {
+    padding: 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .field { display: grid; gap: 5px; }
+  .field + .field, .err + .field, .hint + .field { margin-top: 12px; }
+  .field > span { font-size: 13px; color: var(--muted); }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 0;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
+  input[type="text"], input[type="email"], input[type="tel"], input[type="number"],
+  input[type="date"], select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    /* 16px, not 14px: anything smaller makes iOS Safari zoom the whole page on
+       focus and leave it zoomed — same rule as index.html's filter inputs. */
+    font-size: 16px;
+  }
+  textarea { min-height: 190px; resize: vertical; line-height: 1.55; }
+
+  .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+  /* Field-level errors reuse the palette's one warning colour; an empty slot
+     costs no height, so every field can carry its slot in the markup. */
+  .err { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--warn); }
+  .err:empty { display: none; }
+
+  /* ---------- faste udgifter ---------- */
+
+  #extras { display: grid; gap: 8px; }
+  #extras:not(:empty) { margin-bottom: 8px; }
+  .extra-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 8px; align-items: center; }
+  @media (max-width: 480px) {
+    .extra-row { grid-template-columns: minmax(0, 1fr) 96px auto; }
+  }
+
+  /* The card's headline figure, confirmed before it is published: a landlord
+     who typed 5.000 must not later think the site inflated the price. */
+  .allin { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .allin strong { color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+  /* ---------- billeder ---------- */
+
+  .previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .previews:empty { display: none; }
+  .previews img {
+    display: block;
+    width: 92px; height: 92px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  input[type="file"] { font-size: 14px; color: var(--muted); }
+  #clearPhotos { margin-top: 10px; }
+
+  /* ---------- buttons, notices, states ---------- */
+
+  .btn {
+    padding: 10px 14px;
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .btn.primary:hover { filter: brightness(1.08); color: var(--panel); }
+  a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .btn[data-busy] { color: var(--muted); }
+  .btn:disabled { cursor: default; opacity: 0.6; }
+  .btn:disabled:hover { border-color: var(--line-strong); color: var(--ink); filter: none; }
+  .btn.primary:disabled:hover { color: var(--panel); }
+
+  .actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+
+  .notice {
+    padding: 40px 24px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--muted);
+  }
+  .notice strong { display: block; margin-bottom: 6px; font-size: 16px; color: var(--ink); }
+  .notice p { margin: 0 auto; max-width: 46ch; font-size: 14px; }
+  .notice a { color: var(--accent); }
+  .notice .btn { margin-top: 14px; }
+  /* The in-form banner: same voice as .notice, sized for a line, not a state. */
+  .notice.slim { padding: 12px 16px; text-align: left; margin: 0; }
+
+  .gate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+
+  .state { padding: 48px 16px; text-align: center; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand wordmark" href="/">boligher</a>
+  <a class="back" href="/konto">Min konto</a>
+</header>
+
+<main>
+  <h1 id="pageTitle">Opret opslag</h1>
+  <p class="lede" id="lede">Udlejer du et værelse eller en hel bolig i Storkøbenhavn? Opslaget vises sammen med de øvrige boligopslag på boligher.</p>
+
+  <div id="gate" hidden></div>
+  <p class="state" id="state">Henter…</p>
+  <div id="done" hidden></div>
+
+  <!-- Every fieldset ships disabled: the page decides who may write in it only
+       after /api/me has answered, and a form that greys out beats one that
+       flashes enabled and then locks. novalidate: the validation below mirrors
+       the server's Danish messages, and the browser's bubbles would fight them. -->
+  <form id="opret" novalidate hidden>
+    <p class="notice slim" id="formNotice" role="status" hidden></p>
+
+    <fieldset disabled>
+      <legend>Hvad udlejer du?</legend>
+      <label class="check"><input type="radio" name="record_type" value="room_offer"><span>Et værelse</span></label>
+      <label class="check"><input type="radio" name="record_type" value="home_offer"><span>En hel bolig</span></label>
+      <p class="err" data-err="record_type"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Boligtype</legend>
+      <label class="check"><input type="radio" name="dwelling" value="lejlighed"><span>Lejlighed</span></label>
+      <label class="check"><input type="radio" name="dwelling" value="hus"><span>Hus</span></label>
+      <label class="check"><input type="radio" name="dwelling" value="kollektiv"><span>Kollektiv</span></label>
+      <label class="check"><input type="radio" name="dwelling" value="kollegium"><span>Kollegium</span></label>
+      <p class="err" data-err="dwelling"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Område</legend>
+      <label class="field">
+        <span>Område</span>
+        <!-- The 32 METRO områder from src/derive.ts, in NEIGHBORHOODS'
+             postnummer order (src/schema.ts) — the same order the forsidens
+             områdefilter uses. Anything outside the list derives in_scope=0
+             and would publish into a void, so the dropdown IS the validation. -->
+        <select id="neighborhood" required>
+          <option value="">Vælg område</option>
+          <option>Indre By</option>
+          <option>Christianshavn</option>
+          <option>Vesterbro</option>
+          <option>Frederiksberg</option>
+          <option>Østerbro</option>
+          <option>Nordhavn</option>
+          <option>Nørrebro</option>
+          <option>Amager</option>
+          <option>Islands Brygge</option>
+          <option>Ørestad</option>
+          <option>Bispebjerg / Nordvest</option>
+          <option>Sydhavn</option>
+          <option>Valby</option>
+          <option>Glostrup</option>
+          <option>Brøndby</option>
+          <option>Rødovre</option>
+          <option>Albertslund</option>
+          <option>Vallensbæk</option>
+          <option>Høje-Taastrup</option>
+          <option>Ishøj</option>
+          <option>Hvidovre</option>
+          <option>Brønshøj-Husum</option>
+          <option>Vanløse</option>
+          <option>Herlev</option>
+          <option>Skovlunde</option>
+          <option>Ballerup</option>
+          <option>Tårnby</option>
+          <option>Dragør</option>
+          <option>Lyngby-Taarbæk</option>
+          <option>Gentofte</option>
+          <option>Gladsaxe</option>
+          <option>Hellerup</option>
+        </select>
+      </label>
+      <p class="hint">boligher dækker Storkøbenhavn.</p>
+      <p class="err" data-err="neighborhood"></p>
+      <label class="field">
+        <span>Gade/kvarter (valgfrit)</span>
+        <input type="text" id="neighborhoodRaw" maxlength="120" placeholder="fx Jagtvej eller Islands Brygge Syd">
+      </label>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Størrelse</legend>
+      <label class="field" id="roomSqmField">
+        <span>Værelsets størrelse (kvm)</span>
+        <input type="number" id="roomSqm" min="1" max="2000" inputmode="numeric">
+      </label>
+      <p class="err" data-err="room_sqm"></p>
+      <label class="field">
+        <span>Boligens størrelse (kvm) <span id="homeSqmOptional" hidden>(valgfrit)</span></span>
+        <input type="number" id="homeSqm" min="1" max="2000" inputmode="numeric">
+      </label>
+      <p class="err" data-err="home_sqm"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Husleje</legend>
+      <label class="field">
+        <span>Månedlig husleje (kr.)</span>
+        <input type="number" id="rent" min="500" max="150000" inputmode="numeric" required>
+      </label>
+      <p class="err" data-err="rent_dkk"></p>
+      <div class="field">
+        <span>Faste udgifter oveni (fx aconto varme eller internet)</span>
+        <div id="extras"></div>
+        <div><button type="button" class="btn" id="addExtra">Tilføj fast udgift</button></div>
+      </div>
+      <p class="err" data-err="monthly_extras"></p>
+      <p class="allin" id="allin" hidden>Vises som <strong id="allinAmount"></strong></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Depositum og forudbetalt leje</legend>
+      <label class="field">
+        <span>Depositum</span>
+        <select id="depositMonths">
+          <option value="">Intet</option>
+          <option value="1">1 måneds husleje</option>
+          <option value="2">2 måneders husleje</option>
+          <option value="3">3 måneders husleje</option>
+        </select>
+      </label>
+      <p class="err" data-err="deposit_months"></p>
+      <label class="field">
+        <span>Eller depositum i kroner (valgfrit)</span>
+        <input type="number" id="depositDkk" min="0" inputmode="numeric">
+      </label>
+      <p class="err" data-err="deposit_dkk"></p>
+      <label class="field">
+        <span>Forudbetalt leje</span>
+        <select id="prepaidMonths">
+          <option value="">Ingen</option>
+          <option value="1">1 måneds husleje</option>
+          <option value="2">2 måneders husleje</option>
+          <option value="3">3 måneders husleje</option>
+        </select>
+      </label>
+      <p class="err" data-err="prepaid_months"></p>
+      <label class="field">
+        <span>Eller forudbetalt leje i kroner (valgfrit)</span>
+        <input type="number" id="prepaidDkk" min="0" inputmode="numeric">
+      </label>
+      <p class="err" data-err="prepaid_dkk"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Lejeperiode</legend>
+      <label class="field">
+        <span>Ledig fra</span>
+        <input type="date" id="availableFrom" required>
+      </label>
+      <p class="err" data-err="available_from"></p>
+      <label class="check"><input type="radio" name="tenancy_term" value="open_ended"><span>Ubegrænset</span></label>
+      <label class="check"><input type="radio" name="tenancy_term" value="fixed_term"><span>Tidsbegrænset</span></label>
+      <p class="err" data-err="tenancy_term"></p>
+      <label class="field" id="endDateField" hidden>
+        <span>Slutdato</span>
+        <input type="date" id="tenancyEnd">
+      </label>
+      <p class="err" data-err="tenancy_end_date"></p>
+      <label class="field">
+        <span>Mindste lejetid i måneder (valgfrit)</span>
+        <input type="number" id="minStay" min="1" max="120" inputmode="numeric">
+      </label>
+      <p class="err" data-err="min_stay_months"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Møblering</legend>
+      <label class="field">
+        <span>Møblering</span>
+        <select id="furnishing">
+          <option value="">Vil du ikke oplyse</option>
+          <option value="furnished">Møbleret</option>
+          <option value="partly_furnished">Delvist møbleret</option>
+          <option value="unfurnished">Umøbleret</option>
+          <option value="tenant_choice">Møblering valgfri</option>
+        </select>
+      </label>
+      <p class="err" data-err="furnishing"></p>
+    </fieldset>
+
+    <!-- Only a room chooses its lejer; a whole home is let to whoever signs. -->
+    <fieldset id="roomOnly" hidden disabled>
+      <legend>Lejer</legend>
+      <label class="field">
+        <span>Udlejes til</span>
+        <select id="gender">
+          <option value="any">Alle</option>
+          <option value="woman">Kvinde</option>
+          <option value="man">Mand</option>
+          <option value="nonbinary">Non-binær</option>
+          <option value="woman_or_nonbinary">Kvinde eller non-binær</option>
+          <option value="man_or_nonbinary">Mand eller non-binær</option>
+        </select>
+      </label>
+      <p class="err" data-err="seeking_gender"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Regler</legend>
+      <label class="check"><input type="checkbox" name="restrictions" value="no_children"><span>Ingen børn</span></label>
+      <label class="check"><input type="checkbox" name="restrictions" value="no_pets"><span>Ingen kæledyr</span></label>
+      <label class="check"><input type="checkbox" name="restrictions" value="no_smoking_indoors"><span>Rygning forbudt indendørs</span></label>
+      <label class="check"><input type="checkbox" name="restrictions" value="no_couples"><span>Ikke til par</span></label>
+      <label class="check"><input type="checkbox" name="restrictions" value="couples_welcome"><span>Par er velkomne</span></label>
+      <label class="check"><input type="checkbox" name="restrictions" value="children_welcome"><span>Børn er velkomne</span></label>
+      <label class="check"><input type="checkbox" name="restrictions" value="pets_welcome"><span>Kæledyr er velkomne</span></label>
+      <p class="err" data-err="restrictions"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Opslaget</legend>
+      <label class="field">
+        <span>Overskrift</span>
+        <input type="text" id="title" maxlength="70" required placeholder="fx Lyst værelse på Nørrebro med altan">
+      </label>
+      <p class="hint">12-70 tegn — skriv den, som den skal stå på kortet.</p>
+      <p class="err" data-err="title"></p>
+      <label class="field">
+        <span>Beskrivelse</span>
+        <textarea id="description" maxlength="10000" required></textarea>
+      </label>
+      <p class="hint">Mindst 80 tegn. Beskriv boligen, beliggenheden og hvem du leder efter.</p>
+      <p class="err" data-err="description"></p>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Billeder</legend>
+      <div id="currentPhotosWrap" hidden>
+        <div class="previews" id="currentPhotos"></div>
+        <p class="hint">Vælger du nye billeder, erstatter de alle de nuværende.</p>
+      </div>
+      <label class="field">
+        <span>Vælg billeder (valgfrit)</span>
+        <input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple>
+      </label>
+      <p class="hint">Højst 6 billeder på op til 5 MB hver — JPEG, PNG eller WebP.</p>
+      <p class="err" data-err="photos"></p>
+      <div class="previews" id="previews"></div>
+      <button type="button" class="btn" id="clearPhotos" hidden>Fjern valgte billeder</button>
+    </fieldset>
+
+    <fieldset disabled>
+      <legend>Kontakt</legend>
+      <label class="field">
+        <span>Mail</span>
+        <input type="email" id="contactEmail" autocomplete="email">
+      </label>
+      <p class="err" data-err="contact_email"></p>
+      <label class="field">
+        <span>Telefon</span>
+        <input type="tel" id="contactPhone" autocomplete="tel">
+      </label>
+      <p class="err" data-err="contact_phone"></p>
+      <p class="hint">Angiv mindst én — mail eller telefon. Kontakten vises på opslaget.</p>
+      <p class="err" data-err="contact"></p>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="btn primary" id="submitBtn" disabled>Opret opslag</button>
+    </div>
+  </form>
+</main>
+
+<script type="module">
+/**
+ * Server contract this page is written against (owned by src/web/server.ts and
+ * src/manual-listings.ts):
+ *
+ *   GET  /api/me              -> { user: null | { id, name, email, emailVerified, role, counts } }
+ *   POST /api/mine            -> multipart: JSON part "payload" + up to 6 "photo" parts
+ *                                201 { id, status: 'live' | 'flagged' }
+ *                                422 { errors: { felt: besked } } | 422/409 { error }
+ *   GET  /api/mine/:id        -> owner detail: /api/listing/:id's shape + text + status
+ *   POST /api/mine/:id/update -> JSON payload (no photos) -> { id, status } | 422 { errors }
+ *   POST /api/mine/:id/images -> multipart "photo" parts; REPLACES the post's photos
+ *
+ * The payload keys and every Danish message below mirror
+ * validateManualPayload() in src/manual-listings.ts field for field: the
+ * server stays authoritative, and its 422 map renders into the same slots the
+ * client writes — the mirror only saves a round trip.
+ */
+
+const $ = (sel) => document.querySelector(sel);
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+
+// Same caps as src/images.ts (MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES); the
+// accept list is the design's — narrower than the server's sniff, which also
+// takes GIF, but a phone offered these three transcodes its HEIC on the way.
+const MAX_PHOTOS = 6;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+const editId = new URLSearchParams(location.search).get("id");
+
+const form = $("#opret");
+const stateEl = $("#state");
+const submitBtn = $("#submitBtn");
+const photoInput = $("#photos");
+
+/** The picked files are the truth; the input is only the picker. */
+let photoFiles = [];
+let previewUrls = [];
+
+/* ---------- helpers ---------- */
+
+const fieldErr = (key) => document.querySelector(`[data-err="${CSS.escape(key)}"]`);
+
+/** "" is absent, an unparsable value is NaN — the two need different errors. */
+function numOf(input) {
+  const raw = input.value.trim();
+  if (raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : Number.NaN;
+}
+
+const setRadio = (name, value) => {
+  for (const radio of document.querySelectorAll(`input[name="${name}"]`)) {
+    radio.checked = radio.value === value;
+  }
+};
+const radioValue = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
+
+async function readJson(res) {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+function setFormEnabled(on) {
+  for (const node of form.querySelectorAll("fieldset, button")) node.disabled = !on;
+}
+
+function clearErrors() {
+  for (const slot of document.querySelectorAll(".err")) slot.textContent = "";
+  const banner = $("#formNotice");
+  banner.hidden = true;
+  banner.textContent = "";
+}
+
+function topNotice(message) {
+  const banner = $("#formNotice");
+  banner.textContent = message;
+  banner.hidden = false;
+  // The submit button sits at the bottom and the banner at the top; without
+  // this a cap or server error would land outside the viewport. showErrors()
+  // scrolls again to the first field error, which wins when one exists.
+  const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  banner.scrollIntoView({ block: "center", behavior: smooth });
+}
+
+/** The server's 422 map and the client's own checks share these slots. */
+function showErrors(errors) {
+  clearErrors();
+  const unplaced = [];
+  for (const [key, message] of Object.entries(errors)) {
+    const slot = fieldErr(key);
+    if (slot && typeof message === "string") slot.textContent = message;
+    else if (typeof message === "string") unplaced.push(message);
+  }
+  topNotice(unplaced.length ? unplaced.join(" ") : "Ret felterne markeret nedenfor.");
+  const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  const first = [...document.querySelectorAll(".err")].find((slot) => slot.textContent);
+  first?.closest("fieldset")?.scrollIntoView({ block: "start", behavior: smooth });
+}
+
+/* ---------- conditional fields ---------- */
+
+function renderRecordType() {
+  const recordType = radioValue("record_type");
+  $("#roomSqmField").hidden = recordType === "home_offer";
+  $("#homeSqmOptional").hidden = recordType !== "room_offer";
+  $("#roomOnly").hidden = recordType !== "room_offer";
+}
+
+function renderTerm() {
+  $("#endDateField").hidden = radioValue("tenancy_term") !== "fixed_term";
+}
+
+/* ---------- faste udgifter ---------- */
+
+const extrasBox = $("#extras");
+const extraRows = () => [...extrasBox.querySelectorAll(".extra-row")];
+
+function addExtraRow(label = "", dkk = null) {
+  if (extraRows().length >= 4) return;
+  const row = el("div", "extra-row");
+  const labelInput = document.createElement("input");
+  labelInput.type = "text";
+  labelInput.className = "extra-label";
+  labelInput.maxLength = 60;
+  labelInput.placeholder = "fx aconto varme";
+  labelInput.setAttribute("aria-label", "Hvad dækker udgiften");
+  labelInput.value = label;
+  const dkkInput = document.createElement("input");
+  dkkInput.type = "number";
+  dkkInput.className = "extra-dkk";
+  dkkInput.min = "0";
+  dkkInput.inputMode = "numeric";
+  dkkInput.placeholder = "kr./md.";
+  dkkInput.setAttribute("aria-label", "Beløb i kroner om måneden");
+  if (dkk != null) dkkInput.value = String(dkk);
+  const remove = el("button", "btn", "Fjern");
+  remove.type = "button";
+  remove.addEventListener("click", () => {
+    row.remove();
+    renderExtrasButton();
+    renderAllIn();
+  });
+  row.append(labelInput, dkkInput, remove);
+  extrasBox.append(row);
+  renderExtrasButton();
+}
+
+function renderExtrasButton() {
+  $("#addExtra").hidden = extraRows().length >= 4;
+}
+
+/**
+ * rent + priced extras = rent_all_in — the figure the card leads with. Shown
+ * live so the landlord sees the site's number before publishing, not after.
+ */
+function renderAllIn() {
+  const line = $("#allin");
+  const rent = numOf($("#rent"));
+  if (rent === null || Number.isNaN(rent)) {
+    line.hidden = true;
+    return;
+  }
+  let sum = rent;
+  for (const row of extraRows()) {
+    const dkk = numOf(row.querySelector(".extra-dkk"));
+    if (dkk !== null && !Number.isNaN(dkk) && dkk >= 0) sum += dkk;
+  }
+  $("#allinAmount").textContent = `${nf.format(sum)} kr./md.`;
+  line.hidden = false;
+}
+
+/* ---------- billeder ---------- */
+
+function renderPreviews() {
+  for (const objectUrl of previewUrls) URL.revokeObjectURL(objectUrl);
+  previewUrls = [];
+  const box = $("#previews");
+  box.replaceChildren();
+  for (const file of photoFiles) {
+    const objectUrl = URL.createObjectURL(file);
+    previewUrls.push(objectUrl);
+    const img = document.createElement("img");
+    img.src = objectUrl;
+    img.alt = "";
+    box.append(img);
+  }
+  $("#clearPhotos").hidden = photoFiles.length === 0;
+}
+
+photoInput.addEventListener("change", () => {
+  const files = [...photoInput.files];
+  const slot = fieldErr("photos");
+  // A rejected pick keeps the previous selection: the previews are the truth,
+  // and the same caps are enforced again server-side.
+  const reject = (message) => {
+    slot.textContent = message;
+    photoInput.value = "";
+  };
+  if (files.length > MAX_PHOTOS) return reject(`Du kan højst uploade ${MAX_PHOTOS} billeder`);
+  for (const file of files) {
+    if (file.size > MAX_PHOTO_BYTES) return reject("Hvert billede må højst fylde 5 MB");
+    if (!PHOTO_TYPES.has(file.type)) return reject("Brug billeder i JPEG, PNG eller WebP");
+  }
+  slot.textContent = "";
+  photoFiles = files;
+  renderPreviews();
+});
+
+$("#clearPhotos").addEventListener("click", () => {
+  photoFiles = [];
+  photoInput.value = "";
+  fieldErr("photos").textContent = "";
+  renderPreviews();
+});
+
+function renderCurrentPhotos(images) {
+  const list = (Array.isArray(images) ? images : []).filter((image) => image && image.hash);
+  if (!list.length) return;
+  const box = $("#currentPhotos");
+  box.replaceChildren();
+  for (const image of list) {
+    const img = document.createElement("img");
+    img.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    box.append(img);
+  }
+  $("#currentPhotosWrap").hidden = false;
+}
+
+/* ---------- payload ---------- */
+
+/**
+ * Reads the form into the exact payload validateManualPayload() expects, and
+ * runs the same checks with the same Danish messages. Hidden fields are
+ * omitted, not sent empty: a room size typed before switching to "En hel
+ * bolig" must not ride along as the home's room.
+ */
+function buildPayload() {
+  const errors = {};
+  const payload = {};
+
+  const recordType = radioValue("record_type");
+  if (!recordType) errors.record_type = "Vælg, om du udlejer et værelse eller en hel bolig";
+  else payload.record_type = recordType;
+
+  const dwelling = radioValue("dwelling");
+  if (!dwelling) errors.dwelling = "Vælg en boligtype";
+  else payload.dwelling = dwelling;
+
+  const neighborhood = $("#neighborhood").value;
+  if (!neighborhood) errors.neighborhood = "Vælg et område — boligher dækker Storkøbenhavn";
+  else payload.neighborhood = neighborhood;
+
+  const neighborhoodRaw = $("#neighborhoodRaw").value.trim();
+  if (neighborhoodRaw) payload.neighborhood_raw = neighborhoodRaw;
+
+  const sqm = (input, required, requiredMessage, key) => {
+    const n = numOf(input);
+    if (n === null) {
+      if (required) errors[key] = requiredMessage;
+      return null;
+    }
+    if (Number.isNaN(n) || n <= 0 || n > 2000) {
+      errors[key] = "Det ligner ikke en størrelse i kvm";
+      return null;
+    }
+    return n;
+  };
+  if (recordType !== "home_offer") {
+    payload.room_sqm = sqm($("#roomSqm"), recordType === "room_offer", "Angiv værelsets størrelse i kvm", "room_sqm");
+  }
+  payload.home_sqm = sqm($("#homeSqm"), recordType === "home_offer", "Angiv boligens størrelse i kvm", "home_sqm");
+
+  const rent = numOf($("#rent"));
+  const rentOk = rent !== null && !Number.isNaN(rent) && rent >= 500 && rent <= 150000;
+  if (!rentOk) errors.rent_dkk = "Angiv en månedlig husleje mellem 500 og 150.000 kr.";
+  else payload.rent_dkk = rent;
+
+  const extras = [];
+  for (const row of extraRows()) {
+    const label = row.querySelector(".extra-label").value.trim();
+    const dkk = numOf(row.querySelector(".extra-dkk"));
+    // A row left entirely blank is an unused slot, not a mistake.
+    if (!label && dkk === null) continue;
+    if (!label || dkk === null || Number.isNaN(dkk) || dkk < 0 || dkk > 100000) {
+      errors.monthly_extras = "Hver fast udgift skal have en beskrivelse og et beløb i kroner";
+      break;
+    }
+    extras.push({ label, dkk });
+  }
+  payload.monthly_extras = extras;
+
+  // Måneder XOR kroner, and the kroner form carries lejeloven's cap of three
+  // months' rent — the måneder select cannot exceed it by construction.
+  const moneyPair = (select, input, key, bothMessage, capMessage) => {
+    const months = select.value === "" ? null : Number(select.value);
+    let dkk = numOf(input);
+    if (dkk !== null && (Number.isNaN(dkk) || dkk < 0)) {
+      errors[key] = "Det ligner ikke et beløb i kroner";
+      dkk = null;
+    } else if (months !== null && dkk !== null) {
+      errors[key] = bothMessage;
+    } else if (dkk !== null && rentOk && dkk > 3 * rent) {
+      errors[key] = capMessage;
+    }
+    return { months, dkk };
+  };
+  const deposit = moneyPair($("#depositMonths"), $("#depositDkk"), "deposit_dkk",
+    "Angiv depositum enten i måneder eller i kroner — ikke begge dele",
+    "Depositum må højst være tre måneders husleje");
+  payload.deposit_months = deposit.months;
+  payload.deposit_dkk = deposit.dkk;
+  const prepaid = moneyPair($("#prepaidMonths"), $("#prepaidDkk"), "prepaid_dkk",
+    "Angiv forudbetalt leje enten i måneder eller i kroner — ikke begge dele",
+    "Forudbetalt leje må højst være tre måneders husleje");
+  payload.prepaid_months = prepaid.months;
+  payload.prepaid_dkk = prepaid.dkk;
+
+  const availableFrom = $("#availableFrom").value;
+  if (!availableFrom) errors.available_from = "Angiv en gyldig dato for, hvornår boligen er ledig";
+  else payload.available_from = availableFrom;
+
+  const term = radioValue("tenancy_term");
+  if (!term) errors.tenancy_term = "Vælg en lejeperiode";
+  else payload.tenancy_term = term;
+  if (term === "fixed_term") {
+    const endDate = $("#tenancyEnd").value;
+    if (!endDate) errors.tenancy_end_date = "Angiv slutdatoen for lejeperioden";
+    else payload.tenancy_end_date = endDate;
+  }
+
+  const minStay = numOf($("#minStay"));
+  if (minStay !== null) {
+    if (Number.isNaN(minStay) || !Number.isInteger(minStay) || minStay < 1 || minStay > 120) {
+      errors.min_stay_months = "Det ligner ikke et antal måneder";
+    } else {
+      payload.min_stay_months = minStay;
+    }
+  }
+
+  // "" is the server's cue for its 'unknown' default.
+  payload.furnishing = $("#furnishing").value;
+
+  if (recordType === "room_offer") {
+    payload.seeking_gender = $("#gender").value;
+  }
+
+  payload.restrictions = [...document.querySelectorAll('input[name="restrictions"]:checked')].map((box) => box.value);
+
+  // The exact normalisation the server applies, so a title that passes here
+  // passes there — and titleFor()'s repair can never fire on it.
+  const title = $("#title").value.replace(/\s+/g, " ").trim().replace(/^[^\p{Letter}\p{Number}]+/u, "");
+  const titleLetters = title.replace(/[^\p{Letter}]/gu, "");
+  if (title.length < 12 || title.length > 70) {
+    errors.title = "Overskriften skal være på 12-70 tegn";
+  } else if (titleLetters.length > 6 && titleLetters === titleLetters.toUpperCase()) {
+    errors.title = "Skriv overskriften med små og store bogstaver — ikke KUN store";
+  } else {
+    payload.title = title;
+  }
+
+  const description = $("#description").value.trim();
+  if (description.length < 80) errors.description = "Beskrivelsen skal være på mindst 80 tegn";
+  else if (description.length > 10000) errors.description = "Beskrivelsen må højst være på 10.000 tegn";
+  else payload.description = description;
+
+  const email = $("#contactEmail").value.trim();
+  const phone = $("#contactPhone").value.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.contact_email = "Det ligner ikke en mailadresse";
+  else if (email) payload.contact_email = email;
+  if (phone && !/^\+?[\d\s\-()]{6,24}$/.test(phone)) errors.contact_phone = "Det ligner ikke et telefonnummer";
+  else if (phone) payload.contact_phone = phone;
+  if (!email && !phone) errors.contact = "Angiv mindst én kontaktmulighed — mail eller telefon";
+
+  return { payload, errors };
+}
+
+/* ---------- login gate, states ---------- */
+
+function renderGate() {
+  const gate = $("#gate");
+  gate.replaceChildren();
+  const box = el("div", "notice");
+  box.setAttribute("role", "status");
+  box.append(el("strong", null, "Log ind for at oprette et opslag"));
+  box.append(el("p", null, "Opslaget knyttes til din konto, så du kan rette, forny og deaktivere det igen."));
+  const row = el("div", "gate-actions");
+  const next = encodeURIComponent(location.pathname + location.search);
+  // Facebook login is hidden until the Facebook app works; the backend route stays.
+  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
+    const link = el("a", "btn", label);
+    link.href = `/auth/${provider}/start?next=${next}`;
+    row.append(link);
+  }
+  box.append(row);
+  gate.append(box);
+  gate.hidden = false;
+}
+
+function renderLoadError() {
+  const gate = $("#gate");
+  gate.replaceChildren();
+  const box = el("div", "notice");
+  box.setAttribute("role", "status");
+  box.append(el("strong", null, "Noget gik galt"));
+  box.append(el("p", null, "Siden kunne ikke hentes lige nu."));
+  const retry = el("button", "btn", "Prøv igen");
+  retry.type = "button";
+  retry.addEventListener("click", () => location.reload());
+  box.append(retry);
+  gate.append(box);
+  gate.hidden = false;
+}
+
+/** A p that mixes plain text and links without ever touching innerHTML. */
+function pWith(...parts) {
+  const p = el("p");
+  for (const part of parts) p.append(part);
+  return p;
+}
+
+function link(text, href) {
+  const a = el("a", null, text);
+  a.href = href;
+  return a;
+}
+
+function renderSuccess(status, id) {
+  form.hidden = true;
+  $("#gate").hidden = true;
+  stateEl.hidden = true;
+  const done = $("#done");
+  done.replaceChildren();
+  const box = el("div", "notice");
+  box.setAttribute("role", "status");
+  if (!editId) {
+    if (status === "live") {
+      box.append(el("strong", null, "Dit opslag er online."));
+      box.append(pWith(link("Se opslaget", `/opslag/${encodeURIComponent(id)}`), " · ", link("Min konto", "/konto")));
+    } else {
+      box.append(el("strong", null, "Dit opslag bliver lige tjekket, før det vises."));
+      box.append(pWith("Du kan se status under ", link("Min konto", "/konto"), "."));
+    }
+  } else if (status === "live") {
+    box.append(el("strong", null, "Dine ændringer er gemt."));
+    box.append(pWith("Opslaget er online. ", link("Se opslaget", `/opslag/${encodeURIComponent(id)}`), " · ", link("Min konto", "/konto")));
+  } else if (status === "flagged") {
+    box.append(el("strong", null, "Dine ændringer er gemt."));
+    box.append(pWith("Opslaget bliver lige tjekket, før det vises. Du kan se status under ", link("Min konto", "/konto"), "."));
+  } else {
+    box.append(el("strong", null, "Dine ændringer er gemt."));
+    box.append(pWith("Du kan se status under ", link("Min konto", "/konto"), "."));
+  }
+  done.append(box);
+  done.hidden = false;
+  window.scrollTo(0, 0);
+}
+
+/* ---------- submit ---------- */
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  // Not `disabled`: disabling the focused button blurs it to <body> — same
+  // busy pattern as index.html's "Hent flere".
+  if (submitBtn.dataset.busy) return;
+
+  const { payload, errors } = buildPayload();
+  if (Object.keys(errors).length) {
+    showErrors(errors);
+    return;
+  }
+  clearErrors();
+
+  submitBtn.dataset.busy = "1";
+  const label = submitBtn.textContent;
+  submitBtn.textContent = "Sender…";
+  try {
+    let res;
+    if (editId) {
+      res = await fetch(`/api/mine/${encodeURIComponent(editId)}/update`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } else {
+      // One multipart request: the JSON part and the photos land together, so
+      // a failed upload can never leave a photo-less post the user thinks has
+      // pictures. fetch sends FormData with a Content-Length, which the
+      // server requires (411 without it).
+      const formData = new FormData();
+      formData.append("payload", JSON.stringify(payload));
+      for (const file of photoFiles) formData.append("photo", file, file.name);
+      res = await fetch("/api/mine", { method: "POST", body: formData, headers: { accept: "application/json" } });
+    }
+
+    const data = await readJson(res);
+    if (res.status === 401) {
+      setFormEnabled(false);
+      renderGate();
+      topNotice("Du skal være logget ind");
+      return;
+    }
+    if (res.status === 422 && data?.errors && typeof data.errors === "object") {
+      showErrors(data.errors);
+      return;
+    }
+    if (!res.ok) {
+      topNotice(typeof data?.error === "string" ? data.error : "Noget gik galt. Prøv igen.");
+      return;
+    }
+
+    // Photos ride a separate request in edit mode, and only when the user
+    // actually picked new ones — an untouched picker must not wipe the set.
+    if (editId && photoFiles.length) {
+      const formData = new FormData();
+      for (const file of photoFiles) formData.append("photo", file, file.name);
+      const imgRes = await fetch(`/api/mine/${encodeURIComponent(editId)}/images`, {
+        method: "POST",
+        body: formData,
+        headers: { accept: "application/json" },
+      });
+      if (!imgRes.ok) {
+        const imgData = await readJson(imgRes);
+        // The text changes ARE saved; submitting again re-saves them
+        // harmlessly and retries the photos.
+        topNotice(
+          typeof imgData?.error === "string"
+            ? `Ændringerne er gemt, men billederne kunne ikke uploades: ${imgData.error}`
+            : "Ændringerne er gemt, men billederne kunne ikke uploades. Prøv igen.",
+        );
+        return;
+      }
+    }
+
+    renderSuccess(String(data?.status ?? "flagged"), String(data?.id ?? editId ?? ""));
+  } catch {
+    topNotice("Noget gik galt. Prøv igen.");
+  } finally {
+    delete submitBtn.dataset.busy;
+    submitBtn.textContent = label;
+  }
+});
+
+/* ---------- wiring ---------- */
+
+$("#addExtra").addEventListener("click", () => {
+  addExtraRow();
+  extrasBox.querySelector(".extra-row:last-child .extra-label")?.focus();
+});
+
+form.addEventListener("change", (event) => {
+  if (event.target.name === "record_type") renderRecordType();
+  if (event.target.name === "tenancy_term") renderTerm();
+});
+
+// The preview must track every keystroke in rent and the extras; recomputing
+// on any input is cheaper than telling the events apart.
+form.addEventListener("input", renderAllIn);
+
+/* ---------- prefill (edit mode) ---------- */
+
+const setValue = (sel, value) => {
+  $(sel).value = value == null ? "" : String(value);
+};
+
+function prefill(listing) {
+  setRadio("record_type", listing.record_type);
+  setRadio("dwelling", listing.derived?.dwelling);
+  setValue("#neighborhood", listing.neighborhood);
+  setValue("#neighborhoodRaw", listing.neighborhood_raw);
+  setValue("#roomSqm", listing.room_sqm);
+  setValue("#homeSqm", listing.home_sqm);
+  setValue("#rent", listing.rent?.dkk);
+  for (const extra of Array.isArray(listing.monthly_extras) ? listing.monthly_extras : []) {
+    addExtraRow(extra?.label ?? "", extra?.dkk ?? null);
+  }
+  setValue("#depositMonths", listing.deposit?.months);
+  setValue("#depositDkk", listing.deposit?.dkk);
+  setValue("#prepaidMonths", listing.prepaid_rent_months);
+  setValue("#prepaidDkk", listing.prepaid_rent_dkk);
+  const fromEl = $("#availableFrom");
+  setValue("#availableFrom", listing.available_from);
+  // A home already available keeps its past date; min would paint it invalid.
+  if (fromEl.value && fromEl.min && fromEl.value < fromEl.min) fromEl.removeAttribute("min");
+  setRadio("tenancy_term", listing.tenancy?.term);
+  setValue("#tenancyEnd", listing.tenancy?.end_date);
+  setValue("#minStay", listing.tenancy?.min_stay_months);
+  $("#furnishing").value = listing.furnishing && listing.furnishing !== "unknown" ? listing.furnishing : "";
+  $("#gender").value = listing.seeking_gender ?? "any";
+  const restrictions = Array.isArray(listing.restrictions) ? listing.restrictions : [];
+  for (const box of document.querySelectorAll('input[name="restrictions"]')) {
+    box.checked = restrictions.includes(box.value);
+  }
+  setValue("#title", listing.title);
+  setValue("#description", listing.text);
+  setValue("#contactEmail", listing.contact_email);
+  setValue("#contactPhone", listing.contact_phone);
+  renderCurrentPhotos(listing.images);
+  renderRecordType();
+  renderTerm();
+  renderAllIn();
+}
+
+/* ---------- boot ---------- */
+
+// Local date, not toISOString(): UTC is an hour or two behind Danish midnight
+// and would offer yesterday as the earliest "Ledig fra".
+const now = new Date();
+const pad = (n) => String(n).padStart(2, "0");
+$("#availableFrom").min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+if (editId) {
+  document.title = "Rediger opslag — boligher";
+  $("#pageTitle").textContent = "Rediger opslag";
+  $("#lede").textContent = "Ret dit opslag og gem ændringerne.";
+  submitBtn.textContent = "Gem ændringer";
+}
+
+async function loadForEdit() {
+  stateEl.hidden = false;
+  stateEl.textContent = "Henter opslaget…";
+  try {
+    const res = await fetch(`/api/mine/${encodeURIComponent(editId)}`, { headers: { accept: "application/json" } });
+    if (res.status === 404) {
+      stateEl.textContent = "Opslaget findes ikke.";
+      return;
+    }
+    if (!res.ok) throw new Error(String(res.status));
+    prefill(await res.json());
+    stateEl.hidden = true;
+    form.hidden = false;
+    setFormEnabled(true);
+  } catch {
+    stateEl.textContent = "Opslaget kunne ikke hentes. Prøv igen.";
+  }
+}
+
+// The gate comes BEFORE the form: who is asking decides what renders, and a
+// disabled grey form under the login buttons beats one that flashes open.
+async function boot() {
+  let user;
+  try {
+    const res = await fetch("/api/me", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(String(res.status));
+    user = (await readJson(res))?.user ?? null;
+  } catch {
+    stateEl.hidden = true;
+    renderLoadError();
+    return;
+  }
+
+  if (!user) {
+    stateEl.hidden = true;
+    renderGate();
+    form.hidden = false;
+    return;
+  }
+
+  if (editId) {
+    await loadForEdit();
+    return;
+  }
+
+  // Fresh form: the account's mail is the likely contact address.
+  if (user.email && !$("#contactEmail").value) $("#contactEmail").value = user.email;
+  stateEl.hidden = true;
+  form.hidden = false;
+  setFormEnabled(true);
+}
+
+await boot();
+</script>
+</body>
+</html>

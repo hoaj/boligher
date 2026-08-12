@@ -4,9 +4,10 @@ import { sql } from "./db/pg";
 import { mapLimit } from "./runner";
 import type { FacebookGroupPost } from "./types";
 
-/** Enough to show a room; a 30-photo album is someone dumping their camera roll. */
-const MAX_IMAGES_PER_POST = 6;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Enough to show a room; a 30-photo album is someone dumping their camera roll.
+ * Exported: landlord uploads share both caps with the scrape pipeline. */
+export const MAX_IMAGES_PER_POST = 6;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 10_000;
 const DOWNLOAD_CONCURRENCY = 4;
 
@@ -128,7 +129,7 @@ export function imageUrlsFrom(post: FacebookGroupPost): string[] {
   return urls;
 }
 
-interface DownloadedImage {
+export interface DownloadedImage {
   bytes: Uint8Array;
   contentType: string;
   ext: string;
@@ -141,8 +142,9 @@ function startsWith(bytes: Uint8Array, offset: number, ascii: string): boolean {
   return true;
 }
 
-/** Content type from the bytes themselves, since the CDN's header is a claim, not a fact. */
-function detectFormat(bytes: Uint8Array): { contentType: string; ext: string } | null {
+/** Content type from the bytes themselves, since the CDN's header is a claim, not a fact.
+ * Exported: landlord uploads get the same sniff — a browser's part header is no more trustworthy. */
+export function detectFormat(bytes: Uint8Array): { contentType: string; ext: string } | null {
   if (bytes.byteLength < 12) return null;
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { contentType: "image/jpeg", ext: "jpg" };
   if (bytes[0] === 0x89 && startsWith(bytes, 1, "PNG")) return { contentType: "image/png", ext: "png" };
@@ -250,6 +252,14 @@ const THUMB_WIDTH = 640;
 const THUMB_QUALITY = 75;
 
 /**
+ * A crafted small file can decode to gigapixels; capping what sharp will
+ * inflate makes a pixel bomb throw (degrading to "no thumbnail") instead of
+ * eating the container's memory. Matters since landlords upload directly;
+ * scraped Facebook photos never approach 30 MP.
+ */
+const LIMIT_INPUT_PIXELS = 30_000_000;
+
+/**
  * Loaded on demand: the web service imports this module for `getImage` alone
  * and never resizes, so a native module failing to load in that container must
  * not take the site down with it.
@@ -280,7 +290,7 @@ async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rend
   const none: Rendition = { width: null, height: null, thumbHash: null, thumbKey: null, thumbBytes: null };
   try {
     const sharp = await loadSharp();
-    const meta = await sharp(bytes).metadata();
+    const meta = await sharp(bytes, { limitInputPixels: LIMIT_INPUT_PIXELS }).metadata();
     // EXIF orientations 5-8 rotate 90 degrees, so the displayed axes swap.
     const swapped = (meta.orientation ?? 1) >= 5;
     const width = (swapped ? meta.height : meta.width) ?? null;
@@ -289,7 +299,7 @@ async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rend
 
     // rotate() bakes the EXIF orientation in — without it the rendition drops
     // the tag and every phone photo taken upright comes out sideways.
-    const thumbBytes = await sharp(bytes)
+    const thumbBytes = await sharp(bytes, { limitInputPixels: LIMIT_INPUT_PIXELS })
       .rotate()
       .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
       .webp({ quality: THUMB_QUALITY })
@@ -304,15 +314,21 @@ async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rend
 
 /**
  * Write one downloaded image — original object, rendition object, then the
- * row, so a row never points at a key that isn't there. Returns how many rows
- * were inserted: zero means the bytes were already stored, possibly under
- * another post.
+ * row, so a row never points at a key that isn't there. Returns the content
+ * hash and how many rows were inserted: zero rows means the bytes were already
+ * stored, possibly under another post. The hash is handed back so the upload
+ * route need not sha256 the same bytes a second time. Exported: landlord
+ * uploads reuse the exact same write path.
  */
-async function putImage(legacyId: string, position: number, image: DownloadedImage): Promise<number> {
+export async function putImage(
+  legacyId: string,
+  position: number,
+  image: DownloadedImage,
+): Promise<{ rows: number; hash: string }> {
   const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
 
   const known = (await sql`SELECT 1 FROM images WHERE hash = ${hash}`) as unknown[];
-  if (known.length > 0) return 0;
+  if (known.length > 0) return { rows: 0, hash };
 
   const rendition = await renditionOf(image.bytes, image.contentType);
   const key = `img/${hash}.${image.ext}`;
@@ -328,12 +344,12 @@ async function putImage(legacyId: string, position: number, image: DownloadedIma
     ON CONFLICT (hash) DO NOTHING
     RETURNING hash`) as unknown[];
 
-  return inserted.length;
+  return { rows: inserted.length, hash };
 }
 
 async function storeOne(legacyId: string, url: string, position: number): Promise<number> {
   const image = await download(url);
-  return putImage(legacyId, position, image);
+  return (await putImage(legacyId, position, image)).rows;
 }
 
 /**
@@ -429,7 +445,7 @@ export async function reimageStoredPosts(): Promise<ReimageStats> {
         const image = await download(url);
         const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
         const replaced = rows.filter((row) => row.position === position && row.hash !== hash);
-        const inserted = await putImage(legacyId, position, image);
+        const { rows: inserted } = await putImage(legacyId, position, image);
         if (replaced.length === 0 && inserted === 0) {
           stats.kept++;
           continue;

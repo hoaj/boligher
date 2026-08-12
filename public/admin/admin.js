@@ -8,6 +8,7 @@ export const PAGES = [
   ["forbrug", "Forbrug"],
   ["indhentning", "Scraping jobs"],
   ["grupper", "Grupper"],
+  ["moderation", "Moderation"],
 ];
 
 export function el(tag, attrs = {}, children = []) {
