@@ -58,11 +58,22 @@
      zero width: the auto margin is what parks the account cluster on the
      right edge, whether or not the buttons are there. */
   .create-nav { display: flex; gap: 8px; margin-left: auto; }
-  .create-nav a {
+  /* Plain text links, same voice as the admin header nav — no frame. */
+  .create-nav a,
+  .create-nav button {
     display: inline-flex;
     align-items: center;
+    padding: 3px 10px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--muted);
     text-decoration: none;
+    cursor: pointer;
   }
+  .create-nav a:hover,
+  .create-nav button:hover { color: var(--ink); }
   .account { position: relative; }
   .popover {
     position: absolute;
@@ -515,9 +526,9 @@
   }
   /* What the listing IS, over the photo — same device and register as the +N
      counter in the opposite corner. Out of flow, so no label costs height.
-     A wrapper rather than a lone pill: a manual listing carries a second pill
-     ("Privat udlejer") next to the dwelling badge, and two absolutes in the
-     same corner would stack instead of sitting side by side. */
+     A wrapper rather than a lone pill: every card carries a source pill next
+     to the dwelling badge, and two absolutes in the same corner would stack
+     instead of sitting side by side. */
   .badges {
     position: absolute;
     left: 8px;
@@ -537,25 +548,24 @@
     color: #fff;
     font-size: 12px;
   }
-  /* Where the listing came from — a scraped Facebook post or one typed into
-     boligher — as a monochrome stamp in the free corner, on the same scrim as
-     +N and the pills. Metadata, not a logo ad, hence no brand colour. */
-  .src-mark {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 22px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.55);
-    color: #fff;
-    font-size: 14px;
+  /* Where the listing came from, as the last pill in the row. "fb" set bold,
+     lowercase and tight apes the Facebook wordmark closely enough to read as
+     the logo without embedding their proprietary font — the page loads no
+     external resources. A boligher-authored listing gets the grid's one
+     coloured pill: porcelain cobalt, the second colour every Dane knows
+     (Royal Copenhagen blue), muted to sit with the Københavnergrøn accent.
+     Deliberately NOT the accent itself — green already means "active control"
+     on this page, and the pill is a claim about the listing, not a state.
+     6.9:1 white-on-cobalt; the dark block flips it like the accent flips. */
+  .kind.src-fb {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-weight: 700;
+    letter-spacing: -0.03em;
   }
-  .src-mark svg { width: 10px; height: 10px; }
+  .kind.src-boligher {
+    background: #2f5d8a;
+    color: #fff;
+  }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -770,6 +780,8 @@
      palette exists to avoid; hover restores the photo so it can still be judged. */
   @media (prefers-color-scheme: dark) {
     .thumb img { filter: brightness(0.88); transition: filter 0.12s ease; }
+    /* Pale porcelain on ink, 8.1:1 — the same flip the accent tokens make. */
+    .kind.src-boligher { background: #a3c2de; color: #252725; }
     .card:hover .thumb img { filter: none; }
   }
 
@@ -1373,32 +1385,20 @@ function dwellingBadge(listing, derived) {
   return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
 }
 
-// The Facebook "f" letterform: the one glyph readers already know as "this
-// lives on Facebook". White on the scrim, never brand blue — it marks origin.
-const FB_PATH =
-  "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
-
-function sourceMark(source) {
-  const manual = source === "manual";
-  const mark = el("span", "src-mark", manual ? "b" : null);
-  mark.setAttribute("role", "img");
-  mark.setAttribute("aria-label", manual ? "Oprettet på boligher.dk" : "Fra Facebook");
-  if (!manual) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 320 512");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", FB_PATH);
-    path.setAttribute("fill", "currentColor");
-    svg.append(path);
-    mark.append(svg);
-  }
-  return mark;
+// The listing's provenance as a pill: "fb" for a scraped Facebook post, the
+// cobalt "boligher-opslag" — lowercase, like the wordmark — for one its
+// landlord typed in here. The fb pill's visible text says nothing to a
+// screen reader, so the label does.
+function sourcePill(source) {
+  if (source === "manual") return el("span", "kind src-boligher", "boligher-opslag");
+  const pill = el("span", "kind src-fb", "fb");
+  pill.setAttribute("role", "img");
+  pill.setAttribute("aria-label", "Fra Facebook");
+  return pill;
 }
 
 function thumb(listing, text, badge) {
   const wrap = el("div", "thumb");
-  const mark = sourceMark(listing.source);
   const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
   const first = images[0];
 
@@ -1408,7 +1408,6 @@ function thumb(listing, text, badge) {
   if (!first) {
     textThumb(wrap, text);
     if (badge) wrap.append(badge);
-    wrap.append(mark);
     return wrap;
   }
 
@@ -1430,13 +1429,11 @@ function thumb(listing, text, badge) {
     wrap.replaceChildren();
     textThumb(wrap, text);
     if (badge) wrap.append(badge);
-    wrap.append(mark);
   }, { once: true });
 
   wrap.append(img);
   if (images.length > 1) wrap.append(el("span", "more-images", `+${images.length - 1}`));
   if (badge) wrap.append(badge);
-  wrap.append(mark);
   return wrap;
 }
 
@@ -1487,18 +1484,15 @@ function card(listing) {
   // cost the card a pixel of height. It is the answer to "what am I renting",
   // which the figures alone cannot give: a room with no stated room size
   // prints no kvm at all, so the badge is what separates it from a whole flat.
-  // A landlord-authored listing gets a second pill: its numbers are the
-  // owner's own words, not a model's reading, and there is no Facebook post
-  // behind it — provenance the reader should see before the click.
+  // The source pill rides next to it on every card: a landlord-authored
+  // listing's numbers are the owner's own words, not a model's reading, and
+  // there is no Facebook post behind it — provenance the reader should see
+  // before the click. It replaced the "Privat udlejer" pill, which marked
+  // exactly the same cards.
   const kind = dwellingBadge(listing, derived);
-  const pills = [];
-  if (kind) pills.push(el("span", "kind", kind));
-  if (listing.source === "manual") pills.push(el("span", "kind", "Privat udlejer"));
-  let badge = null;
-  if (pills.length) {
-    badge = el("div", "badges");
-    badge.append(...pills);
-  }
+  const badge = el("div", "badges");
+  if (kind) badge.append(el("span", "kind", kind));
+  badge.append(sourcePill(listing.source));
   article.append(thumb(listing, text, badge));
 
   const body = el("div", "card-body");
@@ -1983,9 +1977,9 @@ function renderAccount() {
 function renderCreateNav() {
   createNavEl.replaceChildren();
   if (!me) return;
-  const opret = el("a", "btn", "Opret opslag");
+  const opret = el("a", null, "Opret opslag");
   opret.href = "/opret";
-  const agent = el("button", "btn", "Opret lejeagent");
+  const agent = el("button", null, "Opret lejeagent");
   agent.type = "button";
   agent.addEventListener("click", () => {
     // The naming row lives in the filter panel, next to the filters it reads —
