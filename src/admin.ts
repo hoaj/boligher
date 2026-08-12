@@ -78,7 +78,8 @@ export async function groupStatuses(): Promise<GroupStatus[]> {
 
 export type IngestRun = {
   startedAt: string;
-  finishedAt: string;
+  /** Null while a run is still going — and forever, if it was killed mid-flight. */
+  finishedAt: string | null;
   ok: boolean;
   fetched: number;
   newPosts: number;
@@ -98,7 +99,7 @@ export async function ingestRuns(from: string, to: string): Promise<IngestRun[]>
   const rows = await sql<
     Array<{
       started_at: Date;
-      finished_at: Date;
+      finished_at: Date | null;
       ok: boolean;
       fetched: number;
       new_posts: number;
@@ -117,7 +118,7 @@ export async function ingestRuns(from: string, to: string): Promise<IngestRun[]>
             FROM posts p
             LEFT JOIN listings l ON l.listing_group = p.listing_group
             WHERE p.first_seen_at >= r.started_at
-              AND p.first_seen_at <= r.finished_at)::int AS usable_posts
+              AND p.first_seen_at <= COALESCE(r.finished_at, now()))::int AS usable_posts
     FROM ingest_runs r
     WHERE r.started_at >= ${from}::date
       AND r.started_at < ${to}::date + interval '1 day'
@@ -125,7 +126,7 @@ export async function ingestRuns(from: string, to: string): Promise<IngestRun[]>
 
   return rows.map((row) => ({
     startedAt: row.started_at.toISOString(),
-    finishedAt: row.finished_at.toISOString(),
+    finishedAt: row.finished_at ? row.finished_at.toISOString() : null,
     ok: row.ok,
     fetched: row.fetched,
     newPosts: row.new_posts,

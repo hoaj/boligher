@@ -1,4 +1,5 @@
 import { sql } from "../db/pg";
+import { FRESH_DAYS } from "../config";
 import { NEIGHBORHOODS } from "../schema";
 
 export interface Filters {
@@ -84,9 +85,6 @@ const DISPLAYED_SQM =
  */
 const notExpired = (alias: string) =>
   `(${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
-
-/** How long a listing stays in the default view after its last posting activity. */
-const FRESH_DAYS = 14;
 
 /**
  * Freshness belongs to the cluster, not the canonical post: a repost or a bump

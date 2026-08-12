@@ -66,6 +66,15 @@ export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 export const ACTOR_USD_PER_POST = 0.007;
 
 /**
+ * Days without posting activity before a listing leaves the default view —
+ * and before its photos are deleted from the bucket. The web's isFresh() and
+ * the worker's pruneStaleImages() must read the same number: pruning on a
+ * shorter clock strips photos off listings still on the front page, a longer
+ * one just pays storage for cards nobody sees by default.
+ */
+export const FRESH_DAYS = 14;
+
+/**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
  * secret — every query against it still needs RAILWAY_API_TOKEN.
  */

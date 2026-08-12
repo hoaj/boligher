@@ -207,6 +207,10 @@ export async function migrate(): Promise<void> {
     await tx`CREATE INDEX IF NOT EXISTS idx_ingest_runs_started ON ingest_runs(started_at DESC)`;
     // Everything Apify returned, not just what was new — the paid-for number.
     await tx`ALTER TABLE ingest_runs ADD COLUMN IF NOT EXISTS fetched int NOT NULL DEFAULT 0`;
+    // NULL means the run never finished: the marker row is written before any
+    // work and finalized at the end, so a kill the process cannot catch — OOM,
+    // a redeploy — still leaves a visible trace instead of a missing night.
+    await tx`ALTER TABLE ingest_runs ALTER COLUMN finished_at DROP NOT NULL`;
 
     // Per group per run: what Apify returned and what was new, so the admin
     // page can draw cost and yield per group per day. posts(first_seen_at)

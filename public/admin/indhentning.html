@@ -52,6 +52,22 @@
     adminPage, el, $, dayFmt, timeFmt, svgEl, topRoundedPath, tooltip, periodBar,
   } from "/admin/admin.js?v=adm4";
 
+  // A run without finished_at was begun and never finalized. Recent enough,
+  // it is still going; past any plausible runtime the process was killed —
+  // OOM, a redeploy — and no catch ever ran to record why.
+  function runState(run) {
+    if (run.finishedAt) return run.ok ? "ok" : "fejlet";
+    return Date.now() - Date.parse(run.startedAt) < 2 * 3_600_000 ? "kører" : "afbrudt";
+  }
+
+  function runLabel(run) {
+    const state = runState(run);
+    if (state === "ok") return "OK";
+    if (state === "kører") return "Kører…";
+    if (state === "afbrudt") return "Afbrudt — processen døde undervejs";
+    return `Fejlet${run.error ? ` — ${run.error}` : ""}`;
+  }
+
   // Every day in the chosen period, empty ones included — a gap in the data
   // must not compress the time axis.
   function byDay(runs, period) {
@@ -66,8 +82,8 @@
       const entry = days.get(run.startedAt.slice(0, 10));
       if (!entry) continue;
       entry.runs.push(run);
-      if (run.ok) entry.okCount += 1;
-      else entry.failCount += 1;
+      if (runState(run) === "ok") entry.okCount += 1;
+      else if (runState(run) !== "kører") entry.failCount += 1;
     }
     return [...days.values()];
   }
@@ -159,7 +175,7 @@
     for (const run of entry.runs) {
       content.append(el("div", { class: "row" }, [
         el("span", { class: "k", text: new Date(run.startedAt).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) }),
-        el("span", { text: run.ok ? `OK · ${run.fetched} hentet · ${run.usablePosts} brugbare` : "Fejlet" }),
+        el("span", { text: runState(run) === "ok" ? `OK · ${run.fetched} hentet · ${run.usablePosts} brugbare` : runLabel(run) }),
       ]));
     }
     tooltip.show(event, content);
@@ -174,6 +190,11 @@
     const last = runs[runs.length - 1];
     host.hidden = false;
     host.textContent = "";
+    if (!last.finishedAt) {
+      const state = runState(last) === "kører" ? "kører stadig." : "blev afbrudt — processen døde undervejs.";
+      host.append(document.createTextNode(`Sidste kørsel ${timeFmt.format(new Date(last.startedAt))} ${state}`));
+      return;
+    }
     host.append(
       document.createTextNode(`Sidste kørsel ${timeFmt.format(new Date(last.startedAt))}: hentede `),
       el("strong", { text: `${last.fetched} opslag` }),
@@ -195,7 +216,7 @@
     for (const run of [...runs].reverse()) {
       body.append(el("tr", {}, [
         el("td", { class: "dim", text: timeFmt.format(new Date(run.startedAt)) }),
-        el("td", { class: run.ok ? "" : "warn", text: run.ok ? "OK" : `Fejlet${run.error ? ` — ${run.error}` : ""}` }),
+        el("td", { class: runState(run) === "ok" ? "" : runState(run) === "kører" ? "dim" : "warn", text: runLabel(run) }),
         el("td", { class: "num", text: String(run.fetched) }),
         el("td", { class: "num", text: String(run.newPosts) }),
         el("td", { class: "num", text: String(run.usablePosts) }),

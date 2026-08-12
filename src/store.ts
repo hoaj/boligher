@@ -442,12 +442,42 @@ export async function recordIngestRun(run: {
   groupsFailed: number;
   error?: string;
 }): Promise<void> {
+  const finalized = (await sql`
+    UPDATE ingest_runs SET
+      finished_at    = now(),
+      ok             = ${run.ok},
+      fetched        = ${run.fetched},
+      new_posts      = ${run.newPosts},
+      images         = ${run.images},
+      extracted      = ${run.extracted},
+      extract_failed = ${run.extractFailed},
+      groups_ok      = ${run.groupsOk},
+      groups_failed  = ${run.groupsFailed},
+      error          = ${run.error ?? null}
+    WHERE started_at = ${run.startedAt}
+    RETURNING id`) as unknown[];
+  if (finalized.length > 0) return;
+
+  // No marker to finalize — beginIngestRun failed or never ran. Insert whole.
   await sql`
     INSERT INTO ingest_runs
       (started_at, ok, fetched, new_posts, images, extracted, extract_failed, groups_ok, groups_failed, error)
     VALUES
       (${run.startedAt}, ${run.ok}, ${run.fetched}, ${run.newPosts}, ${run.images}, ${run.extracted},
        ${run.extractFailed}, ${run.groupsOk}, ${run.groupsFailed}, ${run.error ?? null})`;
+}
+
+/**
+ * The marker recordIngestRun() finalizes, written before any work starts. The
+ * job's own catch records a thrown error, but a kill — OOM, a redeploy — runs
+ * no catch; only a row that already exists can survive it. Until finalized the
+ * row reads ok=false with no finished_at, which the admin page renders as
+ * "kører" while recent and "afbrudt" once it cannot still be running.
+ */
+export async function beginIngestRun(startedAt: Date): Promise<void> {
+  await sql`
+    INSERT INTO ingest_runs (started_at, finished_at, ok)
+    VALUES (${startedAt}, NULL, false)`;
 }
 
 /** Per-group outcome of one run — cost and yield per group per day. */
