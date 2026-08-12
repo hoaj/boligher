@@ -1,7 +1,7 @@
 import { ApifyClient } from "apify-client";
 import { ACTOR_ID, GROUP_URLS, RESULTS_LIMIT } from "../config";
 import { migrate } from "../db/pg";
-import { pruneStaleImages, storePostImages } from "../images";
+import { pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
 import { collectUsage } from "../usage";
@@ -141,6 +141,15 @@ async function main(runStarted: Date): Promise<void> {
       }).catch(() => {});
     }
   });
+
+  // Before clustering, images and extraction: a purged post must never cost a
+  // download or a model call. Not a reason to fail a run that stored posts.
+  try {
+    const purged = await purgeBlockedPosts();
+    if (purged.posts > 0) console.log(`[purge] ${purged.posts} blocked link posts, ${purged.images} images`);
+  } catch (error) {
+    console.error(`[purge] ${describe(error)}`);
+  }
 
   const { groups } = await clusterListings();
   console.log(`[cluster] ${groups} distinct listings`);

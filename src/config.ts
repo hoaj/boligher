@@ -66,6 +66,14 @@ export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 export const ACTOR_USD_PER_POST = 0.007;
 
 /**
+ * Aggregator sites whose posts are link-only spam: a teaser line, an outbound
+ * link and no listing text worth extracting. Matched against the post's link
+ * attachment and body in SQL (see purgeBlockedPosts), so adding a domain here
+ * also cleans already-stored posts on the next ingest.
+ */
+export const BLOCKED_LINK_DOMAINS = ["akutbolig.dk"];
+
+/**
  * Days without posting activity before a listing leaves the default view —
  * and before its photos are deleted from the bucket. The web's isFresh() and
  * the worker's pruneStaleImages() must read the same number: pruning on a
