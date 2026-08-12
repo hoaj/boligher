@@ -157,10 +157,11 @@ identical numeric fingerprint (dates excused): the numbers are what separate
 See layer 4 in `ARCHITECTURE.md` and `numericFingerprint` in `src/similarity.ts`.
 
 **A listing vanishes 14 days after its last posting activity.** Deliberate, not
-data loss: the default view hides clusters with no post under two weeks old, and
-"Vis opslag ældre end 2 uger" under Visning brings them back. A repost or bump
-restarts the clock, and the card's "x dage siden", the newest sort and this
-filter all read the cluster's latest `posted_at` — see `isFresh()` and
+data loss, and there is no toggle back: `isFresh()` is unconditional in
+`queryListings`, and `pruneStaleImages()` deletes those clusters' photos from
+the bucket the same night, so there would be nothing left to show. A repost or
+bump restarts the clock, and the card's "x dage siden", the newest sort and the
+prune all read the cluster's latest `posted_at` — see `isFresh()` and
 `last_posted_at` in `src/web/query.ts`.
 
 **Filter, sort and the card must read the same size.** A whole home's card
