@@ -1,5 +1,5 @@
 import { sql } from "./db/pg";
-import { RAILWAY_WORKSPACE_ID } from "./config";
+import { CLOUDFLARE_ACCOUNT_ID, RAILWAY_WORKSPACE_ID } from "./config";
 
 /**
  * Usage collection for the /forbrug dashboard. Every provider is fetched
@@ -277,12 +277,54 @@ async function fetchRailway(): Promise<Record<string, unknown>> {
 /* ---------- Cloudflare ---------- */
 
 /**
- * No API call: the zone is on the Free plan and the DNS-scoped token cannot
- * read billing anyway. A static reading keeps the provider on the dashboard
- * so a future paid plan has an obvious place to surface.
+ * The zone is on the Free plan, so there is no billing to read — totalUsd
+ * stays 0 and keeps the provider in the daily-spend machinery. What the card
+ * shows instead is traffic. The token is account-scoped with no zone
+ * permissions, so zone analytics is denied; the account-level overview
+ * dataset covers it, because the account holds exactly one zone.
  */
-function cloudflareReading(): Record<string, unknown> {
-  return { totalUsd: 0, plan: "Free" };
+async function fetchCloudflare(): Promise<Record<string, unknown>> {
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!token) throw new Error("CLOUDFLARE_API_TOKEN mangler i miljøet");
+
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const response = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      query: `query($acct: String!, $start: Date!, $end: Date!) {
+        viewer { accounts(filter: {accountTag: $acct}) {
+          httpRequestsOverviewAdaptiveGroups(
+            filter: {date_geq: $start, date_leq: $end}, limit: 40, orderBy: [date_ASC]
+          ) {
+            dimensions { date }
+            sum { requests cachedRequests bytes cachedBytes }
+          } } } }`,
+      // The Free plan rejects ranges wider than 4w4d, so 30 days is the roof.
+      variables: {
+        acct: CLOUDFLARE_ACCOUNT_ID,
+        start: day(Date.now() - 30 * 86_400_000),
+        end: day(Date.now()),
+      },
+    }),
+  });
+  const json = (await response.json()) as { data?: any; errors?: Array<{ message: string }> };
+  if (json.errors?.length) {
+    throw new Error(`Cloudflare API: ${json.errors.map((e) => e.message).join("; ")}`);
+  }
+
+  const groups = json.data?.viewer?.accounts?.[0]?.httpRequestsOverviewAdaptiveGroups ?? [];
+  return {
+    totalUsd: 0,
+    plan: "Free",
+    daily: groups.map((group: any) => ({
+      date: group.dimensions.date,
+      requests: Number(group.sum.requests),
+      cachedRequests: Number(group.sum.cachedRequests),
+      bytes: Number(group.sum.bytes),
+      cachedBytes: Number(group.sum.cachedBytes),
+    })),
+  };
 }
 
 /* ---------- exchange rate ---------- */
@@ -306,7 +348,7 @@ const FETCHERS: Record<ProviderKey, () => Promise<Record<string, unknown>>> = {
   apify: fetchApify,
   deepinfra: fetchDeepinfra,
   railway: fetchRailway,
-  cloudflare: async () => cloudflareReading(),
+  cloudflare: fetchCloudflare,
   fx: fetchFx,
 };
 
