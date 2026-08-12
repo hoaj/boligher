@@ -76,11 +76,13 @@
     overflow-x: hidden;
     overscroll-behavior: contain;
     /* A wheel in the page gutter left of the panel used to scroll the grid.
-       Stretch the panel's box to the viewport edge (the negative margin is
-       main's padding-left) and give the width back as padding, so the gutter
-       feeds the panel's own scroll and nothing moves visually. */
-    margin-left: calc(-1 * clamp(16px, 3vw, 28px));
-    padding-left: clamp(16px, 3vw, 28px);
+       Stretch the panel's box to the viewport edge — main's padding-left plus
+       the centering slack of its 1460px max-width — and give the width back as
+       padding, so the gutter feeds the panel's own scroll and nothing moves
+       visually. Windows-style scrollbars make 100vw overshoot a little; that
+       only pushes the edge past x=0, the content position never depends on it. */
+    margin-left: calc(-1 * clamp(16px, 3vw, 28px) - max(0px, (100vw - 1460px) / 2));
+    padding-left: calc(clamp(16px, 3vw, 28px) + max(0px, (100vw - 1460px) / 2));
     display: grid;
     gap: 12px;
     /* 14px, not 6: the scrollbar paints in the rightmost ~8px, so anything
