@@ -427,10 +427,10 @@
       <p class="hint">12-70 tegn — skriv den, som den skal stå på kortet.</p>
       <p class="err" data-err="title"></p>
       <label class="field">
-        <span>Beskrivelse</span>
-        <textarea id="description" maxlength="10000" required></textarea>
+        <span>Beskrivelse (valgfrit)</span>
+        <textarea id="description" maxlength="10000"></textarea>
       </label>
-      <p class="hint">Mindst 80 tegn. Beskriv boligen, beliggenheden og hvem du leder efter.</p>
+      <p class="hint">Beskriv boligen, beliggenheden og hvem du leder efter.</p>
       <p class="err" data-err="description"></p>
     </fieldset>
 
@@ -849,8 +849,7 @@ function buildPayload() {
   }
 
   const description = $("#description").value.trim();
-  if (description.length < 80) errors.description = "Beskrivelsen skal være på mindst 80 tegn";
-  else if (description.length > 10000) errors.description = "Beskrivelsen må højst være på 10.000 tegn";
+  if (description.length > 10000) errors.description = "Beskrivelsen må højst være på 10.000 tegn";
   else payload.description = description;
 
   const email = $("#contactEmail").value.trim();
