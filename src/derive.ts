@@ -95,6 +95,13 @@ const scrub = (s: string) =>
     .replace(/https?:\/\/\S+/g, " ")                        // a pasted permalink is not a description
     .replace(/(å|aa)bent\s+hus/g, " fremvisning ")          // a viewing, not a house
     .replace(/villa\s*-?\s*lejlighed(er)?/g, " lejlighed ") // a flat; the villa is only its shell
+    // The same shell, spelled out: "lejlighed i en villa", "apartment in a
+    // house", "lejligheden i Hannemanns Hus" — a flat keeps being a flat
+    // whatever the building around it is called. Only a flat dissolves its
+    // shell: "værelse i en villa" stays a hus, because there the building is
+    // what the room sits in. The intervening words are \w+ on purpose, so a
+    // comma or a full stop ends the phrase before it reaches an unrelated hus.
+    .replace(/(lejlighed|apartment|flat)\w*\s+(i|in)\s+(\w+\s+){0,2}(villa|hus|house)\w*/g, " lejlighed ")
     .replace(/in-house/g, " indendørs ");                   // "-" is a word boundary
 
 export function dwellingFor(listing: ExtractedListing, postText: string): Dwelling {

@@ -115,7 +115,7 @@
     { key: "apify", label: "Apify", role: "scraping af opslag" },
     { key: "deepinfra", label: "DeepInfra", role: "LLM-udtræk" },
     { key: "railway", label: "Railway", role: "drift og database" },
-    { key: "cloudflare", label: "Cloudflare", role: "DNS" },
+    { key: "cloudflare", label: "Cloudflare", role: "DNS og CDN" },
   ];
   const CHART_KEYS = ["apify", "deepinfra", "railway"];
 
@@ -248,7 +248,21 @@
     }
 
     if (provider.key === "cloudflare") {
-      card.append(el("p", { class: "note", text: "Gratis plan — ingen måler at aflæse." }));
+      // Traffic, not money: the zone is free, so the meter reads requests.
+      // The snapshot holds ~30 days of daily sums; older periods fall back.
+      const daily = (data.daily ?? []).filter(
+        (entry) => entry.date >= payload.period.from && entry.date <= payload.period.to,
+      );
+      const requests = daily.reduce((sum, entry) => sum + entry.requests, 0);
+      if (requests > 0) {
+        const cached = daily.reduce((sum, entry) => sum + entry.cachedRequests, 0);
+        const gb = daily.reduce((sum, entry) => sum + entry.bytes, 0) / 1e9;
+        card.append(el("p", {
+          class: "note",
+          text: `${requests.toLocaleString("da-DK")} forespørgsler · ${Math.round((cached / requests) * 100)} % fra cache · ${gb.toLocaleString("da-DK", { maximumFractionDigits: 1 })} GB i den valgte periode`,
+        }));
+      }
+      card.append(el("p", { class: "note", text: "Gratis plan — ingen udgift at aflæse." }));
     }
 
     // A reading older than a missed cron night deserves a flag, not silence.
