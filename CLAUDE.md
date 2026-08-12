@@ -180,8 +180,11 @@ Every model call is real money, and so is every Apify run.
 - **`bun run rederive` is free** — it recomputes `derived` from the stored
   extraction with no LLM call. Use it for any change to `derive.ts`: scope
   rules, plausibility bands, titles, kommune mapping.
-- **Bumping `SCHEMA_VERSION` re-extracts the whole corpus.** Only do it when the
-  schema, the prompt, or the model genuinely changed.
+- **Bumping `SCHEMA_VERSION` re-extracts the whole corpus.** Only do it when a
+  change must reach every stored row. A prompt fix does NOT need a bump: new
+  posts pick it up automatically, and a specific listing is re-extracted by
+  deleting its `listings` row and running `bun run extract` (a deleted row is
+  pending again).
 - **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
   `bun run seed` loads them. Apify bills ~$7 per 1000 posts ($0.005/post plus
   the $0.002 date-filter add-on; measured from run pricingInfo, Aug 2026).
