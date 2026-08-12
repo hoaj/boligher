@@ -57,13 +57,26 @@
     }
   }
 
+  /* Sen (SIL OFL), self-hosted — no external requests. The wordmark in
+     logo.svg is set in Greenwich Bold, which is commercial; Sen is the closest
+     free family in the same Johnston-flavoured, spurless geometric style, and
+     one variable file carries every weight the site uses. If the font file
+     ever changes, rename it — same Cloudflare edge-cache trap as this file. */
+  @font-face {
+    font-family: "Sen";
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url(sen.woff2) format("woff2");
+  }
+
   *, *::before, *::after { box-sizing: border-box; }
 
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font: 15px/1.55 "Sen", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
