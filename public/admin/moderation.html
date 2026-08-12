@@ -25,7 +25,8 @@
     </section>
 
     <p class="foot">Spamkontrollen læser kun teksten — billederne ses kun her, så kig på dem.
-      Afvist er endeligt for udlejeren; kun Godkend bringer et opslag tilbage.</p>
+      Godkend gælder kun opslag, der afventer kontrol. Afvis er en nedtagning og er endelig.
+      Har udlejeren selv sat opslaget på pause, er det deres valg — det kan kun de selv ophæve.</p>
   </div>
 </main>
 
@@ -76,10 +77,28 @@
         error.textContent = String(e.message ?? e);
       }
     };
-    const approve = el("button", { class: "btn btn-primary", type: "button", text: "Godkend" });
-    approve.addEventListener("click", () => act("approve"));
-    const reject = el("button", { class: "btn", type: "button", text: "Afvis" });
-    reject.addEventListener("click", () => act("reject"));
+    const actions = [];
+    // Godkend only clears a post still awaiting review. A 'deactivated' post is
+    // the owner's own choice to hide it — approving it back to live would
+    // override them, so the button is not offered.
+    if (row.status === "flagged") {
+      const approve = el("button", { class: "btn btn-primary", type: "button", text: "Godkend" });
+      approve.addEventListener("click", () => act("approve"));
+      actions.push(approve);
+    }
+    // Afvis is a takedown: available for anything not already rejected.
+    if (row.status !== "rejected") {
+      const reject = el("button", { class: "btn", type: "button", text: "Afvis" });
+      reject.addEventListener("click", () => act("reject"));
+      actions.push(reject);
+    }
+    // Only live listings render publicly — for anything else /opslag/:id answers
+    // the "sandsynligvis udlejet" tombstone, misinformation about a listing the
+    // admin is reviewing. The card above already shows text, photos and contact.
+    if (row.status === "live") {
+      actions.push(el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis på sitet" }));
+    }
+    actions.push(error);
 
     return el("article", { class: "modcard" }, [
       el("h3", { text: row.title || "(uden overskrift)" }),
@@ -89,18 +108,7 @@
         (row.photos ?? []).map((p) =>
           el("img", { src: `/img/${encodeURIComponent(p.thumb ?? p.hash)}`, alt: "", loading: "lazy" }))),
       el("p", { class: "modtext", text: row.text }),
-      el("div", { class: "modactions" }, [
-        approve,
-        reject,
-        // Only live listings render publicly — for anything else /opslag/:id
-        // answers the "sandsynligvis udlejet" tombstone, which is misinformation
-        // about a listing the admin is actively reviewing. The card above
-        // already shows the full text, photos and contact.
-        ...(row.status === "live"
-          ? [el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis på sitet" })]
-          : []),
-        error,
-      ]),
+      el("div", { class: "modactions" }, actions),
     ]);
   }
 

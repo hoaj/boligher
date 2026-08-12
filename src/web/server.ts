@@ -10,6 +10,7 @@ import {
   MANUAL_CAP,
   adminSetStatus,
   createManualListing,
+  deleteOwnListing,
   listOwnListings,
   moderationQueue,
   ownListing,
@@ -767,7 +768,7 @@ async function handle(request: Request): Promise<Response> {
       return json({ id: created.id, status }, request, noStore, 201);
     }
 
-    const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew))?$/.exec(url.pathname);
+    const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);
     if (!mine) return json({ error: "Findes ikke" }, request, noStore, 404);
     const id = decodeURIComponent(mine[1]!);
     const action = mine[2];
@@ -858,6 +859,12 @@ async function handle(request: Request): Promise<Response> {
         return json({ error: why }, request, noStore, 409);
       }
       return json({ id, status: next }, request, noStore);
+    }
+
+    if (action === "delete") {
+      const ok = await deleteOwnListing(id, user.id);
+      if (!ok) return json({ error: "Findes ikke" }, request, noStore, 404);
+      return json({ ok: true }, request, noStore);
     }
 
     // renew

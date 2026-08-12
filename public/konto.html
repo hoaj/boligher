@@ -175,6 +175,7 @@
  *   GET  /api/mine                  -> { listings: [{ id, title, status, lastPostedAt, thumb }] }
  *   POST /api/mine/:id/status { status: 'live' | 'deactivated' } -> { id, status } | { error }
  *   POST /api/mine/:id/renew        -> { ok }
+ *   POST /api/mine/:id/delete       -> { ok } (removes the post for good)
  *   POST /auth/logout               -> 303 / (plain form POST)
  *
  * The page states, driven by the query string:
@@ -607,14 +608,18 @@ function listingRow(listing, reload) {
     );
   } else if (listing.status === "flagged") {
     // An edit while flagged is allowed (it lands in the same queue); status
-    // changes are not — so Rediger is the only button.
+    // changes are not — so Rediger is the only status button.
     actions.append(edit);
   }
-  // rejected: no actions at all — the hint above says why.
-  if (actions.childElementCount > 0) {
-    actions.append(err);
-    body.append(actions);
-  }
+  // The owner can always delete their own post for good, whatever its status.
+  actions.append(
+    button("Slet", (b) => {
+      if (!confirm("Slet opslaget permanent? Det kan ikke fortrydes.")) return;
+      act(`/api/mine/${id}/delete`, undefined, b);
+    }),
+  );
+  actions.append(err);
+  body.append(actions);
 
   row.append(body);
   return row;

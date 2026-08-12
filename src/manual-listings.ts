@@ -537,11 +537,37 @@ export async function moderationQueue(): Promise<{ pending: unknown[]; recent: u
   return { pending: pending.map(shapeModeration), recent: recent.map(shapeModeration) };
 }
 
-/** Admin verdicts move a listing from ANY status — approve wins over the machine. */
+/**
+ * Admin verdicts. Approve only clears a post still awaiting review ('flagged') —
+ * it must never override the owner's own 'deactivated', which is theirs alone to
+ * lift. Reject is a takedown and applies from any status (spam that slipped live
+ * or a deactivated post that turns out to be spam), and it is terminal.
+ */
 export async function adminSetStatus(id: string, status: "live" | "rejected"): Promise<boolean> {
+  const rows =
+    status === "live"
+      ? await sql<Array<{ id: string }>>`
+          UPDATE user_listings SET status = 'live', updated_at = now()
+          WHERE listing_group = ${id} AND status = 'flagged'
+          RETURNING listing_group AS id`
+      : await sql<Array<{ id: string }>>`
+          UPDATE user_listings SET status = 'rejected', updated_at = now()
+          WHERE listing_group = ${id}
+          RETURNING listing_group AS id`;
+  return rows.length > 0;
+}
+
+/**
+ * Owner deletes their own listing for good. The posts row is the parent, so
+ * user_listings, listings and images cascade with it; ownership is enforced in
+ * the same statement. agent_notified rows keyed on the id are left as harmless
+ * orphans — they can never match a listing that no longer exists.
+ */
+export async function deleteOwnListing(id: string, userId: string): Promise<boolean> {
   const rows = await sql<Array<{ id: string }>>`
-    UPDATE user_listings SET status = ${status}, updated_at = now()
-    WHERE listing_group = ${id}
-    RETURNING listing_group AS id`;
+    DELETE FROM posts
+    WHERE legacy_id = ${id} AND source = 'manual'
+      AND EXISTS (SELECT 1 FROM user_listings WHERE listing_group = ${id} AND user_id = ${userId})
+    RETURNING legacy_id AS id`;
   return rows.length > 0;
 }
