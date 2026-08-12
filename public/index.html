@@ -950,7 +950,6 @@
            project unusable). The quality tick below is the one opt-in cut. -->
       <label class="check"><input type="checkbox" id="qualityOnly"><span>Skjul opslag uden pris, boligform eller område</span></label>
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
-      <label class="check"><input type="checkbox" id="includeOld"><span>Vis opslag ældre end 2 uger</span></label>
     </fieldset>
 
     <button type="button" class="btn" id="reset">Ryd filtre</button>
@@ -1001,15 +1000,15 @@
  *       counts: { agents, listings } } } — the header cluster and the
  *       lejeagent row key on it.
  *   POST /api/agents { name?, query }  ->  201 { agent } — query is the wire
- *     format below minus view preferences: the server refuses sort,
- *     includeExpired and includeOld as agent criteria.
+ *     format below minus view preferences: the server refuses sort and
+ *     includeExpired as agent criteria.
  *   POST /api/me/email { email }  ->  { ok: true } — sends a verification mail.
  *
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
  * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
  * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1,
- * includeExpired=1 and includeOld=1 are the non-default spellings, so a default
+ * includeExpired=1 is the non-default spelling, so a default
  * view carries an empty query string. includeUnknown is a wire parameter the server
  * still honours for old links, but this page no longer writes it — the panel
  * has no off-switch for opslag with missing numbers.
@@ -1243,7 +1242,6 @@ function currentParams() {
   if (q) p.set("q", q);
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
-  if ($("#includeOld").checked) p.set("includeOld", "1");
   if (sortValue() !== "newest") p.set("sort", sortValue());
   return p;
 }
@@ -1258,7 +1256,6 @@ function restore(p) {
   $("#q").value = p.get("q") ?? "";
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
-  $("#includeOld").checked = p.get("includeOld") === "1";
   setSort(p.get("sort"));
   renderRent();
   renderSqm();
@@ -1271,7 +1268,6 @@ function clearAll() {
   sqmEl.value = "0";
   $("#qualityOnly").checked = false;
   $("#includeExpired").checked = false;
-  $("#includeOld").checked = false;
   setSort("newest");
   renderRent();
   renderSqm();
@@ -1300,14 +1296,12 @@ function activeFilters() {
 }
 
 /**
- * The suggestions for the empty state. Hidden expired and hidden old opslag are
- * the two causes of emptiness the user never switched on, so those hints come
- * last — and they stay out of activeFilters(), or an untouched page would badge
- * itself "Filtre (2)".
+ * The suggestions for the empty state. Hidden expired opslag is a cause of
+ * emptiness the user never switched on, so that hint comes last — and it stays
+ * out of activeFilters(), or an untouched page would badge itself "Filtre (1)".
  */
 function relaxable() {
   const out = activeFilters();
-  if (!$("#includeOld").checked) out.push("slå “Vis opslag ældre end 2 uger” til");
   if (!$("#includeExpired").checked) out.push("slå “Vis udløbne opslag” til");
   return out;
 }
@@ -1342,7 +1336,6 @@ function chipsFor() {
   }
   if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
   if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
-  if ($("#includeOld").checked) add("inkl. ældre end 2 uger", () => { $("#includeOld").checked = false; });
   if (SORT_LABEL[sortValue()]) add(SORT_LABEL[sortValue()], () => { setSort("newest"); });
 
   return out;
@@ -1662,13 +1655,13 @@ function emptyState() {
 /**
  * Fallback denominator for a server that sends no matchCount: the corpus the
  * current visning can reach, not the filtered count. `visible` already leaves
- * out the expired and the stale rows; `in_scope` is what the two visning ticks
- * add back. With only one of them on this overcounts, but it is a fallback —
- * an upper bound beats a denominator smaller than the list under it.
+ * out the expired and the stale rows; `in_scope` is what "Vis udløbne opslag"
+ * adds back. That overcounts — the stale rows stay hidden either way — but it
+ * is a fallback, and an upper bound beats a denominator smaller than the list
+ * under it.
  */
 function reachableTotal() {
-  const widened = $("#includeExpired").checked || $("#includeOld").checked;
-  const total = widened ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
+  const total = $("#includeExpired").checked ? totals?.in_scope : totals?.visible ?? totals?.in_scope;
   return typeof total === "number" ? total : null;
 }
 
@@ -1678,10 +1671,9 @@ function updateSummary(shown, truncated) {
     summary.textContent = "indlæser…";
     return;
   }
-  // The default view only reaches two weeks back, and a bare count reads as
-  // the whole market. Say so — unless "Vis opslag ældre end 2 uger" has
-  // widened the window and the qualifier would be wrong.
-  const suffix = $("#includeOld").checked ? "" : " de sidste 2 uger";
+  // The site only reaches two weeks back, and a bare count reads as the whole
+  // market. Say so.
+  const suffix = " de sidste 2 uger";
   // matchCount counts the rows these filters match. Paging is not the reader's
   // problem: "viser 200 af 255" made a full page look filtered, so the summary
   // states the match count alone and leaves the remainder to "Hent flere".
@@ -2131,13 +2123,13 @@ function composedAgentName() {
 
 /**
  * currentParams() minus the view preferences. The server's key allowlist
- * refuses sort, includeExpired and includeOld on purpose — an agent that
- * mailed expired listings because the panel happened to show them would be a
- * bug — so they never leave the page as agent criteria.
+ * refuses sort and includeExpired on purpose — an agent that mailed expired
+ * listings because the panel happened to show them would be a bug — so they
+ * never leave the page as agent criteria.
  */
 function agentParams() {
   const p = currentParams();
-  for (const key of ["sort", "includeExpired", "includeOld"]) p.delete(key);
+  for (const key of ["sort", "includeExpired"]) p.delete(key);
   return p;
 }
 

@@ -203,6 +203,7 @@ async function main(runStarted: Date): Promise<void> {
     const pruned = await pruneStaleImages();
     console.log(
       `[prune] ${pruned.images} images removed, ${(pruned.bytes / 1024 / 1024).toFixed(1)} MB freed` +
+        (pruned.orphans ? `, ${pruned.orphans} orphaned objects swept` : "") +
         (pruned.failed ? ` (${pruned.failed} failed)` : ""),
     );
   } catch (error) {

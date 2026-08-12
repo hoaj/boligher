@@ -33,12 +33,6 @@ export interface Filters {
    */
   qualityOnly: boolean;
   includeExpired: boolean;
-  /**
-   * Show listings whose last posting activity is more than FRESH_DAYS old.
-   * Off by default: a room nobody has posted about in two weeks is almost
-   * always gone — but a repost restarts the clock, see isFresh().
-   */
-  includeOld: boolean;
   search: string | null;
   sort: "newest" | "rent_asc" | "rent_desc" | "sqm_desc";
   limit: number;
@@ -58,7 +52,6 @@ export const DEFAULT_FILTERS: Filters = {
   includeUnknown: true,
   qualityOnly: false,
   includeExpired: false,
-  includeOld: false,
   search: null,
   sort: "newest",
   limit: 200,
@@ -103,7 +96,6 @@ export function parseFilters(url: URL): Filters {
     includeUnknown: url.searchParams.get("includeUnknown") !== "0",
     qualityOnly: url.searchParams.get("quality") === "1",
     includeExpired: url.searchParams.get("includeExpired") === "1",
-    includeOld: url.searchParams.get("includeOld") === "1",
     sort: SORTS.includes(sort as never) ? (sort as Filters["sort"]) : "newest",
     limit: Math.min(num("limit") ?? DEFAULT_FILTERS.limit, 500),
     offset: Math.max(num("offset") ?? 0, 0),
@@ -301,9 +293,10 @@ export async function queryListings(
   // push returns the new length, which is exactly the 1-based $n this value gets.
   const bind = (value: unknown) => `$${params.push(value)}`;
 
-  const where: string[] = ["l.in_scope", PUBLIC_GATE];
+  // isFresh is unconditional: photos of a stale cluster are pruned from the
+  // bucket after FRESH_DAYS, so there is nothing left to show behind a toggle.
+  const where: string[] = ["l.in_scope", PUBLIC_GATE, isFresh("l")];
   if (!f.includeExpired) where.push(notExpired("l"));
-  if (!f.includeOld) where.push(isFresh("l"));
   if (options.excludeNotifiedFor) {
     where.push(
       `NOT EXISTS (SELECT 1 FROM agent_notified an

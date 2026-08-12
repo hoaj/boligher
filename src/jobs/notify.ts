@@ -147,7 +147,6 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
       // criteria are about listings, not about how someone once browsed.
       const filters: Filters = {
         ...parseFilters(new URL(`http://x/?${agent.query}`)),
-        includeOld: false,
         includeExpired: false,
         sort: "newest",
         offset: 0,

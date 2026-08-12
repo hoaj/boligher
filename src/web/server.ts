@@ -651,7 +651,7 @@ async function handle(request: Request): Promise<Response> {
       // its seed would mail the whole backlog as "nye boliger" — and the user,
       // shown an error, would create a duplicate on top.
       const seeded = await queryListings({
-        ...filters, includeOld: false, includeExpired: false, sort: "newest", offset: 0, limit: 10_000,
+        ...filters, includeExpired: false, sort: "newest", offset: 0, limit: 10_000,
       });
       const groups = (seeded.listings as Array<{ id: string }>).map((l) => ({ grp: l.id }));
       const agent = await sql.begin(async (tx) => {

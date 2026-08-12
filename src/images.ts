@@ -532,6 +532,7 @@ export interface PruneStats {
   images: number;
   bytes: number;
   thumbs: number;
+  orphans: number;
   failed: number;
 }
 
@@ -560,13 +561,61 @@ export async function pruneStaleImages(): Promise<PruneStats> {
           AND fp.posted_at >= current_date - ${FRESH_DAYS})
   `) as Array<{ hash: string; key: string; thumb_key: string | null; bytes: number }>;
 
-  return deleteImages(rows);
+  const stats = await deleteImages(rows);
+  stats.orphans = await sweepOrphanObjects();
+  return stats;
+}
+
+/**
+ * Objects no row points at. Every delete path writes the row first, so a crash
+ * between the two statements strands the object — permanently, and the leak
+ * only grows. Retention promises the photo is gone from the bucket after
+ * FRESH_DAYS, and an object nothing references is exactly what that means.
+ *
+ * The age gate is what makes deleting an unreferenced object safe: putImage
+ * writes the object before its row, so a fresh key may simply be a write in
+ * flight. Objects older than FRESH_DAYS have no such excuse.
+ */
+export function isOrphanObject(
+  object: { key: string; lastModified?: string },
+  referenced: Set<string>,
+  cutoff: number,
+): boolean {
+  if (referenced.has(object.key)) return false;
+  // No timestamp means no way to tell a leak from a write in flight. Leaving
+  // an object costs storage; deleting a live one costs the photo.
+  const age = object.lastModified ? new Date(object.lastModified).getTime() : Number.NaN;
+  return age <= cutoff;
+}
+
+async function sweepOrphanObjects(): Promise<number> {
+  const rows = (await sql`SELECT key, thumb_key FROM images`) as Array<{ key: string; thumb_key: string | null }>;
+  const referenced = new Set(rows.flatMap((row) => (row.thumb_key ? [row.key, row.thumb_key] : [row.key])));
+  const cutoff = Date.now() - FRESH_DAYS * 24 * 60 * 60 * 1000;
+
+  let deleted = 0;
+  let token: string | undefined;
+  do {
+    const page = await s3().list({ maxKeys: 1000, continuationToken: token });
+    for (const object of page.contents ?? []) {
+      if (!isOrphanObject(object, referenced, cutoff)) continue;
+      try {
+        await s3().file(object.key).delete();
+        deleted += 1;
+      } catch (error) {
+        console.warn(`  sweep of ${object.key}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+    token = page.nextContinuationToken;
+  } while (token);
+
+  return deleted;
 }
 
 type ImageRow = { hash: string; key: string; thumb_key: string | null; bytes: number };
 
 async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
-  const stats: PruneStats = { images: 0, bytes: 0, thumbs: 0, failed: 0 };
+  const stats: PruneStats = { images: 0, bytes: 0, thumbs: 0, orphans: 0, failed: 0 };
   await mapLimit(rows, DOWNLOAD_CONCURRENCY, async (row) => {
     try {
       // Row first, object second: a crash between the two leaves an orphaned
