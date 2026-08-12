@@ -176,6 +176,8 @@ export interface Derived {
   /** Stated dates beat the model's own `tenancy.term` label. */
   lease_term_resolved: "open_ended" | "fixed_term" | "unknown";
   duration_months: number | null;
+  /** A fixed term the post itself offers to extend ("mulighed for forlængelse"). */
+  extension_possible: boolean;
   in_scope: 0 | 1;
   /** Model warnings plus the ones only code can see. */
   warnings: string[];
@@ -309,6 +311,13 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
   const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
   const leaseTerm =
     listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
+  // Not in the extraction schema: the flag is read from the post text so it
+  // costs no re-extraction. The lookbehind window rejects "uden mulighed for
+  // forlængelse" / "kan ikke forlænges" without missing the plain offers.
+  const extensionPossible =
+    leaseTerm === "fixed_term" &&
+    /forlæng/i.test(postText) &&
+    !/(?:ikke|uden|ingen)(?:\W+\w+){0,3}\W*forlæng/i.test(postText);
 
   // A lump sum for the stay ("13.000 kr. i alt for perioden") is a real price,
   // not a move-in total; normalise it to the monthly figure every filter, sort
@@ -394,6 +403,7 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     rent_covers_resolved: resolved,
     lease_term_resolved: leaseTerm,
     duration_months: durationMonths,
+    extension_possible: extensionPossible,
     in_scope: inScope,
     warnings,
     title: titleFor(listing, dwelling),
