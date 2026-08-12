@@ -33,7 +33,6 @@ const RESTRICTIONS = new Set([
 const RENT_MIN = 500;
 const RENT_MAX = 150_000;
 const EXTRAS_MAX = 4;
-const DESCRIPTION_MIN = 80;
 // A lid, not a product rule: the description goes to the spam-check model,
 // and an unbounded text would be an unbounded token bill.
 const DESCRIPTION_MAX = 10_000;
@@ -249,9 +248,7 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   }
 
   const description = typeof payload.description === "string" ? payload.description.trim() : "";
-  if (description.length < DESCRIPTION_MIN) {
-    errors.description = `Beskrivelsen skal være på mindst ${DESCRIPTION_MIN} tegn`;
-  } else if (description.length > DESCRIPTION_MAX) {
+  if (description.length > DESCRIPTION_MAX) {
     errors.description = "Beskrivelsen må højst være på 10.000 tegn";
   }
 
