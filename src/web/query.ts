@@ -279,7 +279,7 @@ const asArray = (value: unknown): unknown[] => {
   return Array.isArray(value) ? value : [];
 };
 
-const iso = (value: Date | string | null | undefined): string | null => {
+export const iso = (value: Date | string | null | undefined): string | null => {
   if (value == null) return null;
   return value instanceof Date ? value.toISOString() : String(value);
 };

@@ -227,16 +227,22 @@ const wantWelcome = boot.get("velkommen") === "1";
 const confirmed = boot.get("bekraeftet") === "1";
 const next = safeNext(boot.get("next"));
 
+// A network failure is just another {ok:false} here, so every caller can read
+// the result without its own try/catch.
 async function postJson(path, body) {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: body === undefined
-      ? { accept: "application/json" }
-      : { "content-type": "application/json", accept: "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => null);
-  return { ok: res.ok, data };
+  try {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: body === undefined
+        ? { accept: "application/json" }
+        : { "content-type": "application/json", accept: "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok, data };
+  } catch {
+    return { ok: false, data: null };
+  }
 }
 
 const okNote = (text) => {
@@ -299,7 +305,7 @@ function renderWelcome(user) {
   const choose = async (role) => {
     err.textContent = "";
     for (const b of choices.querySelectorAll("button")) b.disabled = true;
-    const { ok, data } = await postJson("/api/me/role", { role }).catch(() => ({ ok: false, data: null }));
+    const { ok, data } = await postJson("/api/me/role", { role });
     if (!ok) {
       for (const b of choices.querySelectorAll("button")) b.disabled = false;
       err.textContent = data?.error ?? "Valget kunne ikke gemmes. Prøv igen.";
@@ -363,7 +369,7 @@ function emailSection(user) {
     }
     send.disabled = true;
     send.textContent = "Sender…";
-    const { ok, data } = await postJson("/api/me/email", { email }).catch(() => ({ ok: false, data: null }));
+    const { ok, data } = await postJson("/api/me/email", { email });
     if (!ok) {
       // The server's 429-texts name the cooldown ("vent ti minutter…"), so they
       // are shown verbatim rather than paraphrased.
@@ -448,7 +454,7 @@ function agentRow(agent, user, reload) {
   const act = async (path, button) => {
     err.textContent = "";
     button.disabled = true;
-    const { ok, data } = await postJson(path).catch(() => ({ ok: false, data: null }));
+    const { ok, data } = await postJson(path);
     if (!ok) {
       button.disabled = false;
       err.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
@@ -569,7 +575,7 @@ function listingRow(listing, reload) {
   const act = async (path, payload, button) => {
     err.textContent = "";
     button.disabled = true;
-    const { ok, data } = await postJson(path, payload).catch(() => ({ ok: false, data: null }));
+    const { ok, data } = await postJson(path, payload);
     if (!ok) {
       button.disabled = false;
       err.textContent = data?.error ?? "Noget gik galt. Prøv igen.";

@@ -314,15 +314,21 @@ async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rend
 
 /**
  * Write one downloaded image — original object, rendition object, then the
- * row, so a row never points at a key that isn't there. Returns how many rows
- * were inserted: zero means the bytes were already stored, possibly under
- * another post. Exported: landlord uploads reuse the exact same write path.
+ * row, so a row never points at a key that isn't there. Returns the content
+ * hash and how many rows were inserted: zero rows means the bytes were already
+ * stored, possibly under another post. The hash is handed back so the upload
+ * route need not sha256 the same bytes a second time. Exported: landlord
+ * uploads reuse the exact same write path.
  */
-export async function putImage(legacyId: string, position: number, image: DownloadedImage): Promise<number> {
+export async function putImage(
+  legacyId: string,
+  position: number,
+  image: DownloadedImage,
+): Promise<{ rows: number; hash: string }> {
   const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
 
   const known = (await sql`SELECT 1 FROM images WHERE hash = ${hash}`) as unknown[];
-  if (known.length > 0) return 0;
+  if (known.length > 0) return { rows: 0, hash };
 
   const rendition = await renditionOf(image.bytes, image.contentType);
   const key = `img/${hash}.${image.ext}`;
@@ -338,12 +344,12 @@ export async function putImage(legacyId: string, position: number, image: Downlo
     ON CONFLICT (hash) DO NOTHING
     RETURNING hash`) as unknown[];
 
-  return inserted.length;
+  return { rows: inserted.length, hash };
 }
 
 async function storeOne(legacyId: string, url: string, position: number): Promise<number> {
   const image = await download(url);
-  return putImage(legacyId, position, image);
+  return (await putImage(legacyId, position, image)).rows;
 }
 
 /**
@@ -439,7 +445,7 @@ export async function reimageStoredPosts(): Promise<ReimageStats> {
         const image = await download(url);
         const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
         const replaced = rows.filter((row) => row.position === position && row.hash !== hash);
-        const inserted = await putImage(legacyId, position, image);
+        const { rows: inserted } = await putImage(legacyId, position, image);
         if (replaced.length === 0 && inserted === 0) {
           stats.kept++;
           continue;

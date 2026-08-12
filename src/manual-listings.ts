@@ -3,6 +3,7 @@ import { sql } from "./db/pg";
 import { METRO, derive, type Derived, type Dwelling } from "./derive";
 import { SCHEMA_VERSION, listingSchema, type ExtractedListing, type Neighborhood } from "./schema";
 import { textHash } from "./store";
+import { iso } from "./web/query";
 
 /**
  * Landlord-authored listings ("udlejer-opslag"). They share posts/listings
@@ -398,8 +399,6 @@ export async function ownListing(id: string, userId: string): Promise<OwnedListi
   return rows[0] ?? null;
 }
 
-const isoOf = (value: Date | string | null): string | null =>
-  value == null ? null : value instanceof Date ? value.toISOString() : String(value);
 
 interface OwnRow {
   id: string;
@@ -431,7 +430,7 @@ export async function listOwnListings(userId: string): Promise<unknown[]> {
     id: r.id,
     title: r.title,
     status: r.status,
-    lastPostedAt: isoOf(r.last_posted_at),
+    lastPostedAt: iso(r.last_posted_at),
     thumb: r.thumb,
   }));
 }
@@ -517,7 +516,7 @@ const shapeModeration = (r: ModerationRow) => ({
   contactEmail: r.contact_email,
   contactPhone: r.contact_phone,
   verdict: asJson(r.verdict),
-  createdAt: isoOf(r.created_at),
+  createdAt: iso(r.created_at),
   photos: asJson(r.photos) ?? [],
 });
 

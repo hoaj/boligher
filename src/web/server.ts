@@ -21,6 +21,7 @@ import { moderateCreated, moderateEdited } from "../moderate";
 import {
   dataVersion,
   facets,
+  iso,
   listingById,
   ownerListingById,
   parseFilters,
@@ -180,14 +181,18 @@ async function mePayload(user: AuthUser): Promise<unknown> {
   };
 }
 
-/** Small self-contained Danish page for flows a browser navigates to directly. */
-const htmlPage = (message: string, status: number) =>
+/** Small self-contained Danish page skeleton; the body carries raw markup. */
+const shellPage = (body: string, status: number) =>
   new Response(
     `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boligher</title>` +
       `<body style="font-family: system-ui, sans-serif; max-width: 30rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">` +
-      `<p>${escapeHtml(message)}</p><p><a href="/">Til forsiden</a></p></body></html>`,
+      `${body}</body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
+
+/** A single escaped message plus a link home. */
+const htmlPage = (message: string, status: number) =>
+  shellPage(`<p>${escapeHtml(message)}</p><p><a href="/">Til forsiden</a></p>`, status);
 
 /** Syntactic check only — the verification mail is the real proof. */
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -265,16 +270,13 @@ interface AgentRow {
   last_run_at: Date | string | null;
 }
 
-const isoDate = (value: Date | string | null): string | null =>
-  value == null ? null : value instanceof Date ? value.toISOString() : String(value);
-
 const agentPayload = (a: AgentRow) => ({
   id: a.id,
   name: a.name,
   query: a.query,
   active: a.active,
-  createdAt: isoDate(a.created_at),
-  lastRunAt: isoDate(a.last_run_at),
+  createdAt: iso(a.created_at),
+  lastRunAt: iso(a.last_run_at),
 });
 
 /**
@@ -323,39 +325,51 @@ async function readPhotoParts(form: MultipartForm): Promise<{ images: Downloaded
   return { images };
 }
 
+/**
+ * The upload size gate, shared by create and photo-replace: Content-Length must
+ * be present (a chunked body has no length and formData() would read it
+ * unbounded) and under the cap, then the body is framed. Returns the parsed
+ * form, or the error Response to hand straight back.
+ */
+async function readMultipart(request: Request): Promise<MultipartForm | Response> {
+  const err = (msg: string, status: number) =>
+    json({ error: msg }, request, { "cache-control": "no-store" }, status);
+  const declared = declaredLength(request);
+  if (declared === null) return err("Anmodningen mangler Content-Length", 411);
+  if (declared > MAX_UPLOAD_BYTES) return err("Anmodningen er for stor", 413);
+  try {
+    return await request.formData();
+  } catch {
+    return err("Ugyldig anmodning", 400);
+  }
+}
+
 type StoredUpload = { hash: string; outcome: "inserted" | "known" | "failed" };
 
 /**
- * Write validated photos and report per-image outcomes. The create path
- * tolerates failures (a photo-less post beats a failed request); the replace
- * path must NOT prune the old rows unless every new write landed.
+ * Write validated photos and report per-image outcomes. At most six, each an
+ * independent content-addressed write, so they run concurrently rather than
+ * paying six S3 round trips in series. The create path tolerates failures (a
+ * photo-less post beats a failed request); the replace path must NOT prune the
+ * old rows unless every new write landed.
  */
 async function storeUploadedImages(legacyId: string, images: DownloadedImage[]): Promise<StoredUpload[]> {
-  const outcomes: StoredUpload[] = [];
-  for (const [position, image] of images.entries()) {
-    const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
-    try {
-      const stored = await putImage(legacyId, position, image);
-      // Zero rows means the bytes are already stored — under this post (a
-      // re-upload) or another one; the content hash is the primary key, so
-      // the first claim keeps it.
-      outcomes.push({ hash, outcome: stored === 0 ? "known" : "inserted" });
-    } catch (error) {
-      console.warn(`[mine] image ${position} of ${legacyId}: ${describe(error)}`);
-      outcomes.push({ hash, outcome: "failed" });
-    }
-  }
-  return outcomes;
-}
-
-/** The unsubscribe flow's pages: htmlPage's skeleton, but the body carries markup. */
-const afmeldPage = (body: string, status: number) =>
-  new Response(
-    `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boligher</title>` +
-      `<body style="font-family: system-ui, sans-serif; max-width: 30rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">` +
-      `${body}</body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+  return Promise.all(
+    images.map(async (image, position): Promise<StoredUpload> => {
+      try {
+        // putImage hands back the hash it already computed — no second pass.
+        // Zero rows means the bytes were already stored (a re-upload or another
+        // post); the content hash is the primary key, so the first claim keeps it.
+        const { rows, hash } = await putImage(legacyId, position, image);
+        return { hash, outcome: rows === 0 ? "known" : "inserted" };
+      } catch (error) {
+        console.warn(`[mine] image ${position} of ${legacyId}: ${describe(error)}`);
+        // A failed write bails the replace path before any hash is consumed.
+        return { hash: "", outcome: "failed" };
+      }
+    }),
   );
+}
 
 /**
  * The from/to query of the admin pages: whole days, inclusive. Anything
@@ -722,19 +736,8 @@ async function handle(request: Request): Promise<Response> {
       }
 
       // Create. The size gate comes before the body is touched.
-      const declared = declaredLength(request);
-      if (declared === null) {
-        return json({ error: "Anmodningen mangler Content-Length" }, request, noStore, 411);
-      }
-      if (declared > MAX_UPLOAD_BYTES) {
-        return json({ error: "Anmodningen er for stor" }, request, noStore, 413);
-      }
-      let form: MultipartForm;
-      try {
-        form = await request.formData();
-      } catch {
-        return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
-      }
+      const form = await readMultipart(request);
+      if (form instanceof Response) return form;
       const payloadPart = form.get("payload");
       let payload: Record<string, unknown> | null = null;
       try {
@@ -807,19 +810,8 @@ async function handle(request: Request): Promise<Response> {
     }
 
     if (action === "images") {
-      const declared = declaredLength(request);
-      if (declared === null) {
-        return json({ error: "Anmodningen mangler Content-Length" }, request, noStore, 411);
-      }
-      if (declared > MAX_UPLOAD_BYTES) {
-        return json({ error: "Anmodningen er for stor" }, request, noStore, 413);
-      }
-      let form: MultipartForm;
-      try {
-        form = await request.formData();
-      } catch {
-        return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
-      }
+      const form = await readMultipart(request);
+      if (form instanceof Response) return form;
       const photos = await readPhotoParts(form);
       if ("error" in photos) return json({ error: photos.error }, request, noStore, 422);
       // Replaces this post's rows only; the bucket objects stay — they are
@@ -890,20 +882,20 @@ async function handle(request: Request): Promise<Response> {
     if (!agent) {
       // 200 on POST so a One-Click provider retrying a deleted agent's token
       // gets a terminal answer instead of hammering the endpoint.
-      return afmeldPage(
+      return shellPage(
         `<p>Linket virker ikke længere. Dine lejeagenter kan du administrere under <a href="/konto">Min konto</a>.</p>`,
         request.method === "POST" ? 200 : 404,
       );
     }
     if (request.method === "POST") {
       await sql`UPDATE agents SET active = false WHERE id = ${agent.id}`;
-      return afmeldPage(
+      return shellPage(
         `<p>Lejeagenten “${escapeHtml(agent.name)}” sender ikke flere mails. ` +
           `Dine andre lejeagenter er stadig aktive — administrér dem under <a href="/konto">Min konto</a>.</p>`,
         200,
       );
     }
-    return afmeldPage(
+    return shellPage(
       `<p>Vil du afmelde lejeagenten “${escapeHtml(agent.name)}”? Den sender så ikke flere mails.</p>` +
         `<form method="post" action="/agent/afmeld?token=${escapeHtml(encodeURIComponent(token))}">` +
         `<button type="submit">Afmeld lejeagent</button></form>` +
