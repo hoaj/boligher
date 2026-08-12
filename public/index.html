@@ -551,18 +551,20 @@
   /* Where the listing came from, as the last pill in the row. "fb" set bold,
      lowercase and tight apes the Facebook wordmark closely enough to read as
      the logo without embedding their proprietary font — the page loads no
-     external resources. A boligher-authored listing gets the accent instead
-     of the scrim: the one coloured pill on the grid, because those are the
-     posts worth pulling the eye to. --panel as its text keeps AA in both
-     schemes (white on dark green by day, near-black on light green by night). */
+     external resources. A boligher-authored listing gets the grid's one
+     coloured pill: porcelain cobalt, the second colour every Dane knows
+     (Royal Copenhagen blue), muted to sit with the Københavnergrøn accent.
+     Deliberately NOT the accent itself — green already means "active control"
+     on this page, and the pill is a claim about the listing, not a state.
+     6.9:1 white-on-cobalt; the dark block flips it like the accent flips. */
   .kind.src-fb {
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-weight: 700;
     letter-spacing: -0.03em;
   }
   .kind.src-boligher {
-    background: var(--accent);
-    color: var(--panel);
+    background: #2f5d8a;
+    color: #fff;
   }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
@@ -778,6 +780,8 @@
      palette exists to avoid; hover restores the photo so it can still be judged. */
   @media (prefers-color-scheme: dark) {
     .thumb img { filter: brightness(0.88); transition: filter 0.12s ease; }
+    /* Pale porcelain on ink, 8.1:1 — the same flip the accent tokens make. */
+    .kind.src-boligher { background: #a3c2de; color: #252725; }
     .card:hover .thumb img { filter: none; }
   }
 
@@ -1382,10 +1386,11 @@ function dwellingBadge(listing, derived) {
 }
 
 // The listing's provenance as a pill: "fb" for a scraped Facebook post, the
-// accent-coloured "Boligher-opslag" for one its landlord typed in here. The
-// fb pill's visible text says nothing to a screen reader, so the label does.
+// cobalt "boligher-opslag" — lowercase, like the wordmark — for one its
+// landlord typed in here. The fb pill's visible text says nothing to a
+// screen reader, so the label does.
 function sourcePill(source) {
-  if (source === "manual") return el("span", "kind src-boligher", "Boligher-opslag");
+  if (source === "manual") return el("span", "kind src-boligher", "boligher-opslag");
   const pill = el("span", "kind src-fb", "fb");
   pill.setAttribute("role", "img");
   pill.setAttribute("aria-label", "Fra Facebook");
