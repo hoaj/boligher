@@ -875,7 +875,8 @@ function renderGate() {
   box.append(el("p", null, "Opslaget knyttes til din konto, så du kan rette, forny og deaktivere det igen."));
   const row = el("div", "gate-actions");
   const next = encodeURIComponent(location.pathname + location.search);
-  for (const [provider, label] of [["google", "Fortsæt med Google"], ["facebook", "Fortsæt med Facebook"]]) {
+  // Facebook login is hidden until the Facebook app works; the backend route stays.
+  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
     const link = el("a", "btn", label);
     link.href = `/auth/${provider}/start?next=${next}`;
     row.append(link);

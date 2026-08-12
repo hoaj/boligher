@@ -264,12 +264,13 @@ function renderLogin() {
   main.append(el("p", "lede",
     next?.includes("opretagent")
       ? "Log ind for at oprette din lejeagent. Du får en mail, når nye opslag matcher dine filtre."
-      : "Log ind med Google eller Facebook — boligher bruger ingen adgangskoder."));
+      : "Log ind med Google — boligher bruger ingen adgangskoder."));
 
   // Without a next of its own, login lands back here — the page the user asked for.
   const target = next ?? "/konto";
   const providers = el("div", "providers");
-  for (const [provider, label] of [["google", "Fortsæt med Google"], ["facebook", "Fortsæt med Facebook"]]) {
+  // Facebook login is hidden until the Facebook app works; the backend route stays.
+  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
     const a = el("a", "btn choice", label);
     a.href = `/auth/${provider}/start?next=${encodeURIComponent(target)}`;
     providers.append(a);
