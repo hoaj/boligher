@@ -22,6 +22,14 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/vaerlserkobenhavn",
   // Boliger København — whole homes city-wide
   "https://www.facebook.com/groups/boliger.koebenhavn",
+  // On trial since 2026-08: the four remaining "brug"-tested groups whose
+  // names don't resolve logged-out. Each was a separate entry in the 2023
+  // list, so none should duplicate an active group. Name them in GROUP_NAMES
+  // once the fetched posts reveal what they are; drop any that stays empty.
+  "https://www.facebook.com/groups/392100670895026",
+  "https://www.facebook.com/groups/276651505784150",
+  "https://www.facebook.com/groups/903433176531524",
+  "https://www.facebook.com/groups/714147912053272",
 ];
 
 /**
@@ -34,8 +42,6 @@ export const GROUP_URLS = [
  *   lejlighederNorrebro                 Lejligheder til leje på Nørrebro — whole apartments, confirmed
  *                                       public; removed on request 2026-08, ingest_state watermark
  *                                       deleted with it. Re-adding pays a cold start.
- *   392100670895026 / 276651505784150 / 903433176531524 / 714147912053272
- *                                       unidentifiable logged-out; check in a browser before paying a cold start
  *
  * Tested BAD in 2023 — do not re-pay for these:
  *   246497169585891 ("gav dårlige resultat"), 927654390605074, 202556487836655,
