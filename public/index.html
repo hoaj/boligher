@@ -535,6 +535,25 @@
     color: #fff;
     font-size: 12px;
   }
+  /* Where the listing came from — a scraped Facebook post or one typed into
+     boligher — as a monochrome stamp in the free corner, on the same scrim as
+     +N and the pills. Metadata, not a logo ad, hence no brand colour. */
+  .src-mark {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .src-mark svg { width: 10px; height: 10px; }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -1352,8 +1371,32 @@ function dwellingBadge(listing, derived) {
   return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
 }
 
+// The Facebook "f" letterform: the one glyph readers already know as "this
+// lives on Facebook". White on the scrim, never brand blue — it marks origin.
+const FB_PATH =
+  "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
+
+function sourceMark(source) {
+  const manual = source === "manual";
+  const mark = el("span", "src-mark", manual ? "b" : null);
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", manual ? "Oprettet på boligher.dk" : "Fra Facebook");
+  if (!manual) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 320 512");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", FB_PATH);
+    path.setAttribute("fill", "currentColor");
+    svg.append(path);
+    mark.append(svg);
+  }
+  return mark;
+}
+
 function thumb(listing, text, badge) {
   const wrap = el("div", "thumb");
+  const mark = sourceMark(listing.source);
   const images = (Array.isArray(listing.images) ? listing.images : []).filter((i) => i && i.hash);
   const first = images[0];
 
@@ -1363,6 +1406,7 @@ function thumb(listing, text, badge) {
   if (!first) {
     textThumb(wrap, text);
     if (badge) wrap.append(badge);
+    wrap.append(mark);
     return wrap;
   }
 
@@ -1384,11 +1428,13 @@ function thumb(listing, text, badge) {
     wrap.replaceChildren();
     textThumb(wrap, text);
     if (badge) wrap.append(badge);
+    wrap.append(mark);
   }, { once: true });
 
   wrap.append(img);
   if (images.length > 1) wrap.append(el("span", "more-images", `+${images.length - 1}`));
   if (badge) wrap.append(badge);
+  wrap.append(mark);
   return wrap;
 }
 
