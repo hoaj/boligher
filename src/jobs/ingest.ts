@@ -1,7 +1,7 @@
 import { ApifyClient } from "apify-client";
 import { ACTOR_ID, GROUP_URLS, RESULTS_LIMIT } from "../config";
 import { migrate } from "../db/pg";
-import { pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
+import { assertBucketConfig, pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
 import { collectUsage } from "../usage";
@@ -92,6 +92,7 @@ async function main(runStarted: Date): Promise<void> {
 
   const token = process.env.APIFY_TOKEN;
   if (!token) throw new Error("Missing APIFY_TOKEN");
+  assertBucketConfig();
   const client = new ApifyClient({ token });
 
   let totalNew = 0;

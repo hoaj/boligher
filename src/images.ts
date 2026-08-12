@@ -347,6 +347,15 @@ export async function putImage(
   return { rows: inserted.length, hash };
 }
 
+/**
+ * Ingest calls this before spending anything on Apify: a run without bucket
+ * config still exits 0, but every photo it should have archived expires with
+ * its CDN link a few days later, unrecoverable.
+ */
+export function assertBucketConfig(): void {
+  s3();
+}
+
 async function storeOne(legacyId: string, url: string, position: number): Promise<number> {
   const image = await download(url);
   return (await putImage(legacyId, position, image)).rows;
