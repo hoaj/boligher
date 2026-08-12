@@ -89,6 +89,12 @@ export const FRESH_DAYS = 14;
 export const RAILWAY_WORKSPACE_ID = "9a3a40c6-14fe-4717-aa12-b206402a7798";
 
 /**
+ * The Cloudflare account holding the boligher.dk zone. Not a secret — every
+ * query against it still needs CLOUDFLARE_API_TOKEN.
+ */
+export const CLOUDFLARE_ACCOUNT_ID = "951153eafd24861bdaa92f255f7d26e0";
+
+/**
  * Display names for the admin pages only — the URL stays the identity
  * everywhere else (see the watermark trap in CLAUDE.md). An unmapped group
  * falls back to its URL slug.
