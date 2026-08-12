@@ -1463,25 +1463,29 @@ function updateSummary(shown, truncated) {
     summary.textContent = "indlæser…";
     return;
   }
+  // The default view only reaches two weeks back, and a bare count reads as
+  // the whole market. Say so — unless "Vis opslag ældre end 2 uger" has
+  // widened the window and the qualifier would be wrong.
+  const suffix = $("#includeOld").checked ? "" : " de sidste 2 uger";
   // matchCount counts the rows these filters match. The old denominator was the
   // whole corpus, so "viser de første 200 af 400" was true of an unfiltered page
   // and of a page filtered down to 40 — and users tightened filters because of it.
   if (matchCount != null) {
     summary.textContent =
       shown >= matchCount
-        ? `${nf.format(matchCount)} opslag`
-        : `viser ${nf.format(shown)} af ${nf.format(matchCount)} opslag`;
+        ? `${nf.format(matchCount)} opslag${suffix}`
+        : `viser ${nf.format(shown)} af ${nf.format(matchCount)} opslag${suffix}`;
     return;
   }
   const total = reachableTotal();
   if (truncated) {
-    summary.textContent = `viser de første ${nf.format(shown)} opslag`;
+    summary.textContent = `viser de første ${nf.format(shown)} opslag${suffix}`;
     return;
   }
   summary.textContent =
     total == null || shown >= total
-      ? `${nf.format(shown)} opslag vist`
-      : `${nf.format(shown)} af ${nf.format(total)} opslag vist`;
+      ? `${nf.format(shown)} opslag vist${suffix}`
+      : `${nf.format(shown)} af ${nf.format(total)} opslag vist${suffix}`;
 }
 
 function updateToggle() {
