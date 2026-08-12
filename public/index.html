@@ -32,10 +32,10 @@
   .wordmark {
     position: relative;
     margin: 0;
-    padding: 4px 11px;
+    padding: 5px 13px;
     border: 1px solid var(--accent);
     border-radius: 3px;
-    font-size: 17px;
+    font-size: 20px;
     line-height: 1;
     font-weight: 600;
     letter-spacing: -0.015em;
@@ -52,11 +52,10 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  /* The create cluster owns the header's right edge — empty while logged out
-     and before /api/me answers, so account and toggle never jump. */
-  /* Empty (logged out, and until /api/me answers) it stays in the flow at
-     zero width: the auto margin is what parks the account cluster on the
-     right edge, whether or not the buttons are there. */
+  /* The create cluster owns the header's right edge — empty until /api/me
+     answers, so account and toggle never jump. It stays in the flow at zero
+     width: the auto margin is what parks the account cluster on the right
+     edge, whether or not the buttons are there. */
   .create-nav { display: flex; gap: 8px; margin-left: auto; }
   /* Plain text links, same voice as the admin header nav — no frame. */
   .create-nav a,
@@ -550,6 +549,7 @@
     left: 8px;
     bottom: 8px;
     display: flex;
+    align-items: center; /* the round fb mark is shorter than a pill */
     gap: 6px;
     max-width: calc(100% - 60px); /* never under .more-images */
   }
@@ -564,23 +564,34 @@
     color: #fff;
     font-size: 12px;
   }
-  /* Where the listing came from, as the last pill in the row. "fb" set bold,
-     lowercase and tight apes the Facebook wordmark closely enough to read as
-     the logo without embedding their proprietary font — the page loads no
-     external resources. A boligher-authored listing gets the grid's one
-     coloured pill: porcelain cobalt, the second colour every Dane knows
-     (Royal Copenhagen blue), muted to sit with the Københavnergrøn accent.
-     Deliberately NOT the accent itself — green already means "active control"
-     on this page, and the pill is a claim about the listing, not a state.
-     6.9:1 white-on-cobalt; the dark block flips it like the accent flips. */
-  .kind.src-fb {
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+  /* Where the listing came from, at the end of the badge row. Facebook's own
+     mark, monochrome: the pills' grey scrim in place of brand blue, with the
+     real letterform in white — the logo's shape is what carries it at 20px,
+     and the colour stays ours. The f meets the bottom edge as it does in the
+     mark, so the flex end-alignment and the 4:5 svg box are load-bearing.
+     A boligher-authored listing gets the grid's one coloured pill instead:
+     Nyboder ochre, the yellow Copenhagen paints its oldest terraces, warm
+     enough to sit with the limewashed neutrals. Deliberately NOT the accent —
+     green means "active control" everywhere else on this page, and the pill
+     is a claim about the listing, not a state. Nor is it the --warn amber:
+     that token is pale, text-only and confined to the detail page, so the two
+     never meet. 8.2:1 with the ink, and one value for both schemes because
+     the pill always sits on a photo, never on --panel. */
+  .src-fb {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    overflow: hidden;
   }
+  .src-fb svg { width: 10px; height: 16px; fill: #fff; }
   .kind.src-boligher {
-    background: #2f5d8a;
-    color: #fff;
+    background: #e3ad3c;
+    color: #1c1e1c;
   }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
@@ -796,8 +807,6 @@
      palette exists to avoid; hover restores the photo so it can still be judged. */
   @media (prefers-color-scheme: dark) {
     .thumb img { filter: brightness(0.88); transition: filter 0.12s ease; }
-    /* Pale porcelain on ink, 8.1:1 — the same flip the accent tokens make. */
-    .kind.src-boligher { background: #a3c2de; color: #252725; }
     .card:hover .thumb img { filter: none; }
   }
 
@@ -1403,16 +1412,29 @@ function dwellingBadge(listing, derived) {
   return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
 }
 
-// The listing's provenance as a pill: "fb" for a scraped Facebook post, the
-// cobalt "boligher-opslag" — lowercase, like the wordmark — for one its
-// landlord typed in here. The fb pill's visible text says nothing to a
-// screen reader, so the label does.
+// Facebook's f, drawn rather than typed: no font on the machine carries this
+// letterform, and the page loads nothing external. The box is the glyph's own
+// 320x512, so the svg is sized 4:5 and bottom-aligned to meet the circle edge.
+const FB_F =
+  "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
+
+// The listing's provenance beside the dwelling badge: the grey Facebook mark
+// for a scraped post, the gold "boligher-opslag" — lowercase, like the
+// wordmark — for one its landlord typed in here. The mark carries no text at
+// all, so the label is the only thing a screen reader gets.
 function sourcePill(source) {
   if (source === "manual") return el("span", "kind src-boligher", "boligher-opslag");
-  const pill = el("span", "kind src-fb", "fb");
-  pill.setAttribute("role", "img");
-  pill.setAttribute("aria-label", "Fra Facebook");
-  return pill;
+  const mark = el("span", "src-fb");
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", "Fra Facebook");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 320 512");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", FB_F);
+  svg.append(path);
+  mark.append(svg);
+  return mark;
 }
 
 function thumb(listing, text, badge) {
@@ -1988,18 +2010,23 @@ function renderAccount() {
 }
 
 /**
- * The two create actions, one click from anywhere once logged in. Logged out
- * the cluster stays empty: "Opret opslag" gates on login at /opret anyway, and
- * the lejeagent button in the filter panel already routes through login.
+ * The two create actions, one click from anywhere — logged out too, so the
+ * header advertises them: "Opret opslag" lands on /opret's own login gate,
+ * and the lejeagent button hands off to login the same way the filter
+ * panel's does, resuming with the naming row open.
  */
 function renderCreateNav() {
   createNavEl.replaceChildren();
-  if (!me) return;
   const opret = el("a", null, "Opret opslag");
   opret.href = "/opret";
   const agent = el("button", null, "Opret lejeagent");
   agent.type = "button";
   agent.addEventListener("click", () => {
+    // Rendered only after /api/me answers, so me is settled here.
+    if (!me) {
+      location.href = agentLoginUrl();
+      return;
+    }
     if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") openAgentForm();
     // focus() also scrolls the row into view, open or just opened.
     agentFormEl.querySelector("input")?.focus();

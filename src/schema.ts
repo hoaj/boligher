@@ -160,7 +160,9 @@ export const listingSchema = z.object({
   application_deadline: z.string().nullable().describe("ISO YYYY-MM-DD. The ansøgningsfrist — not the move-in date, not the interview date."),
 
   tenancy: z.object({
-    term: z.enum(["open_ended", "fixed_term", "unknown"]),
+    term: z
+      .enum(["open_ended", "fixed_term", "unknown"])
+      .describe('"open_ended" only when stated ("ubegrænset lejeperiode", "ingen tidsbegrænsning"); "fixed_term" when an end is stated; otherwise "unknown".'),
     min_stay_months: z.number().nullable().describe('Minimum expected stay, contractual or social ("mindst ét år").'),
     end_date: z
       .string()
