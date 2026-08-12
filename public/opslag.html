@@ -222,7 +222,13 @@ const HOME_SQM_LABEL = {
   lejlighed: "Hele lejligheden", hus: "Hele huset", anneks: "Hele annekset",
   kolonihave: "Hele kolonihavehuset",
 };
-const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
+const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset" };
+// A known length beats the bare open/fixed label; the label beats nothing.
+// Both the key-figures tile and the facts table print this same string.
+function leaseText(d) {
+  const lease = d.duration_months != null ? `${d.duration_months} måneder` : TERM[d.lease_term_resolved] ?? null;
+  return lease && d.extension_possible ? `${lease} med evt. forlængelse` : lease;
+}
 const RESTRICTION = {
   no_children: "Ingen børn", no_pets: "Ingen kæledyr", no_smoking_indoors: "Rygning forbudt indendørs",
   no_couples: "Ikke til par", couples_welcome: "Par er velkomne",
@@ -319,12 +325,7 @@ function keyFigures(l, d) {
   // An asap row's available_from is the model echoing the post's own date, so
   // it must not print; null renders the tile's usual "Ikke oplyst".
   add("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
-  // A known length beats the bare open/fixed label; the label beats nothing.
-  const lease =
-    d.duration_months != null ? `${d.duration_months} måneder` :
-    d.lease_term_resolved === "open_ended" ? "Tidsubegrænset" :
-    d.lease_term_resolved === "fixed_term" ? "Tidsbegrænset" : null;
-  add("Lejeperiode", lease);
+  add("Lejeperiode", leaseText(d));
   add("Ved indflytning", kr(d.move_in_cost_dkk));
   return dl;
 }
@@ -360,8 +361,7 @@ function aiFacts(l, d) {
   );
   row("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
   row("Fraflytning", longDate(l.tenancy?.end_date));
-  row("Lejeperiode", d.duration_months != null ? `${d.duration_months} måneder` : null);
-  row("Lejeforhold", TERM[d.lease_term_resolved] !== "Ikke oplyst" ? TERM[d.lease_term_resolved] : null);
+  row("Lejeperiode", leaseText(d));
   row("Mindste lejetid", l.tenancy?.min_stay_months != null ? `${l.tenancy.min_stay_months} måneder` : null);
   row("Ansøgningsfrist", longDate(l.application_deadline));
   row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
