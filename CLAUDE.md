@@ -220,6 +220,31 @@ Deploy with `railway up --service web|worker --detach`, then poll
 `railway deployment list` until `SUCCESS` — `up --detach` returning only means
 the build was queued.
 
+## Finishing a fix or a feature
+
+**Not done until it is live.** A branch with a green typecheck is half the job.
+Finish every fix or feature by merging the PR to `main`, deleting the branch,
+removing the worktree, and deploying the affected service — then confirm the
+deploy reached `SUCCESS` and, for a frontend change, that the served file
+actually differs (see the `railway up` trap above; the wrong-tree failure looks
+exactly like success). Say which service you deployed, or say explicitly that
+none needed it.
+
+**Every correction to a listing is a pipeline question.** When the user points
+at a post and says it is wrong, fixing that post is the smaller half. Ask what
+let it through, and name the answer even when it is "nothing":
+
+| Where it went wrong | What to change | Cost |
+|---|---|---|
+| The model read the text wrong | `src/prompt.ts`, occasionally `src/schema.ts` | new posts only, unless `SCHEMA_VERSION` bumps |
+| The model was right, the interpretation wasn't | `src/derive.ts` | free — `bun run rederive` |
+| Extraction and derivation are both right | the frontend — a label, a format, a fallback | free |
+| One bad post, rules already correct | delete the `listings` row, `bun run extract` | one model call |
+
+Re-extract the named post afterwards and check the fix landed on it. If the
+correction is purely presentational, say so — an invented prompt tweak costs
+money and makes the prompt worse.
+
 ## Style
 
 Comments explain **why**, never what. Danish for anything a user reads, English

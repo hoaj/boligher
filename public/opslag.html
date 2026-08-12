@@ -242,7 +242,8 @@ const HOME_SQM_LABEL = {
   lejlighed: "Hele lejligheden", hus: "Hele huset", anneks: "Hele annekset",
   kolonihave: "Hele kolonihavehuset",
 };
-const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset" };
+// "Tidsubegrænset" reads as "Tidsbegrænset" at a glance — one letter apart, opposite meaning.
+const TERM = { open_ended: "Ubegrænset", fixed_term: "Tidsbegrænset" };
 // A known length beats the bare open/fixed label; the label beats nothing.
 // Both the key-figures tile and the facts table print this same string.
 function leaseText(d) {
