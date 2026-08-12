@@ -58,11 +58,22 @@
      zero width: the auto margin is what parks the account cluster on the
      right edge, whether or not the buttons are there. */
   .create-nav { display: flex; gap: 8px; margin-left: auto; }
-  .create-nav a {
+  /* Plain text links, same voice as the admin header nav — no frame. */
+  .create-nav a,
+  .create-nav button {
     display: inline-flex;
     align-items: center;
+    padding: 3px 10px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--muted);
     text-decoration: none;
+    cursor: pointer;
   }
+  .create-nav a:hover,
+  .create-nav button:hover { color: var(--ink); }
   .account { position: relative; }
   .popover {
     position: absolute;
@@ -1961,9 +1972,9 @@ function renderAccount() {
 function renderCreateNav() {
   createNavEl.replaceChildren();
   if (!me) return;
-  const opret = el("a", "btn", "Opret opslag");
+  const opret = el("a", null, "Opret opslag");
   opret.href = "/opret";
-  const agent = el("button", "btn", "Opret lejeagent");
+  const agent = el("button", null, "Opret lejeagent");
   agent.type = "button";
   agent.addEventListener("click", () => {
     // The naming row lives in the filter panel, next to the filters it reads —
