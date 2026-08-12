@@ -1467,14 +1467,11 @@ function updateSummary(shown, truncated) {
   // the whole market. Say so — unless "Vis opslag ældre end 2 uger" has
   // widened the window and the qualifier would be wrong.
   const suffix = $("#includeOld").checked ? "" : " de sidste 2 uger";
-  // matchCount counts the rows these filters match. The old denominator was the
-  // whole corpus, so "viser de første 200 af 400" was true of an unfiltered page
-  // and of a page filtered down to 40 — and users tightened filters because of it.
+  // matchCount counts the rows these filters match. Paging is not the reader's
+  // problem: "viser 200 af 255" made a full page look filtered, so the summary
+  // states the match count alone and leaves the remainder to "Hent flere".
   if (matchCount != null) {
-    summary.textContent =
-      shown >= matchCount
-        ? `${nf.format(matchCount)} opslag${suffix}`
-        : `viser ${nf.format(shown)} af ${nf.format(matchCount)} opslag${suffix}`;
+    summary.textContent = `${nf.format(matchCount)} opslag${suffix}`;
     return;
   }
   const total = reachableTotal();
