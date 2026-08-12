@@ -52,11 +52,23 @@
 
   .gallery { display: grid; gap: 8px; margin: 0 0 22px; }
   .gallery .lead {
+    position: relative;
     aspect-ratio: 3 / 2;
     max-height: 62vh; border-radius: var(--radius); overflow: hidden;
     background: var(--accent-soft); border: 1px solid var(--line);
   }
   .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .lead.loading img { opacity: 0; }
+  .lead.loading::after {
+    content: ""; position: absolute; inset: 0; margin: auto;
+    width: 28px; height: 28px;
+    border: 3px solid var(--line); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .lead.loading::after { animation-duration: 2s; }
+  }
   /* The scroll container clips at its padding edge, so the selected thumb's
      ring (2px outline, 1px offset) needs 3px of padding to render; the
      negative margin keeps the thumbs aligned with the lead image. */
@@ -273,9 +285,20 @@ function gallery(images) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
   const img = document.createElement("img");
-  img.src = `/img/${encodeURIComponent(images[0].hash)}`;
   img.alt = "";
   img.decoding = "async";
+  // Spinner while the full-size image is in flight — on first load and on
+  // every thumbnail swap. Cleared on error too, or it would spin forever.
+  const setLead = (hash) => {
+    const src = `/img/${encodeURIComponent(hash)}`;
+    // Re-selecting the current image fires no load event — don't spin for it.
+    if (img.src.endsWith(src)) return;
+    lead.classList.add("loading");
+    img.src = src;
+  };
+  img.addEventListener("load", () => lead.classList.remove("loading"));
+  img.addEventListener("error", () => lead.classList.remove("loading"));
+  setLead(images[0].hash);
   lead.append(img);
   wrap.append(lead);
 
@@ -294,7 +317,7 @@ function gallery(images) {
       t.decoding = "async";
       button.append(t);
       button.addEventListener("click", () => {
-        img.src = `/img/${encodeURIComponent(image.hash)}`;
+        setLead(image.hash);
         for (const other of strip.children) other.removeAttribute("aria-current");
         button.setAttribute("aria-current", "true");
       });
