@@ -21,7 +21,9 @@ export DATABASE_URL="postgresql://postgres:${PGPASS}@reseau.proxy.rlwy.net:47287
 ```
 
 S3 credentials come the same way, from `railway bucket credentials --bucket
-boligher-images --json` → `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`,
+boligher-images --json` — but the JSON keys are camelCase (`endpoint`,
+`accessKeyId`, `secretAccessKey`, `bucketName`), not the `S3_*` names the app
+reads. Map them when exporting `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`,
 `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`.
 
 **`.env` is denied to you** by the user's permission settings — you can neither
