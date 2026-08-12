@@ -52,10 +52,18 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  /* The account cluster owns the header's right edge — the auto margin moved
-     here from .filter-toggle, which now just follows it. The div stays in the
-     flow while empty, so the toggle never jumps when /api/me answers. */
-  .account { position: relative; margin-left: auto; }
+  /* The create cluster owns the header's right edge — empty while logged out
+     and before /api/me answers, so account and toggle never jump. */
+  /* Empty (logged out, and until /api/me answers) it stays in the flow at
+     zero width: the auto margin is what parks the account cluster on the
+     right edge, whether or not the buttons are there. */
+  .create-nav { display: flex; gap: 8px; margin-left: auto; }
+  .create-nav a {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .account { position: relative; }
   .popover {
     position: absolute;
     top: calc(100% + 6px);
@@ -689,6 +697,14 @@
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
     .filter-toggle { display: inline-flex; }
+    /* Inline beside the wordmark the two create buttons wrapped the account
+       cluster onto a ragged second row; as a deliberate full-width row of
+       their own they read as the page's actions, not header overflow. */
+    .create-nav { order: 5; width: 100%; margin-left: 0; }
+    /* Empty at 100% width it would wrap a phantom row into the gap grid. */
+    .create-nav:empty { display: none; }
+    .create-nav > * { flex: 1; justify-content: center; }
+    .account { margin-left: auto; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
@@ -745,7 +761,9 @@
   <h1 class="wordmark">boligher</h1>
   <!-- Deliberately empty until /api/me answers: rendering "Log ind" first and
        swapping to the name a beat later would flash the wrong state at every
-       logged-in visitor. -->
+       logged-in visitor. The create cluster fills only for a logged-in user —
+       these are the two actions the account menu used to bury. -->
+  <div class="create-nav" id="createNav"></div>
   <div class="account" id="account"></div>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
 </header>
@@ -1824,6 +1842,7 @@ addEventListener("pageshow", () => refreshAges());
 /* ---------- account ---------- */
 
 const accountEl = $("#account");
+const createNavEl = $("#createNav");
 
 /** The /api/me user — null while unanswered and while logged out. */
 let me = null;
@@ -1848,6 +1867,7 @@ const mePromise = (async () => {
 })();
 
 function renderAccount() {
+  renderCreateNav();
   accountEl.replaceChildren();
   const first = (me?.name ?? "").trim().split(/\s+/)[0];
   const trigger = el("button", "btn", me ? (first || "Konto") : "Log ind");
@@ -1863,8 +1883,6 @@ function renderAccount() {
   if (me) {
     const konto = el("a", null, "Min konto");
     konto.href = "/konto";
-    const opret = el("a", null, "Opret opslag");
-    opret.href = "/opret";
     // A real form: logout is a POST (the server refuses GET), and a full
     // navigation is the point — the whole page changes state.
     const form = document.createElement("form");
@@ -1873,7 +1891,7 @@ function renderAccount() {
     const out = el("button", null, "Log ud");
     out.type = "submit";
     form.append(out);
-    pop.append(konto, opret, form);
+    pop.append(konto, form);
   } else {
     // Facebook login is hidden until the Facebook app works; the backend route stays.
     for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
@@ -1899,6 +1917,29 @@ function renderAccount() {
   });
 
   accountEl.append(trigger, pop);
+}
+
+/**
+ * The two create actions, one click from anywhere once logged in. Logged out
+ * the cluster stays empty: "Opret opslag" gates on login at /opret anyway, and
+ * the lejeagent button in the filter panel already routes through login.
+ */
+function renderCreateNav() {
+  createNavEl.replaceChildren();
+  if (!me) return;
+  const opret = el("a", "btn", "Opret opslag");
+  opret.href = "/opret";
+  const agent = el("button", "btn", "Opret lejeagent");
+  agent.type = "button";
+  agent.addEventListener("click", () => {
+    // The naming row lives in the filter panel, next to the filters it reads —
+    // on a narrow screen that panel is the overlay, so it must open first.
+    if (getComputedStyle($("#filters")).display === "none") $("#filterToggle").click();
+    if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") openAgentForm();
+    // focus() also scrolls the panel to the row, open or just opened.
+    agentFormEl.querySelector("input")?.focus();
+  });
+  createNavEl.append(opret, agent);
 }
 
 function closeAccountMenu() {
