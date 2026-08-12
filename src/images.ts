@@ -1,4 +1,5 @@
 import { S3Client } from "bun";
+import { BLOCKED_LINK_DOMAINS, FRESH_DAYS } from "./config";
 import { sql } from "./db/pg";
 import { mapLimit } from "./runner";
 import type { FacebookGroupPost } from "./types";
@@ -519,4 +520,111 @@ export async function getImage(hash: string): Promise<{ body: Bun.S3File; conten
   if (!row) return null;
 
   return { body: s3().file(row.key), contentType: row.content_type };
+}
+
+export interface PruneStats {
+  images: number;
+  bytes: number;
+  thumbs: number;
+  failed: number;
+}
+
+/**
+ * Delete the photos of listings the default view no longer shows: clusters
+ * with no post in FRESH_DAYS. The predicate mirrors the web's isFresh() — the
+ * cluster's newest copy, never the owning post's own age — because a bump
+ * restarts the visibility clock and must keep the older copies' photos with
+ * it. Photo-only posts that never joined a cluster gate on their own age; no
+ * card can reach their images either way.
+ *
+ * Once the CDN links have expired an original cannot come back, so this is
+ * the pipeline's one deliberately destructive step. A bumped listing regains
+ * photos anyway: the bump is a fresh post whose attachments carry new signed
+ * URLs, and the next ingest downloads them again.
+ */
+export async function pruneStaleImages(): Promise<PruneStats> {
+  const rows = (await sql`
+    SELECT i.hash, i.key, i.thumb_key, i.bytes
+    FROM images i
+    JOIN posts p ON p.legacy_id = i.legacy_id
+    WHERE p.posted_at < current_date - ${FRESH_DAYS}
+      AND NOT EXISTS (
+        SELECT 1 FROM posts fp
+        WHERE fp.listing_group = p.listing_group
+          AND fp.posted_at >= current_date - ${FRESH_DAYS})
+  `) as Array<{ hash: string; key: string; thumb_key: string | null; bytes: number }>;
+
+  return deleteImages(rows);
+}
+
+type ImageRow = { hash: string; key: string; thumb_key: string | null; bytes: number };
+
+async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
+  const stats: PruneStats = { images: 0, bytes: 0, thumbs: 0, failed: 0 };
+  await mapLimit(rows, DOWNLOAD_CONCURRENCY, async (row) => {
+    try {
+      // Row first, object second: a crash between the two leaves an orphaned
+      // object in the bucket, never a row pointing at missing bytes.
+      await sql`DELETE FROM images WHERE hash = ${row.hash}`;
+      await s3().file(row.key).delete();
+      stats.images += 1;
+      stats.bytes += row.bytes;
+      if (row.thumb_key) {
+        // A rendition is only orphaned if no surviving row still points at it.
+        const shared = (await sql`SELECT 1 FROM images WHERE thumb_key = ${row.thumb_key}`) as unknown[];
+        if (shared.length === 0) {
+          await s3().file(row.thumb_key).delete();
+          stats.thumbs += 1;
+        }
+      }
+    } catch (error) {
+      stats.failed += 1;
+      console.warn(`  prune of ${row.key}: ${error instanceof Error ? error.message : error}`);
+    }
+  });
+
+  return stats;
+}
+
+/**
+ * Delete every post that funnels readers to a blocked aggregator site — a
+ * teaser line and an outbound link is not a listing. Matching happens in SQL
+ * against the stored rows, not at insert time, so the blocklist is
+ * retroactive: adding a domain to BLOCKED_LINK_DOMAINS cleans the archive on
+ * the next ingest, not just future fetches. Runs before image download and
+ * extraction, so a blocked post never costs a model call.
+ *
+ * Image objects go first because the posts DELETE cascades the images rows
+ * that name them; listings cascade with the posts.
+ */
+export async function purgeBlockedPosts(): Promise<{ posts: number; images: number }> {
+  if (BLOCKED_LINK_DOMAINS.length === 0) return { posts: 0, images: 0 };
+
+  const blocked = (await sql`
+    SELECT p.legacy_id FROM posts p
+    WHERE EXISTS (
+      SELECT 1 FROM jsonb_array_elements_text(${BLOCKED_LINK_DOMAINS}::jsonb) AS d(domain)
+      WHERE p.raw->>'link' ILIKE '%' || d.domain || '%'
+         OR p.raw->'sharedPost'->>'link' ILIKE '%' || d.domain || '%'
+         OR p.text ILIKE '%' || d.domain || '%')
+  `) as Array<{ legacy_id: string }>;
+  if (blocked.length === 0) return { posts: 0, images: 0 };
+  const ids = blocked.map((r) => r.legacy_id);
+
+  const imageRows = (await sql`
+    SELECT hash, key, thumb_key, bytes FROM images
+    WHERE legacy_id IN (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb))
+  `) as ImageRow[];
+  const { images } = await deleteImages(imageRows);
+
+  await sql`
+    DELETE FROM extraction_failures
+    WHERE listing_group IN (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb))
+  `;
+  await sql`
+    DELETE FROM posts
+    WHERE legacy_id IN (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb))
+  `;
+
+  return { posts: ids.length, images };
 }

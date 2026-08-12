@@ -108,7 +108,16 @@ export const listingSchema = z.object({
       .describe(
         "Monthly rent in DKK for the advertised unit, single occupant. Anchor on husleje/lejen/leje/rent. " +
           'REJECT any number following depositum, indskud, forudbetalt, indflytningspris, "i alt" or "Move-In-Price" — ' +
-          "the largest figure in a post is usually the move-in total, not the rent.",
+          "the largest figure in a post is usually the move-in total, not the rent. " +
+          "A lump sum priced for the whole stay belongs in period_total_dkk, never here.",
+      ),
+    period_total_dkk: z
+      .number()
+      .nullable()
+      .describe(
+        'One price for the WHOLE fixed-term stay ("13.000 kr. i alt for perioden", "8.500 for hele opholdet"). ' +
+          "Only when the post prices the stay as a single total instead of a monthly rent. " +
+          "Never a move-in sum of deposit + prepaid + rent.",
       ),
     couple_dkk: z.number().nullable().describe("The distinct second price when the room is also offered to a couple."),
     covers: z
@@ -141,7 +150,13 @@ export const listingSchema = z.object({
     .nullable()
     .describe("Forudbetalt leje as an explicit kroner amount. Never part of deposit, never the rent."),
 
-  available_from: z.string().nullable().describe("ISO YYYY-MM-DD. The EARLIEST move-in the post allows."),
+  available_from: z
+    .string()
+    .nullable()
+    .describe(
+      "ISO YYYY-MM-DD. The EARLIEST move-in the post allows. Null when none is stated or move-in is " +
+        '"med det samme" / "hurtigst muligt" / ASAP — never the post\'s own date.',
+    ),
   application_deadline: z.string().nullable().describe("ISO YYYY-MM-DD. The ansøgningsfrist — not the move-in date, not the interview date."),
 
   tenancy: z.object({
@@ -175,10 +190,6 @@ export const listingSchema = z.object({
     )
     .describe("Only rules the post STATES. Absence means unstated, never 'allowed'."),
 
-  household_size: z
-    .number()
-    .nullable()
-    .describe('People you would live with, counted from the OM OS/bio section. NEVER from "X-værelses".'),
   shared_dinners_per_week: z
     .number()
     .nullable()
@@ -208,11 +219,20 @@ export const listingSchema = z.object({
 
 export type ExtractedListing = z.infer<typeof listingSchema>;
 
-/** Bump when the schema or prompt changes materially, so stale rows re-extract. */
 /**
  * Bump when the schema, the prompt, or the extraction model changes materially,
  * so stale rows re-extract. 4 = the move from GLM-5.2 to gemma-4-31B-it: two
  * models reading the same post make slightly different judgement calls, and a
  * corpus half-extracted by each is not comparable across cards.
+ *
+ * The asap move-in rule (available_from null for "med det samme" etc.)
+ * deliberately did NOT bump: derive.ts reaches the same verdict for old rows
+ * from the stored date and the posting day, so re-extracting the corpus would
+ * buy nothing.
+ *
+ * 5 = rent.period_total_dkk. Short sublets priced as one lump sum ("13.000 kr.
+ * i alt for perioden") tripped the anti-move-in-total rule on "i alt" and came
+ * out priceless; the stored extractions hold no number to rederive from, so
+ * only a re-extraction can recover the price.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;

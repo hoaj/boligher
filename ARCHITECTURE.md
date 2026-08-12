@@ -89,15 +89,18 @@ Hvert run sender `onlyPostsNewerThan = last_post_at - 6 timer` til Apify. Overla
 
 Ved allerførste run er `last_post_at` NULL, og vi henter `onlyPostsNewerThan = "14 days"`.
 
-## Dubletkontrol — tre lag
+## Dubletkontrol — fire lag
 
 | Lag | Nøgle | Fanger |
 |---|---|---|
 | 1 | `legacy_id` (primærnøgle) | Samme opslag hentet igen i overlapsvinduet |
 | 2 | `content_hash` (sha256 af normaliseret tekst) | Reshares — andet post-id, samme tekst |
 | 3 | 5-ords shingles + Jaccard ≥ 0.6 | Let redigerede genopslag |
+| 4 | Samme `author_id` + ord-Jaccard ≥ 0.75 + ens numerisk fingeraftryk | Korte krydsopslag i flere grupper, hvor én rettet dato vælter shingle-målet |
 
 `legacy_id` er det numeriske Facebook-id. Verificeret: det er identisk med tallet i permalink-URL'en på alle opslag i stikprøven, og i modsætning til `id` (base64, indeholder viewer-kontekst) er det stabilt på tværs af kald.
+
+Lag 4 findes, fordi shingles er skrøbelige på korte tekster: ét rettet ord i et opslag på 14 ord fjerner halvdelen af dets 5-grammer. Ordoverlap alene kan til gengæld ikke skelne "samme fremleje, ny dato" fra et bureaus skabelon-opslag, hvor kun prisen er skiftet ud — begge lander på ~0,85. Skillelinjen er tallene: pris, værelser og kvm identificerer boligen, så det numeriske fingeraftryk skal være ens, mens tal, der står op ad et månedsnavn (datoer), er undtaget. Klyngens *nyeste* kopi er den, der vises og ekstraheres fra — et redigeret genopslag overskriver de ældre kopier, mens klyngens id (ældste opslag) bliver stående, så URL og ekstraktionsnøgle er stabile.
 
 ## Billeder — vi er nødt til at gemme dem selv
 

@@ -214,7 +214,7 @@ const TYPE = {
 // Same vocabulary as the card badge in index.html — the card and this page
 // must not name the same dwelling differently.
 const DWELLING = {
-  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus",
+  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus", anneks: "Anneks",
   kollegium: "Kollegium", kolonihave: "Kolonihavehus",
 };
 // A room offer, phrased with the building it sits in. Unlike the card badge,
@@ -222,8 +222,13 @@ const DWELLING = {
 // title, a facts table is the place to be explicit.
 const ROOM_IN_DWELLING = {
   lejlighed: "Værelse i lejlighed", kollektiv: "Værelse i kollektiv",
-  hus: "Værelse i hus", kollegium: "Kollegieværelse",
+  hus: "Værelse i hus", anneks: "Værelse i anneks", kollegium: "Kollegieværelse",
   kolonihave: "Værelse i kolonihavehus",
+};
+// What home_sqm covers, named by the building; "Hele lejemålet" when unread.
+const HOME_SQM_LABEL = {
+  lejlighed: "Hele lejligheden", hus: "Hele huset", anneks: "Hele annekset",
+  kolonihave: "Hele kolonihavehuset",
 };
 const TERM = { open_ended: "Tidsubegrænset", fixed_term: "Tidsbegrænset", unknown: "Ikke oplyst" };
 // Only the owner-preview response (/api/mine/:id) carries `status`; a status in
@@ -323,7 +328,9 @@ function keyFigures(l, d) {
   // room. The facts table below still carries that figure as "Hele lejemålet".
   const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
   add("Størrelse", sqm != null ? `${nf.format(sqm)} kvm` : null);
-  add("Indflytning", longDate(l.available_from));
+  // An asap row's available_from is the model echoing the post's own date, so
+  // it must not print; null renders the tile's usual "Ikke oplyst".
+  add("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
   // A known length beats the bare open/fixed label; the label beats nothing.
   const lease =
     d.duration_months != null ? `${d.duration_months} måneder` :
@@ -360,16 +367,15 @@ function aiFacts(l, d) {
   row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));
   row("Størrelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
   row(
-    d.dwelling === "lejlighed" ? "Hele lejligheden" : d.dwelling === "hus" ? "Hele huset" : "Hele lejemålet",
+    HOME_SQM_LABEL[d.dwelling] ?? "Hele lejemålet",
     l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null,
   );
-  row("Indflytning", longDate(l.available_from));
+  row("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
   row("Fraflytning", longDate(l.tenancy?.end_date));
   row("Lejeperiode", d.duration_months != null ? `${d.duration_months} måneder` : null);
   row("Lejeforhold", TERM[d.lease_term_resolved] !== "Ikke oplyst" ? TERM[d.lease_term_resolved] : null);
   row("Mindste lejetid", l.tenancy?.min_stay_months != null ? `${l.tenancy.min_stay_months} måneder` : null);
   row("Ansøgningsfrist", longDate(l.application_deadline));
-  row("Beboere i forvejen", l.household_size);
   row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
   row("Møblering", FURNISH[l.furnishing]);
   row("Søger", GENDER[l.seeking_gender]);

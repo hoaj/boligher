@@ -6,7 +6,7 @@ const KEY_STORE = "boligher-admin-key";
 
 export const PAGES = [
   ["forbrug", "Forbrug"],
-  ["indhentning", "Indhentning"],
+  ["indhentning", "Scraping jobs"],
   ["grupper", "Grupper"],
   ["moderation", "Moderation"],
 ];
@@ -73,18 +73,22 @@ export function adminPage({ current, onLoad }) {
   }
   let adminKey = localStorage.getItem(KEY_STORE) ?? "";
 
+  // The h1 is for screen readers only: a visible title between the wordmark
+  // and the nav made the tabs shift sideways on every page switch, because
+  // each page name has a different width. The highlighted tab is the visible
+  // page identity.
   document.body.prepend(
     el("header", { class: "site-header" }, [
       el("a", { class: "wordmark", href: "/", text: "boligher" }),
-      el("h1", { class: "summary", text: PAGES.find(([p]) => p === current)?.[1] ?? current }),
+      el("h1", { class: "sr-only", text: PAGES.find(([p]) => p === current)?.[1] ?? current }),
       el("nav", { class: "adminnav", "aria-label": "Admin" },
         PAGES.map(([page, label]) =>
           el("a", {
             href: `/admin/${page}`,
             text: label,
+            "data-label": label,
             ...(page === current ? { "aria-current": "page" } : {}),
           }))),
-      el("div", { class: "header-actions", id: "admin-actions" }),
     ]),
   );
 
@@ -106,7 +110,6 @@ export function adminPage({ current, onLoad }) {
   function showGate(message) {
     gate.hidden = false;
     board.hidden = true;
-    $("#admin-actions").hidden = true;
     $("#gate-error").textContent = message;
     $("#gate-key").focus();
   }
@@ -128,7 +131,6 @@ export function adminPage({ current, onLoad }) {
       if (done !== false) {
         gate.hidden = true;
         board.hidden = false;
-        $("#admin-actions").hidden = false;
       }
     } catch (error) {
       showGate(String(error.message ?? error));
@@ -203,4 +205,61 @@ export function segControl(root, onChange) {
       onChange(button.dataset.value);
     });
   }
+}
+
+/* ---------- period bar ---------- */
+
+/** The preset choices, whole days ending today. */
+export const PERIOD_PRESETS = [7, 14, 30, 90];
+
+// The server thinks in UTC dates (parsePeriod), so the presets must too — a
+// local date after midnight CET would light up no preset.
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Fills a `.panel.filterbar` section with the shared period controls: the
+ * preset buttons and free Fra/Til dates. onChange(from, to) fires on every
+ * choice; the returned set({from, to}) syncs the controls to the period the
+ * server actually answered with, so a preset only stays lit while it matches
+ * the shown data exactly.
+ */
+export function periodBar(section, onChange) {
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Faste perioder" },
+    PERIOD_PRESETS.map((days) =>
+      el("button", { type: "button", "data-value": String(days), "aria-pressed": "false", text: `${days} dage` })));
+  const fromInput = el("input", { type: "date" });
+  const toInput = el("input", { type: "date" });
+  section.append(
+    el("h2", { text: "Periode" }),
+    seg,
+    el("label", {}, [document.createTextNode("Fra"), fromInput]),
+    el("label", {}, [document.createTextNode("Til"), toInput]),
+  );
+
+  for (const button of seg.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      const to = todayUtc();
+      const days = Number(button.dataset.value);
+      const from = new Date(Date.parse(to) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+      onChange(from, to);
+    });
+  }
+  const onInput = () => {
+    if (fromInput.value && toInput.value) onChange(fromInput.value, toInput.value);
+  };
+  fromInput.addEventListener("change", onInput);
+  toInput.addEventListener("change", onInput);
+
+  return {
+    set({ from, to }) {
+      fromInput.value = from;
+      toInput.value = to;
+      const span = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+      for (const button of seg.querySelectorAll("button")) {
+        const on = to === todayUtc() && span === Number(button.dataset.value);
+        button.classList.toggle("on", on);
+        button.setAttribute("aria-pressed", String(on));
+      }
+    },
+  };
 }

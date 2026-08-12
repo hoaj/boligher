@@ -43,7 +43,8 @@ const PLAUSIBLE_KR_PER_SQM = { min: 150, max: 900 };
  */
 const CREDIBLE_KR_PER_SQM = { min: 90, max: 1400 };
 
-export type Dwelling = "kolonihave" | "kollegium" | "kollektiv" | "hus" | "lejlighed" | "unknown";
+export type Dwelling =
+  | "kolonihave" | "kollegium" | "kollektiv" | "anneks" | "hus" | "lejlighed" | "unknown";
 
 /**
  * The subject region: the headline the model wrote, plus the opening of the
@@ -75,9 +76,11 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // Split rækkehus out the day the counts justify their own row.
   { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
   // An anneks is a freestanding building on a house's plot, let as a whole
-  // dwelling; it folds into hus for the same near-empty-row reason. Subject
-  // only: a house offer that merely has one names its hus up top anyway.
-  { key: "hus", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
+  // dwelling. It used to fold into hus, which sold a 6 m² garden building as
+  // "Hus" — its own key now, and the filter row hides while the corpus holds
+  // none, like Hus does. Subject only: a house offer that merely has one
+  // names its hus up top anyway.
+  { key: "anneks", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
   { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
   { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
   // Last resort, only reached when the post never names its dwelling: a storey
@@ -180,6 +183,13 @@ export interface Derived {
   title: string;
   /** What the dwelling is — read from the post text, never from the model. */
   dwelling: Dwelling;
+  /**
+   * Move-in is "med det samme" / "hurtigst muligt" / unstated. The stored
+   * available_from is discarded for these rows — card and detail print no
+   * date; the realistic move-in date (the coming 1st) depends on today and
+   * is computed in the query, like expiry.
+   */
+  move_in_asap: boolean;
 }
 
 /**
@@ -210,6 +220,20 @@ function monthsBetween(startIso: string | null, endIso: string | null): number |
 }
 
 /**
+ * The 1st a mover can realistically hit, seen from `iso`: the next one, or the
+ * following month's when the next is under a week away. Used here only as the
+ * lease-duration anchor for asap listings; the query applies the same rule to
+ * current_date for the move-in filter, where "seen from" must mean today.
+ */
+export function nextFirst(iso: string | null): string | null {
+  if (!iso) return null;
+  const t = Date.parse(iso.slice(0, 10));
+  if (Number.isNaN(t)) return null;
+  const d = new Date(t + 6 * 86_400_000);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+}
+
+/**
  * The model is told to write a Danish headline and often does not: gemma has
  * returned "Hej", "Unknown", and shouted fragments of the poster's own subject
  * line. The prompt cannot be relied on to hold, and the browser is the wrong
@@ -229,7 +253,7 @@ const PAA = new Set<string>([
  * dwelling; "Lejemål" is the honest generic when the text never says.
  */
 const TITLE_KIND: Record<Dwelling, string> = {
-  lejlighed: "Lejlighed", hus: "Hus", kollektiv: "Kollektiv",
+  lejlighed: "Lejlighed", hus: "Hus", anneks: "Anneks", kollektiv: "Kollektiv",
   kollegium: "Kollegium", kolonihave: "Kolonihavehus", unknown: "Lejemål",
 };
 
@@ -260,14 +284,45 @@ export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknow
   return parts.length > 1 ? parts.join(" ") : raw || parts[0]!;
 }
 
-export function derive(listing: ExtractedListing, postText: string): Derived {
+export function derive(listing: ExtractedListing, postText: string, listedAt: string | null): Derived {
   const dwelling = dwellingFor(listing, postText);
   // Widened to string[]: code appends warnings the model cannot see
   // (implausible kr/m²), which are not part of the extraction enum.
   const warnings: string[] = [...listing.warnings];
 
+  // "Indflytningsklart med det samme", "hurtigst muligt", "ASAP" and a post
+  // that names no move-in at all mean the same thing: the room is free now.
+  // The model kept answering these with the post's own date — six of the ten
+  // rows carrying it had no asap wording, pure invention — and expires_on
+  // falls back to available_from, so the listing expired the morning after it
+  // was posted. A date on or before the posting day is therefore evidence of
+  // "available now", never a real constraint, and is discarded.
+  const postedOn = listedAt?.slice(0, 10) ?? null;
+  const moveInAsap =
+    listing.available_from === null || (postedOn !== null && listing.available_from <= postedOn);
+
+  // A stated end date is evidence; tenancy.term is an assertion, and posts that
+  // spell out "1. maj til 1. september" still label themselves "open_ended".
+  // An asap sublet still has a length: it runs from the 1st a mover could
+  // realistically hit at posting time, not from the discarded date.
+  const moveInAnchor = moveInAsap ? nextFirst(postedOn) : listing.available_from;
+  const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
+  const leaseTerm =
+    listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
+
+  // A lump sum for the stay ("13.000 kr. i alt for perioden") is a real price,
+  // not a move-in total; normalise it to the monthly figure every filter, sort
+  // and card speaks. That needs the stay's length: a lump sum with no dates
+  // stays unpriced, and so does a sub-month stay — zero whole months is
+  // nothing to divide by, and one would overstate a two-week rent.
+  const monthlyRent =
+    listing.rent.dkk ??
+    (listing.rent.period_total_dkk !== null && durationMonths !== null && durationMonths >= 1
+      ? Math.round(listing.rent.period_total_dkk / durationMonths)
+      : null);
+
   const extras = listing.monthly_extras.reduce((sum, e) => sum + (e.dkk ?? 0), 0);
-  const rentAllIn = listing.rent.dkk === null ? null : listing.rent.dkk + extras;
+  const rentAllIn = monthlyRent === null ? null : monthlyRent + extras;
   if (listing.monthly_extras.some((e) => e.dkk === null) && !warnings.includes("unpriced_extras")) {
     warnings.push("unpriced_extras");
   }
@@ -276,16 +331,16 @@ export function derive(listing: ExtractedListing, postText: string): Derived {
   // multiply, and only when both halves are actually present.
   const depositDkk =
     listing.deposit?.dkk ??
-    (listing.deposit?.months != null && listing.rent.dkk != null
-      ? listing.deposit.months * listing.rent.dkk
+    (listing.deposit?.months != null && monthlyRent != null
+      ? listing.deposit.months * monthlyRent
       : null);
 
   // Forudbetalt leje is real cash at move-in but never refundable deposit, so
   // it is resolved the same way and kept in its own column.
   const prepaidDkk =
     listing.prepaid_rent_dkk ??
-    (listing.prepaid_rent_months != null && listing.rent.dkk != null
-      ? listing.prepaid_rent_months * listing.rent.dkk
+    (listing.prepaid_rent_months != null && monthlyRent != null
+      ? listing.prepaid_rent_months * monthlyRent
       : null);
 
   // What a tenant actually has to have in the bank. Unknown rent makes the
@@ -321,12 +376,6 @@ export function derive(listing: ExtractedListing, postText: string): Derived {
     warnings.push("implausible_rent_per_sqm");
   }
 
-  // A stated end date is evidence; tenancy.term is an assertion, and posts that
-  // spell out "1. maj til 1. september" still label themselves "open_ended".
-  const durationMonths = monthsBetween(listing.available_from, listing.tenancy.end_date);
-  const leaseTerm =
-    listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
-
   const inScope =
     (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
     listing.neighborhood !== null &&
@@ -349,5 +398,6 @@ export function derive(listing: ExtractedListing, postText: string): Derived {
     warnings,
     title: titleFor(listing, dwelling),
     dwelling,
+    move_in_asap: moveInAsap,
   };
 }

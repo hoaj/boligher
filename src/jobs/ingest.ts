@@ -1,12 +1,13 @@
 import { ApifyClient } from "apify-client";
 import { ACTOR_ID, GROUP_URLS, RESULTS_LIMIT } from "../config";
 import { migrate } from "../db/pg";
-import { storePostImages } from "../images";
+import { pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
 import { collectUsage } from "../usage";
 import { runNotify } from "./notify";
 import {
+  beginIngestRun,
   clusterListings,
   postsNeedingImages,
   getWatermark,
@@ -77,9 +78,17 @@ function newestPostTime(posts: FacebookGroupPost[]): Date | null {
   return newest === null ? null : new Date(newest);
 }
 
-async function main(): Promise<void> {
-  const startedAt = Date.now();
+async function main(runStarted: Date): Promise<void> {
+  const startedAt = runStarted.getTime();
   await migrate();
+
+  // The crash marker. Isolated: if only this insert fails, the run itself may
+  // still succeed, and recordIngestRun() falls back to a whole-row insert.
+  try {
+    await beginIngestRun(runStarted);
+  } catch (error) {
+    console.error(`[runs] ${describe(error)}`);
+  }
 
   const token = process.env.APIFY_TOKEN;
   if (!token) throw new Error("Missing APIFY_TOKEN");
@@ -134,6 +143,15 @@ async function main(): Promise<void> {
     }
   });
 
+  // Before clustering, images and extraction: a purged post must never cost a
+  // download or a model call. Not a reason to fail a run that stored posts.
+  try {
+    const purged = await purgeBlockedPosts();
+    if (purged.posts > 0) console.log(`[purge] ${purged.posts} blocked link posts, ${purged.images} images`);
+  } catch (error) {
+    console.error(`[purge] ${describe(error)}`);
+  }
+
   const { groups } = await clusterListings();
   console.log(`[cluster] ${groups} distinct listings`);
 
@@ -178,6 +196,19 @@ async function main(): Promise<void> {
     console.error(`[usage] ${describe(error)}`);
   }
 
+  // Retention: drop photos of listings the default view no longer shows.
+  // Isolated like usage — a failed cleanup is not a reason to fail an ingest
+  // that already stored posts.
+  try {
+    const pruned = await pruneStaleImages();
+    console.log(
+      `[prune] ${pruned.images} images removed, ${(pruned.bytes / 1024 / 1024).toFixed(1)} MB freed` +
+        (pruned.failed ? ` (${pruned.failed} failed)` : ""),
+    );
+  } catch (error) {
+    console.error(`[prune] ${describe(error)}`);
+  }
+
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(
     `\n[done] ${elapsed}s · ${totalNew} new posts · ${storedImages} images · ` +
@@ -210,7 +241,7 @@ async function main(): Promise<void> {
 
 const runStartedAt = new Date();
 try {
-  await main();
+  await main(runStartedAt);
 } catch (error) {
   // The failure itself must land in the run log — a crash the admin page
   // cannot see is a night silently lost.

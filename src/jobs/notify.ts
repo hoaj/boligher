@@ -1,7 +1,8 @@
 import { migrate, sql } from "../db/pg";
 import { describe } from "../runner";
 import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
-import { FRESH_DAYS, parseFilters, queryListings, type Filters } from "../web/query";
+import { parseFilters, queryListings, type Filters } from "../web/query";
+import { FRESH_DAYS } from "../config";
 
 /**
  * The nightly mail step: agent digests first, then stale-listing warnings.

@@ -46,7 +46,9 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
       // and the facets read `data`, so a derive-only repair would disagree
       // with the filter panel.
       const listing = repairNeighborhood(object);
-      const derived = derive(listing, candidate.text);
+      // The listing's own date, not the bump's: the asap verdict compares
+      // available_from against the day the listing was actually written.
+      const derived = derive(listing, candidate.text, candidate.listed_at ?? candidate.posted_at);
       await saveListing(candidate.listing_group, listing, derived, MODEL_ID, textHash(candidate.text));
       ok++;
       const scope = derived.in_scope ? "" : `  [ude af scope: ${listing.record_type}]`;
@@ -55,7 +57,7 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
       failed++;
       const message = describe(error);
       // saveExtractionFailure owns the length cap.
-      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message);
+      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message, candidate.text);
       console.error(`  FAIL ${label}: ${message.slice(0, 160)}`);
     }
   });

@@ -225,7 +225,7 @@
      ticked above it rather than being a fourth sibling. */
   .check.split { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
   /* .check's display:flex outranks the UA's [hidden] rule, so the attribute
-     needs its meaning restated — this is what keeps the empty Hus row away. */
+     needs its meaning restated — this is what keeps empty optional rows away. */
   .check[hidden] { display: none; }
 
   /* Sorting is not filtering. The rule and the missing box are the whole
@@ -768,13 +768,16 @@
 
     <!-- One axis, one question: what do you rent? A room is a room whatever
          building it sits in — kollektiv and kollegium live under Værelse, as a
-         refinement below the rule. Hus (a whole house for rent) is hidden
-         until the corpus holds one; the row and the rule are ready. -->
+         refinement below the rule. The rare whole-home kinds (hus, anneks,
+         kolonihavehus) are hidden until the corpus holds one; each row and its
+         rule are ready. -->
     <fieldset>
       <legend>Boligform</legend>
       <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse"><span>Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
       <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed"><span>Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
-      <label class="check" id="formHus" hidden><input type="checkbox" name="form" value="hus" data-label="hus"><span>Hus</span><span class="count" data-form-count="hus"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus"><span>Hus</span><span class="count" data-form-count="hus"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks"><span>Anneks</span><span class="count" data-form-count="anneks"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus"><span>Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie"><span>Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
@@ -1311,6 +1314,7 @@ const DWELLING_BADGE = {
   lejlighed: { room_offer: "Værelse", home_offer: "Lejlighed" },
   kollektiv: { room_offer: "Værelse i kollektiv", home_offer: "Kollektiv" },
   hus: { room_offer: "Værelse i hus", home_offer: "Hus" },
+  anneks: { room_offer: "Værelse i anneks", home_offer: "Anneks" },
   kollegium: { room_offer: "Kollegieværelse", home_offer: "Kollegium" },
   kolonihave: { room_offer: "Værelse i kolonihavehus", home_offer: "Kolonihavehus" },
 };
@@ -1447,7 +1451,7 @@ function card(listing) {
     // it covers a room, a flat and everything else, so it disambiguates
     // nothing. When the building kind is unreadable, "i alt" still tells the
     // reader the figure is the whole unit, not the room.
-    const HOME_NOUN = { lejlighed: "lejlighed", hus: "hus", kolonihave: "kolonihavehus" };
+    const HOME_NOUN = { lejlighed: "lejlighed", hus: "hus", anneks: "anneks", kolonihave: "kolonihavehus" };
     const what = listing.room_sqm != null ? "værelse" : (HOME_NOUN[derived.dwelling] ?? "i alt");
     figures.append(el("p", "sqm", `${nf.format(sqm)} kvm ${what}`));
   }
@@ -1464,8 +1468,13 @@ function card(listing) {
   };
   const timing = el("div", "timing");
   timing.append(el("span", "where", hood || "Område ukendt"));
-  const from = shortDate(listing.available_from);
-  if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
+  // An asap row prints no date at all: its available_from is the model echoing
+  // the post's own date, and "klar 10. aug" on an ad from the 10th is a claim
+  // the post never made.
+  if (!derived.move_in_asap) {
+    const from = shortDate(listing.available_from);
+    if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
+  }
   // Last activity, not first listing: a repost restarts the clock, and the
   // default view hides anything without activity for two weeks — the age
   // printed here has to be the stamp that filter reads.
@@ -1548,25 +1557,26 @@ function updateSummary(shown, truncated) {
     summary.textContent = "indlæser…";
     return;
   }
-  // matchCount counts the rows these filters match. The old denominator was the
-  // whole corpus, so "viser de første 200 af 400" was true of an unfiltered page
-  // and of a page filtered down to 40 — and users tightened filters because of it.
+  // The default view only reaches two weeks back, and a bare count reads as
+  // the whole market. Say so — unless "Vis opslag ældre end 2 uger" has
+  // widened the window and the qualifier would be wrong.
+  const suffix = $("#includeOld").checked ? "" : " de sidste 2 uger";
+  // matchCount counts the rows these filters match. Paging is not the reader's
+  // problem: "viser 200 af 255" made a full page look filtered, so the summary
+  // states the match count alone and leaves the remainder to "Hent flere".
   if (matchCount != null) {
-    summary.textContent =
-      shown >= matchCount
-        ? `${nf.format(matchCount)} opslag`
-        : `viser ${nf.format(shown)} af ${nf.format(matchCount)} opslag`;
+    summary.textContent = `${nf.format(matchCount)} opslag${suffix}`;
     return;
   }
   const total = reachableTotal();
   if (truncated) {
-    summary.textContent = `viser de første ${nf.format(shown)} opslag`;
+    summary.textContent = `viser de første ${nf.format(shown)} opslag${suffix}`;
     return;
   }
   summary.textContent =
     total == null || shown >= total
-      ? `${nf.format(shown)} opslag vist`
-      : `${nf.format(shown)} af ${nf.format(total)} opslag vist`;
+      ? `${nf.format(shown)} opslag vist${suffix}`
+      : `${nf.format(shown)} af ${nf.format(total)} opslag vist${suffix}`;
 }
 
 function updateToggle() {
@@ -1723,9 +1733,10 @@ const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name,
 
 /**
  * The Boligform rows are static markup — the axis is market knowledge, not
- * data — so only the counts arrive here. Hus stays hidden until a whole house
- * exists (or a shared link asks for it): a permanently empty checkbox is
- * panel noise, but the rule is ready for the day the row earns its place.
+ * data — so only the counts arrive here. The data-optional-form rows (hus,
+ * anneks, kolonihavehus) stay hidden until such a home exists (or a shared
+ * link asks for one): a permanently empty checkbox is panel noise, but each
+ * rule is ready for the day its row earns its place.
  */
 function renderFormCounts(counts) {
   for (const span of document.querySelectorAll("[data-form-count]")) {
@@ -1733,8 +1744,10 @@ function renderFormCounts(counts) {
     span.textContent = n == null ? "" : nf.format(n);
     span.closest(".check")?.classList.toggle("is-empty", n === 0);
   }
-  const hus = $("#formHus");
-  hus.hidden = !(Number(counts?.hus) > 0 || hus.querySelector("input").checked);
+  for (const row of document.querySelectorAll("[data-optional-form]")) {
+    const input = row.querySelector("input");
+    row.hidden = !(Number(counts?.[input.value]) > 0 || input.checked);
+  }
 }
 
 async function loadFacets(boot) {
@@ -2211,8 +2224,11 @@ restore(boot);
 // shared link.
 const hoodsBox = $("#hoods");
 for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
-// A ticked Hus must be visible even while its count is zero.
-if (boot.getAll("form").includes("hus")) $("#formHus").hidden = false;
+// A ticked optional row (hus, anneks, kolonihavehus) must be visible even
+// while its count is zero.
+for (const row of document.querySelectorAll("[data-optional-form]")) {
+  if (boot.getAll("form").includes(row.querySelector("input").value)) row.hidden = false;
+}
 // Links from the short-lived dwelling-checkbox era: the shared tick carries
 // the same meaning for the two values it covered.
 if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium")) {

@@ -20,10 +20,16 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/lejeboligerKBH",
   // Værelser København — single rooms
   "https://www.facebook.com/groups/vaerlserkobenhavn",
-  // Lejligheder til leje på Nørrebro — whole apartments, confirmed public 2026-08
-  "https://www.facebook.com/groups/lejlighederNorrebro",
   // Boliger København — whole homes city-wide
   "https://www.facebook.com/groups/boliger.koebenhavn",
+  // On trial since 2026-08: the four remaining "brug"-tested groups whose
+  // names don't resolve logged-out. Each was a separate entry in the 2023
+  // list, so none should duplicate an active group. Name them in GROUP_NAMES
+  // once the fetched posts reveal what they are; drop any that stays empty.
+  "https://www.facebook.com/groups/392100670895026",
+  "https://www.facebook.com/groups/276651505784150",
+  "https://www.facebook.com/groups/903433176531524",
+  "https://www.facebook.com/groups/714147912053272",
 ];
 
 /**
@@ -33,8 +39,9 @@ export const GROUP_URLS = [
  *
  *   682227525150336                     ROOMMATE/ROOM COPENHAGEN DENMARK — rooms, English, confirmed public
  *   findroomandroommatesinCopenhagen    rooms, English
- *   392100670895026 / 276651505784150 / 903433176531524 / 714147912053272
- *                                       unidentifiable logged-out; check in a browser before paying a cold start
+ *   lejlighederNorrebro                 Lejligheder til leje på Nørrebro — whole apartments, confirmed
+ *                                       public; removed on request 2026-08, ingest_state watermark
+ *                                       deleted with it. Re-adding pays a cold start.
  *
  * Tested BAD in 2023 — do not re-pay for these:
  *   246497169585891 ("gav dårlige resultat"), 927654390605074, 202556487836655,
@@ -46,15 +53,34 @@ export const GROUP_URLS = [
  *   cold start.
  */
 
-/** Posts per group per run. The actor bills ~$0.0026/post. */
+/** Posts per group per run. The actor bills ~$0.007/post — see below. */
 export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
 
 /**
- * What one returned post costs (apify/facebook-groups-scraper, pay per
- * result). Only used to estimate cost per group on the admin page — Apify's
- * own meter on /admin/forbrug stays the authoritative total.
+ * What one returned post costs: $0.005 per post plus the $0.002 date-filter
+ * add-on our onlyPostsNewerThan input triggers (run pricingInfo, Aug 2026;
+ * each run also pays $0.001 to start). Only used to estimate cost per group
+ * on the admin page — Apify's own meter on /admin/forbrug stays the
+ * authoritative total.
  */
-export const ACTOR_USD_PER_POST = 0.0026;
+export const ACTOR_USD_PER_POST = 0.007;
+
+/**
+ * Aggregator sites whose posts are link-only spam: a teaser line, an outbound
+ * link and no listing text worth extracting. Matched against the post's link
+ * attachment and body in SQL (see purgeBlockedPosts), so adding a domain here
+ * also cleans already-stored posts on the next ingest.
+ */
+export const BLOCKED_LINK_DOMAINS = ["akutbolig.dk"];
+
+/**
+ * Days without posting activity before a listing leaves the default view —
+ * and before its photos are deleted from the bucket. The web's isFresh() and
+ * the worker's pruneStaleImages() must read the same number: pruning on a
+ * shorter clock strips photos off listings still on the front page, a longer
+ * one just pays storage for cards nobody sees by default.
+ */
+export const FRESH_DAYS = 14;
 
 /**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
@@ -72,7 +98,6 @@ export const GROUP_NAMES: Record<string, string> = {
   "https://www.facebook.com/groups/LedigeLejlighederKBH": "Ledige Lejligheder KBH",
   "https://www.facebook.com/groups/lejeboligerKBH": "Lejeboliger København",
   "https://www.facebook.com/groups/vaerlserkobenhavn": "Værelser København",
-  "https://www.facebook.com/groups/lejlighederNorrebro": "Lejligheder til leje på Nørrebro",
   "https://www.facebook.com/groups/boliger.koebenhavn": "Boliger København",
 };
 

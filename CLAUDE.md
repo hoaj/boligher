@@ -147,6 +147,15 @@ live in `oneOf`/`nullable` in `src/web/query.ts`.
 so a stored verdict freezes at extraction time and stale rooms stay on the front
 page forever. See `notExpired()` in `src/web/query.ts`.
 
+**A cluster shows and extracts its *newest* copy, not its canonical post.** The
+canonical id (earliest post) names the cluster — stable URL, stable extraction
+key — but the text the visitor reads, the outbound Facebook link and the
+extraction input all follow the latest copy, because that is where an edited
+date or deadline lives. Same-author cross-posts merge on word overlap plus an
+identical numeric fingerprint (dates excused): the numbers are what separate
+"same sublet, new date" from an agency template where only the price differs.
+See layer 4 in `ARCHITECTURE.md` and `numericFingerprint` in `src/similarity.ts`.
+
 **A listing vanishes 14 days after its last posting activity.** Deliberate, not
 data loss: the default view hides clusters with no post under two weeks old, and
 "Vis opslag ældre end 2 uger" under Visning brings them back. A repost or bump
@@ -174,7 +183,8 @@ Every model call is real money, and so is every Apify run.
 - **Bumping `SCHEMA_VERSION` re-extracts the whole corpus.** Only do it when the
   schema, the prompt, or the model genuinely changed.
 - **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
-  `bun run seed` loads them. Apify bills ~$2.60 per 1000 posts.
+  `bun run seed` loads them. Apify bills ~$7 per 1000 posts ($0.005/post plus
+  the $0.002 date-filter add-on; measured from run pricingInfo, Aug 2026).
 - Extraction is idempotent: a run with nothing new makes zero model calls.
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
   not re-paid for every night.

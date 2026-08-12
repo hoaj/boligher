@@ -20,7 +20,11 @@ await migrate();
 // stale `derived` forever. posts.text is the resolved text — store.ts runs
 // resolveText before insert — so the bump/sharedPost trap is already handled.
 const rows = (await sql`
-  SELECT l.listing_group, l.data, p.text
+  SELECT l.listing_group, l.data, p.text,
+         -- The listing's own day, as text: derive's asap verdict compares it
+         -- against available_from, and a Date would round-trip through the
+         -- driver's timezone.
+         to_char(COALESCE(p.listed_at, p.posted_at), 'YYYY-MM-DD') AS listed_on
   FROM listings l
   LEFT JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
   -- Landlord rows are settled at create/edit time: rederive recomputes dwelling
@@ -31,6 +35,7 @@ const rows = (await sql`
   listing_group: string;
   data: ExtractedListing | string;
   text: string | null;
+  listed_on: string | null;
 }>;
 
 console.log(`Re-deriving ${rows.length} listings`);
@@ -43,7 +48,7 @@ await sql.begin(async (tx) => {
     // applied here too, so a rule added after extraction still lands corpus-
     // wide without re-paying the model.
     const listing = repairNeighborhood(stored);
-    const derived = derive(listing, row.text ?? "");
+    const derived = derive(listing, row.text ?? "", row.listed_on);
     const result = await tx`
       UPDATE listings SET data = ${listing}::jsonb, derived = ${derived}::jsonb
       WHERE listing_group = ${row.listing_group}

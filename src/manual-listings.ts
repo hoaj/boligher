@@ -217,11 +217,6 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
       errors.seeking_gender = "Ugyldigt valg af lejer";
     }
   }
-  const householdSize =
-    recordType === "room_offer"
-      ? optionalInt("household_size", 1, 50, "Det ligner ikke et antal beboere")
-      : null;
-
   const restrictions: ExtractedListing["restrictions"] = [];
   if (payload.restrictions != null) {
     if (!Array.isArray(payload.restrictions)) {
@@ -279,6 +274,7 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     home_sqm: homeSqm,
     rent: {
       dkk: rentDkk!,
+      period_total_dkk: null,
       couple_dkk: null,
       covers: recordType === "room_offer" ? "room" : "whole_home",
     },
@@ -292,7 +288,6 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     seeking_gender: gender,
     age_range: null,
     restrictions,
-    household_size: householdSize,
     shared_dinners_per_week: null,
     furnishing,
     contact_email: contactEmail,
@@ -312,7 +307,8 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
  * in dwellingFor() and the titleFor() repair must not get a vote.
  */
 function deriveManual(value: ManualListing): Derived {
-  const derived = derive(value.data, value.description);
+  // No listedAt: a manual post is not a reshare — posted_at is now(), listed_at null.
+  const derived = derive(value.data, value.description, null);
   derived.dwelling = value.dwelling;
   derived.title = value.data.title;
   return derived;

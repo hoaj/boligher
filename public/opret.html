@@ -404,11 +404,6 @@
         </select>
       </label>
       <p class="err" data-err="seeking_gender"></p>
-      <label class="field">
-        <span>Antal beboere i forvejen (valgfrit)</span>
-        <input type="number" id="householdSize" min="1" max="50" inputmode="numeric">
-      </label>
-      <p class="err" data-err="household_size"></p>
     </fieldset>
 
     <fieldset disabled>
@@ -837,14 +832,6 @@ function buildPayload() {
 
   if (recordType === "room_offer") {
     payload.seeking_gender = $("#gender").value;
-    const household = numOf($("#householdSize"));
-    if (household !== null) {
-      if (Number.isNaN(household) || !Number.isInteger(household) || household < 1 || household > 50) {
-        errors.household_size = "Det ligner ikke et antal beboere";
-      } else {
-        payload.household_size = household;
-      }
-    }
   }
 
   payload.restrictions = [...document.querySelectorAll('input[name="restrictions"]:checked')].map((box) => box.value);
@@ -1088,7 +1075,6 @@ function prefill(listing) {
   setValue("#minStay", listing.tenancy?.min_stay_months);
   $("#furnishing").value = listing.furnishing && listing.furnishing !== "unknown" ? listing.furnishing : "";
   $("#gender").value = listing.seeking_gender ?? "any";
-  setValue("#householdSize", listing.household_size);
   const restrictions = Array.isArray(listing.restrictions) ? listing.restrictions : [];
   for (const box of document.querySelectorAll('input[name="restrictions"]')) {
     box.checked = restrictions.includes(box.value);

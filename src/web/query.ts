@@ -1,4 +1,5 @@
 import { sql } from "../db/pg";
+import { FRESH_DAYS } from "../config";
 import { NEIGHBORHOODS } from "../schema";
 
 export interface Filters {
@@ -176,9 +177,6 @@ const notExpired = (alias: string) =>
  */
 const PUBLIC_GATE = "(l.source = 'facebook' OR ul.status = 'live')";
 
-/** How long a listing stays in the default view after its last posting activity. */
-export const FRESH_DAYS = 14;
-
 /**
  * Freshness belongs to the cluster, not the canonical post: a repost or a bump
  * arrives as a new row in the same listing_group, so "any copy under two weeks
@@ -220,7 +218,17 @@ const LISTING_SOURCE = `
       -- "viser 20 af 47" without a second round trip.
       count(*) OVER ()::int AS match_count
     FROM listings l
-    JOIN posts p ON p.legacy_id = l.listing_group AND p.listing_group = l.listing_group
+    -- The canonical post must still own its group, or the listing has gone
+    -- stale after a re-cluster and must not surface.
+    JOIN posts canon ON canon.legacy_id = l.listing_group AND canon.listing_group = l.listing_group
+    -- What the visitor reads is the *newest* copy: an edited repost overwrites
+    -- what the older copies said, while the canonical id keeps naming the
+    -- cluster so the URL and the extraction key stay stable.
+    JOIN LATERAL (
+      SELECT x.url, x.author_name, x.posted_at, x.listed_at, x.text
+      FROM posts x WHERE x.listing_group = l.listing_group
+      ORDER BY x.posted_at DESC, x.legacy_id DESC LIMIT 1
+    ) p ON true
     LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
     LEFT JOIN LATERAL (
       -- The canonical post is one of the copies, so a zero here means its own
@@ -344,6 +352,8 @@ export async function queryListings(
       if (form === "vaerelse") parts.push(`l.record_type = 'room_offer'`);
       else if (form === "lejlighed") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("lejlighed")})`);
       else if (form === "hus") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("hus")})`);
+      else if (form === "anneks") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("anneks")})`);
+      else if (form === "kolonihave") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("kolonihave")})`);
     }
     if (parts.length) where.push(`(${parts.join(" OR ")})`);
   }
@@ -378,7 +388,17 @@ export async function queryListings(
   if (f.rentMax !== null) nullable("l.rent_all_in", "<=", f.rentMax);
   if (f.roomSqmMin !== null) nullable(DISPLAYED_SQM, ">=", f.roomSqmMin);
   // available_from is stored as an ISO text column, so `<=` sorts as dates do.
-  if (f.availableFrom) nullable("l.available_from", "<=", f.availableFrom);
+  // An asap listing offers the next 1st a mover can realistically hit — the
+  // following month's when the 1st is under a week out. A question about
+  // today, like expiry, so it is computed here rather than stored: an asap
+  // room bumped for three weeks still means "the coming 1st", not a 1st that
+  // has since passed. nextFirst() in derive.ts is the same rule anchored on
+  // the posting date.
+  const effectiveFrom =
+    "(CASE WHEN l.move_in_asap" +
+    " THEN to_char(date_trunc('month', current_date + 6) + interval '1 month', 'YYYY-MM-DD')" +
+    " ELSE l.available_from END)";
+  if (f.availableFrom) nullable(effectiveFrom, "<=", f.availableFrom);
 
   if (f.search) {
     // ILIKE, not LIKE: SQLite's LIKE was case-insensitive, Postgres' is not.
@@ -431,10 +451,13 @@ function shape(r: ListingRow) {
   };
 }
 
+// Resolved through the posts table so *any* copy's id opens the cluster: when
+// two duplicates merge, the absorbed post's URL keeps working instead of dying
+// with the deleted listing row. listingById/ownerListingById add the gating.
 async function listingRow(id: string): Promise<ListingRow | null> {
   const rows = await sql.unsafe<ListingRow[]>(
     `${LISTING_SOURCE}
-    WHERE l.listing_group = $1
+    WHERE l.listing_group = (SELECT listing_group FROM posts WHERE legacy_id = $1)
     LIMIT 1`,
     [id],
   );
@@ -489,6 +512,8 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.record_type = 'room_offer'))::int AS vaerelse,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'))::int AS lejlighed,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'hus'))::int AS hus,
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'anneks'))::int AS anneks,
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'kolonihave'))::int AS kolonihave,
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group

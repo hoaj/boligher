@@ -8,18 +8,21 @@
 <title>boligher — grupper</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen2">
-<link rel="stylesheet" href="/admin/admin.css?v=adm1">
+<link rel="stylesheet" href="/admin/admin.css?v=adm4">
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
+    <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
+
     <section class="panel">
       <div class="panel-head">
-        <h2>Udvikling pr. dag</h2>
+        <h2 id="dev-title">Nye opslag pr. gruppe pr. dag</h2>
         <div class="seg" id="metric-seg" role="group" aria-label="Måling">
           <button data-value="stored" class="on" aria-pressed="true" type="button">Nye opslag</button>
           <button data-value="usable" aria-pressed="false" type="button">Brugbare</button>
+          <button data-value="share" aria-pressed="false" type="button">Andel brugbar</button>
           <button data-value="cost" aria-pressed="false" type="button">Pris</button>
         </div>
       </div>
@@ -32,7 +35,7 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>Udbytte pr. gruppe, alt i alt</h2></div>
+      <div class="panel-head"><h2>Udbytte pr. gruppe i perioden</h2></div>
       <div class="tablewrap"><table id="funnel-table"></table></div>
     </section>
 
@@ -42,19 +45,26 @@
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl,
-  } from "/admin/admin.js?v=adm2";
+    adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl, periodBar,
+  } from "/admin/admin.js?v=adm4";
 
   let payload = null;
   let metric = "stored";
-  const METRIC_LABEL = { stored: "nye opslag", usable: "brugbare opslag", cost: "pris" };
+  const METRIC_LABEL = { stored: "nye opslag", usable: "brugbare opslag", share: "andel brugbare opslag", cost: "pris" };
+  // The title names exactly what is plotted, so the chart never needs decoding.
+  const METRIC_TITLE = {
+    stored: "Nye opslag pr. gruppe pr. dag",
+    usable: "Brugbare opslag pr. gruppe pr. dag",
+    share: "Andel brugbare opslag pr. gruppe pr. dag",
+    cost: "Pris pr. gruppe pr. dag (ca.)",
+  };
 
   // Fixed identity: slot follows the group's position in the configured list.
   const seriesGroups = () => (payload?.groups ?? []).filter((g) => g.configured).slice(0, 6);
   const colorOf = (index) => `var(--g${index + 1})`;
 
   const money = () => moneyFormatter(payload?.usdToDkk ?? null);
-  const costPerPost = () => (payload?.postUsd ?? 0.0026) * money().factor;
+  const costPerPost = () => (payload?.postUsd ?? 0.007) * money().factor;
 
   function cell(url, day) {
     return payload.groupDaily.find((row) => row.url === url && row.day === day) ?? null;
@@ -62,16 +72,30 @@
   function valueOf(url, day) {
     const row = cell(url, day);
     if (metric === "cost") return row && row.fetched != null ? row.fetched * costPerPost() : null;
+    // A day without posts has no share — a gap, not a zero: 0 % would say
+    // "everything was unusable" about a night that fetched nothing.
+    if (metric === "share") return row && row.stored > 0 ? (row.usable / row.stored) * 100 : null;
     if (!row) return 0;
     return metric === "usable" ? row.usable : row.stored;
   }
-  const fmtValue = (v) =>
-    metric === "cost"
-      ? `${v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${money().unit}`
-      : String(Math.round(v));
+  const fmtValue = (v) => {
+    if (metric === "cost") {
+      return `${v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${money().unit}`;
+    }
+    if (metric === "share") return `${Math.round(v)} %`;
+    return String(Math.round(v));
+  };
 
+  // Every day in the chosen period, empty ones included — a gap in the data
+  // must not compress the time axis.
   function chartDays() {
-    return [...new Set(payload.groupDaily.map((row) => row.day))].sort().slice(-30);
+    const out = [];
+    const start = Date.parse(payload.period.from + "T12:00:00Z");
+    const end = Date.parse(payload.period.to + "T12:00:00Z");
+    for (let t = start; t <= end; t += 86_400_000) {
+      out.push(new Date(t).toISOString().slice(0, 10));
+    }
+    return out;
   }
 
   function drawLegend() {
@@ -86,6 +110,7 @@
   }
 
   function drawChart() {
+    $("#dev-title").textContent = METRIC_TITLE[metric];
     const host = $("#dev-chart");
     host.textContent = "";
     const groups = seriesGroups();
@@ -114,7 +139,9 @@
     }
     const steps = metric === "cost"
       ? [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50]
-      : [1, 2, 5, 10, 20, 50, 100, 200];
+      : metric === "share"
+        ? [5, 10, 25, 50]
+        : [1, 2, 5, 10, 20, 50, 100, 200];
     const step = steps.find((s) => maxValue / s <= 4) ?? steps[steps.length - 1];
     const yMax = Math.max(step, Math.ceil(maxValue / step) * step);
     const y = (v) => m.top + plotH * (1 - v / yMax);
@@ -134,11 +161,13 @@
         x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end",
         "font-size": 11, fill: "var(--faint)", style: "font-variant-numeric: tabular-nums",
       });
-      tick.textContent = v.toLocaleString("da-DK", { maximumFractionDigits: 2 });
+      tick.textContent = metric === "share"
+        ? `${v} %`
+        : v.toLocaleString("da-DK", { maximumFractionDigits: 2 });
       svg.append(tick);
     }
     days.forEach((day, i) => {
-      const every = days.length > 9 ? 2 : 1;
+      const every = Math.max(1, Math.ceil(days.length / 10));
       if (i % every !== 0) return;
       const d = new Date(day + "T12:00:00");
       const label = svgEl("text", {
@@ -162,15 +191,18 @@
         d: d.trim(), fill: "none", stroke: colorOf(gi),
         "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
       }));
-      // Markers with a surface ring so crossings stay legible.
-      days.forEach((day, i) => {
-        const v = valueOf(group.url, day);
-        if (v == null) return;
-        svg.append(svgEl("circle", {
-          cx: x(i), cy: y(v), r: 3.5,
-          fill: colorOf(gi), stroke: "var(--panel)", "stroke-width": 2,
-        }));
-      });
+      // Markers with a surface ring so crossings stay legible — dropped on
+      // long ranges where they would fuse into a rope.
+      if (days.length <= 45) {
+        days.forEach((day, i) => {
+          const v = valueOf(group.url, day);
+          if (v == null) return;
+          svg.append(svgEl("circle", {
+            cx: x(i), cy: y(v), r: 3.5,
+            fill: colorOf(gi), stroke: "var(--panel)", "stroke-width": 2,
+          }));
+        });
+      }
     });
 
     // Hover: the whole day column, bigger than any mark.
@@ -196,13 +228,22 @@
       .map((group, i) => ({ group, i, v: valueOf(group.url, day) }))
       .filter((entry) => entry.v != null)
       .sort((a, b) => b.v - a.v);
+    // Share and cost skip empty days entirely, so the tooltip must say why
+    // it is empty instead of showing a bare date.
+    if (!rows.length) content.append(el("div", { class: "row" }, [el("span", { class: "k", text: "ingen data" })]));
     for (const { group, i, v } of rows) {
+      // The share alone hides its base — 100 % of one post is not a trend.
+      let value = fmtValue(v);
+      if (metric === "share") {
+        const row = cell(group.url, day);
+        value += ` · ${row.usable}/${row.stored}`;
+      }
       content.append(el("div", { class: "row" }, [
         el("span", { class: "k" }, [
           el("span", { class: "swatch", style: `width:8px;height:8px;border-radius:2px;flex:none;background:${colorOf(i)}` }),
           el("span", { text: group.name }),
         ]),
-        el("span", { class: "num", text: fmtValue(v) }),
+        el("span", { class: "num", text: value }),
       ]));
     }
     tooltip.show(event, content);
@@ -231,13 +272,23 @@
     const table = $("#funnel-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Gruppe", "Opslag i alt", "Brugbare opslag", "Heraf unikke boliger", "Andel brugbar"].entries()) {
+    for (const [i, h] of ["Gruppe", "Opslag", "Brugbare opslag", "Heraf unikke boliger", "Andel brugbar"].entries()) {
       head.append(el("th", { class: i >= 1 ? "num" : "", text: h }));
     }
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
-    for (const group of payload.groups) {
-      const share = group.postsTotal > 0 ? Math.round((group.usablePosts / group.postsTotal) * 100) : null;
+    const byUrl = new Map((payload.groupPeriod ?? []).map((row) => [row.url, row]));
+    const rows = payload.groups
+      .map((group) => {
+        const period = byUrl.get(group.url) ?? { stored: 0, usablePosts: 0, usableListings: 0 };
+        const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
+        return { group, period, share };
+      })
+      // A group that left the config and has nothing in the period is noise.
+      .filter(({ group, period }) => group.configured || period.stored > 0)
+      // Best yield on top; a group with no posts has no share and sinks below 0 %.
+      .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
+    for (const { group, period, share } of rows) {
       const nameCell = el("td", {}, [
         el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
         el("div", { class: "groupurl", text: group.url }),
@@ -245,9 +296,9 @@
       if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
       body.append(el("tr", {}, [
         nameCell,
-        el("td", { class: "num", text: String(group.postsTotal) }),
-        el("td", { class: "num", text: String(group.usablePosts) }),
-        el("td", { class: "num", text: String(group.usableListings) }),
+        el("td", { class: "num", text: String(period.stored) }),
+        el("td", { class: "num", text: String(period.usablePosts) }),
+        el("td", { class: "num", text: String(period.usableListings) }),
         el("td", { class: "num dim", text: share == null ? "—" : `${share} %` }),
       ]));
     }
@@ -255,6 +306,7 @@
   }
 
   function render() {
+    periodControls.set(payload.period);
     drawLegend();
     drawChart();
     devTable();
@@ -263,17 +315,25 @@
       ? ` Prisen er ca.: hentede opslag × aktor-taksten, omregnet med ECB-kursen.`
       : ` Prisen er ca.: hentede opslag × aktor-taksten i dollars.`;
     $("#foot").textContent =
-      "Nye og brugbare opslag beregnes fra arkivet og går tilbage i tiden; prisen bygger på hentede opslag, som logges pr. gruppe fra og med i nat." + rateNote;
+      "Graf og tabel følger den valgte periode, hele dage. Nye og brugbare opslag beregnes fra arkivet, og andelen er brugbare ud af nye pr. dag; prisen bygger på hentede opslag, som logges pr. gruppe pr. kørsel." + rateNote;
   }
 
-  adminPage({
+  const { api } = adminPage({
     current: "grupper",
-    onLoad: async (api) => {
-      const data = await api("/api/admin/indhentning");
+    onLoad: async (fetcher) => {
+      const data = await fetcher("/api/admin/indhentning");
       if (!data) return false;
       payload = data;
       render();
     },
+  });
+
+  const periodControls = periodBar($("#periodbar"), async (from, to) => {
+    const data = await api(`/api/admin/indhentning?from=${from}&to=${to}`);
+    if (data) {
+      payload = data;
+      render();
+    }
   });
 
   segControl($("#metric-seg"), (value) => {

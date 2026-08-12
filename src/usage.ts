@@ -75,6 +75,51 @@ async function fetchApify(): Promise<Record<string, unknown>> {
   };
 }
 
+/**
+ * Copies Apify's run log into apify_runs. The usage API cannot price a post:
+ * it meters PAID_ACTORS_PER_EVENT in dollars (quantity == USD at $1/unit),
+ * so the billed post count only exists per run, in chargedEventCounts — and
+ * Apify forgets runs after its retention window. Stored here, the dashboard
+ * can divide spend by posts for any period.
+ */
+async function syncApifyRuns(): Promise<void> {
+  const token = process.env.APIFY_TOKEN;
+  if (!token) throw new Error("APIFY_TOKEN mangler i miljøet");
+  const headers = { authorization: `Bearer ${token}` };
+
+  // Runs already stored are revisited three days back: one may still have
+  // been RUNNING at the last sync, and its charges grow until it ends.
+  const [newest] = await sql<Array<{ floor: string | null }>>`
+    SELECT (max(started_at) - interval '3 days')::text AS floor FROM apify_runs`;
+  const floor = newest?.floor ? Date.parse(newest.floor) : 0;
+
+  const pending: Array<{ id: string }> = [];
+  for (let offset = 0; ; offset += 100) {
+    const page = (
+      await getJson(`https://api.apify.com/v2/actor-runs?desc=true&limit=100&offset=${offset}`, headers)
+    ).data.items as Array<{ id: string; startedAt: string }>;
+    pending.push(...page.filter((run) => Date.parse(run.startedAt) >= floor));
+    if (page.length < 100 || page.some((run) => Date.parse(run.startedAt) < floor)) break;
+    if (offset >= 900) break; // a first sync stops at the API's own retention long before this
+  }
+
+  for (let i = 0; i < pending.length; i += 8) {
+    await Promise.all(
+      pending.slice(i, i + 8).map(async (run) => {
+        // Only the run detail carries chargedEventCounts, not the list.
+        const detail = (await getJson(`https://api.apify.com/v2/actor-runs/${run.id}`, headers)).data;
+        await sql`
+          INSERT INTO apify_runs (run_id, started_at, status, posts, usd)
+          VALUES (${detail.id}, ${detail.startedAt}, ${detail.status},
+                  ${Number(detail.chargedEventCounts?.post ?? 0)},
+                  ${Number(detail.usageTotalUsd ?? 0)})
+          ON CONFLICT (run_id) DO UPDATE
+            SET status = EXCLUDED.status, posts = EXCLUDED.posts, usd = EXCLUDED.usd`;
+      }),
+    );
+  }
+}
+
 /* ---------- DeepInfra ---------- */
 
 async function fetchDeepinfra(): Promise<Record<string, unknown>> {
@@ -289,15 +334,27 @@ export async function collectUsage(): Promise<CollectResult> {
       VALUES (${snapshot.provider}, ${snapshot.data as unknown}::jsonb)`;
   }
 
+  // Separate from the snapshot fetch so a failed sync costs a visible error
+  // on the Apify card, not the meter reading itself.
+  try {
+    await syncApifyRuns();
+  } catch (error) {
+    errors.push({ provider: "apify", error: `Run-log: ${String((error as Error).message ?? error)}` });
+  }
+
   return { snapshots, errors };
 }
 
 export type UsagePayload = {
   latest: Partial<Record<ProviderKey, ProviderSnapshot>>;
   history: Array<{ provider: ProviderKey; day: string; totalUsd: number }>;
+  /** Billed scraper activity per day inside the period, from apify_runs. */
+  scrape: Array<{ day: string; runs: number; posts: number; usd: number }>;
+  /** Where the run log begins — the period may reach further back than it. */
+  scrapeSince: string | null;
 };
 
-export async function usagePayload(): Promise<UsagePayload> {
+export async function usagePayload(period: { from: string; to: string }): Promise<UsagePayload> {
   const latestRows = await sql<
     Array<{ provider: ProviderKey; captured_at: string; data: Record<string, unknown> }>
   >`
@@ -306,7 +363,10 @@ export async function usagePayload(): Promise<UsagePayload> {
     ORDER BY provider, captured_at DESC`;
 
   // One reading per provider per day feeds the daily-spend chart; the last of
-  // the day wins so a manual refresh after the cron doesn't double a bar.
+  // the day wins so a manual refresh after the cron doesn't double a bar. The
+  // window opens one day before the period: most providers only expose a
+  // running counter, so the period's first day needs the previous reading as
+  // its diff baseline.
   const historyRows = await sql<
     Array<{ provider: ProviderKey; day: string; total_usd: string | null }>
   >`
@@ -315,8 +375,22 @@ export async function usagePayload(): Promise<UsagePayload> {
       to_char(captured_at, 'YYYY-MM-DD') AS day,
       data->>'totalUsd' AS total_usd
     FROM usage_snapshots
-    WHERE captured_at > now() - interval '90 days'
+    WHERE captured_at >= ${period.from}::date - 1
+      AND captured_at < ${period.to}::date + 1
     ORDER BY provider, date_trunc('day', captured_at), captured_at DESC`;
+
+  const scrapeRows = await sql<
+    Array<{ day: string; runs: number; posts: number; usd: string }>
+  >`
+    SELECT to_char(started_at, 'YYYY-MM-DD') AS day,
+      count(*)::int AS runs, sum(posts)::int AS posts, sum(usd) AS usd
+    FROM apify_runs
+    WHERE started_at >= ${period.from}::date
+      AND started_at < ${period.to}::date + 1
+    GROUP BY 1
+    ORDER BY 1`;
+  const [logStart] = await sql<Array<{ since: string | null }>>`
+    SELECT to_char(min(started_at), 'YYYY-MM-DD') AS since FROM apify_runs`;
 
   const latest: UsagePayload["latest"] = {};
   for (const row of latestRows) {
@@ -334,5 +408,12 @@ export async function usagePayload(): Promise<UsagePayload> {
       day: row.day,
       totalUsd: Number(row.total_usd ?? 0),
     })),
+    scrape: scrapeRows.map((row) => ({
+      day: row.day,
+      runs: row.runs,
+      posts: row.posts,
+      usd: Number(row.usd ?? 0),
+    })),
+    scrapeSince: logStart?.since ?? null,
   };
 }
