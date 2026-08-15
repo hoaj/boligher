@@ -68,7 +68,8 @@
   /* Plain text links, same voice as the admin header nav — no frame. */
   .create-nav a,
   .create-nav button,
-  .account > button {
+  .account > button,
+  .account > a {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
@@ -82,7 +83,8 @@
   }
   .create-nav a:hover,
   .create-nav button:hover,
-  .account > button:hover { color: var(--ink); }
+  .account > button:hover,
+  .account > a:hover { color: var(--ink); }
   .account { position: relative; }
   /* Every control in the header is the wordmark's own box — 20px of text plus
      its padding and hairline, 32px — so the row reads as one band instead of
@@ -93,6 +95,7 @@
   .site-header .create-nav a,
   .site-header .create-nav button,
   .site-header .account > button,
+  .site-header .account > a,
   .site-header .btn {
     align-items: center;
     height: 32px;
@@ -2749,7 +2752,18 @@ const mePromise = (async () => {
 function renderAccount() {
   renderCreateNav();
   accountEl.replaceChildren();
-  const trigger = el("button", null, me ? "Konto" : "Log ind");
+
+  // Logged in there is no menu: Konto is a plain link to /konto, which is the
+  // one place "Log ud" lives now. A popover holding a single other row made
+  // every visit to the account page cost two clicks.
+  if (me) {
+    const konto = el("a", null, "Konto");
+    konto.href = "/konto";
+    accountEl.append(konto);
+    return;
+  }
+
+  const trigger = el("button", null, "Log ind");
   trigger.type = "button";
   trigger.setAttribute("aria-haspopup", "true");
   trigger.setAttribute("aria-expanded", "false");
@@ -2759,37 +2773,23 @@ function renderAccount() {
   pop.id = "accountMenu";
   pop.hidden = true;
 
-  if (me) {
-    const konto = el("a", null, "Min konto");
-    konto.href = "/konto";
-    // A real form: logout is a POST (the server refuses GET), and a full
-    // navigation is the point — the whole page changes state.
-    const form = document.createElement("form");
-    form.method = "post";
-    form.action = "/auth/logout";
-    const out = el("button", null, "Log ud");
-    out.type = "submit";
-    form.append(out);
-    pop.append(konto, form);
-  } else {
-    // Facebook login is hidden until the Facebook app works; the backend route stays.
-    for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
-      const a = el("a", null, label);
-      a.dataset.provider = provider;
-      pop.append(a);
-    }
-    // The form itself lives on /konto — one copy, not three.
-    const mail = el("a", null, "Log ind med mail");
-    mail.dataset.login = "1";
-    pop.append(mail);
+  // Facebook login is hidden until the Facebook app works; the backend route stays.
+  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
+    const a = el("a", null, label);
+    a.dataset.provider = provider;
+    pop.append(a);
   }
+  // The form itself lives on /konto — one copy, not three.
+  const mail = el("a", null, "Log ind med mail");
+  mail.dataset.login = "1";
+  pop.append(mail);
 
   trigger.addEventListener("click", () => {
     const open = pop.hidden;
     // The hrefs are written at open time, not render time: replaceState moves
     // the address bar under the page, and login must land back on the filters
     // the user is looking at now.
-    if (open && !me) {
+    if (open) {
       const next = encodeURIComponent(location.pathname + location.search);
       for (const a of pop.querySelectorAll("a[data-provider]")) {
         a.href = `/auth/${a.dataset.provider}/start?next=${next}`;
