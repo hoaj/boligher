@@ -394,6 +394,8 @@ function keyFigures(l, d) {
   add("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
   add("Lejeperiode", leaseText(d));
   add("Ved indflytning", kr(d.move_in_cost_dkk));
+  // Same stamp as the card and the provenance line below: the latest repost.
+  add("Slået op", ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt));
   return dl;
 }
 
