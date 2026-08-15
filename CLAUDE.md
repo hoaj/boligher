@@ -165,6 +165,15 @@ Renaming or re-keying a filter parameter silently changes what every stored
 agent matches; keep `serializeFilters` the exact inverse of `parseFilters` for
 the matching fields.
 
+**A row in `agents` is a "gemt søgning" everywhere the user can see it**, and
+`agents.active` is only whether it also mails — not whether it exists. The two
+were one product from the start (the same stored query the digest reads is the
+one the dropdown at the top of the filter panel re-applies), and calling it a
+lejeagent in the panel and a saved search in the dropdown would have been two
+names for one row. The table, the API path and the `opretagent` resume flag keep
+the old spelling; only the Danish strings moved. Boligsiden's wording is the
+reference: "Gem søgning", "Gemte søgninger", "Filtre", "Nulstil søgning".
+
 **Every UPDATE on `user_listings` must set `updated_at = now()`.** It is the
 ETag basis: `dataVersion()` reads `max(updated_at)` and Postgres does not
 auto-touch the column, so a forgotten touch means an approve or deactivate

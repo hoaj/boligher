@@ -71,8 +71,8 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
   const n = listings.length;
   const subject =
     n === 1
-      ? `1 ny bolig til din lejeagent “${agent.name}”`
-      : `${n} nye boliger til din lejeagent “${agent.name}”`;
+      ? `1 ny bolig i din gemte søgning “${agent.name}”`
+      : `${n} nye boliger i din gemte søgning “${agent.name}”`;
 
   const shown = listings.slice(0, DIGEST_ROWS);
   const unsubscribeUrl = `${PUBLIC_ORIGIN}/agent/afmeld?token=${encodeURIComponent(agent.unsubscribe_token)}`;
@@ -101,8 +101,8 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
     htmlRows +
     htmlMore +
     `<p style="margin-top: 2rem; font-size: 0.875rem; color: #666">` +
-    `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto`)}">Administrér dine lejeagenter</a> · ` +
-    `<a href="${escapeHtml(unsubscribeUrl)}">Afmeld denne lejeagent</a></p></div>`;
+    `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto`)}">Administrér dine gemte søgninger</a> · ` +
+    `<a href="${escapeHtml(unsubscribeUrl)}">Slå mailen fra for denne søgning</a></p></div>`;
 
   const textRows = shown
     .map((l) => {
@@ -113,8 +113,8 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
   const textMore = n > DIGEST_ROWS ? `\n\n…og ${n - DIGEST_ROWS} mere: ${matchUrl}` : "";
   const text =
     `${subject}:\n\n${textRows}${textMore}\n\n` +
-    `Administrér dine lejeagenter: ${PUBLIC_ORIGIN}/konto\n` +
-    `Afmeld denne lejeagent: ${unsubscribeUrl}\n`;
+    `Administrér dine gemte søgninger: ${PUBLIC_ORIGIN}/konto\n` +
+    `Slå mailen fra for denne søgning: ${unsubscribeUrl}\n`;
 
   await sendMail({
     to: agent.email,
