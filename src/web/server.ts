@@ -494,6 +494,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 const FURNISHING_LABEL: Record<string, string> = {
   furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
+  tenant_choice: "møblering valgfri", unknown: "møblering ikke oplyst",
 };
 const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",

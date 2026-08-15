@@ -950,11 +950,19 @@
       <label class="check"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst"><span>Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
+    <!-- Like Lejeperiode: the half of the corpus whose møblering the post never
+         states gets its own tick with its own count instead of being folded
+         invisibly into "Møbleret" — 143 unstated opslag against 123 møbleret.
+         The ticks partition the corpus, so each count is what ticking it
+         returns. "Møblering valgfri" only exists on landlord-created opslag, so
+         its row waits until one does. -->
     <fieldset>
       <legend>Møblering</legend>
-      <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span></label>
-      <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span></label>
-      <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret"><span>Umøbleret</span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span><span class="count" data-furnishing-count="furnished"></span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span><span class="count" data-furnishing-count="partly_furnished"></span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret"><span>Umøbleret</span><span class="count" data-furnishing-count="unfurnished"></span></label>
+      <label class="check" data-optional-furnishing hidden><input type="checkbox" name="furnishing" value="tenant_choice" data-label="møblering valgfri"><span>Møblering valgfri</span><span class="count" data-furnishing-count="tenant_choice"></span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-furnishing-count="unknown"></span></label>
     </fieldset>
 
     <fieldset>
@@ -1002,6 +1010,7 @@
  *       all: string[],                                          // every known område
  *       forms: { vaerelse, lejlighed, hus, anneks, kolonihave, shared },
  *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
+ *       furnishing: { furnished, partly_furnished, unfurnished, tenant_choice, unknown },
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
  *
  *   GET /api/listings?<query params>
@@ -1876,36 +1885,26 @@ function facetBox(name, value, text, count, isChecked) {
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
 
 /**
- * The Boligform rows are static markup — the axis is market knowledge, not
- * data — so only the counts arrive here. The data-optional-form rows (hus,
- * anneks, kolonihavehus) stay hidden until such a home exists (or a shared
- * link asks for one): a permanently empty checkbox is panel noise, but each
- * rule is ready for the day its row earns its place.
+ * Counts beside the static ticks in Boligform, Lejeperiode and Møblering — the
+ * axes are market knowledge, not data, so only the numbers arrive here. A
+ * data-optional-<key> row (hus, anneks, kolonihavehus, møblering valgfri) stays
+ * hidden until such a listing exists or a shared link asks for one: a
+ * permanently empty checkbox is panel noise, but each rule is ready for the day
+ * its row earns its place.
+ *
+ * Boligform's numbers are floors — includeUnknown widens each tick — where
+ * Lejeperiode's and Møblering's are exact, because those ticks partition the
+ * corpus and the unknowns have a row of their own.
  */
-function renderFormCounts(counts) {
-  for (const span of document.querySelectorAll("[data-form-count]")) {
-    const n = counts?.[span.dataset.formCount];
+function renderCounts(key, counts) {
+  for (const span of document.querySelectorAll(`[data-${key}-count]`)) {
+    const n = counts?.[span.dataset[`${key}Count`]];
     span.textContent = n == null ? "" : nf.format(n);
     span.closest(".check")?.classList.toggle("is-empty", n === 0);
   }
-  for (const row of document.querySelectorAll("[data-optional-form]")) {
+  for (const row of document.querySelectorAll(`[data-optional-${key}]`)) {
     const input = row.querySelector("input");
     row.hidden = !(Number(counts?.[input.value]) > 0 || input.checked);
-  }
-}
-
-/**
- * Same shape as renderFormCounts, and deliberately not merged with it: the
- * period rows are all permanent, so there is no optional-row half to share.
- * These counts are exact rather than floors — the six ticks partition the
- * corpus and the unknowns have their own row, so a count is the number of
- * opslag ticking it returns.
- */
-function renderPeriodCounts(counts) {
-  for (const span of document.querySelectorAll("[data-period-count]")) {
-    const n = counts?.[span.dataset.periodCount];
-    span.textContent = n == null ? "" : nf.format(n);
-    span.closest(".check")?.classList.toggle("is-empty", n === 0);
   }
 }
 
@@ -1917,8 +1916,9 @@ async function loadFacets(boot) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
-    renderFormCounts(data.forms);
-    renderPeriodCounts(data.periods);
+    renderCounts("form", data.forms);
+    renderCounts("period", data.periods);
+    renderCounts("furnishing", data.furnishing);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
