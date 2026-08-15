@@ -2005,6 +2005,10 @@ function renderAccount() {
       a.dataset.provider = provider;
       pop.append(a);
     }
+    // The form itself lives on /konto — one copy, not three.
+    const mail = el("a", null, "Log ind med mail");
+    mail.dataset.login = "1";
+    pop.append(mail);
   }
 
   trigger.addEventListener("click", () => {
@@ -2017,6 +2021,7 @@ function renderAccount() {
       for (const a of pop.querySelectorAll("a[data-provider]")) {
         a.href = `/auth/${a.dataset.provider}/start?next=${next}`;
       }
+      for (const a of pop.querySelectorAll("a[data-login]")) a.href = `/konto?login=1&next=${next}`;
     }
     pop.hidden = !open;
     trigger.setAttribute("aria-expanded", String(open));

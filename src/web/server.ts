@@ -4,7 +4,20 @@ import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage,
 import { collectUsage, usagePayload } from "../usage";
 import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate } from "../admin";
 import { ACTOR_USD_PER_POST } from "../config";
-import { authCallback, authStart, currentUser, logout, newId, randomToken, type AuthUser } from "../auth";
+import {
+  PASSWORD_BUSY,
+  authCallback,
+  authStart,
+  currentUser,
+  endAllSessions,
+  hashPassword,
+  logout,
+  newId,
+  randomToken,
+  startSession,
+  verifyPassword,
+  type AuthUser,
+} from "../auth";
 import { escapeHtml, sendMail } from "../mail";
 import {
   MANUAL_CAP,
@@ -176,6 +189,7 @@ async function mePayload(user: AuthUser): Promise<unknown> {
       name: user.name,
       email: user.email,
       emailVerified: user.emailVerified,
+      hasPassword: user.hasPassword,
       role: user.role,
       counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0 },
     },
@@ -197,6 +211,277 @@ const htmlPage = (message: string, status: number) =>
 
 /** Syntactic check only — the verification mail is the real proof. */
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+/** Long enough that the per-address brake below is the binding constraint. */
+const MIN_PASSWORD = 8;
+const weakPassword = (value: string) => [...value].length < MIN_PASSWORD;
+
+/**
+ * Online-guessing brake for the credential routes, keyed on the ADDRESS and
+ * never on the IP: nothing in this app can trust a client IP — Cloudflare
+ * appends to X-Forwarded-For rather than replacing it, and the Railway origin
+ * answers with Cloudflare out of the path entirely — so an IP key is one the
+ * attacker re-picks per request.
+ *
+ * ponytail: in-process, so it resets on deploy and counts per container. Fine
+ * while the web service runs a single replica; move it to Postgres if it ever
+ * scales out.
+ */
+const attempts = new Map<string, { n: number; resetAt: number }>();
+
+function tooManyAttempts(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  // Unbounded growth is the other lever: every miss invents a key.
+  if (attempts.size > 5_000) attempts.clear();
+  const seen = attempts.get(key);
+  if (!seen || seen.resetAt <= now) {
+    attempts.set(key, { n: 1, resetAt: now + windowMs });
+    return false;
+  }
+  seen.n += 1;
+  return seen.n > limit;
+}
+
+/** 'verify' is the signed-in address change; the other two are unauthenticated. */
+type TokenPurpose = "verify" | "signup" | "reset";
+
+/**
+ * The one place an email token is minted and mailed. Three caps on the same
+ * created_at column: per address (a scanner or a double-click), per user
+ * (abuse) and per flow (a runaway bug must not spend the whole Resend quota
+ * overnight). The two anonymous flows share a fuse of their own, so a scripted
+ * signup run cannot starve the signed-in verification mail — that fuse is the
+ * only reason `purpose` is grouped rather than counted per value.
+ *
+ * Returns null on success, or the Danish error the caller should answer with.
+ */
+async function mailToken(
+  purpose: TokenPurpose,
+  userId: string,
+  email: string,
+  minutes: number,
+  compose: (rawToken: string) => { subject: string; html: string; text: string },
+): Promise<{ error: string; status: number } | null> {
+  const signedIn = purpose === "verify";
+  const [caps] = await sql<Array<{ per_email: number; per_user: number; per_flow: number }>>`
+    SELECT
+      (SELECT count(*)::int FROM email_tokens
+         WHERE lower(email) = lower(${email}) AND created_at > now() - interval '10 minutes') AS per_email,
+      (SELECT count(*)::int FROM email_tokens
+         WHERE user_id = ${userId} AND purpose = ${purpose}
+           AND created_at > now() - interval '1 day') AS per_user,
+      (SELECT count(*)::int FROM email_tokens
+         WHERE (purpose = 'verify') = ${signedIn} AND created_at > now() - interval '1 day') AS per_flow`;
+  if ((caps?.per_email ?? 0) >= 1) {
+    return {
+      error: "Der er lige sendt en mail til den adresse — vent ti minutter, før du beder om en ny",
+      status: 429,
+    };
+  }
+  if ((caps?.per_user ?? 0) >= 3) {
+    return { error: "Du har nået dagens grænse for mails", status: 429 };
+  }
+  if ((caps?.per_flow ?? 0) >= (signedIn ? 50 : 20)) {
+    return { error: "Der sendes for mange mails lige nu — prøv igen i morgen", status: 429 };
+  }
+
+  const rawToken = randomToken();
+  const tokenHash = sha256Hex(rawToken);
+  await sql`
+    INSERT INTO email_tokens (token_hash, user_id, email, purpose, expires_at)
+    VALUES (${tokenHash}, ${userId}, ${email}, ${purpose}, now() + make_interval(mins => ${minutes}))`;
+  try {
+    await sendMail({ to: email, ...compose(rawToken) });
+  } catch (error) {
+    // The row must not burn a cap for a mail that never left the building.
+    await sql`DELETE FROM email_tokens WHERE token_hash = ${tokenHash}`;
+    console.error(`[web] ${purpose} mail to user ${userId}: ${describe(error)}`);
+    return { error: "Mailen kunne ikke sendes lige nu. Prøv igen senere", status: 502 };
+  }
+  return null;
+}
+
+const mailShell = (body: string) =>
+  `<div style="font-family: system-ui, sans-serif; line-height: 1.5">${body}</div>`;
+
+/**
+ * Email + password, alongside the OAuth flows in src/auth.ts. Four unauthed
+ * POSTs, so every one of them is braked per address before it reaches argon2id.
+ *
+ * The rules that matter:
+ *  - Logging in demands `email_verified`. A signup row is inert until the link
+ *    in the mail is clicked, so claiming someone else's address gains nothing.
+ *  - Reset only ever resolves to a VERIFIED address, which the partial unique
+ *    index makes a single row. It deliberately also works for an account that
+ *    has no password yet — that is how a Google user adds one, and it costs
+ *    exactly what any reset costs: access to the mailbox.
+ *  - Nothing here links or merges accounts by email. Same rule as resolveUser().
+ */
+async function credentialApi(url: URL, request: Request, origin: string): Promise<Response> {
+  const noStore = { "cache-control": "no-store" };
+  if (request.method !== "POST") {
+    return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+  }
+  if (!sameOrigin(request, origin)) {
+    return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+  }
+  const body = await jsonBody(request);
+  if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+
+  const email = typeof body.email === "string" ? body.email.trim() : "";
+  // Never trimmed: a trailing space is a character the user typed.
+  const password = typeof body.password === "string" ? body.password : "";
+  const braked = (what: string, limit: number) =>
+    tooManyAttempts(`${what}:${email.toLowerCase()}`, limit, 15 * 60_000);
+  const tooMany = () =>
+    json({ error: "For mange forsøg. Prøv igen om et kvarter" }, request, noStore, 429);
+
+  if (url.pathname === "/api/auth/signup") {
+    if (!looksLikeEmail(email)) {
+      return json({ error: "Det ligner ikke en mailadresse" }, request, noStore, 422);
+    }
+    if (weakPassword(password)) {
+      return json({ error: `Adgangskoden skal være mindst ${MIN_PASSWORD} tegn` }, request, noStore, 422);
+    }
+    if (braked("signup", 5)) return tooMany();
+
+    const [taken] = await sql<Array<{ id: string }>>`
+      SELECT id FROM users WHERE lower(email) = lower(${email}) AND email_verified LIMIT 1`;
+    if (taken) {
+      // Deliberately tells the truth: an immediate "you already have one" beats
+      // hiding a fact this site does not treat as secret, and /api/auth/reset
+      // is the recovery the message points at.
+      return json(
+        { error: "Der findes allerede en konto med den adresse. Log ind, eller vælg Glemt adgangskode" },
+        request, noStore, 409,
+      );
+    }
+    // An unconfirmed signup for the same address is re-used rather than
+    // duplicated, so asking twice replaces the password instead of littering
+    // users — and so the real owner of an unconfirmed squat can take it over.
+    const [pending] = await sql<Array<{ id: string }>>`
+      SELECT id FROM users
+      WHERE lower(email) = lower(${email}) AND NOT email_verified AND password_hash IS NOT NULL
+      ORDER BY created_at LIMIT 1`;
+    const hash = await hashPassword(password);
+    const userId = pending?.id ?? newId("u");
+    if (pending) await sql`UPDATE users SET password_hash = ${hash} WHERE id = ${userId}`;
+    else {
+      await sql`
+        INSERT INTO users (id, email, email_verified, password_hash)
+        VALUES (${userId}, ${email}, false, ${hash})`;
+    }
+
+    const failure = await mailToken("signup", userId, email, 24 * 60, (token) => {
+      const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
+      return {
+        subject: "Bekræft din konto på boligher",
+        html: mailShell(
+          `<p>Der er oprettet en konto på boligher med denne mailadresse.</p>` +
+            `<p>Tryk på linket for at bekræfte adressen og tage kontoen i brug:</p>` +
+            `<p><a href="${escapeHtml(link)}">Bekræft min konto</a></p>` +
+            `<p>Linket virker i 24 timer. Har du ikke selv oprettet kontoen, skal du ikke gøre noget — ` +
+            `den kan ikke bruges, før adressen er bekræftet.</p>`,
+        ),
+        text:
+          `Der er oprettet en konto på boligher med denne mailadresse.\n\n` +
+          `Bekræft adressen: ${link}\n\n` +
+          `Linket virker i 24 timer. Har du ikke selv oprettet kontoen, skal du ikke gøre noget — ` +
+          `den kan ikke bruges, før adressen er bekræftet.\n`,
+      };
+    });
+    if (failure) {
+      // A row nobody can log into and nobody was told about is litter.
+      if (!pending) await sql`DELETE FROM users WHERE id = ${userId}`;
+      return json({ error: failure.error }, request, noStore, failure.status);
+    }
+    return json({ ok: true, email }, request, noStore);
+  }
+
+  if (url.pathname === "/api/auth/login") {
+    if (braked("login", 10)) return tooMany();
+    const [row] = await sql<Array<AuthUser & { password_hash: string }>>`
+      SELECT id, email, email_verified AS "emailVerified", name, role, password_hash
+      FROM users
+      WHERE lower(email) = lower(${email}) AND email_verified AND password_hash IS NOT NULL
+      LIMIT 1`;
+    if (!row || !(await verifyPassword(password, row.password_hash))) {
+      // One message for every failure: wrong address, wrong password, an
+      // OAuth-only account and an unconfirmed signup all read the same.
+      return json({ error: "Forkert mailadresse eller adgangskode" }, request, noStore, 401);
+    }
+    return json(await mePayload({ ...row, hasPassword: true }), request, {
+      ...noStore,
+      "set-cookie": await startSession(row.id, request),
+    });
+  }
+
+  if (url.pathname === "/api/auth/reset") {
+    if (!looksLikeEmail(email)) {
+      return json({ error: "Det ligner ikke en mailadresse" }, request, noStore, 422);
+    }
+    // Everything past this point answers ok, whatever happened: whether an
+    // address has an account is not something this endpoint confirms.
+    if (!braked("reset", 5)) {
+      const [row] = await sql<Array<{ id: string }>>`
+        SELECT id FROM users WHERE lower(email) = lower(${email}) AND email_verified LIMIT 1`;
+      if (row) {
+        const failure = await mailToken("reset", row.id, email, 60, (token) => {
+          const link = `${origin}/konto?nulstil=${encodeURIComponent(token)}`;
+          return {
+            subject: "Nulstil din adgangskode på boligher",
+            html: mailShell(
+              `<p>Tryk på linket for at vælge en ny adgangskode til din boligher-konto:</p>` +
+                `<p><a href="${escapeHtml(link)}">Vælg ny adgangskode</a></p>` +
+                `<p>Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen — ` +
+                `din adgangskode er uændret.</p>`,
+            ),
+            text:
+              `Vælg en ny adgangskode til din boligher-konto: ${link}\n\n` +
+              `Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen — ` +
+              `din adgangskode er uændret.\n`,
+          };
+        });
+        if (failure) console.error(`[web] reset mail for user ${row.id}: ${failure.error}`);
+      }
+    }
+    return json({ ok: true }, request, noStore);
+  }
+
+  if (url.pathname === "/api/auth/reset/confirm") {
+    if (weakPassword(password)) {
+      return json({ error: `Adgangskoden skal være mindst ${MIN_PASSWORD} tegn` }, request, noStore, 422);
+    }
+    const raw = typeof body.token === "string" ? body.token : "";
+    // purpose = 'reset' is what stops a 24-hour verification link from setting
+    // a password — the two live in the same table.
+    const [token] = raw
+      ? await sql<Array<{ user_id: string }>>`
+          SELECT user_id FROM email_tokens
+          WHERE token_hash = ${sha256Hex(raw)} AND purpose = 'reset' AND expires_at > now()`
+      : [];
+    if (!token) {
+      return json(
+        { error: "Linket er udløbet eller allerede brugt. Bed om et nyt" },
+        request, noStore, 410,
+      );
+    }
+    await sql`UPDATE users SET password_hash = ${await hashPassword(password)} WHERE id = ${token.user_id}`;
+    // Single use, and every sibling link dies with it.
+    await sql`DELETE FROM email_tokens WHERE user_id = ${token.user_id} AND purpose = 'reset'`;
+    await endAllSessions(token.user_id);
+    const [user] = await sql<Array<AuthUser>>`
+      SELECT id, email, email_verified AS "emailVerified", name, role, true AS "hasPassword"
+      FROM users WHERE id = ${token.user_id}`;
+    if (!user) return json({ error: "Kontoen findes ikke længere" }, request, noStore, 410);
+    return json(await mePayload(user), request, {
+      ...noStore,
+      "set-cookie": await startSession(user.id, request),
+    });
+  }
+
+  return json({ error: "Findes ikke" }, request, noStore, 404);
+}
 
 /**
  * Every wire key an agent query may carry — parseFilters' matching fields, and
@@ -481,6 +766,9 @@ async function handle(request: Request): Promise<Response> {
     return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
   }
 
+  // Also above the global guard: every credential route is a POST.
+  if (url.pathname.startsWith("/api/auth/")) return credentialApi(url, request, origin);
+
   if (url.pathname === "/api/me" || url.pathname.startsWith("/api/me/")) {
     if (url.pathname === "/api/me") {
       if (request.method !== "GET" && request.method !== "HEAD") {
@@ -491,7 +779,11 @@ async function handle(request: Request): Promise<Response> {
       return json(await mePayload(user), request, { "cache-control": "no-store" });
     }
 
-    if (url.pathname === "/api/me/role" || url.pathname === "/api/me/email") {
+    if (
+      url.pathname === "/api/me/role" ||
+      url.pathname === "/api/me/email" ||
+      url.pathname === "/api/me/password"
+    ) {
       if (request.method !== "POST") {
         return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
       }
@@ -514,69 +806,62 @@ async function handle(request: Request): Promise<Response> {
         return json(await mePayload({ ...user, role }), request, { "cache-control": "no-store" });
       }
 
+      if (url.pathname === "/api/me/password") {
+        const password = typeof body.password === "string" ? body.password : "";
+        if (weakPassword(password)) {
+          return json(
+            { error: `Adgangskoden skal være mindst ${MIN_PASSWORD} tegn` },
+            request, { "cache-control": "no-store" }, 422,
+          );
+        }
+        const [row] = await sql<Array<{ password_hash: string | null }>>`
+          SELECT password_hash FROM users WHERE id = ${user.id}`;
+        // Only an account that already has one must prove the old password; for
+        // a Google-only account this row IS the "add a password" action, and the
+        // live session is the proof.
+        if (row?.password_hash) {
+          const current = typeof body.current === "string" ? body.current : "";
+          if (!(await verifyPassword(current, row.password_hash))) {
+            return json(
+              { error: "Den nuværende adgangskode er forkert" },
+              request, { "cache-control": "no-store" }, 403,
+            );
+          }
+        }
+        await sql`UPDATE users SET password_hash = ${await hashPassword(password)} WHERE id = ${user.id}`;
+        // An outstanding reset link would otherwise let whoever asked for it
+        // undo this change within the hour.
+        await sql`DELETE FROM email_tokens WHERE user_id = ${user.id} AND purpose = 'reset'`;
+        // Logs every other device out — including this one, so a fresh cookie
+        // rides back on the response.
+        await endAllSessions(user.id);
+        return json({ ok: true }, request, {
+          "cache-control": "no-store",
+          "set-cookie": await startSession(user.id, request),
+        });
+      }
+
       const email = typeof body.email === "string" ? body.email.trim() : "";
       if (!looksLikeEmail(email)) {
         return json({ error: "Det ligner ikke en mailadresse" }, request, { "cache-control": "no-store" }, 422);
       }
-      // Three caps on the same created_at column: per address (a scanner or a
-      // double-click), per user (abuse) and global (a runaway bug must not
-      // spend the whole Resend quota overnight).
-      const [caps] = await sql<Array<{ per_email: number; per_user: number; global: number }>>`
-        SELECT
-          (SELECT count(*)::int FROM email_tokens
-             WHERE lower(email) = lower(${email}) AND created_at > now() - interval '10 minutes') AS per_email,
-          (SELECT count(*)::int FROM email_tokens
-             WHERE user_id = ${user.id} AND created_at > now() - interval '1 day') AS per_user,
-          (SELECT count(*)::int FROM email_tokens
-             WHERE created_at > now() - interval '1 day') AS global`;
-      if ((caps?.per_email ?? 0) >= 1) {
-        return json(
-          { error: "Der er lige sendt en mail til den adresse — vent ti minutter, før du beder om en ny" },
-          request, { "cache-control": "no-store" }, 429,
-        );
-      }
-      if ((caps?.per_user ?? 0) >= 3) {
-        return json(
-          { error: "Du har nået dagens grænse for bekræftelsesmails" },
-          request, { "cache-control": "no-store" }, 429,
-        );
-      }
-      if ((caps?.global ?? 0) >= 50) {
-        return json(
-          { error: "Der sendes for mange mails lige nu — prøv igen i morgen" },
-          request, { "cache-control": "no-store" }, 429,
-        );
-      }
-
-      const rawToken = randomToken();
-      const tokenHash = sha256Hex(rawToken);
-      await sql`
-        INSERT INTO email_tokens (token_hash, user_id, email, expires_at)
-        VALUES (${tokenHash}, ${user.id}, ${email}, now() + interval '24 hours')`;
-      const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(rawToken)}`;
-      try {
-        await sendMail({
-          to: email,
+      const failure = await mailToken("verify", user.id, email, 24 * 60, (token) => {
+        const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
+        return {
           subject: "Bekræft din mailadresse på boligher",
-          html:
-            `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
+          html: mailShell(
             `<p>Hej${user.name ? ` ${escapeHtml(user.name)}` : ""},</p>` +
-            `<p>Tryk på linket for at bekræfte din mailadresse på boligher:</p>` +
-            `<p><a href="${escapeHtml(link)}">Bekræft mailadresse</a></p>` +
-            `<p>Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.</p></div>`,
+              `<p>Tryk på linket for at bekræfte din mailadresse på boligher:</p>` +
+              `<p><a href="${escapeHtml(link)}">Bekræft mailadresse</a></p>` +
+              `<p>Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.</p>`,
+          ),
           text:
             `Bekræft din mailadresse på boligher: ${link}\n\n` +
             `Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.\n`,
-        });
-      } catch (error) {
-        // The row must not burn a cap for a mail that never left the building.
-        await sql`DELETE FROM email_tokens WHERE token_hash = ${tokenHash}`;
-        console.error(`[web] verification mail to user ${user.id}: ${describe(error)}`);
-        return json(
-          { error: "Mailen kunne ikke sendes lige nu. Prøv igen senere" },
-          request, { "cache-control": "no-store" }, 502,
-        );
-      }
+        };
+      });
+      // The 429 texts name the cooldown, so they are answered verbatim.
+      if (failure) return json({ error: failure.error }, request, { "cache-control": "no-store" }, failure.status);
       return json({ ok: true }, request, { "cache-control": "no-store" });
     }
 
@@ -948,7 +1233,8 @@ async function handle(request: Request): Promise<Response> {
     const rows = rawToken
       ? await sql<Array<{ user_id: string; email: string }>>`
           SELECT user_id, email FROM email_tokens
-          WHERE token_hash = ${sha256Hex(rawToken)} AND expires_at > now()`
+          WHERE token_hash = ${sha256Hex(rawToken)} AND purpose IN ('verify', 'signup')
+            AND expires_at > now()`
       : [];
     const token = rows[0];
     if (!token) {
@@ -1073,6 +1359,12 @@ const server = Bun.serve({
     try {
       return await handle(request);
     } catch (error) {
+      // argon2id holds 19 MB per call, so the credential routes refuse rather
+      // than queue once a few are in flight. Caught here so all five of them
+      // share one answer.
+      if (error === PASSWORD_BUSY) {
+        return json({ error: "Der er travlt lige nu. Prøv igen om et øjeblik" }, request, { "cache-control": "no-store" }, 429);
+      }
       // A malformed filter or a dropped connection costs one request, not the process.
       console.error(`[web] ${request.method} ${new URL(request.url).pathname}: ${describe(error)}`);
       return json({ error: "Der skete en fejl" }, request, { "cache-control": "no-store" }, 500);

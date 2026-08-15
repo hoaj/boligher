@@ -114,6 +114,35 @@ always stored unverified. **Facebook token exchange is a POST with the secret in
 the body and the access token in an `Authorization` header** — never in the URL,
 where a logged request line would leak the permanent app secret.
 
+**Mail + password login shares `users` with OAuth and still never merges with
+it.** `users.password_hash` is argon2id from `Bun.password`; the flows live in
+`credentialApi()` in `src/web/server.ts`, the primitives in `src/auth.ts`. Five
+rules hold the thing together:
+
+- **Every `email_tokens` lookup must filter `purpose`.** One table now holds
+  verification tokens (24 h, deliberately *not* single-use, because mail
+  scanners prefetch) and reset tokens (1 h, single-use, and they delete their
+  siblings). Drop the filter and a verification link becomes a password-setter,
+  or a reset link silently verifies an address.
+- **Password login demands `email_verified`.** A signup row is inert until the
+  link in the mail is clicked, so claiming an address you do not own gains
+  nothing. It also means "sæt adgangskode" is only offered on a verified account.
+- **Reset resolves only to a verified address, and deliberately works for an
+  account that has no password yet** — that is how a Google user adds one, and
+  it costs exactly what any reset costs: the mailbox. It is not a merge; no code
+  path links two accounts.
+- **The login brake is keyed on the ADDRESS, never the IP.** Cloudflare *appends*
+  to `X-Forwarded-For` rather than replacing it, and the Railway origin answers
+  with Cloudflare out of the path entirely, so an IP key is one an attacker
+  re-picks per request. The counter is in-process — fine at one web replica.
+- **argon2id is pinned to 19 MB and at most 4 concurrent hashes.** Bun's 64 MB
+  default times a few hundred unauthenticated logins is an OOM on the container.
+  Over the limit the routes answer 429 instead of queueing.
+
+Signup answers 409 when the address already has an account, which does confirm
+that the account exists. Deliberate: an immediate "du har allerede en konto"
+beats hiding a fact this site does not treat as secret.
+
 **Manual (landlord) listings must never re-enter the ingest pipeline.** They
 share `posts`/`listings` with the scraper and are protected only by the
 `source = 'facebook'` filters in `pendingExtractions()` and `clusterListings()`
@@ -278,6 +307,17 @@ the old file lacks silently falls back to the body font.
   any image without re-review. Mitigation: `/admin/moderation` also lists
   recent manual listings with their photos for spot-checks, and reject is
   terminal. LLM image moderation would be the fix.
+- **A stranger can sign up with someone else's address, and if that person
+  clicks the link in the mail, the squatter's row owns the address for good.**
+  `/konto/bekraeft` treats "someone clicked" as proof of ownership by the
+  *requesting* account — the same reason email auto-linking was removed — and no
+  code path ever de-verifies a row, so the real owner then gets 409 forever and
+  their own Google login is stored unverified. Mitigated by copy: the signup
+  mail says an account was created and that ignoring it leaves the account
+  unusable. The tempting fix (let a Google-verified claim de-verify a clashing
+  row with no `auth_identities` entry) was rejected — it would strand the far
+  more common honest case, a password user who later clicks "Fortsæt med
+  Google" with the same address. Recovery is manual: delete the squatting row.
 - A cluster-canonical rename re-keys a listing and can re-mail it to agents
   once: `agent_notified` keys on `listing_group`, and when clustering picks a
   new canonical post the group id changes and the digest sees it as unseen.
