@@ -118,6 +118,19 @@
   .btn:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
   a.btn { display: inline-flex; align-items: center; text-decoration: none; }
   .btn.small { min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
+  /* Same filled button as opret.html's "Opret opslag". An outline button sitting
+     under a stack of inputs is unreadable: .btn and input share --panel,
+     --line-strong and --radius-sm, and .auth-actions makes the button exactly as
+     wide as the fields, so three identical boxes stack up. Fill is what says
+     "this one is the action". */
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .btn.primary:hover { filter: brightness(1.08); color: var(--panel); }
+  .btn.primary:disabled { background: var(--muted); border-color: var(--muted); color: var(--panel); }
 
   /* The welcome choices and the provider buttons: stacked, one decision per row. */
   .choices, .providers { display: grid; gap: 10px; max-width: 340px; }
@@ -351,7 +364,9 @@ function renderAuth(mode) {
   form.append(fields);
   if (mode === "opret" || mode === "nulstil") form.append(el("p", "hint", "Mindst 8 tegn."));
 
-  const submit = el("button", "btn choice", conf.button);
+  // Not .choice: that left-aligns its label for the stacked provider buttons,
+  // and a full-width submit reads better centred.
+  const submit = el("button", "btn primary", conf.button);
   submit.type = "submit";
   const actions = el("div", "auth-actions");
   actions.append(submit);
@@ -505,7 +520,7 @@ function emailSection(user) {
   form.append(field);
 
   const actionRow = el("div", "email-actions");
-  const send = el("button", "btn", "Send bekræftelsesmail");
+  const send = el("button", "btn primary", "Send bekræftelsesmail");
   send.type = "submit";
   actionRow.append(send);
   form.append(actionRow);
@@ -593,7 +608,7 @@ function passwordSection(user) {
   form.append(el("p", "hint", "Mindst 8 tegn."));
 
   const actions = el("div", "email-actions");
-  const save = el("button", "btn", user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode");
+  const save = el("button", "btn primary", user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode");
   save.type = "submit";
   actions.append(save);
   form.append(actions);
