@@ -221,6 +221,58 @@ export function repairNeighborhood(listing: ExtractedListing): ExtractedListing 
   return { ...listing, neighborhood: [...hits][0]! };
 }
 
+/**
+ * The subject each rule is about — never its direction. A post that discusses
+ * pets at all may say either thing about them; a post that never mentions an
+ * animal cannot have stated a pet rule.
+ *
+ * Deliberately loose, and every false match is the safe kind: "et par uger"
+ * keeps a couples rule, "dyrt" keeps a pet rule, "rygsæk" keeps a smoking rule.
+ * The gate only fires when the post carries NO word on the subject at all.
+ */
+const RESTRICTION_SUBJECT: Record<string, RegExp> = {
+  no_pets: /kæledyr|husdyr|dyr|allergi|allerg|pets?\b|\bkat|hund|\bdog/,
+  pets_welcome: /kæledyr|husdyr|dyr|pets?\b|\bkat|hund|\bdog/,
+  no_smoking_indoors: /ryg|røg|smok|tobak|snus|cigar/,
+  no_children: /børn|barn|children|kids?\b|familie/,
+  children_welcome: /børn|barn|children|kids?\b|familie/,
+  no_couples: /\bpar\b|kærest|couple|to personer|2 personer|single|alene/,
+  couples_welcome: /\bpar\b|kærest|couple|to personer|2 personer/,
+};
+
+/**
+ * Drop rules the post never raised, and collapse duplicates.
+ *
+ * The prompt has said "an absent rule is not permission" since the first
+ * version, and the model hands them out anyway: measured over the corpus,
+ * 25 of 25 in-scope `pets_welcome` and 12 of 13 `children_welcome` had no word
+ * about an animal or a child anywhere in the post, and one three-line ad came
+ * back with `no_couples` listed three times. The detail page prints these as
+ * "Regler", so an invented one is a rule the landlord never made — the same
+ * failure `open_ended` had, and it gets the same cure: the claim is verified
+ * against the text and dropped when nothing backs it. Free, since a rederive
+ * re-checks the whole corpus with no model call.
+ *
+ * Direction is NOT checked. A post that discusses pets and has its polarity
+ * misread keeps the rule: only the wording can settle that, the reader has the
+ * wording, and guessing here would trade a visible error for a silent one.
+ *
+ * Manual listings never reach this: extraction and rederive are the only
+ * callers, and both are `source = 'facebook'` only. A landlord's own ticks are
+ * their statement, not a reading of prose.
+ */
+export function repairRestrictions<T extends ExtractedListing>(listing: T, postText: string): T {
+  const text = postText.toLowerCase();
+  // No text is not evidence that the post said nothing — it is a listing whose
+  // posts have been re-clustered away. Dedupe still applies; the subject gate
+  // needs something to read.
+  const kept = listing.restrictions.filter(
+    (rule, i, all) =>
+      all.indexOf(rule) === i && (!text.trim() || (RESTRICTION_SUBJECT[rule]?.test(text) ?? true)),
+  );
+  return kept.length === listing.restrictions.length ? listing : { ...listing, restrictions: kept };
+}
+
 export interface Derived {
   kommune: string | null;
   rent_all_in_dkk: number | null;
