@@ -254,10 +254,6 @@
      needs its meaning restated — this is what keeps empty optional rows away. */
   .check[hidden] { display: none; }
 
-  /* Half the corpus states no lejeperiode, and includeUnknown puts every one of
-     those opslag inside whichever bucket is ticked. Without a line saying so,
-     the counts next to the ticks read as a promise the list then breaks. */
-  .fieldnote { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--faint); }
 
   /* Sorting is not filtering. The rule and the missing box are the whole
      signal — it costs no words and no extra height. Four options is inside
@@ -939,8 +935,11 @@
          two-week fremleje. A listing ticks every bucket its own range OVERLAPS,
          so that post answers both 6-12 mdr. and Mere end 1 år — see PERIODS in
          src/web/query.ts, which owns the boundaries for filter, counts and this
-         panel alike. Ubegrænset sits under the rule because it is a claim about
-         the lease, not a length: an unstated upper bound is not a promise. -->
+         panel alike. The two ticks under the rule are not lengths: Ubegrænset is
+         a claim about the lease (an unstated upper bound is not a promise), and
+         Ikke oplyst is the half of the corpus that says nothing — a tick of its
+         own with its own count, rather than an invisible escape folded into
+         every other one. The six together partition the corpus. -->
     <fieldset>
       <legend>Lejeperiode</legend>
       <label class="check"><input type="checkbox" name="period" value="lt3" data-label="under 3 mdr."><span>Under 3 mdr.</span><span class="count" data-period-count="lt3"></span></label>
@@ -948,7 +947,7 @@
       <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr."><span>6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
       <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år"><span>Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
       <label class="check split"><input type="checkbox" name="period" value="open" data-label="ubegrænset"><span>Ubegrænset</span><span class="count" data-period-count="open"></span></label>
-      <p class="fieldnote" id="periodNote" hidden></p>
+      <label class="check"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst"><span>Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
     <fieldset>
@@ -1898,9 +1897,9 @@ function renderFormCounts(counts) {
 /**
  * Same shape as renderFormCounts, and deliberately not merged with it: the
  * period rows are all permanent, so there is no optional-row half to share.
- * The note carries the opslag that state no length at all — includeUnknown puts
- * every one of them inside whichever bucket is ticked, so a count beside a tick
- * is a floor, never the number of rows the list will show.
+ * These counts are exact rather than floors — the six ticks partition the
+ * corpus and the unknowns have their own row, so a count is the number of
+ * opslag ticking it returns.
  */
 function renderPeriodCounts(counts) {
   for (const span of document.querySelectorAll("[data-period-count]")) {
@@ -1908,12 +1907,6 @@ function renderPeriodCounts(counts) {
     span.textContent = n == null ? "" : nf.format(n);
     span.closest(".check")?.classList.toggle("is-empty", n === 0);
   }
-  const note = $("#periodNote");
-  const unknown = Number(counts?.unknown) || 0;
-  note.textContent = unknown
-    ? `${nf.format(unknown)} opslag oplyser ingen lejeperiode. De vises uanset hvad du vælger her.`
-    : "";
-  note.hidden = !unknown;
 }
 
 async function loadFacets(boot) {

@@ -393,26 +393,29 @@ export async function queryListings(
   oneOf("l.gender", f.gender, "any");
 
   /**
-   * Lejeperiode: month buckets ORed together, plus "Ubegrænset" — which is a
-   * claim about the lease, not a length. An unstated upper bound ("mindst 6
-   * måneder") is not the same offer as "ubegrænset lejeperiode", so the tick
-   * reads lease_term rather than a missing stay_max.
+   * Lejeperiode: month buckets ORed together, plus two ticks that are not
+   * lengths. "Ubegrænset" reads lease_term, because an unstated upper bound
+   * ("mindst 6 måneder") is not the same offer as "ubegrænset lejeperiode".
+   * "Ikke oplyst" is the half of the corpus that states nothing at all.
    *
-   * includeUnknown escapes the whole group at once, and it has to: half the
-   * corpus states no length at all, and hiding those is the failure this flag
-   * exists to prevent. An open-ended tenancy carries a floor of zero rather
-   * than a NULL, so it never falls into the escape by accident.
+   * This is the one group where includeUnknown is NOT consulted, and
+   * deliberately: the six ticks partition the corpus, so the unknowns have
+   * their own visible tick with its own count instead of being folded silently
+   * into every other one. That is what includeUnknown exists to prevent —
+   * hiding "the post doesn't say" without telling anyone — and a labelled
+   * checkbox tells them. It also makes the ticks mean what they say: a folded-in
+   * escape put 155 unstated opslag inside a "6-12 mdr." that counted 56.
    */
   if (f.periods.length) {
     const parts = f.periods.flatMap((key) => {
       if (key === "open") return [`l.lease_term = 'open_ended'`];
+      // An open-ended tenancy carries a floor of zero rather than a NULL, so
+      // these two ticks never claim the same row.
+      if (key === "unknown") return ["l.stay_min_months IS NULL"];
       const bucket = PERIODS.find((p) => p.key === key);
       return bucket ? [periodMatch(bucket)] : [];
     });
-    if (parts.length) {
-      if (f.includeUnknown) parts.push("l.stay_min_months IS NULL");
-      where.push(`(${parts.join(" OR ")})`);
-    }
+    if (parts.length) where.push(`(${parts.join(" OR ")})`);
   }
 
   /**
