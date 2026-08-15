@@ -175,6 +175,36 @@
 
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
   .state .btn { margin-left: 8px; }
+
+  /* Native <dialog>: the top layer, the focus trap, Esc and the inert page
+     behind it are the browser's, so only the paint is ours. window.confirm
+     cannot be styled, prefixes the text with the origin, and Safari offers to
+     mute it for the rest of the tab — which would silence a delete warning. */
+  dialog.confirm {
+    padding: 0;
+    width: min(400px, calc(100vw - 32px));
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  dialog.confirm::backdrop { background: rgba(20, 24, 20, 0.45); }
+  .confirm-body { display: grid; gap: 8px; padding: 20px; }
+  .confirm-body h2 { margin: 0; font-size: 16px; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+  .confirm-body p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  /* tokens.css has no red, and adding one there costs a ?v= bump in every page
+     that links it. Same two values as --bad in admin/admin.css, kept local.
+     --panel for the text, not #fff: dark mode lightens the fill, and white on
+     it reads at 2.6:1. */
+  .btn.danger {
+    --danger: #b3383d;
+    background: var(--danger); border-color: var(--danger);
+    color: var(--panel); font-weight: 600;
+  }
+  .btn.danger:hover { filter: brightness(1.08); color: var(--panel); }
+  @media (prefers-color-scheme: dark) { .btn.danger { --danger: #e06c65; } }
 </style>
 </head>
 <body>
@@ -285,6 +315,53 @@ async function postJson(path, body) {
   } catch {
     return { ok: false, data: null };
   }
+}
+
+/**
+ * The site's own window.confirm. Resolves true only if the visitor pressed the
+ * confirm button: Esc, the backdrop and Annuller all leave returnValue empty.
+ *
+ * method="dialog" is what keeps this short — a submit button inside such a form
+ * closes the dialog and sets returnValue to its own value with no JS at all, so
+ * the only listener here is the one that resolves. The cancel button is first
+ * in the DOM because showModal() focuses the first focusable element, and the
+ * safe choice is the one a stray Enter should hit.
+ */
+function confirmDialog({ title, body, confirmLabel }) {
+  const dialog = el("dialog", "confirm");
+  dialog.setAttribute("aria-label", title);
+
+  const form = el("form");
+  form.method = "dialog";
+  const inner = el("div", "confirm-body");
+  inner.append(el("h2", null, title));
+  if (body) inner.append(el("p", null, body));
+
+  const actions = el("div", "confirm-actions");
+  const cancel = el("button", "btn small", "Annuller");
+  cancel.value = "";
+  const ok = el("button", "btn small danger", confirmLabel);
+  ok.value = "ok";
+  actions.append(cancel, ok);
+  inner.append(actions);
+  form.append(inner);
+  dialog.append(form);
+
+  // A click landing on the dialog itself is a click on the backdrop: the box
+  // has no padding of its own, so everything visible belongs to .confirm-body.
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => {
+      const confirmed = dialog.returnValue === "ok";
+      dialog.remove();
+      resolve(confirmed);
+    }, { once: true });
+  });
 }
 
 const okNote = (text) => {
@@ -726,10 +803,13 @@ function agentRow(agent, user, reload) {
 
   const remove = el("button", "btn small", "Slet");
   remove.type = "button";
-  remove.addEventListener("click", () => {
-    if (confirm(`Vil du slette lejeagenten “${agent.name}”?`)) {
-      act(`/api/agents/${encodeURIComponent(agent.id)}/delete`, remove);
-    }
+  remove.addEventListener("click", async () => {
+    const yes = await confirmDialog({
+      title: `Slet lejeagenten “${agent.name}”?`,
+      body: "Du får ikke flere mails om nye opslag, der matcher den. Opslagene bliver ikke berørt.",
+      confirmLabel: "Slet lejeagent",
+    });
+    if (yes) act(`/api/agents/${encodeURIComponent(agent.id)}/delete`, remove);
   });
   actions.append(remove, err);
   row.append(actions);
@@ -864,9 +944,13 @@ function listingRow(listing, reload) {
   }
   // The owner can always delete their own post for good, whatever its status.
   actions.append(
-    button("Slet", (b) => {
-      if (!confirm("Slet opslaget permanent? Det kan ikke fortrydes.")) return;
-      act(`/api/mine/${id}/delete`, undefined, b);
+    button("Slet", async (b) => {
+      const yes = await confirmDialog({
+        title: "Slet opslaget permanent?",
+        body: `“${listing.title || "Opslaget"}” og billederne bliver fjernet. Det kan ikke fortrydes.`,
+        confirmLabel: "Slet opslag",
+      });
+      if (yes) act(`/api/mine/${id}/delete`, undefined, b);
     }),
   );
   actions.append(err);
