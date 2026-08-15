@@ -123,7 +123,7 @@
   .btn:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
   a.btn { display: inline-flex; align-items: center; text-decoration: none; }
   .btn.small { min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
-  /* Same filled button as opret.html's "Opret opslag". An outline button sitting
+  /* Same filled button as opret.html's "Opret lejemål". An outline button sitting
      under a stack of inputs is unreadable: .btn and input share --panel,
      --line-strong and --radius-sm, and .auth-actions makes the button exactly as
      wide as the fields, so three identical boxes stack up. Fill is what says
@@ -982,7 +982,7 @@ async function loadListings(host, reload) {
   if (!listings.length) {
     const p = el("p", "hint");
     p.append("Du har ingen opslag endnu. ");
-    const a = el("a", null, "Opret et opslag");
+    const a = el("a", null, "Opret et lejemål");
     a.href = "/opret";
     p.append(a, ", når du vil udleje.");
     host.replaceChildren(p);
@@ -1051,7 +1051,7 @@ function renderAccount(user) {
     const front = el("a", null, "forsiden");
     front.href = "/";
     p.append(front, ", eller ");
-    const create = el("a", null, "opret et opslag");
+    const create = el("a", null, "opret et lejemål");
     create.href = "/opret";
     p.append(create, " som udlejer.");
     main.append(p);

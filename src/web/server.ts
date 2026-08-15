@@ -39,6 +39,7 @@ import {
   listingById,
   ownerListingById,
   parseFilters,
+  priceSeries,
   queryListings,
   serializeFilters,
   type Filters,
@@ -1278,6 +1279,22 @@ async function handle(request: Request): Promise<Response> {
     }
     const { listings, matchCount } = await queryListings(filters);
     return json({ filters, listings, matchCount }, request, headers);
+  }
+
+  // Rent over time for the same filters the list is showing.
+  if (url.pathname === "/api/prices") {
+    const filters = parseFilters(url);
+    const range = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
+    // The requested range is part of the key, or two periods would share one
+    // ETag. Its default half — first opslag until today — cannot go stale
+    // silently: current_date is already in the data version's basis.
+    const etag = `"${await cachedDataVersion()}-${shortHash(JSON.stringify([filters, range]))}"`;
+    const headers = { etag, "cache-control": "public, max-age=0, must-revalidate" };
+
+    if (matchesEtag(request.headers.get("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return json(await priceSeries(filters, range), request, headers);
   }
 
   // One listing, for the detail page. Not scope-filtered — see listingById().

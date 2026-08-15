@@ -74,6 +74,21 @@
   .create-nav a:hover,
   .create-nav button:hover { color: var(--ink); }
   .account { position: relative; }
+  /* Every control in the header is the wordmark's own box — 20px of text plus
+     its padding and hairline, 32px — so the row reads as one band instead of
+     three heights. .btn's global min-height is the page's 44px touch floor and
+     stays that everywhere else; here it is overridden, and 32px still clears
+     WCAG 2.2 AA's 24px minimum. Display is deliberately not set: it would
+     outrank .filter-toggle's own display and show it on wide screens. */
+  .site-header .create-nav a,
+  .site-header .create-nav button,
+  .site-header .btn {
+    align-items: center;
+    height: 32px;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
   .popover {
     position: absolute;
     top: calc(100% + 6px);
@@ -506,13 +521,19 @@
     transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
   }
   /* A 1px lift, nothing more: the row of cards is the page, so the hover has
-     to say "this one" without turning the grid into a fairground. */
-  .card:hover {
-    border-color: var(--accent);
-    box-shadow: 0 3px 10px rgba(26, 34, 28, 0.09);
-    transform: translateY(-1px);
+     to say "this one" without turning the grid into a fairground. Behind
+     (hover: hover) because a finger has no way to leave: on a phone the lift
+     stuck to whatever card the scroll happened to drag past. */
+  @media (hover: hover) {
+    .card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 3px 10px rgba(26, 34, 28, 0.09);
+      transform: translateY(-1px);
+    }
+    .card:hover .card-title { color: var(--accent); }
   }
-  .card:hover .card-title { color: var(--accent); }
+  /* What a tap gets instead, and only while the finger is down. */
+  .card:active { border-color: var(--accent); }
   .card:has(.card-title a:focus-visible) {
     border-color: var(--accent);
     outline: 2px solid var(--accent);
@@ -755,6 +776,55 @@
   .notice p { margin: 0 auto; max-width: 46ch; font-size: 14px; }
   .notice .btn { margin-top: 14px; }
 
+  /* ---------- prisudvikling ---------- */
+
+  /* The cards stay in the DOM behind the chart, so coming back costs no request
+     and keeps the offset the reader left at. display, not the hidden attribute:
+     .cards' own display:grid outranks the UA's [hidden] rule — the same trap
+     .check[hidden] documents above. */
+  #chart { display: none; }
+  body.view-priser #chart { display: grid; gap: 14px; }
+  body.view-priser #cards,
+  body.view-priser #more { display: none; }
+
+  /* Two native date inputs and their reset on one row, wrapping before they
+     squeeze. A date picker library is not on the table here. */
+  .chart-period { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
+  /* 150px is what a native date field needs for "28/07/2026" and its picker
+     icon, so the two share one row down to 360px; the cap is what stops them
+     stretching across a 900px results column and reading as the page's subject. */
+  .chart-period .field { flex: 1 1 150px; max-width: 220px; }
+
+  /* No frame of its own: the chart is the column's content the way the card
+     grid is, and the empty states are .notice boxes that bring their own
+     border. No horizontal padding either — the svg is drawn at this box's
+     clientWidth, which counts padding and would overflow by exactly that much. */
+  .chart-box { display: grid; gap: 10px; }
+  /* The same dim .cards.is-loading gets, off the attribute that is already set
+     for the whole round trip: without it the previous filter's curve, legend and
+     "N opslag med pris" stayed fully readable while the new one was in flight. */
+  .chart-box[aria-busy="true"] { opacity: 0.7; }
+  .chart-box svg { display: block; width: 100%; height: auto; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13px; color: var(--muted); }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  /* Flex items, so a width and a top border are all a line sample needs. */
+  .chart-legend i { flex: none; width: 20px; border-top: 2px solid var(--accent); }
+  .chart-legend i.median { border-top: 1.5px dashed var(--muted); }
+
+  /* .skip is the other kind of hidden text — parked off-screen until focus
+     brings it back. This one never comes back: it is the chart's numbers for a
+     screen reader, so it has to stay in the a11y tree, which display:none and
+     visibility:hidden would both take it out of. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* ---------- footer ---------- */
 
   .site-foot {
@@ -774,10 +844,20 @@
     /* Inline beside the wordmark the two create buttons wrapped the account
        cluster onto a ragged second row; as a deliberate full-width row of
        their own they read as the page's actions, not header overflow. */
-    .create-nav { order: 5; width: 100%; margin-left: 0; }
-    /* Empty at 100% width it would wrap a phantom row into the gap grid. */
+    .create-nav { order: 5; flex: 1 1 auto; margin-left: 0; }
+    /* Empty it would wrap a phantom row into the gap grid. */
     .create-nav:empty { display: none; }
-    .create-nav > * { flex: 1; justify-content: center; }
+    /* Stretch to fill, but never below the label's own width: sharing the band
+       with #viewToggle left each create button 110px for a 114px label, and the
+       text broke out of its 32px box rather than the row wrapping. */
+    .create-nav > * { flex: 1; min-width: max-content; justify-content: center; }
+    /* A fourth control does not fit beside the wordmark at 360px, so it drops to
+       the band .create-nav already gives one row down — and shares it wherever
+       the three fit, rather than claiming a third 32px row of its own on every
+       phone. Neither is pinned to 100%: what fits on one line stays on one line,
+       and what does not wraps to the row it used to have. Same order, ahead of
+       .create-nav in the markup, so focus follows the row left to right. */
+    #viewToggle { order: 5; flex: 1 1 auto; }
     .account { margin-left: auto; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
@@ -814,10 +894,15 @@
   }
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
-     palette exists to avoid; hover restores the photo so it can still be judged. */
+     palette exists to avoid; hover — or, where there is none, the tap — restores
+     the photo so it can still be judged. Without the :active half a phone in
+     dark mode had no state left that cleared the dim at all. */
   @media (prefers-color-scheme: dark) {
     .thumb img { filter: brightness(0.88); transition: filter 0.12s ease; }
-    .card:hover .thumb img { filter: none; }
+    @media (hover: hover) {
+      .card:hover .thumb img { filter: none; }
+    }
+    .card:active .thumb img { filter: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -835,13 +920,19 @@
 
 <header class="site-header">
   <h1 class="wordmark">boligher</h1>
+  <!-- The same filtered opslag, read the other way. A .btn so the header's own
+       32px rule catches it with the rest of the row. The label names the view
+       the press opens, and no aria-pressed: a name that flips AND a pressed
+       state announce "Opslag, trykket" while the price curve is what is on
+       screen. Which view is up is on #results' own label and the skip link. -->
+  <button type="button" class="btn" id="viewToggle">Prisudvikling</button>
   <!-- Deliberately empty until /api/me answers: rendering "Log ind" first and
        swapping to the name a beat later would flash the wrong state at every
        logged-in visitor. The create cluster fills only for a logged-in user —
        these are the two actions the account menu used to bury. -->
   <div class="create-nav" id="createNav"></div>
   <div class="account" id="account"></div>
-  <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
+  <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Vis filter</button>
 </header>
 
 <main>
@@ -1005,7 +1096,7 @@
     <button type="button" class="btn" id="reset">Ryd filtre</button>
   </aside>
 
-  <section aria-label="Opslag">
+  <section id="results" aria-label="Opslag">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
     <div class="listhead">
       <div class="chips" id="chips"></div>
@@ -1013,6 +1104,18 @@
     </div>
     <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
+    <!-- The other view of the same filtered set: the chips above stay, the grid
+         below is what gets swapped out. Only the period controls ship in the
+         markup — the chart itself has nothing to draw until /api/prices answers,
+         and it is redrawn at the box's pixel width on every resize. -->
+    <div id="chart" tabindex="-1">
+      <div class="chart-period">
+        <label class="field"><span>Fra</span><input type="date" id="priceFrom"></label>
+        <label class="field"><span>Til</span><input type="date" id="priceTo"></label>
+        <button type="button" class="btn" id="priceReset">Nulstil</button>
+      </div>
+      <div class="chart-box" id="chartBox"></div>
+    </div>
   </section>
 </main>
 
@@ -1039,6 +1142,21 @@
  *         images: [{ hash, width, height }],
  *         derived: Derived }] }
  *
+ *   GET /api/prices?<the same filters>&from=YYYY-MM-DD&to=YYYY-MM-DD
+ *     { from, to, bucket: "day" | "week" | "month",
+ *       span: { first, last },              // the filtered set's own first and
+ *                                           // last posting date, ignoring from/to
+ *       points: [{ date, avg, median, n }], // date is the bucket's START
+ *       total }                             // opslag behind the whole range
+ *     Same filters, a different corpus than /api/listings on purpose: no
+ *     freshness window and no expiry gate, so the curve reaches back past what
+ *     the list can show — which is why sort and includeExpired are stripped
+ *     before the call (see filterParams()). One observation per cluster, dated
+ *     by its first posting, and only rows with a price contribute. A bucket
+ *     nobody priced is ABSENT, not zero: the line breaks there. from/to are
+ *     optional and anything unparseable falls back to span.first…today; both
+ *     span fields are null when the filters match nothing at all.
+ *
  *   GET /img/<hash>  ->  the stored image bytes.
  *
  *   GET /api/me
@@ -1060,6 +1178,11 @@
  * view carries an empty query string. includeUnknown is a wire parameter the server
  * still honours for old links, but this page no longer writes it — the panel
  * has no off-switch for opslag with missing numbers.
+ *
+ * view=priser is this page's own, like sort: parseFilters() never reads it and
+ * serializeFilters() never writes it, so it cannot reach a stored agent — and
+ * POST /api/agents would reject it outright, since its key allowlist knows only
+ * filters. filterParams() is what keeps it out of both.
  *
  * matchCount is count(*) OVER () on the filtered set, so the count over the grid
  * can say how many opslag the filters actually matched rather than how big the
@@ -1235,8 +1358,8 @@ function renderRent() {
   // Never fight the person typing in it.
   if (document.activeElement !== rentNumEl) rentNumEl.value = kr == null ? "" : String(kr);
   // role="slider" announces aria-valuenow, which here is a ladder index and
-  // means nothing out loud. Spelled out rather than "kr./md.", which a screen
-  // reader reads as "kroner punktum skråstreg md punktum".
+  // means nothing out loud. Spelled out because the printed figures are a bare
+  // "kr.": monthly is implicit on screen, and only here does it get said.
   rentEl.setAttribute("aria-valuetext", kr == null ? "Alle priser, intet loft" : `${nf.format(kr)} kr. om måneden`);
 }
 
@@ -1302,7 +1425,24 @@ function currentParams() {
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
   if (sortValue() !== "newest") p.set("sort", sortValue());
+  // A view preference like the sort, so a link to the curve is shareable and a
+  // reload stays on it. The grid is the default and writes nothing — and neither
+  // does the default period, which is recomputed from the data on every load.
+  // Only a period the reader set themselves is state a link has to carry.
+  if (chartView) {
+    p.set("view", "priser");
+    if (priceCustom) {
+      if (priceFromEl.value) p.set("from", priceFromEl.value);
+      if (priceToEl.value) p.set("to", priceToEl.value);
+    }
+  }
   return p;
+}
+
+/** The address bar carries the filters and nothing else — no paging state. */
+function writeUrl() {
+  const qs = currentParams().toString();
+  history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
 }
 
 function restore(p) {
@@ -1316,6 +1456,13 @@ function restore(p) {
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
   setSort(p.get("sort"));
+  // Before setView, which loads the chart: a shared link's period has to be in
+  // the inputs by the time loadPrices() reads them, or the first request would
+  // ask for the default one.
+  priceFromEl.value = p.get("from") ?? "";
+  priceToEl.value = p.get("to") ?? "";
+  priceCustom = Boolean(priceFromEl.value || priceToEl.value);
+  setView(p.get("view") === "priser");
   renderRent();
   renderSqm();
 }
@@ -1563,7 +1710,7 @@ function rentLine(listing, derived) {
   // "ikke oplyst" would be a claim about the post that we cannot back: all we
   // know is that we did not find one.
   if (rent == null) return { text: "Ingen pris fundet", unknown: true };
-  return { text: `${nf.format(rent)} kr./md.` };
+  return { text: `${nf.format(rent)} kr.` };
 }
 
 /**
@@ -1696,8 +1843,12 @@ function notice(headline, body, buttonLabel, onClick) {
   return box;
 }
 
-function emptyState() {
-  const suggestions = relaxable();
+/**
+ * The chart passes activeFilters() instead of the default: relaxable()'s last
+ * suggestion is "slå Vis udløbne opslag til", and the price series has no expiry
+ * gate to relax — the tick would fire no request and change nothing on screen.
+ */
+function emptyState(suggestions = relaxable()) {
   if (!suggestions.length) {
     return notice(
       "Ingen opslag endnu",
@@ -1755,9 +1906,14 @@ function updateSummary(shown, truncated) {
       : `${nf.format(shown)} af ${nf.format(total)} opslag vist${suffix}`;
 }
 
+/* The label says what a press will do, so it depends on both the filter count
+   and whether the panel is open. One writer for both, called from
+   setFiltersOpen too — two writers left the label stale in whichever path did
+   not run last. */
 function updateToggle() {
   const active = activeFilters().length;
-  $("#filterToggle").textContent = active ? `Filtre (${active})` : "Filtre";
+  const open = document.body.classList.contains("filters-open");
+  $("#filterToggle").textContent = `${open ? "Skjul" : "Vis"} filter${active ? ` (${active})` : ""}`;
 }
 
 /**
@@ -1840,11 +1996,14 @@ async function load({ append = false } = {}) {
   const params = currentParams();
   const qs = params.toString();
   if (!append) {
-    // The address bar keeps the filters only: limit and offset are paging state,
-    // and a shared link should open at the first page.
-    history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+    // limit and offset stay out of it: they are paging state, and a shared link
+    // should open at the first page.
+    writeUrl();
     updateToggle();
     renderChips();
+    // The chart reads the same filters. In grid view it is left stale on
+    // purpose and reloads when the view opens.
+    if (chartView) loadPrices();
     offset = 0;
     matchCount = null;
     renderMore(null);
@@ -2005,6 +2164,371 @@ function refreshAges() {
 addEventListener("visibilitychange", () => { if (!document.hidden) refreshAges(); });
 addEventListener("pageshow", () => refreshAges());
 
+/* ---------- prisudvikling ---------- */
+
+const chartBoxEl = $("#chartBox");
+const priceFromEl = $("#priceFrom");
+const priceToEl = $("#priceTo");
+
+/** false is the card grid, true the price curve — the same filters either way. */
+let chartView = false;
+/** The last /api/prices payload, and the querystring it is the answer to. */
+let series = null;
+let priceKey = null;
+let priceInflight = null;
+/** Set the moment the user edits a date: until then the period follows the payload. */
+let priceCustom = false;
+/** Today as the server counts it — the payload's own default `to`, never a local clock. */
+let priceToday = "";
+/** Where the grid was left, so switching back is not a jump to the top. */
+let scrollInGrid = 0;
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs) => {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
+  return node;
+};
+
+const monthFmt = new Intl.DateTimeFormat("da-DK", { month: "short", year: "numeric" });
+
+/**
+ * What a bucket covers, said out loud. The payload dates a bucket by its start,
+ * so a month bucket is not the 1st of that month and a week bucket is not that
+ * Monday — printing the bare date would claim a measurement that was never taken.
+ */
+function bucketLabel(date) {
+  if (series?.bucket === "month") {
+    const parsed = parseDay(date);
+    return parsed ? monthFmt.format(parsed) : date;
+  }
+  const text = shortDate(date) ?? date;
+  return series?.bucket === "week" ? `ugen fra ${text}` : text;
+}
+
+/** The axis has no room for "ugen fra"; the tooltip on the point says it. */
+const axisLabel = (date) =>
+  series?.bucket === "month" ? bucketLabel(date) : (shortDate(date) ?? date);
+
+/**
+ * Which bucket a date is, counted from the period's start. It places the point
+ * on the x axis, and — the reason it is an integer — separates a one-bucket step
+ * from a hole the payload left out, which has to break the line instead of being
+ * drawn straight across. A bucket start can precede `from` (a Monday before a
+ * Wednesday), so the index is allowed to go negative and the axis reads its own
+ * minimum rather than assuming zero.
+ */
+function bucketIndex(date) {
+  const start = parseDay(series.from);
+  const at = parseDay(date);
+  if (!start || !at) return 0;
+  // Rounded: a DST changeover makes one of these spans 23 or 25 hours long.
+  const days = Math.round((at - start) / DAY);
+  if (series.bucket === "day") return days;
+  if (series.bucket === "week") return Math.round(days / 7);
+  return (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth());
+}
+
+/** Three to five round values inside the band the data actually occupies. */
+function gridValues(lo, hi) {
+  const raw = (hi - lo) / 4;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  const out = [];
+  for (let value = Math.ceil(lo / step) * step; value <= hi; value += step) out.push(value);
+  return out;
+}
+
+/**
+ * The whole chart, redrawn from `series` at the container's current pixel width:
+ * viewBox units are CSS pixels that way, so 11.5px axis text is 11.5px at 360
+ * and at 1460 instead of shrinking with the box. Colours are tokens only —
+ * a hardcoded hex would survive into dark mode and be the one thing that does.
+ */
+function renderChart() {
+  const width = Math.round(chartBoxEl.clientWidth);
+  // Nothing to draw, or nowhere to draw it: a column that is display:none is 0.
+  if (!series || !width) return;
+  const points = Array.isArray(series.points) ? series.points : [];
+
+  // No span at all means the filters match no opslag whatsoever, which is the
+  // grid's empty state word for word — including what to relax first.
+  if (!series.span?.first) {
+    chartBoxEl.replaceChildren(emptyState(activeFilters()));
+    return;
+  }
+  if (!points.length) {
+    chartBoxEl.replaceChildren(notice(
+      "Ingen priser i perioden",
+      "Ingen af de opslag, filtrene rammer, oplyser en pris mellem de to datoer. Prøv en længere periode.",
+    ));
+    return;
+  }
+  // One measurement is not a development, and two points are the least a line
+  // can be drawn from — so say the figure instead of drawing a dot alone.
+  if (points.length === 1) {
+    const only = points[0];
+    chartBoxEl.replaceChildren(notice(
+      "Kun ét datapunkt",
+      `${bucketLabel(only.date)}: ${nf.format(only.avg)} kr. i gennemsnit og ${nf.format(only.median)} kr. i median,`
+        + ` ud af ${only.n} opslag med pris. Vælg en længere periode for at se en udvikling.`,
+    ));
+    return;
+  }
+
+  const height = Math.min(340, Math.max(220, Math.round(width * 0.45)));
+  // 68px of gutter is what "12.000 kr." needs at 11.5px, right-aligned.
+  const pad = { top: 16, right: 14, bottom: 30, left: 68 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+
+  const values = points.flatMap((point) => [point.avg, point.median]);
+  let lo = Math.min(...values);
+  let hi = Math.max(...values);
+  // Deliberately not anchored at zero: this is a trend, and a floor at 0 kr.
+  // presses a 6.000-9.000 kr. corpus into one flat line. A series that really is
+  // flat gets a band to sit in the middle of instead of a division by zero.
+  if (hi > lo) {
+    const air = (hi - lo) * 0.12;
+    lo -= air;
+    hi += air;
+  } else {
+    lo -= 500;
+    hi += 500;
+  }
+
+  const idx = points.map((point) => bucketIndex(point.date));
+  const firstBucket = Math.min(...idx);
+  // The axis runs to the end of the requested period even when nobody posted a
+  // price there: a range with three weeks of silence at the end must look like it.
+  const lastBucket = Math.max(bucketIndex(series.to), ...idx);
+  const x = (i) =>
+    pad.left + (lastBucket > firstBucket ? ((i - firstBucket) / (lastBucket - firstBucket)) * plotW : plotW / 2);
+  const y = (value) => pad.top + plotH - ((value - lo) / (hi - lo)) * plotH;
+
+  const last = points[points.length - 1];
+  const svg = svgEl("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    width,
+    height,
+    role: "img",
+    "aria-label":
+      `Gennemsnitlig husleje fra ${bucketLabel(points[0].date)} til ${bucketLabel(last.date)}:`
+      + ` fra ${nf.format(points[0].avg)} kr. til ${nf.format(last.avg)} kr.`
+      + ` Bygger på ${nf.format(series.total)} opslag med pris. Tallene står i tabellen under grafen.`,
+  });
+
+  for (const value of gridValues(lo, hi)) {
+    const gy = y(value);
+    svg.append(svgEl("line", { x1: pad.left, x2: width - pad.right, y1: gy, y2: gy, stroke: "var(--line)" }));
+    const label = svgEl("text", {
+      x: pad.left - 8, y: gy + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--muted)",
+    });
+    label.textContent = `${nf.format(value)} kr.`;
+    svg.append(label);
+  }
+
+  // Counted back from the newest bucket, so the latest date is always labelled
+  // and the stride never collides: one label per ~80px of track, two at 360px.
+  const stride = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(plotW / 80))));
+  let placed = Infinity;
+  for (let i = points.length - 1; i >= 0; i -= stride) {
+    const at = x(idx[i]);
+    // The stride counts points, and points are not evenly spaced: either side of
+    // a hole in the data two of them sit one bucket apart. Without this the
+    // month view printed "jul. 2026" through "aug. 2026".
+    if (placed - at < 76) continue;
+    placed = at;
+    const label = svgEl("text", {
+      x: at,
+      y: height - 10,
+      // Centred everywhere but at the ends, where half the text would hang
+      // outside the viewBox and be clipped.
+      "text-anchor": at < pad.left + 26 ? "start" : at > width - pad.right - 26 ? "end" : "middle",
+      "font-size": 11.5,
+      fill: "var(--muted)",
+    });
+    label.textContent = axisLabel(points[i].date);
+    svg.append(label);
+  }
+
+  const line = (key, attrs) => {
+    const d = [];
+    idx.forEach((n, i) => {
+      const px = x(n).toFixed(1);
+      const py = y(points[i][key]).toFixed(1);
+      const joined = i > 0 && n - idx[i - 1] === 1;
+      // A bucket the payload left out is a real hole in the data, so the line
+      // breaks. An island with a hole on both sides would draw nothing at all;
+      // the round cap paints its zero-length segment as a dot instead.
+      const island = !joined && !(i + 1 < idx.length && idx[i + 1] - n === 1);
+      d.push(joined ? `L${px} ${py}` : island ? `M${px} ${py}L${px} ${py}` : `M${px} ${py}`);
+    });
+    return svgEl("path", {
+      d: d.join(""), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs,
+    });
+  };
+  // Median under average: the corpus is skewed enough (8.356 mod 6.850 i august)
+  // that the average alone would read as the going rate.
+  svg.append(line("median", { stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
+  svg.append(line("avg", { stroke: "var(--accent)", "stroke-width": 2 }));
+
+  const dots = svgEl("g", {});
+  const hits = svgEl("g", {});
+  points.forEach((point, i) => {
+    const cx = x(idx[i]).toFixed(1);
+    const cy = y(point.avg).toFixed(1);
+    dots.append(svgEl("circle", { cx, cy, r: 3.5, fill: "var(--panel)", stroke: "var(--accent)", "stroke-width": 2 }));
+    // The visible dot is a 7px target; this invisible one is the 20px a pointer
+    // needs to raise the browser's own tooltip, which is the whole read-off —
+    // no hover state to build, and it works on keyboard focus in most engines.
+    const hit = svgEl("circle", { cx, cy, r: 10, fill: "transparent" });
+    const title = document.createElementNS(SVG_NS, "title");
+    // n belongs in every read-off: a point built from two opslag is noise, and
+    // nothing else on the chart says how thin it is.
+    title.textContent =
+      `${bucketLabel(point.date)}: ${nf.format(point.avg)} kr. i gennemsnit,`
+      + ` median ${nf.format(point.median)} kr., ${point.n} opslag`;
+    hit.append(title);
+    hits.append(hit);
+  });
+  // Appended last so the hit areas sit on top of the lines they belong to.
+  svg.append(dots, hits);
+
+  const legend = el("p", "chart-legend");
+  for (const [cls, text] of [["avg", "Gennemsnit"], ["median", "Median"]]) {
+    const item = el("span");
+    const swatch = el("i", cls);
+    swatch.setAttribute("aria-hidden", "true");
+    item.append(swatch, text);
+    legend.append(item);
+  }
+
+  // The chart's own basis, which is not the count above the grid: that one is
+  // the list's, and the list stops at two weeks.
+  const counts = points.map((point) => point.n).sort((a, b) => a - b);
+  const typical = counts[Math.floor(counts.length / 2)];
+  const note = el("p", "hint",
+    `${nf.format(series.total)} opslag med pris i perioden. Kurven ser længere tilbage end listen:`
+    + " den tæller også opslag, der er udløbet eller faldet ud af de sidste 2 uger."
+    + (typical < 5 ? ` Typisk kun ${typical} opslag pr. punkt, så enkelte priser flytter den meget.` : ""));
+
+  // The numbers themselves, for anyone the svg is only an aria-label to.
+  const table = el("table", "sr-only");
+  table.append(el("caption", null, "Gennemsnit og median pr. periode"));
+  const headRow = el("tr");
+  for (const text of ["Periode", "Gennemsnit", "Median", "Opslag"]) {
+    const th = el("th", null, text);
+    th.scope = "col";
+    headRow.append(th);
+  }
+  const head = document.createElement("thead");
+  head.append(headRow);
+  const body = document.createElement("tbody");
+  for (const point of points) {
+    const row = el("tr");
+    const th = el("th", null, bucketLabel(point.date));
+    th.scope = "row";
+    row.append(
+      th,
+      el("td", null, `${nf.format(point.avg)} kr.`),
+      el("td", null, `${nf.format(point.median)} kr.`),
+      el("td", null, String(point.n)),
+    );
+    body.append(row);
+  }
+  table.append(head, body);
+
+  chartBoxEl.replaceChildren(svg, legend, note, table);
+}
+
+/** The period the payload chose is the one the two inputs show and are bounded by. */
+function syncPeriod() {
+  // The default `to` IS the server's today — the only date the page is told.
+  if (!priceCustom) priceToday = series.to;
+  priceFromEl.value = series.from;
+  priceToEl.value = series.to;
+  for (const input of [priceFromEl, priceToEl]) {
+    input.min = series.span?.first ?? "";
+    input.max = priceToday || series.to;
+  }
+}
+
+async function loadPrices() {
+  const params = filterParams();
+  if (priceCustom) {
+    if (priceFromEl.value) params.set("from", priceFromEl.value);
+    if (priceToEl.value) params.set("to", priceToEl.value);
+  }
+  const key = params.toString();
+  // What is already drawn answers exactly this question, so returning from the
+  // cards costs no request — and a filter change is a different key.
+  if (key === priceKey) return;
+  priceKey = key;
+
+  // Same guard as load(): the answer to a period the user has already left must
+  // not overwrite the one they are looking at.
+  priceInflight?.abort();
+  const controller = new AbortController();
+  priceInflight = controller;
+  chartBoxEl.setAttribute("aria-busy", "true");
+
+  try {
+    const res = await fetch(`/api/prices?${key}`, { signal: controller.signal, headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    series = await res.json();
+    syncPeriod();
+    renderChart();
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    // Nothing is drawn, so nothing is cached: the retry has to fetch again.
+    priceKey = null;
+    series = null;
+    chartBoxEl.replaceChildren(
+      notice("Noget gik galt", "Prisudviklingen kunne ikke hentes lige nu.", "Prøv igen", () => loadPrices()),
+    );
+  } finally {
+    if (priceInflight === controller) {
+      priceInflight = null;
+      chartBoxEl.removeAttribute("aria-busy");
+    }
+  }
+}
+
+/**
+ * The one writer of the view. It never touches the listings: the cards stay
+ * rendered behind the chart, so coming back is free and lands where the reader
+ * left off — the page shrinks under the chart, and the browser would otherwise
+ * clamp the offset away.
+ */
+function setView(chart) {
+  const next = Boolean(chart);
+  // Before the class change, not after: hiding the cards shortens the page and
+  // the browser clamps the offset on the spot, so a reader at 808px would be
+  // brought back to the 178px the chart alone is worth.
+  if (next && !chartView) scrollInGrid = window.scrollY;
+  chartView = next;
+  document.body.classList.toggle("view-priser", chartView);
+  $("#viewToggle").textContent = chartView ? "Opslag" : "Prisudvikling";
+  // Both of these name what is actually on screen: the skip link's target is
+  // display:none in the other view, and the landmark keeps the wrong label.
+  const skip = $(".skip");
+  skip.setAttribute("href", chartView ? "#chart" : "#cards");
+  skip.textContent = chartView ? "Spring til grafen" : "Spring til opslagene";
+  $("#results").setAttribute("aria-label", chartView ? "Prisudvikling" : "Opslag");
+  if (chartView) {
+    // The chart is one screen tall at the top of the column; arriving halfway
+    // down the page the cards left behind would hide the thing just asked for.
+    window.scrollTo(0, 0);
+    loadPrices();
+    // loadPrices() returns without drawing when the series is already the right
+    // one, and the box measured 0 while it was hidden — so draw it here.
+    renderChart();
+  } else {
+    window.scrollTo(0, scrollInGrid);
+  }
+}
+
 /* ---------- account ---------- */
 
 const accountEl = $("#account");
@@ -2092,7 +2616,7 @@ function renderAccount() {
 
 /**
  * The two create actions, one click from anywhere — logged out too, so the
- * header advertises them: "Opret opslag" goes to /opret, which sends a logged
+ * header advertises them: "Opret lejemål" goes to /opret, which sends a logged
  * out visitor on to the login page and back, and the lejeagent button hands
  * off to login, resuming with the naming row open. This is the only lejeagent
  * trigger: the filter panel used to carry a second one, and the naming row it
@@ -2100,7 +2624,7 @@ function renderAccount() {
  */
 function renderCreateNav() {
   createNavEl.replaceChildren();
-  const opret = el("a", null, "Opret opslag");
+  const opret = el("a", null, "Opret lejemål");
   opret.href = "/opret";
   const agent = el("button", null, "Opret lejeagent");
   agent.type = "button";
@@ -2136,7 +2660,7 @@ const AGENT_EMPTY_NOTE = () => ["Vælg ", el("strong", null, "mindst ét filter"
  */
 function syncAgentForm() {
   if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") return;
-  const empty = !agentParams().toString();
+  const empty = !filterParams().toString();
   const submit = agentFormEl.querySelector(".agent-submit");
   if (submit) submit.disabled = empty;
   const note = agentFormEl.querySelector(".agent-scope-note");
@@ -2198,14 +2722,18 @@ function composedAgentName() {
 }
 
 /**
- * currentParams() minus the view preferences. The server's key allowlist
- * refuses sort and includeExpired on purpose — an agent that mailed expired
- * listings because the panel happened to show them would be a bug — so they
- * never leave the page as agent criteria.
+ * currentParams() minus the view preferences: what the filters match, with
+ * nothing about how it is shown. POST /api/agents refuses sort and
+ * includeExpired on purpose — an agent that mailed expired listings because the
+ * panel happened to show them would be a bug — and its key allowlist knows
+ * nothing of view at all, so from the chart the whole submission would 422.
+ * /api/prices wants the same set for its own reason: neither key can move a
+ * price point, and both would only split its cache. from/to go too — they are
+ * the chart's own period, which loadPrices() re-adds, and an agent has none.
  */
-function agentParams() {
+function filterParams() {
   const p = currentParams();
-  for (const key of ["sort", "includeExpired"]) p.delete(key);
+  for (const key of ["sort", "includeExpired", "view", "from", "to"]) p.delete(key);
   return p;
 }
 
@@ -2312,7 +2840,7 @@ async function submitAgent(nameEl, submit, status) {
     const res = await fetch("/api/agents", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ name: nameEl.value.trim(), query: agentParams().toString() }),
+      body: JSON.stringify({ name: nameEl.value.trim(), query: filterParams().toString() }),
     });
     if (res.status === 401) {
       // The session lapsed under the open row; login brings the flow back.
@@ -2461,6 +2989,44 @@ $("#reset").addEventListener("click", () => {
   load();
 });
 
+$("#viewToggle").addEventListener("click", () => {
+  setView(!chartView);
+  // setView leaves the listings alone, so nothing else writes the address bar
+  // on this path — and the view is what makes a link open on the curve.
+  writeUrl();
+});
+
+// `change`, not `input`: a date field fires per keystroke while a year is being
+// typed, and each one would be a request.
+for (const input of [priceFromEl, priceToEl]) {
+  input.addEventListener("change", () => {
+    priceCustom = true;
+    loadPrices();
+    // The period is part of the link, so every change to it rewrites the URL.
+    writeUrl();
+  });
+}
+
+$("#priceReset").addEventListener("click", () => {
+  // Already the default period — the payload would come back identical.
+  if (!priceCustom) return;
+  priceCustom = false;
+  loadPrices();
+  writeUrl();
+});
+
+/* The svg is drawn at the box's pixel width, so every width change is a
+   redraw: a rotation, a window resize, and the mobile filter overlay taking the
+   page scrollbar away underneath it. Height changes are ignored, or the redraw
+   the observer causes would feed itself. */
+let chartWidth = 0;
+new ResizeObserver(() => {
+  const width = Math.round(chartBoxEl.clientWidth);
+  if (width === chartWidth) return;
+  chartWidth = width;
+  renderChart();
+}).observe(chartBoxEl);
+
 /* The scroll-lock CSS freezes the offset while the overlay is open, but iOS
    can still drift it (toolbar collapse, rubber-banding), so the offset the
    user opened from is put back explicitly on close. */
@@ -2468,6 +3034,7 @@ let scrollBehindFilters = 0;
 function setFiltersOpen(open) {
   document.body.classList.toggle("filters-open", open);
   $("#filterToggle").setAttribute("aria-expanded", String(open));
+  updateToggle();
   if (open) scrollBehindFilters = window.scrollY;
   else {
     // The naming row is inside the panel, so closing the panel hides it — it
@@ -2515,14 +3082,16 @@ new ResizeObserver(() => {
 }).observe(header);
 
 const boot = new URLSearchParams(location.search);
-restore(boot);
 
 // The område boxes are the only filter control the markup does not ship with, so
 // the ones the URL asks for are seeded synchronously — otherwise the first
 // load() below would read an empty set and replaceState would strip them from a
-// shared link.
+// shared link. Before restore(), because restore() opens the chart when the link
+// asks for it, and /api/prices would then be fetched without the områder.
 const hoodsBox = $("#hoods");
 for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
+
+restore(boot);
 // A ticked optional row (hus, anneks, kolonihavehus) must be visible even
 // while its count is zero.
 for (const row of document.querySelectorAll("[data-optional-form]")) {
