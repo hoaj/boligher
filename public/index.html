@@ -2075,10 +2075,11 @@ function renderAccount() {
 
 /**
  * The two create actions, one click from anywhere — logged out too, so the
- * header advertises them: "Opret opslag" lands on /opret's own login gate,
- * and the lejeagent button hands off to login, resuming with the naming row
- * open. This is the only lejeagent trigger: the filter panel used to carry a
- * second one, and the naming row it opens is back at the top of that panel.
+ * header advertises them: "Opret opslag" goes to /opret, which sends a logged
+ * out visitor on to the login page and back, and the lejeagent button hands
+ * off to login, resuming with the naming row open. This is the only lejeagent
+ * trigger: the filter panel used to carry a second one, and the naming row it
+ * opens is back at the top of that panel.
  */
 function renderCreateNav() {
   createNavEl.replaceChildren();

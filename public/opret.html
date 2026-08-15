@@ -1127,8 +1127,9 @@ async function loadForEdit() {
   }
 }
 
-// The gate comes BEFORE the form: who is asking decides what renders, and a
-// disabled grey form under the login buttons beats one that flashes open.
+// Who is asking decides what renders. A logged-out visitor never sees the form
+// at all: they go to the dedicated login page and come back here after, so the
+// header link, a bookmark and an edit link all take the same route.
 async function boot() {
   let user;
   try {
@@ -1142,9 +1143,8 @@ async function boot() {
   }
 
   if (!user) {
-    stateEl.hidden = true;
-    renderGate();
-    form.hidden = false;
+    // replace, not assign: back from the login page must not bounce right back.
+    location.replace(`/konto?login=1&next=${encodeURIComponent(location.pathname + location.search)}`);
     return;
   }
 
