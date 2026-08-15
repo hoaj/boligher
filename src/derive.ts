@@ -102,6 +102,11 @@ const scrub = (s: string) =>
     // what the room sits in. The intervening words are \w+ on purpose, so a
     // comma or a full stop ends the phrase before it reaches an unrelated hus.
     .replace(/(lejlighed|apartment|flat)\w*\s+(i|in)\s+(\w+\s+){0,2}(villa|hus|house)\w*/g, " lejlighed ")
+    // English for "here", not a building: "no wifi in the house", "quiet in the
+    // house". Same false friend as in-house, one preposition away. A post that
+    // really is a house says so possessively or predicatively ("the house is
+    // shared with 2 others"), which this leaves alone.
+    .replace(/\bin\s+the\s+house\b/g, " indendørs ")
     .replace(/in-house/g, " indendørs ");                   // "-" is a word boundary
 
 export function dwellingFor(listing: ExtractedListing, postText: string): Dwelling {
