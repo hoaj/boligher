@@ -451,7 +451,7 @@
 
   .filter-toggle { display: none; }
 
-  /* ---------- lejeagent ---------- */
+  /* ---------- gem søgning ---------- */
 
   /* The naming row sits at the top of the filter panel, not in the results
      column: the criteria an agent stores are the filters standing right below
@@ -476,6 +476,29 @@
   .agent-note a { color: var(--accent); }
   .agent-status { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .agent-status:empty { display: none; }
+  /* The tick that decides whether the saved search also mails. Its own row, so
+     the sentence wraps under itself rather than under the box. */
+  .agent-notify { display: flex; gap: 8px; font-size: 13px; line-height: 1.45; }
+  .agent-notify input { margin: 2px 0 0; }
+
+  /* ---------- gemte søgninger ---------- */
+
+  /* Above everything the panel filters with: it does not narrow the corpus, it
+     replaces every control below it in one press. Rendered only for an account
+     that has one, so an empty row never takes the panel's first line. */
+  .saved-row { display: grid; gap: 6px; }
+  .saved-row[hidden] { display: none; }
+  .saved-row span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .saved-row select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+  }
 
   /* ---------- active filters ---------- */
 
@@ -507,6 +530,10 @@
   .chip:hover::after { color: var(--accent); }
   .chip.clear { padding-right: 12px; color: var(--muted); }
   .chip.clear::after { content: none; }
+  /* Neither a filter nor an undo: it adds rather than removes, so it drops the
+     ✕ and takes the accent that marks an action in this panel. */
+  .chip.save { padding-right: 12px; border-color: var(--accent); color: var(--accent); }
+  .chip.save::after { content: none; }
 
   /* ---------- cards ---------- */
 
@@ -967,15 +994,22 @@
     <button type="button" id="viewToggle">Prisudvikling</button>
   </div>
   <div class="account" id="account"></div>
-  <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Vis filter</button>
+  <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
 </header>
 
 <main>
   <aside id="filters" aria-label="Filtre">
+    <!-- The panel's first line, because picking one rewrites every control
+         below it. Filled from /api/agents and hidden until the account has a
+         saved search — a lone "Ingen gemte søgninger" would be panel noise. -->
+    <div class="saved-row" id="savedRow" hidden>
+      <label for="savedSearch"><span>Gemte søgninger</span></label>
+      <select id="savedSearch"></select>
+    </div>
     <!-- Above the filters it stores, and inside the panel that is the overlay
-         on a phone, so they can still be changed while the agent is named. Its
+         on a phone, so they can still be changed while the search is named. Its
          states are built in JS — they depend on /api/me. -->
-    <div id="agentForm" role="group" aria-label="Ny lejeagent" hidden></div>
+    <div id="agentForm" role="group" aria-label="Gem søgning" hidden></div>
     <!-- Not a filter: sorting reorders whatever the filters below return. Every
          filter is a bordered card with an uppercase legend, so this is
          deliberately neither. All four options stay visible as a segmented
@@ -1211,10 +1245,13 @@
  *   GET /api/me
  *     { user: null } or { user: { id, name, email, emailVerified, role,
  *       counts: { agents, listings } } } — the header cluster and the
- *       lejeagent row key on it.
- *   POST /api/agents { name?, query }  ->  201 { agent } — query is the wire
- *     format below minus view preferences: the server refuses sort and
- *     includeExpired as agent criteria.
+ *       gem-søgning row key on it.
+ *   GET  /api/agents  ->  { agents: [{ id, name, query, active, … }] } — the
+ *     dropdown at the top of the filter panel.
+ *   POST /api/agents { name?, query, notify? }  ->  201 { agent } — query is the
+ *     wire format below minus view preferences: the server refuses sort and
+ *     includeExpired as saved criteria. notify=false stores the search without
+ *     the nightly mail (the same `active` flag /konto toggles).
  *   POST /api/me/email { email }  ->  { ok: true } — sends a verification mail.
  *
  * The wire names are not the Filters field names — parseFilters() in
@@ -1603,10 +1640,11 @@ function chipsFor() {
 function renderChips() {
   const row = $("#chips");
   const chips = chipsFor();
-  // Same state, same moment: the chips are the agent's criteria, so an open
-  // naming row is re-settled here rather than in its own listener that could
-  // miss a filter path.
+  // Same state, same moment: the chips are the saved search's criteria, so an
+  // open naming row — and the dropdown's own selection — are re-settled here
+  // rather than in their own listeners that could miss a filter path.
   syncAgentForm();
+  syncSavedSelect();
   row.replaceChildren();
   if (!chips.length) return;
 
@@ -1617,6 +1655,12 @@ function renderChips() {
     button.addEventListener("click", () => { chip.undo(); load(); });
     row.append(button);
   }
+  // Next to "Ryd alle", where the filters being saved are on screen — the
+  // header carries the same action for a visitor who has not set one yet.
+  const save = el("button", "chip save", "Gem søgning");
+  save.type = "button";
+  save.addEventListener("click", openSaveForm);
+  row.append(save);
   if (chips.length > 1) {
     const clear = el("button", "chip clear", "Ryd alle");
     clear.type = "button";
@@ -1968,14 +2012,13 @@ function updateSummary(shown, truncated) {
       : `${nf.format(shown)} af ${nf.format(total)} opslag vist${suffix}`;
 }
 
-/* The label says what a press will do, so it depends on both the filter count
-   and whether the panel is open. One writer for both, called from
-   setFiltersOpen too — two writers left the label stale in whichever path did
-   not run last. */
+/* The label names the panel, not the press — boligsiden's own wording, and a
+   name that flipped between Vis and Skjul said twice over what aria-expanded
+   already carries. Only the count changes, so it stays one writer, called from
+   setFiltersOpen too. */
 function updateToggle() {
   const active = activeFilters().length;
-  const open = document.body.classList.contains("filters-open");
-  $("#filterToggle").textContent = `${open ? "Skjul" : "Vis"} filter${active ? ` (${active})` : ""}`;
+  $("#filterToggle").textContent = `Filtre${active ? ` (${active})` : ""}`;
 }
 
 /**
@@ -2644,6 +2687,9 @@ const mePromise = (async () => {
     // Logged-out rendering below is the fallback.
   }
   renderAccount();
+  // Only a logged-in visitor can have any, and the row stays hidden until the
+  // answer is in — the panel must not flash an empty dropdown at everyone else.
+  if (me) loadSavedSearches();
   return me;
 })();
 
@@ -2707,10 +2753,9 @@ function renderAccount() {
 /**
  * The two create actions, one click from anywhere — logged out too, so the
  * header advertises them: "Opret lejemål" goes to /opret, which sends a logged
- * out visitor on to the login page and back, and the lejeagent button hands
- * off to login, resuming with the naming row open. This is the only lejeagent
- * trigger: the filter panel used to carry a second one, and the naming row it
- * opens is back at the top of that panel.
+ * out visitor on to the login page and back, and "Gem søgning" hands off to
+ * login, resuming with the naming row open. The chip beside "Ryd alle" is the
+ * same action where the filters are; both go through openSaveForm().
  */
 function renderCreateNav() {
   // Only this function's own pair is replaced: #viewToggle shares the row and
@@ -2718,39 +2763,43 @@ function renderCreateNav() {
   for (const old of createNavEl.querySelectorAll("[data-create]")) old.remove();
   const opret = el("a", null, "Opret lejemål");
   opret.href = "/opret";
-  const agent = el("button", null, "Opret lejeagent");
+  const agent = el("button", null, "Gem søgning");
   agent.type = "button";
   agent.id = "agentCreate";
   agent.setAttribute("aria-controls", "agentForm");
   agent.setAttribute("aria-expanded", "false");
-  agent.addEventListener("click", () => {
-    // Rendered only after /api/me answers, so me is settled here.
-    if (!me) {
-      location.href = agentLoginUrl();
-      return;
-    }
-    // A second press folds an open naming row away; from the confirm state it
-    // starts the next agent instead.
-    if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
-      closeAgentForm();
-      return;
-    }
-    openAgentForm();
-  });
+  agent.addEventListener("click", openSaveForm);
   opret.dataset.create = "";
   agent.dataset.create = "";
   // Ahead of the toggle, which is the row's last item and already in the DOM.
   $("#viewToggle").before(opret, agent);
 }
 
+/** Both triggers, one behaviour: the header button and the chip by "Ryd alle". */
+function openSaveForm() {
+  // The header button renders only after /api/me answers, and the chip is only
+  // pressed on a page that has already rendered it, so me is settled here.
+  if (!me) {
+    location.href = agentLoginUrl();
+    return;
+  }
+  // A second press folds an open naming row away; from the confirm state it
+  // starts the next one instead.
+  if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
+    closeAgentForm();
+    return;
+  }
+  openAgentForm();
+}
+
 /* What the row says about its own criteria, in both states. */
-const AGENT_SCOPE_NOTE = "Agenten gemmer filtrene herunder og mailer dig nye opslag, der matcher.";
-const AGENT_EMPTY_NOTE = () => ["Vælg ", el("strong", null, "mindst ét filter"), ", før du kan oprette lejeagenten."];
+const AGENT_SCOPE_NOTE = "Søgningen gemmer filtrene herunder, så du kan hente dem frem igen fra listen øverst i panelet.";
+const AGENT_EMPTY_NOTE = () => ["Vælg ", el("strong", null, "mindst ét filter"), ", før du kan gemme søgningen."];
 
 /**
- * The row opens in any state; an agent with no criteria would mail every new
- * opslag every night, so it is the submit that waits for a filter — the same
- * rule POST /api/agents enforces where it cannot be skipped. Runs on every
+ * The row opens in any state; a saved search with no criteria would mail every
+ * new opslag every night, so it is the submit that waits for a filter — the
+ * same rule POST /api/agents enforces where it cannot be skipped. Runs on every
  * filter change, so an open row unlocks under the user as they tick boxes.
  */
 function syncAgentForm() {
@@ -2761,8 +2810,9 @@ function syncAgentForm() {
   const note = agentFormEl.querySelector(".agent-scope-note");
   if (note) note.replaceChildren(...(empty ? AGENT_EMPTY_NOTE() : [AGENT_SCOPE_NOTE]));
   // The prefill is a description of the filters, so it follows them — until
-  // the user types, after which it is theirs and nothing overwrites it.
-  const name = agentFormEl.querySelector("input");
+  // the user types, after which it is theirs and nothing overwrites it. By
+  // type, not position: the mail tick is an input in the same row.
+  const name = agentFormEl.querySelector('input[type="text"]');
   if (name && !name.dataset.touched) name.value = composedAgentName();
 }
 
@@ -2787,7 +2837,75 @@ addEventListener("keydown", (event) => {
   accountEl.querySelector("button")?.focus();
 }, { capture: true });
 
-/* ---------- lejeagent ---------- */
+/* ---------- gemte søgninger ---------- */
+
+const savedRowEl = $("#savedRow");
+const savedSelectEl = $("#savedSearch");
+
+/**
+ * The account's saved searches, newest last — the order /api/agents returns.
+ * Fetched once, then kept in step by addSavedSearch(): a delete happens on
+ * /konto, which is a full page load away.
+ */
+async function loadSavedSearches() {
+  try {
+    const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
+    if (!res.ok) return;
+    for (const agent of (await res.json()).agents ?? []) addSavedSearch(agent, false);
+  } catch {
+    // The row simply stays hidden — nothing on the page depends on it.
+  }
+  syncSavedSelect();
+}
+
+/** One option per saved search; the placeholder is built with the first one. */
+function addSavedSearch(agent, select = true) {
+  if (!savedSelectEl.options.length) {
+    savedSelectEl.append(new Option("Vælg en gemt søgning", ""));
+  }
+  savedSelectEl.append(new Option(agent.name, agent.query));
+  savedRowEl.hidden = false;
+  if (select) savedSelectEl.value = agent.query;
+}
+
+/**
+ * The dropdown states what the panel below it is showing, so it falls back to
+ * the placeholder the moment a filter is touched. Compared on the canonical
+ * query string, which is what the server stored and what filterParams() writes.
+ */
+function syncSavedSelect() {
+  if (savedRowEl.hidden) return;
+  const now = filterParams().toString();
+  savedSelectEl.value = [...savedSelectEl.options].some((o) => o.value === now) ? now : "";
+}
+
+/**
+ * A saved search carries filters only, so the view preferences on screen stay
+ * put: sorting, the price chart and its period are how the visitor is reading,
+ * not what they are looking for. Everything else restore() clears, which is the
+ * point — a saved search replaces the filters rather than adding to them.
+ */
+function applySavedSearch(query) {
+  const p = new URLSearchParams(query);
+  const keep = currentParams();
+  for (const key of ["sort", "includeExpired", "view", "from", "to"]) {
+    const value = keep.get(key);
+    if (value) p.set(key, value);
+  }
+  restore(p);
+  // renderCounts() hides an optional row while nothing matches it, so a saved
+  // search for hus or "møblering valgfri" would tick a box nobody can see.
+  for (const row of document.querySelectorAll("[data-optional-form], [data-optional-furnishing]")) {
+    if (row.querySelector("input").checked) row.hidden = false;
+  }
+  load();
+}
+
+savedSelectEl.addEventListener("change", () => {
+  if (savedSelectEl.value) applySavedSearch(savedSelectEl.value);
+});
+
+/* ---------- gem søgning ---------- */
 
 const agentFormEl = $("#agentForm");
 
@@ -2854,17 +2972,21 @@ function agentNote(before, after) {
 
 /** The confirm state, including the two degraded-mail states. */
 function agentCreated(agent) {
+  // Straight into the dropdown at the top of the panel, selected: that is where
+  // the search is from now on, and the confirmation is standing right above it.
+  addSavedSearch(agent);
   agentFormEl.dataset.mode = "done";
   agentFormEl.replaceChildren();
-  agentFormEl.append(agentNote(`Lejeagenten “${agent.name}” er oprettet — se den under `, "."));
-  if (me && !me.emailVerified) {
+  agentFormEl.append(agentNote(`Søgningen “${agent.name}” er gemt — den ligger nu øverst i filtrene og under `, "."));
+  // Only a search that asked for mail has anything to wait for.
+  if (agent.active && me && !me.emailVerified) {
     if (me.email) {
-      agentFormEl.append(agentNote("Sender, når din mail er bekræftet — tilføj den under ", "."));
+      agentFormEl.append(agentNote("Mailen sender, når din adresse er bekræftet — tilføj den under ", "."));
     } else {
       // No address on the account at all (a Facebook login without one): the
-      // agent must not be lost at the finish line, so the address is asked for
+      // search must not be lost at the finish line, so the address is asked for
       // right here instead of sending the user away mid-flow.
-      agentFormEl.append(el("p", "agent-note", "Lejeagenten sender, når din mail er bekræftet."));
+      agentFormEl.append(el("p", "agent-note", "Mailen sender, når din adresse er bekræftet."));
       const field = el("label", "field");
       field.append(el("span", null, "Din mail"));
       const input = document.createElement("input");
@@ -2920,22 +3042,26 @@ function agentCreated(agent) {
   close.type = "button";
   close.addEventListener("click", closeAgentForm);
   agentFormEl.append(close);
-  // replaceChildren dropped the focused "Opret"; land on the mail field when
+  // replaceChildren dropped the focused "Gem"; land on the mail field when
   // there is one to fill, on the way out otherwise.
   (agentFormEl.querySelector("input") ?? close).focus();
 }
 
-async function submitAgent(nameEl, submit, status) {
+async function submitAgent(nameEl, notifyEl, submit, status) {
   // Same busy device as "Hent flere": `disabled` would blur the focused button.
   if (submit.dataset.busy) return;
   submit.dataset.busy = "1";
-  submit.textContent = "Opretter…";
-  let message = "Lejeagenten kunne ikke oprettes lige nu. Prøv igen.";
+  submit.textContent = "Gemmer…";
+  let message = "Søgningen kunne ikke gemmes lige nu. Prøv igen.";
   try {
     const res = await fetch("/api/agents", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ name: nameEl.value.trim(), query: filterParams().toString() }),
+      body: JSON.stringify({
+        name: nameEl.value.trim(),
+        query: filterParams().toString(),
+        notify: notifyEl.checked,
+      }),
     });
     if (res.status === 401) {
       // The session lapsed under the open row; login brings the flow back.
@@ -2952,7 +3078,7 @@ async function submitAgent(nameEl, submit, status) {
     // The fixed line above covers it.
   }
   delete submit.dataset.busy;
-  submit.textContent = "Opret";
+  submit.textContent = "Gem";
   status.textContent = message;
 }
 
@@ -2983,12 +3109,21 @@ function openAgentForm() {
   $("#agentCreate")?.setAttribute("aria-expanded", "true");
   agentFormEl.replaceChildren();
   const field = el("label", "field");
-  field.append(el("span", null, "Navn på lejeagenten"));
+  field.append(el("span", null, "Navn på søgningen"));
   const name = document.createElement("input");
   name.type = "text";
   name.autocomplete = "off";
   field.append(name);
-  const submit = el("button", "btn agent-submit", "Opret");
+  // Saving and being mailed are one row here, as on boligsiden, but the mail is
+  // a tick and not a side effect: a search saved to switch back to should not
+  // sign anyone up for a nightly mail without saying so. It is the same `active`
+  // flag /konto toggles, so there is one list and one place to turn it off.
+  const notify = el("label", "agent-notify");
+  const notifyBox = document.createElement("input");
+  notifyBox.type = "checkbox";
+  notifyBox.checked = true;
+  notify.append(notifyBox, el("span", null, "Send mig en mail, når nye opslag matcher"));
+  const submit = el("button", "btn agent-submit", "Gem");
   submit.type = "button";
   const cancel = el("button", "btn", "Annullér");
   cancel.type = "button";
@@ -2999,15 +3134,15 @@ function openAgentForm() {
   status.setAttribute("role", "status");
   // The row sits on top of the filters it stores, which is most of the tie for
   // anyone who can see it; this line is that sentence for anyone who cannot —
-  // and with no filters yet, it is where the disabled Opret explains itself.
+  // and with no filters yet, it is where the disabled Gem explains itself.
   // aria-live, because it changes under a user who may be reading it.
   const scope = el("p", "agent-note agent-scope-note");
   scope.setAttribute("aria-live", "polite");
-  agentFormEl.append(scope, field, actions, status);
-  submit.addEventListener("click", () => submitAgent(name, submit, status));
+  agentFormEl.append(scope, field, notify, actions, status);
+  submit.addEventListener("click", () => submitAgent(name, notifyBox, submit, status));
   name.addEventListener("input", () => { name.dataset.touched = "1"; });
   name.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !submit.disabled) submitAgent(name, submit, status);
+    if (event.key === "Enter" && !submit.disabled) submitAgent(name, notifyBox, submit, status);
   });
   // Fills the note, the prefill and the submit's state in one place, so the
   // freshly built row and a row watching the filters change agree.
@@ -3021,7 +3156,7 @@ function openAgentForm() {
   // Not the name field: the prefilled name is what nearly everyone keeps, so
   // focusing it only raises the phone keyboard over the row. Focus still has to
   // land inside the row — it is what makes Escape and Enter reach it — so it
-  // goes on the button the user is most likely to press. Opret is disabled with
+  // goes on the button the user is most likely to press. Gem is disabled with
   // no filters set; Annullér never is.
   (submit.disabled ? cancel : submit).focus();
 }

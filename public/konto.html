@@ -424,7 +424,7 @@ function renderAuth(mode) {
         : mode === "nulstil"
           ? "Vælg en ny adgangskode. Du bliver logget ind med det samme — og logget ud alle andre steder."
           : next?.includes("opretagent")
-            ? "Log ind for at oprette din lejeagent. Du får en mail, når nye opslag matcher dine filtre."
+            ? "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen — og få en mail, når nye opslag matcher."
             : "Log ind med din mailadresse, eller fortsæt med Google."));
 
   const form = document.createElement("form");
@@ -546,7 +546,7 @@ function renderWelcome(user) {
   const choices = el("div", "choices");
   const err = statusMsg("msg error");
 
-  // The caller's next (fx en halvfærdig lejeagent) survives the role step —
+  // The caller's next (fx en halvfærdig gemt søgning) survives the role step —
   // and "Spring over" follows it too: nothing depends on the role. Without a
   // next the choice itself is the destination: søger bolig -> listen,
   // udlejer -> opret-formularen.
@@ -589,7 +589,7 @@ function emailSection(user) {
   section.append(el("p", "hint",
     user.email
       ? `${user.email} er ikke bekræftet endnu — mails sendes først, når adressen er bekræftet.`
-      : "Tilføj en mailadresse — den bruges til dine lejeagenter og til beskeder om dine opslag."));
+      : "Tilføj en mailadresse — den bruges til dine gemte søgninger og til beskeder om dine opslag."));
 
   const form = document.createElement("form");
   const field = el("label", "field");
@@ -777,7 +777,9 @@ function agentRow(agent, user, reload) {
   const row = el("div", "row");
   const head = el("div", "row-head");
   head.append(el("strong", null, agent.name));
-  if (!agent.active) head.append(el("span", "status", "På pause"));
+  // A saved search is useful without the mail — the flag says whether it also
+  // writes, not whether the search is alive, so "På pause" would misname it.
+  if (!agent.active) head.append(el("span", "status", "Uden mail"));
   else if (!user.emailVerified) head.append(el("span", "status warn", "Sender, når din mail er bekræftet"));
   row.append(head);
 
@@ -804,7 +806,7 @@ function agentRow(agent, user, reload) {
   see.href = agent.query ? `/?${agent.query}` : "/";
   actions.append(see);
 
-  const toggle = el("button", "btn small", agent.active ? "Sæt på pause" : "Aktivér");
+  const toggle = el("button", "btn small", agent.active ? "Slå mail fra" : "Slå mail til");
   toggle.type = "button";
   toggle.addEventListener("click", () => act(`/api/agents/${encodeURIComponent(agent.id)}/toggle`, toggle));
   actions.append(toggle);
@@ -813,9 +815,9 @@ function agentRow(agent, user, reload) {
   remove.type = "button";
   remove.addEventListener("click", async () => {
     const yes = await confirmDialog({
-      title: `Slet lejeagenten “${agent.name}”?`,
-      body: "Du får ikke flere mails om nye opslag, der matcher den. Opslagene bliver ikke berørt.",
-      confirmLabel: "Slet lejeagent",
+      title: `Slet den gemte søgning “${agent.name}”?`,
+      body: "Filtrene forsvinder fra listen på forsiden, og du får ikke flere mails om nye opslag, der matcher. Opslagene bliver ikke berørt.",
+      confirmLabel: "Slet søgning",
     });
     if (yes) act(`/api/agents/${encodeURIComponent(agent.id)}/delete`, remove);
   });
@@ -825,19 +827,19 @@ function agentRow(agent, user, reload) {
 }
 
 async function loadAgents(host, user, reload) {
-  host.replaceChildren(el("p", "hint", "Henter lejeagenter…"));
+  host.replaceChildren(el("p", "hint", "Henter gemte søgninger…"));
   let agents;
   try {
     const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(String(res.status));
     agents = (await res.json()).agents ?? [];
   } catch {
-    host.replaceChildren(retryLine("Lejeagenterne kunne ikke hentes.", reload));
+    host.replaceChildren(retryLine("De gemte søgninger kunne ikke hentes.", reload));
     return;
   }
   if (!agents.length) {
     const p = el("p", "hint");
-    p.append("Du har ingen lejeagenter endnu. Opret en fra filtrene på ");
+    p.append("Du har ingen gemte søgninger endnu. Gem en fra filtrene på ");
     const a = el("a", null, "forsiden");
     a.href = "/";
     p.append(a, ".");
@@ -851,7 +853,7 @@ async function loadAgents(host, user, reload) {
 
 function agentsSection(user) {
   const section = el("section");
-  section.append(el("h2", null, "Lejeagenter"));
+  section.append(el("h2", null, "Gemte søgninger"));
   const host = el("div");
   section.append(host);
   const reload = () => loadAgents(host, user, reload);
@@ -1039,7 +1041,7 @@ function renderAccount(user) {
   else main.append(passwordSection(user));
 
   // Sections render by data, not role alone: the role is a preference, and an
-  // udlejer who also made a lejeagent must still see it.
+  // udlejer who also saved a search must still see it.
   const counts = user.counts ?? { agents: 0, listings: 0 };
   const showAgents = user.role === "lejer" || counts.agents > 0;
   const showListings = user.role === "udlejer" || counts.listings > 0;
@@ -1047,7 +1049,7 @@ function renderAccount(user) {
   if (showListings) main.append(listingsSection());
   if (!showAgents && !showListings) {
     const p = el("p", "lede");
-    p.append("Din konto er tom endnu. Opret en lejeagent fra filtrene på ");
+    p.append("Din konto er tom endnu. Gem en søgning fra filtrene på ");
     const front = el("a", null, "forsiden");
     front.href = "/";
     p.append(front, ", eller ");
