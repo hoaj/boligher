@@ -244,6 +244,11 @@ export async function migrate(): Promise<void> {
     // Unique only among VERIFIED emails: unverified duplicates are harmless —
     // nothing mail-bearing works unverified, and verification enforces the claim.
     await tx`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_verified ON users(lower(email)) WHERE email_verified`;
+    // argon2id from Bun.password — NULL for every OAuth-only account. Password
+    // login additionally demands email_verified, so this column alone lets nobody in.
+    await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash text`;
+    // Login by address needs the same case-folding the partial unique index uses.
+    await tx`CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email))`;
 
     // One row per provider account; a user may hold both a Google and a
     // Facebook identity. Linking rules live in src/auth.ts.
@@ -276,6 +281,13 @@ export async function migrate(): Promise<void> {
         created_at timestamptz NOT NULL DEFAULT now(),
         expires_at timestamptz NOT NULL
       )`;
+    // 'verify' (signed-in address change) | 'signup' (anonymous, confirms a new
+    // password account) | 'reset'. EVERY lookup must filter on it: a reset token
+    // pasted into /konto/bekraeft would otherwise verify an address, and a
+    // verification token would otherwise set a password 24 hours after it was sent.
+    // It also splits the send caps, so the two anonymous flows cannot spend the
+    // signed-in flow's daily budget.
+    await tx`ALTER TABLE email_tokens ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'verify'`;
 
     await tx`
       CREATE TABLE IF NOT EXISTS agents (

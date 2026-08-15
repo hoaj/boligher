@@ -328,6 +328,56 @@ async function createSession(userId: string): Promise<string> {
   return raw;
 }
 
+/**
+ * Mints a session and hands back the Set-Cookie line, so the credential routes
+ * in server.ts never touch the cookie name or its flags — this file stays the
+ * only place that knows what a session looks like.
+ */
+export async function startSession(userId: string, request: Request): Promise<string> {
+  const raw = await createSession(userId);
+  return cookieHeader(SESSION_COOKIE, raw, SESSION_DAYS * 86_400, isSecure(request));
+}
+
+/** Password change and reset both log every other device out. */
+export async function endAllSessions(userId: string): Promise<void> {
+  await sql`DELETE FROM sessions WHERE user_id = ${userId}`;
+}
+
+/**
+ * argon2id, but at OWASP's 19 MB rather than Bun's 64 MB default, and never
+ * more than a few at once: each call holds its memory for ~50 ms off-thread, so
+ * an unauthenticated flood of logins is otherwise a memory DoS on a small
+ * container. Over the limit the callers answer 429 rather than queue — a login
+ * that waits behind fifty attackers is a failed login anyway.
+ */
+const ARGON: Parameters<typeof Bun.password.hash>[1] = {
+  algorithm: "argon2id",
+  memoryCost: 19_456,
+  timeCost: 2,
+};
+const MAX_CONCURRENT_HASHES = 4;
+let hashing = 0;
+
+/** Thrown by both helpers when the slots are full; server.ts turns it into a 429. */
+export const PASSWORD_BUSY = new Error("password hashing at capacity");
+
+async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (hashing >= MAX_CONCURRENT_HASHES) throw PASSWORD_BUSY;
+  hashing++;
+  try {
+    return await work();
+  } finally {
+    hashing--;
+  }
+}
+
+export const hashPassword = (plain: string): Promise<string> =>
+  withSlot(() => Bun.password.hash(plain, ARGON));
+
+/** A stored hash from another algorithm or a truncated column throws inside Bun; false is the answer. */
+export const verifyPassword = (plain: string, hash: string): Promise<boolean> =>
+  withSlot(() => Bun.password.verify(plain, hash).catch(() => false));
+
 export async function authCallback(
   provider: Provider,
   request: Request,
@@ -395,6 +445,8 @@ export interface AuthUser {
   emailVerified: boolean;
   name: string | null;
   role: "lejer" | "udlejer" | null;
+  /** Drives /konto's "sæt" versus "skift adgangskode"; the hash itself never leaves the row. */
+  hasPassword: boolean;
 }
 
 interface SessionRow {
@@ -403,6 +455,7 @@ interface SessionRow {
   email_verified: boolean;
   name: string | null;
   role: AuthUser["role"];
+  has_password: boolean;
   expires_at: Date | string;
 }
 
@@ -413,7 +466,8 @@ export async function currentUser(request: Request): Promise<AuthUser | null> {
   const hash = sha256Hex(raw);
 
   const rows = await sql<SessionRow[]>`
-    SELECT u.id, u.email, u.email_verified, u.name, u.role, s.expires_at
+    SELECT u.id, u.email, u.email_verified, u.name, u.role,
+           u.password_hash IS NOT NULL AS has_password, s.expires_at
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ${hash} AND s.expires_at > now()`;
@@ -427,5 +481,12 @@ export async function currentUser(request: Request): Promise<AuthUser | null> {
     await sql`UPDATE sessions SET expires_at = now() + interval '90 days' WHERE token_hash = ${hash}`;
   }
 
-  return { id: row.id, email: row.email, emailVerified: row.email_verified, name: row.name, role: row.role };
+  return {
+    id: row.id,
+    email: row.email,
+    emailVerified: row.email_verified,
+    name: row.name,
+    role: row.role,
+    hasPassword: row.has_password,
+  };
 }

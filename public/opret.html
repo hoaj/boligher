@@ -880,6 +880,10 @@ function renderGate() {
     link.href = `/auth/${provider}/start?next=${next}`;
     row.append(link);
   }
+  // The form itself lives on /konto — one copy, not three.
+  const mail = el("a", "btn", "Log ind med mail");
+  mail.href = `/konto?login=1&next=${next}`;
+  row.append(mail);
   box.append(row);
   gate.append(box);
   gate.hidden = false;

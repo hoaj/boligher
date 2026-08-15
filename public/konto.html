@@ -127,7 +127,8 @@
 
   .field { display: grid; gap: 5px; max-width: 420px; }
   .field > span { font-size: 13px; color: var(--muted); }
-  input[type="email"] {
+  .fields { display: grid; gap: 14px; }
+  input[type="email"], input[type="password"] {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--line-strong);
@@ -139,6 +140,15 @@
     font-size: 16px;
   }
   .email-actions { margin-top: 10px; }
+  .auth-actions { margin-top: 16px; max-width: 420px; display: grid; }
+  .auth-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 18px 0 0; font-size: 13.5px; }
+  /* "eller" between the form and the provider buttons, as a ruled label. */
+  .auth-or {
+    display: flex; align-items: center; gap: 12px;
+    max-width: 420px; margin: 24px 0 16px;
+    color: var(--muted); font-size: 12.5px;
+  }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
   .msg { margin: 8px 0 0; font-size: 13px; }
   .msg.error { color: var(--warn); }
@@ -169,6 +179,11 @@
  *                                      emailVerified, role, counts: { agents, listings } } }
  *   POST /api/me/role  { role }     -> { user } — role is 'lejer' | 'udlejer', a UI preference only
  *   POST /api/me/email { email }    -> { ok } | { error } (422/429/502, Danish)
+ *   POST /api/me/password { current?, password } -> { ok } + a fresh session cookie
+ *   POST /api/auth/signup  { email, password } -> { ok } | { error } (409 = address already has an account)
+ *   POST /api/auth/login   { email, password } -> { user } + session cookie | { error } (401 generic)
+ *   POST /api/auth/reset   { email }           -> { ok } always — it confirms no account's existence
+ *   POST /api/auth/reset/confirm { token, password } -> { user } + session cookie | { error } (410 spent)
  *   GET  /api/agents                -> { agents: [{ id, name, query, active, createdAt, lastRunAt }] }
  *   POST /api/agents/:id/toggle     -> { agent }
  *   POST /api/agents/:id/delete     -> { ok }
@@ -179,7 +194,10 @@
  *   POST /auth/logout               -> 303 / (plain form POST)
  *
  * The page states, driven by the query string:
- *   ?login=1&next=      the provider buttons (also the logged-out fallback)
+ *   ?login=1&next=      mail + adgangskode, plus the provider buttons (also the logged-out fallback)
+ *   ?opret=1&next=      the same form as a signup
+ *   ?glemt=1&next=      ask for a reset link
+ *   ?nulstil=<token>    choose a new password; handled before /api/me, session or not
  *   ?velkommen=1&next=  first-login role choice; next is carried through, also by "Spring over".
  *                       Without a next the role decides: lejer -> /, udlejer -> /opret
  *   ?bekraeftet=1       the email-verified banner
@@ -225,8 +243,12 @@ function safeNext(value) {
 
 const boot = new URLSearchParams(location.search);
 const wantLogin = boot.get("login") === "1";
+const wantSignup = boot.get("opret") === "1";
+const wantForgot = boot.get("glemt") === "1";
 const wantWelcome = boot.get("velkommen") === "1";
 const confirmed = boot.get("bekraeftet") === "1";
+/** The one-hour token from the reset mail; its presence is the whole state. */
+const resetToken = boot.get("nulstil");
 const next = safeNext(boot.get("next"));
 
 // A network failure is just another {ok:false} here, so every caller can read
@@ -259,31 +281,160 @@ const statusMsg = (cls) => {
   return p;
 };
 
-/* ---------- login prompt ---------- */
+/* ---------- login, signup, password reset ---------- */
 
-function renderLogin() {
-  document.title = "Log ind — boligher";
+/** A labelled input, the shape emailSection() uses by hand. */
+function inputField(labelText, type, autocomplete) {
+  const label = el("label", "field");
+  label.append(el("span", null, labelText));
+  const input = document.createElement("input");
+  input.type = type;
+  input.autocomplete = autocomplete;
+  input.required = true;
+  label.append(input);
+  return { label, input };
+}
+
+/** Server contract: /api/auth/* mirrors this table one for one. */
+const AUTH_MODES = {
+  login: { title: "Log ind", button: "Log ind", path: "/api/auth/login" },
+  opret: { title: "Opret konto", button: "Opret konto", path: "/api/auth/signup" },
+  glemt: { title: "Glemt adgangskode", button: "Send link", path: "/api/auth/reset" },
+  nulstil: { title: "Vælg ny adgangskode", button: "Gem adgangskode", path: "/api/auth/reset/confirm" },
+};
+
+/** Same page, another state — and the caller's next survives every hop. */
+const authHref = (mode) => {
+  const p = new URLSearchParams({ [mode]: "1" });
+  if (next) p.set("next", next);
+  return `/konto?${p}`;
+};
+
+function renderAuth(mode) {
+  const conf = AUTH_MODES[mode];
+  document.title = `${conf.title} — boligher`;
   const main = $("#main");
   main.replaceChildren();
   // The verify link works without a session, so the banner must too: the user
   // may have opened the mail in a browser where boligher is logged out.
-  if (confirmed) main.append(okNote("Din mailadresse er bekræftet. Log ind for at fortsætte."));
-  main.append(el("h1", null, "Log ind"));
-  main.append(el("p", "lede",
-    next?.includes("opretagent")
-      ? "Log ind for at oprette din lejeagent. Du får en mail, når nye opslag matcher dine filtre."
-      : "Log ind med Google — boligher bruger ingen adgangskoder."));
-
-  // Without a next of its own, login lands back here — the page the user asked for.
-  const target = next ?? "/konto";
-  const providers = el("div", "providers");
-  // Facebook login is hidden until the Facebook app works; the backend route stays.
-  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
-    const a = el("a", "btn choice", label);
-    a.href = `/auth/${provider}/start?next=${encodeURIComponent(target)}`;
-    providers.append(a);
+  if (confirmed && mode === "login") {
+    main.append(okNote("Din mailadresse er bekræftet. Log ind for at fortsætte."));
   }
-  main.append(providers);
+  main.append(el("h1", null, conf.title));
+  main.append(el("p", "lede",
+    mode === "opret"
+      ? "Du får en mail med et link. Kontoen kan først bruges, når du har trykket på det."
+      : mode === "glemt"
+        ? "Skriv din mailadresse, så sender vi et link til at vælge en ny adgangskode."
+        : mode === "nulstil"
+          ? "Vælg en ny adgangskode. Du bliver logget ind med det samme — og logget ud alle andre steder."
+          : next?.includes("opretagent")
+            ? "Log ind for at oprette din lejeagent. Du får en mail, når nye opslag matcher dine filtre."
+            : "Log ind med din mailadresse, eller fortsæt med Google."));
+
+  const form = document.createElement("form");
+  const fields = el("div", "fields");
+  let emailInput = null;
+  let passwordInput = null;
+  if (mode !== "nulstil") {
+    const f = inputField("Mailadresse", "email", "email");
+    emailInput = f.input;
+    fields.append(f.label);
+  }
+  if (mode !== "glemt") {
+    const f = inputField("Adgangskode", "password", mode === "login" ? "current-password" : "new-password");
+    // The server rejects shorter; minLength lets the browser say so first.
+    if (mode !== "login") f.input.minLength = 8;
+    passwordInput = f.input;
+    fields.append(f.label);
+  }
+  form.append(fields);
+  if (mode === "opret" || mode === "nulstil") form.append(el("p", "hint", "Mindst 8 tegn."));
+
+  const submit = el("button", "btn choice", conf.button);
+  submit.type = "submit";
+  const actions = el("div", "auth-actions");
+  actions.append(submit);
+  form.append(actions);
+
+  const msg = statusMsg("msg");
+  form.append(msg);
+  main.append(form);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    msg.className = "msg";
+    msg.textContent = "";
+    const email = emailInput?.value.trim() ?? "";
+    const password = passwordInput?.value ?? "";
+    submit.disabled = true;
+    const payload = mode === "nulstil"
+      ? { token: resetToken, password }
+      : mode === "glemt"
+        ? { email }
+        : { email, password };
+    const { ok, data } = await postJson(conf.path, payload);
+    if (!ok) {
+      submit.disabled = false;
+      // The server's texts name the actual limit ("vent ti minutter…"), so they
+      // are shown verbatim rather than paraphrased.
+      msg.classList.add("error");
+      msg.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
+      return;
+    }
+    // Login and reset both come back with a session; the other two end in the inbox.
+    if (mode === "login" || mode === "nulstil") {
+      // First login after confirming a mail account: the role step only ever
+      // fired on the OAuth callback, so a credential account would never be
+      // asked. A reset is not a first login, so it passes straight through.
+      if (mode === "login" && data?.user && data.user.role == null) renderWelcome(data.user);
+      else location.replace(next ?? "/konto");
+    } else renderMailSent(mode, email);
+  });
+
+  if (mode !== "nulstil") {
+    const links = el("div", "auth-links");
+    if (mode === "login") {
+      const create = el("a", null, "Opret konto");
+      create.href = authHref("opret");
+      const forgot = el("a", null, "Glemt adgangskode?");
+      forgot.href = authHref("glemt");
+      links.append(create, forgot);
+    } else {
+      const back = el("a", null, "Tilbage til log ind");
+      back.href = authHref("login");
+      links.append(back);
+    }
+    main.append(links);
+  }
+
+  if (mode === "login" || mode === "opret") {
+    main.append(el("p", "auth-or", "eller"));
+    // Without a next of its own, login lands back here — the page the user asked for.
+    const target = next ?? "/konto";
+    const providers = el("div", "providers");
+    // Facebook login is hidden until the Facebook app works; the backend route stays.
+    for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
+      const a = el("a", "btn choice", label);
+      a.href = `/auth/${provider}/start?next=${encodeURIComponent(target)}`;
+      providers.append(a);
+    }
+    main.append(providers);
+  }
+}
+
+/** The dead end both mail flows deserve: nothing to click here, look in the inbox. */
+function renderMailSent(mode, email) {
+  const main = $("#main");
+  main.replaceChildren();
+  main.append(el("h1", null, "Tjek din mail"));
+  main.append(okNote(
+    mode === "opret"
+      ? `Vi har sendt et link til ${email}. Tryk på det for at aktivere din konto — linket virker i 24 timer.`
+      : `Findes der en konto med ${email}, er der sendt et link til at vælge en ny adgangskode. Linket virker i én time.`));
+  const back = el("a", "btn", "Tilbage til log ind");
+  back.href = authHref("login");
+  main.append(back);
 }
 
 /* ---------- welcome step ---------- */
@@ -394,6 +545,79 @@ function emailSection(user) {
       send.disabled = false;
       send.textContent = "Send bekræftelsesmail";
     }
+  });
+
+  section.append(form);
+  return section;
+}
+
+/* ---------- password section ---------- */
+
+/**
+ * Only rendered for a verified address, because that is exactly what password
+ * login demands — offering it to an unverified account would set a password
+ * that can never be used. For a Google account this row is "add a password";
+ * the live session is the proof, so no current password is asked for.
+ */
+function passwordSection(user) {
+  const section = el("section");
+  section.append(el("h2", null, "Adgangskode"));
+  section.append(el("p", "hint",
+    user.hasPassword
+      ? "Du logger ind med din mailadresse og en adgangskode. Skifter du den, bliver du logget ud alle andre steder."
+      : `Vælg en adgangskode, hvis du også vil kunne logge ind med ${user.email} i stedet for Google.`));
+
+  const form = document.createElement("form");
+  // Hidden, but present: without it a password manager saves the new password
+  // against no account at all, and Chrome logs the accessibility warning.
+  const who = document.createElement("input");
+  who.type = "text";
+  who.autocomplete = "username";
+  who.value = user.email ?? "";
+  who.hidden = true;
+  who.tabIndex = -1;
+  who.setAttribute("aria-hidden", "true");
+  form.append(who);
+
+  const fields = el("div", "fields");
+  let currentInput = null;
+  if (user.hasPassword) {
+    const f = inputField("Nuværende adgangskode", "password", "current-password");
+    currentInput = f.input;
+    fields.append(f.label);
+  }
+  const { label, input } = inputField("Ny adgangskode", "password", "new-password");
+  input.minLength = 8;
+  fields.append(label);
+  form.append(fields);
+  form.append(el("p", "hint", "Mindst 8 tegn."));
+
+  const actions = el("div", "email-actions");
+  const save = el("button", "btn", user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode");
+  save.type = "submit";
+  actions.append(save);
+  form.append(actions);
+  const msg = statusMsg("msg");
+  form.append(msg);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    msg.className = "msg";
+    msg.textContent = "";
+    save.disabled = true;
+    const { ok, data } = await postJson("/api/me/password", {
+      current: currentInput?.value ?? undefined,
+      password: input.value,
+    });
+    save.disabled = false;
+    if (!ok) {
+      msg.classList.add("error");
+      msg.textContent = data?.error ?? "Adgangskoden kunne ikke gemmes. Prøv igen.";
+      return;
+    }
+    // The response carried a fresh session cookie; reloading picks up the new
+    // hasPassword and drops the filled-in fields.
+    location.replace("/konto");
   });
 
   section.append(form);
@@ -697,6 +921,7 @@ function renderAccount(user) {
 
   if (confirmed) main.append(okNote("Din mailadresse er bekræftet."));
   if (!user.email || !user.emailVerified) main.append(emailSection(user));
+  else main.append(passwordSection(user));
 
   // Sections render by data, not role alone: the role is a preference, and an
   // udlejer who also made a lejeagent must still see it.
@@ -726,6 +951,13 @@ function renderAccount(user) {
 /* ---------- boot ---------- */
 
 async function start() {
+  // Before /api/me on purpose: a reset link must work in a browser that still
+  // holds a stale session, and confirming it ends every session anyway.
+  if (resetToken) {
+    renderAuth("nulstil");
+    return;
+  }
+
   let payload;
   try {
     const res = await fetch("/api/me", { headers: { accept: "application/json" } });
@@ -743,8 +975,8 @@ async function start() {
 
   const user = payload.user;
   if (!user) {
-    // Also the ?login=1 case: logged out, every path leads to the providers.
-    renderLogin();
+    // Also the ?login=1 case: logged out, every path leads to a login screen.
+    renderAuth(wantSignup ? "opret" : wantForgot ? "glemt" : "login");
     return;
   }
   if (wantWelcome && user.role == null) {
