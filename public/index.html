@@ -32,13 +32,21 @@
   .wordmark {
     position: relative;
     margin: 0;
-    padding: 5px 13px;
     border: 1px solid var(--accent);
     border-radius: 3px;
     font-size: 20px;
     line-height: 1;
     font-weight: 600;
     letter-spacing: -0.015em;
+  }
+  /* The mark is the way back to forsiden from every other page and from the
+     price view — so the whole framed box is the target, not just the letters:
+     the padding lives on the link. */
+  .wordmark a {
+    display: block;
+    padding: 5px 13px;
+    color: inherit;
+    text-decoration: none;
   }
   /* The mark's left edge stays open, as in the favicon: a sliver of the
      header's own background interrupts the hairline. */
@@ -944,7 +952,7 @@
 <a class="skip" href="#cards">Spring til opslagene</a>
 
 <header class="site-header">
-  <h1 class="wordmark">boligher</h1>
+  <h1 class="wordmark"><a href="/">boligher</a></h1>
   <!-- The two create actions arrive only once /api/me answers: rendering them
        before it would flash the wrong state at every logged-in visitor, the same
        reason the account trigger waits to swap "Log ind" for "Konto". The view
