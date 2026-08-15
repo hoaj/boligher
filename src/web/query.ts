@@ -348,7 +348,7 @@ export async function queryListings(
    * `unknownToken` is how this column spells "the post does not say" — the
    * schema uses sentinel strings for enums where it uses NULL for numbers.
    * Without it, `includeUnknown` only covered half the filters: ticking
-   * "Møbleret" silently dropped every listing whose furnishing the model could
+   * "Lejlighed" silently dropped every listing whose building the model could
    * not read, which is the exact failure the flag exists to prevent.
    */
   const oneOf = (column: string, values: string[], unknownToken?: string) => {
@@ -365,7 +365,23 @@ export async function queryListings(
   oneOf("l.neighborhood", f.neighborhoods);
   oneOf("l.record_type", f.types);
   oneOf("l.dwelling", f.dwellings, "unknown");
-  oneOf("l.furnishing", f.furnishing, "unknown");
+
+  /**
+   * Møblering partitions the corpus the way Lejeperiode does, and for the same
+   * reason: "Ikke oplyst" is a tick of its own with its own count instead of an
+   * invisible escape folded into every other one. 143 opslag state no furnishing
+   * against 123 møbleret, so the fold made "Møbleret 123" return 266 rows — the
+   * count next to a tick has to be what ticking it returns. includeUnknown is
+   * therefore not consulted here; the unknowns are not hidden, they are labelled.
+   */
+  if (f.furnishing.length) {
+    const parts = f.furnishing.map((value) =>
+      value === "unknown"
+        ? `(l.furnishing IS NULL OR l.furnishing = 'unknown')`
+        : `l.furnishing = ${bind(value)}`,
+    );
+    where.push(`(${parts.join(" OR ")})`);
+  }
 
   /**
    * The merged axis: værelse is a record_type alone (a room is a room whatever
@@ -558,7 +574,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, totalRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -591,6 +607,15 @@ export async function facets(): Promise<unknown> {
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+    // Møblering, same contract as the period counts: exact, not floors, because
+    // the ticks partition the corpus. A GROUP BY rather than a column per value
+    // so a new enum member shows up without editing this statement — the panel
+    // decides which keys it has a row for.
+    sql.unsafe<Array<{ furnishing: string; n: number }>>(`
+      SELECT coalesce(l.furnishing, 'unknown') AS furnishing, count(*)::int AS n FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
     // sidebar would count hidden manual listings and disagree with the list.
@@ -615,6 +640,7 @@ export async function facets(): Promise<unknown> {
     neighborhoods: counts,
     forms: formRows[0] ?? {},
     periods: periodRows[0] ?? {},
+    furnishing: Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])),
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
   };
