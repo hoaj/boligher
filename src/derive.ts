@@ -116,6 +116,24 @@ export function dwellingFor(listing: ExtractedListing, postText: string): Dwelli
 }
 
 /**
+ * A byttebolig is not for rent: the poster wants to trade their own lease for
+ * someone else's, so a reader with no flat to offer has nothing to apply for.
+ * The model reads it as a perfectly good home_offer — it is one, just not a
+ * rentable one — so the scope gate is the place to drop it.
+ *
+ * Subject region only, like the ambiguous dwelling rules: the one "byttebørs"
+ * in the corpus is a clothes market buried in a kollektiv's amenity list, while
+ * every real swap announces itself in its first line. The character window
+ * keeps the two stems in one clause, so a kollektiv that bytter tjanser and
+ * mentions its lejlighed a sentence later is not caught.
+ */
+const SWAP_RE =
+  /bytt[^.!?\n]{0,25}(bolig|lejlighed|lejemål)|(bolig|lejlighed|lejemål)[^.!?\n]{0,25}bytt/i;
+
+export const isHousingSwap = (title: string, postText: string) =>
+  SWAP_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
+
+/**
  * Suburbs the model reads correctly into neighborhood_raw but does not map to
  * the closed list. Only towns whose kommune is unambiguous belong here.
  */
@@ -424,7 +442,8 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     (listing.record_type === "room_offer" || listing.record_type === "home_offer") &&
     listing.neighborhood !== null &&
     METRO.has(listing.neighborhood) &&
-    !warnings.includes("home_not_yet_built")
+    !warnings.includes("home_not_yet_built") &&
+    !isHousingSwap(listing.title ?? "", postText)
       ? 1
       : 0;
 
