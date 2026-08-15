@@ -51,13 +51,13 @@ const asNumber = (value: unknown): number | null =>
 const titleOf = (l: DigestListing): string =>
   asString(l.derived?.title) ?? asString(l.title) ?? "Boligopslag";
 
-/** "Nørrebro · 6.500 kr./md. · 14 kvm" — same figures the card prints. */
+/** "Nørrebro · 6.500 kr. · 14 kvm" — same figures the card prints. */
 function detailsOf(l: DigestListing): string {
   const parts: string[] = [];
   const hood = asString(l.neighborhood);
   if (hood) parts.push(hood);
   const rent = asNumber(l.derived?.rent_all_in_dkk);
-  if (rent !== null) parts.push(`${nf.format(rent)} kr./md.`);
+  if (rent !== null) parts.push(`${nf.format(rent)} kr.`);
   // A room offer's size is its room, never the whole home — see DISPLAYED_SQM.
   const sqm =
     l.record_type === "room_offer"

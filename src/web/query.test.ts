@@ -1,0 +1,65 @@
+import { expect, test } from "bun:test";
+
+// query.ts pulls in the Postgres client, which exits the process when no URL is
+// set. resolvePeriod never opens a connection, so any string will do — and
+// setting it here keeps the test independent of whatever the shell exports.
+process.env.DATABASE_URL ??= "postgresql://unused";
+const { resolvePeriod } = await import("./query");
+
+const SPAN = { first: "2026-07-27", last: "2026-08-15" };
+const TODAY = "2026-08-15";
+
+test("no range asked for is the whole archive, plotted daily", () => {
+  expect(resolvePeriod({ from: null, to: null }, SPAN, TODAY)).toEqual({
+    from: "2026-07-27",
+    to: "2026-08-15",
+    bucket: "day",
+  });
+});
+
+test("an empty corpus falls back to today rather than a null date", () => {
+  const empty = { first: null, last: null };
+  expect(resolvePeriod({ from: null, to: null }, empty, TODAY)).toEqual({
+    from: TODAY,
+    to: TODAY,
+    bucket: "day",
+  });
+});
+
+// The 500 this function exists to prevent: these all match ^\d{4}-\d{2}-\d{2}$
+// and would reach the ::date cast, which throws rather than falling back.
+test.each(["2026-02-31", "2026-13-01", "0000-01-01", "2026-02-29", "ikke-en-dato", ""])(
+  "impossible date %p falls back to the default period",
+  (bad) => {
+    expect(resolvePeriod({ from: bad, to: null }, SPAN, TODAY).from).toBe("2026-07-27");
+  },
+);
+
+test("a real leap day is kept", () => {
+  expect(resolvePeriod({ from: "2024-02-29", to: null }, SPAN, TODAY).from).toBe("2024-02-29");
+});
+
+test("a reversed pair is swapped, not rejected", () => {
+  const { from, to } = resolvePeriod({ from: "2026-08-14", to: "2026-08-02" }, SPAN, TODAY);
+  expect([from, to]).toEqual(["2026-08-02", "2026-08-14"]);
+});
+
+// The regression that made a wide custom period useless: the width has to be
+// measured over the data inside the range, or a 20-day archive collapses into
+// three weekly points because the ASKED-FOR range happens to be long.
+test("bucket follows the data in the period, not the period", () => {
+  expect(resolvePeriod({ from: "2020-01-01", to: TODAY }, SPAN, TODAY).bucket).toBe("day");
+});
+
+test("bucket widens once the data itself is wide", () => {
+  const year = { first: "2025-08-15", last: "2026-08-15" };
+  expect(resolvePeriod({ from: null, to: null }, year, TODAY).bucket).toBe("week");
+  const decade = { first: "2016-08-15", last: "2026-08-15" };
+  expect(resolvePeriod({ from: null, to: null }, decade, TODAY).bucket).toBe("month");
+});
+
+test("a period ending before the archive begins is empty, not negative", () => {
+  const { from, to, bucket } = resolvePeriod({ from: "2020-01-01", to: "2020-12-31" }, SPAN, TODAY);
+  expect([from, to]).toEqual(["2020-01-01", "2020-12-31"]);
+  expect(bucket).toBe("day");
+});

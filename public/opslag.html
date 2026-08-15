@@ -386,7 +386,7 @@ function keyFigures(l, d) {
   // Most important first: what it is, where it is, what it costs — the rest after.
   add("Lejemål", rentalUnitText(l, d));
   add("Område", l.neighborhood ?? d.kommune);
-  add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk) ? `${kr(d.rent_all_in_dkk ?? l.rent?.dkk)}/md.` : null);
+  add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk));
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
   // room. The facts table below still carries that figure as "Hele lejemålet".
@@ -417,12 +417,12 @@ function aiFacts(l, d) {
   row("Område", l.neighborhood);
   row("Adresse i opslaget", l.neighborhood_raw);
   row("Kommune", d.kommune);
-  row("Husleje", kr(l.rent?.dkk) && `${kr(l.rent.dkk)}/md.`);
-  row("Pris for par", kr(l.rent?.couple_dkk) && `${kr(l.rent.couple_dkk)}/md.`);
+  row("Husleje", kr(l.rent?.dkk));
+  row("Pris for par", kr(l.rent?.couple_dkk));
   if (Array.isArray(l.monthly_extras) && l.monthly_extras.length) {
     row("Faste udgifter", l.monthly_extras.map((e) => (e.dkk != null ? `${e.label} ${kr(e.dkk)}` : `${e.label} (pris ikke oplyst)`)).join(" · "));
   }
-  row("Husleje i alt", kr(d.rent_all_in_dkk) && `${kr(d.rent_all_in_dkk)}/md.`);
+  row("Husleje i alt", kr(d.rent_all_in_dkk));
   row("Pris pr. kvm", d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} kr.` : null);
   row("Depositum", kr(d.deposit_dkk) ?? (l.deposit?.months != null ? `${l.deposit.months} måneders husleje` : null));
   row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));

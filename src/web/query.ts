@@ -349,18 +349,31 @@ export interface QueryOptions {
   excludeNotifiedFor?: string;
 }
 
-export async function queryListings(
+/**
+ * Every WHERE term a filtered view of the corpus matches on. The list and the
+ * price series share it so the chart can never plot a different set of listings
+ * than the page it sits under: a filter added here reaches both. The caller owns
+ * the params array, so each statement numbers its own binds.
+ *
+ * `currentOnly` is the only thing the two views differ by. The list answers
+ * "what can I rent today", so it keeps both of the as-of-today gates. A price
+ * history answers "what did this cost on the day it was posted", and both gates
+ * would delete the past: isFresh() caps the chart at FRESH_DAYS, and a deadline
+ * that has since passed does not unmake the rent a landlord asked three weeks
+ * ago. With the gates off, f.includeExpired has nothing left to say.
+ */
+function listingWhere(
   f: Filters,
-  options: QueryOptions = {},
-): Promise<{ listings: unknown[]; matchCount: number }> {
-  const params: unknown[] = [];
-  // push returns the new length, which is exactly the 1-based $n this value gets.
-  const bind = (value: unknown) => `$${params.push(value)}`;
-
-  // isFresh is unconditional: photos of a stale cluster are pruned from the
-  // bucket after FRESH_DAYS, so there is nothing left to show behind a toggle.
-  const where: string[] = ["l.in_scope", PUBLIC_GATE, isFresh("l")];
-  if (!f.includeExpired) where.push(notExpired("l"));
+  bind: (value: unknown) => string,
+  options: QueryOptions & { currentOnly?: boolean } = {},
+): string[] {
+  const where: string[] = ["l.in_scope", PUBLIC_GATE];
+  if (options.currentOnly !== false) {
+    // isFresh gets no toggle of its own: photos of a stale cluster are pruned
+    // from the bucket after FRESH_DAYS, so there is nothing left to show.
+    where.push(isFresh("l"));
+    if (!f.includeExpired) where.push(notExpired("l"));
+  }
   if (options.excludeNotifiedFor) {
     where.push(
       `NOT EXISTS (SELECT 1 FROM agent_notified an
@@ -536,6 +549,20 @@ export async function queryListings(
     );
   }
 
+  return where;
+}
+
+export async function queryListings(
+  f: Filters,
+  options: QueryOptions = {},
+): Promise<{ listings: unknown[]; matchCount: number }> {
+  const params: unknown[] = [];
+  // push returns the new length, which is exactly the 1-based $n this value gets.
+  const bind = (value: unknown) => `$${params.push(value)}`;
+
+  // Binds the filter values first, so limit and offset keep the last two $n.
+  const where = listingWhere(f, bind, options);
+
   const order = ORDER[f.sort] ?? ORDER.newest;
   const limit = bind(Math.max(1, Math.trunc(f.limit)));
   const offset = bind(Math.max(0, Math.trunc(f.offset)));
@@ -551,6 +578,144 @@ export async function queryListings(
   );
 
   return { matchCount: rows[0]?.match_count ?? 0, listings: rows.map(shape) };
+}
+
+/**
+ * The listings the price series observes. Deliberately not LISTING_SOURCE: an
+ * aggregate needs no images, no copy count and no window function. The newest
+ * copy is still joined as `p`, because that is the alias the search filter reads
+ * and listingWhere() is shared verbatim.
+ */
+const SERIES_SOURCE = `
+    FROM listings l
+    JOIN posts canon ON canon.legacy_id = l.listing_group AND canon.listing_group = l.listing_group
+    JOIN LATERAL (
+      SELECT x.text FROM posts x WHERE x.listing_group = l.listing_group
+      ORDER BY x.posted_at DESC, x.legacy_id DESC LIMIT 1
+    ) p ON true
+    LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group`;
+
+/**
+ * One observation per cluster, dated by the canonical post — the FIRST time the
+ * listing was posted. A bump is the same rent asked again, not a new price, so
+ * dating by the newest copy would drag every reposted room forward and flatten
+ * the curve toward today.
+ *
+ * COALESCE(listed_at, posted_at), the same expression extract-listings.ts and
+ * rederive.ts answer "when was this listed" with: on a reshare posted_at is the
+ * bump and listed_at the date the rent was actually asked. And the wall clock is
+ * Danish, not the session's UTC — a room posted 01:30 CEST is stored the day
+ * before in UTC, and would be plotted a day earlier than its own card says.
+ */
+const OBSERVED_ON =
+  "(COALESCE(canon.listed_at, canon.posted_at) AT TIME ZONE 'Europe/Copenhagen')::date";
+
+/**
+ * A date the series may hand to Postgres. The shape is not enough: `2026-02-31`
+ * and `2026-13-01` both match it and both reach the `::date` cast, which answers
+ * 500 — the opposite of the fallback clean() exists for. The round trip rejects
+ * a day that does not exist, and the leading `[1-9]` rejects year 0000, which
+ * parses in JS and has no equivalent in Postgres.
+ */
+const YMD = /^[1-9]\d{3}-\d{2}-\d{2}$/;
+const isDate = (value: string) => {
+  if (!YMD.test(value)) return false;
+  const ms = Date.parse(value);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+};
+const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
+/**
+ * The requested period, made safe. Pure, and exported for its test: both bugs
+ * this logic has had were here rather than in the SQL — an impossible date
+ * reaching the `::date` cast as a 500, and a bucket width measured over the
+ * asked-for period instead of the data inside it.
+ *
+ * A date that cannot exist falls back to the default; a reversed pair swaps; and
+ * the width is the overlap with `span`, so a custom range of 2026-01-01 until
+ * today does not bucket a 20-day archive into three weekly points. YMD strings
+ * sort chronologically, so the overlap is a plain min/max.
+ */
+export function resolvePeriod(
+  range: { from: string | null; to: string | null },
+  span: { first: string | null; last: string | null },
+  today: string,
+): { from: string; to: string; bucket: "day" | "week" | "month" } {
+  const clean = (value: string | null, fallback: string) => (value && isDate(value) ? value : fallback);
+  let from = clean(range.from, span.first ?? today);
+  let to = clean(range.to, today);
+  if (from > to) [from, to] = [to, from];
+
+  const lo = span.first && span.first > from ? span.first : from;
+  const hi = span.last && span.last < to ? span.last : to;
+  const width = Math.max(0, days(lo, hi));
+  // Twenty days of corpus must plot daily; a year of it would be 365 points.
+  return { from, to, bucket: width <= 70 ? "day" : width <= 400 ? "week" : "month" };
+}
+
+export interface PricePoint {
+  date: string;
+  avg: number;
+  median: number;
+  n: number;
+}
+
+/**
+ * Average and median rent over time for the same filters the list uses.
+ *
+ * Two round trips rather than one, because the second depends on the first: the
+ * bucket width is chosen from the resolved span, and date_trunc's unit cannot be
+ * a bind parameter — it comes from the three-value allowlist below and never
+ * from user input.
+ */
+export async function priceSeries(
+  f: Filters,
+  range: { from: string | null; to: string | null },
+): Promise<{
+  from: string;
+  to: string;
+  bucket: "day" | "week" | "month";
+  span: { first: string | null; last: string | null };
+  points: PricePoint[];
+  total: number;
+}> {
+  const params: unknown[] = [];
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere(f, bind, { currentOnly: false });
+  const source = `${SERIES_SOURCE}
+    WHERE ${where.join(" AND ")}`;
+
+  // The span ignores the requested range on purpose: it is what lets the caller
+  // default the period to "first opslag until today" and bound its date inputs.
+  // Today comes from the same statement, so the fallback cannot land on a
+  // different date than the buckets do.
+  const [spanRow] = await sql.unsafe<Array<{ first: string | null; last: string | null; today: string }>>(
+    `SELECT to_char(min(${OBSERVED_ON}), 'YYYY-MM-DD') AS first,
+            to_char(max(${OBSERVED_ON}), 'YYYY-MM-DD') AS last,
+            to_char(current_timestamp AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS today
+     ${source}`,
+    [...params],
+  );
+
+  const span = { first: spanRow?.first ?? null, last: spanRow?.last ?? null };
+  const today = spanRow?.today ?? "";
+  const { from, to, bucket } = resolvePeriod(range, span, today);
+
+  const points = await sql.unsafe<PricePoint[]>(
+    `SELECT to_char(date_trunc('${bucket}', ${OBSERVED_ON}), 'YYYY-MM-DD') AS date,
+            round(avg(l.rent_all_in))::int AS avg,
+            round(percentile_cont(0.5) WITHIN GROUP (ORDER BY l.rent_all_in))::int AS median,
+            count(*)::int AS n
+     ${source}
+       AND l.rent_all_in IS NOT NULL
+       AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
+     GROUP BY 1 ORDER BY 1`,
+    params,
+  );
+
+  // A bucket nobody posted a price in is simply absent — the caller draws the
+  // gap. Emitting a zero-rent point would be a lie about the market.
+  return { from, to, bucket, span, points, total: points.reduce((sum, p) => sum + p.n, 0) };
 }
 
 /** One row as the API serves it. The detail page needs the same shape. */
