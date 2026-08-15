@@ -178,9 +178,11 @@ Turning it off is what made the previous version of this project unusable — a
 max-rent filter silently deleted every listing whose price the model couldn't
 read, and the author ended up hand-deleting rows. It covers numeric filters
 (NULL) *and* enum filters (sentinel strings `"unknown"` / `"any"`); both paths
-live in `oneOf`/`nullable` in `src/web/query.ts`. Two groups opt out —
-Lejeperiode and Møblering give the unknowns a visible tick instead; see below
-for why that keeps the rule rather than breaking it.
+live in `oneOf`/`nullable` in `src/web/query.ts`. Three groups opt out —
+Lejeperiode, Møblering and Boligform give the unknowns a visible tick instead;
+see below for why that keeps the rule rather than breaking it. `oneOf`'s enum
+escape is down to gender's `"any"`, so a new group with counts should not reach
+for it.
 
 **Expiry is computed in the query, never stored.** It depends on today's date,
 so a stored verdict freezes at extraction time and stale rooms stay on the front
@@ -220,17 +222,29 @@ the "Ubegrænset" and "Ikke oplyst" ticks can never claim the same row.
 "Ubegrænset" reads `lease_term`, not a missing maximum: "mindst 6 måneder" is
 not the same offer as "ubegrænset lejeperiode".
 
-**Lejeperiode and Møblering are the two filter groups that do not consult
-`includeUnknown`** — their ticks partition the corpus, so the half that states
-nothing has its own labelled tick with its own count instead of being folded
-invisibly into every other one. That is the spirit of `includeUnknown`, not a
-breach of it: the rule is that "the post doesn't say" must never be hidden
+**Lejeperiode, Møblering and Boligform are the three filter groups that do not
+consult `includeUnknown`** — their ticks partition the corpus, so the half that
+states nothing has its own labelled tick with its own count instead of being
+folded invisibly into every other one. That is the spirit of `includeUnknown`,
+not a breach of it: the rule is that "the post doesn't say" must never be hidden
 *silently*, and a checkbox reading "Ikke oplyst 155" is not silent. Folding it in
 was worse — it put 155 unstated opslag inside a "6-12 mdr." whose own count said
 56, and 143 unstated møbleringer inside a "Møbleret" that counted 123. A count printed beside
 a tick is what ticking it returns, so a group that shows counts cannot also fold.
 Møblering's `tenant_choice` row is hidden until such a listing exists (only the
 landlord form can set it), the way `data-optional-form` hides hus and anneks.
+
+Boligform was the last to fold, and it folded worst: one escape put the *same*
+homes with no aflæst boligtype inside every whole-home tick at once, so "Anneks
+2" returned 5, "Hus 3" returned 6, "Kun kollektiv/kollegie 32" returned 62, and
+"Kolonihavehus 0" — a count low enough to hide its own row — still returned 3 to
+anyone holding the link. `HOME_FORMS` and `DWELLING_UNKNOWN` in `query.ts` are
+now the one place the tick and its count read from. Two things the group
+deliberately does *not* do: `form=unknown` stays literal (`dwelling IS NULL OR
+'unknown'`), so a whole kollegium keeps counting as a known boligform and
+reaches the visitor through the "Kun kollektiv/kollegie" refinement rather than
+being relabelled unstated; and the form chain stays an allowlist, so an
+unrecognised `?form=` is ignored exactly as before instead of narrowing to zero.
 
 **`open_ended` from the model is verified against the post text.** It hands the
 label out for the mere absence of an end date: 8 of 23 open-ended rows had no

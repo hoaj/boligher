@@ -868,7 +868,11 @@
          building it sits in — kollektiv and kollegium live under Værelse, as a
          refinement below the rule. The rare whole-home kinds (hus, anneks,
          kolonihavehus) are hidden until the corpus holds one; each row and its
-         rule are ready. -->
+         rule are ready. "Ikke oplyst" is a whole home whose building the post
+         never named — its own tick, like Lejeperiode's, rather than an invisible
+         escape that pads every other one. It stays literal: a whole kollegium is
+         a known boligform, not an unstated one, so those let themselves out
+         through the refinement below the rule and belong to no tick above it. -->
     <fieldset>
       <legend>Boligform</legend>
       <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse"><span>Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
@@ -876,6 +880,7 @@
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus"><span>Hus</span><span class="count" data-form-count="hus"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks"><span>Anneks</span><span class="count" data-form-count="anneks"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus"><span>Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst"><span>Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie"><span>Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
@@ -1008,7 +1013,7 @@
  *   GET /api/facets
  *     { neighborhoods: [{ neighborhood: string, n: number }],   // in scope, not expired
  *       all: string[],                                          // every known område
- *       forms: { vaerelse, lejlighed, hus, anneks, kolonihave, shared },
+ *       forms: { vaerelse, lejlighed, hus, anneks, kolonihave, unknown, shared },
  *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
  *       furnishing: { furnished, partly_furnished, unfurnished, tenant_choice, unknown },
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
@@ -1887,14 +1892,14 @@ const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name,
 /**
  * Counts beside the static ticks in Boligform, Lejeperiode and Møblering — the
  * axes are market knowledge, not data, so only the numbers arrive here. A
- * data-optional-<key> row (hus, anneks, kolonihavehus, møblering valgfri) stays
- * hidden until such a listing exists or a shared link asks for one: a
- * permanently empty checkbox is panel noise, but each rule is ready for the day
- * its row earns its place.
+ * data-optional-<key> row (hus, anneks, kolonihavehus, boligform ikke oplyst,
+ * møblering valgfri) stays hidden until such a listing exists or a shared link
+ * asks for one: a permanently empty checkbox is panel noise, but each rule is
+ * ready for the day its row earns its place.
  *
- * Boligform's numbers are floors — includeUnknown widens each tick — where
- * Lejeperiode's and Møblering's are exact, because those ticks partition the
- * corpus and the unknowns have a row of their own.
+ * All three groups' numbers are exact: the ticks partition the corpus and the
+ * unknowns have a row of their own. Boligform's used to be floors, which is why
+ * "Anneks 2" returned five opslag and a hidden "Kolonihavehus 0" returned three.
  */
 function renderCounts(key, counts) {
   for (const span of document.querySelectorAll(`[data-${key}-count]`)) {
