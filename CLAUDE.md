@@ -178,9 +178,9 @@ Turning it off is what made the previous version of this project unusable — a
 max-rent filter silently deleted every listing whose price the model couldn't
 read, and the author ended up hand-deleting rows. It covers numeric filters
 (NULL) *and* enum filters (sentinel strings `"unknown"` / `"any"`); both paths
-live in `oneOf`/`nullable` in `src/web/query.ts`. Two groups opt out —
-Lejeperiode and Møblering give the unknowns a visible tick instead; see below
-for why that keeps the rule rather than breaking it.
+live in `oneOf`/`nullable` in `src/web/query.ts`. Three groups opt out —
+Lejeperiode, Møblering and CPR-registrering give the unknowns a visible tick
+instead; see below for why that keeps the rule rather than breaking it.
 
 **Expiry is computed in the query, never stored.** It depends on today's date,
 so a stored verdict freezes at extraction time and stale rooms stay on the front
@@ -243,6 +243,45 @@ lease.
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
 It is repaired once server-side in `src/derive.ts`, not in the browser.
+
+## Adding a data point to a post
+
+**Every field enumerates all the outcomes a post can state, plus an explicit
+"the post does not say" — and the model is never made to choose between the
+real ones when the text supports neither.** This is hard rule 7 in
+`src/prompt.ts` ("SILENCE IS NOT A VALUE") and it is the house style for every
+new field, not advice. A two-value enum forces silence onto one side, and the
+side it picks reads as the landlord's promise: that is how 8 of 23 rows came to
+claim "ubegrænset lejeperiode" nobody had written. Concretely, for a field like
+CPR-registrering:
+
+- **Schema**: `z.enum(["allowed", "not_allowed", "unknown"])`, never a boolean
+  and never nullable-with-two-values. A boolean cannot say "not mentioned", and
+  `false` is read by every consumer as "the post said no".
+- **Prompt**: name BOTH directions in the post's own Danish and English
+  wordings, then the near-misses that are not evidence either way. "Everything
+  else is unknown" is the sentence that does the work — the model will otherwise
+  treat a detailed post as one that must have answered.
+- **Filter**: three ticks that partition the corpus — Mulig / Ikke mulig /
+  Ikke oplyst — each with its own count, NOT two ticks plus an invisible
+  `includeUnknown` escape. Ticking "Mulig" must return the opslag that say so
+  and nothing else, or the tick means nothing and its count contradicts the
+  list. This is the same shape as Lejeperiode and Møblering; copy one of them.
+- **The landlord form gets the same three options**, with "Vil du ikke oplyse"
+  as the default. A manual listing has to be able to say nothing too.
+- **No `SCHEMA_VERSION` bump.** A row extracted before the field existed has no
+  key, the generated column reads NULL, and the filter's unknown tick counts
+  NULL as "Ikke oplyst" — which is exactly what an unread post is. New posts
+  carry it from the next ingest and the corpus turns over in `FRESH_DAYS`, so a
+  bump buys two weeks of back-coverage for a full re-extraction of the corpus.
+
+The files a new field touches, in order: `src/schema.ts`, `src/prompt.ts`,
+`src/db/pg.ts` (generated column), `src/web/query.ts` (Filters, parse,
+serialize, WHERE, facet count), `src/web/server.ts` (`AGENT_QUERY_KEYS` and a
+label map), `src/manual-listings.ts`, then `public/index.html` (fieldset plus
+five wiring points), `public/opslag.html`, `public/opret.html`,
+`public/konto.html`. Miss `AGENT_QUERY_KEYS` and every agent carrying the new
+filter is refused with "Ukendt filter".
 
 ## Cost discipline
 

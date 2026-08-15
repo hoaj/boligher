@@ -650,6 +650,10 @@ const FURNISHING_LABEL = {
   furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
   tenant_choice: "møblering valgfri", unknown: "møblering ikke oplyst",
 };
+const CPR_LABEL = {
+  allowed: "cpr-registrering mulig", not_allowed: "cpr-registrering ikke mulig",
+  unknown: "cpr-registrering ikke oplyst",
+};
 const GENDER_LABEL = {
   woman: "kvinde", man: "mand", nonbinary: "non-binær",
   woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
@@ -671,6 +675,7 @@ function criteriaChips(query) {
   for (const value of p.getAll("dwelling")) chips.push(value);
   for (const value of p.getAll("neighborhood")) chips.push(value);
   for (const value of p.getAll("furnishing")) chips.push(FURNISHING_LABEL[value] ?? value);
+  for (const value of p.getAll("cpr")) chips.push(CPR_LABEL[value] ?? value);
   for (const value of p.getAll("gender")) chips.push(GENDER_LABEL[value] ?? value);
   const rentMax = Number(p.get("rentMax"));
   if (rentMax > 0) chips.push(`maks. ${nf.format(rentMax)} kr.`);

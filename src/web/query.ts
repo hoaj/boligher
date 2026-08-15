@@ -20,6 +20,13 @@ export interface Filters {
   /** Month buckets from PERIODS, plus "open" for an unlimited tenancy. */
   periods: string[];
   furnishing: string[];
+  /**
+   * Whether the tenant may register their folkeregisteradresse: "allowed",
+   * "not_allowed" and "unknown". Like the period group and unlike every other
+   * enum filter, the three ticks partition the corpus and includeUnknown is not
+   * consulted — see the clause in queryListings().
+   */
+  cpr: string[];
   gender: string[];
   /**
    * Whether a listing with no value for an active numeric filter still shows.
@@ -51,6 +58,7 @@ export const DEFAULT_FILTERS: Filters = {
   availableFrom: null,
   periods: [],
   furnishing: [],
+  cpr: [],
   gender: [],
   includeUnknown: true,
   qualityOnly: false,
@@ -126,6 +134,7 @@ export function parseFilters(url: URL): Filters {
         ? [...list("dwelling"), "kollektiv", "kollegium"]
         : list("dwelling"),
     furnishing: list("furnishing"),
+    cpr: list("cpr"),
     gender: list("gender"),
     periods: list("period"),
     rentMax: num("rentMax"),
@@ -166,6 +175,7 @@ export function serializeFilters(f: Filters): string {
   }
   for (const value of f.neighborhoods) p.append("neighborhood", value);
   for (const value of f.furnishing) p.append("furnishing", value);
+  for (const value of f.cpr) p.append("cpr", value);
   for (const value of f.gender) p.append("gender", value);
   for (const value of f.periods) p.append("period", value);
   if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
@@ -384,6 +394,23 @@ export async function queryListings(
   }
 
   /**
+   * CPR-registrering partitions the same way, and needs it more than any other
+   * group: "the post doesn't say" is the answer for most posts here, and it is
+   * also every row extracted before the field existed (NULL — no re-extraction
+   * was paid for, see SCHEMA_VERSION). Folded into an includeUnknown escape,
+   * "Mulig" would return the whole corpus; as its own counted tick it returns
+   * the opslag that actually promise it.
+   */
+  if (f.cpr.length) {
+    const parts = f.cpr.map((value) =>
+      value === "unknown"
+        ? `(l.cpr_registration IS NULL OR l.cpr_registration = 'unknown')`
+        : `l.cpr_registration = ${bind(value)}`,
+    );
+    where.push(`(${parts.join(" OR ")})`);
+  }
+
+  /**
    * The merged axis: værelse is a record_type alone (a room is a room whatever
    * it sits in), lejlighed and hus are a record_type × dwelling combo — which
    * is why this cannot be two independent oneOf groups: ticking Værelse +
@@ -574,7 +601,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, furnishRows, totalRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -616,6 +643,14 @@ export async function facets(): Promise<unknown> {
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
       GROUP BY 1`),
+    // CPR-registrering, same shape again. The coalesce is what folds the rows
+    // extracted before the field existed into 'unknown', so the tick's count is
+    // the number ticking it returns from day one.
+    sql.unsafe<Array<{ cpr: string; n: number }>>(`
+      SELECT coalesce(l.cpr_registration, 'unknown') AS cpr, count(*)::int AS n FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
     // sidebar would count hidden manual listings and disagree with the list.
@@ -641,6 +676,7 @@ export async function facets(): Promise<unknown> {
     forms: formRows[0] ?? {},
     periods: periodRows[0] ?? {},
     furnishing: Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])),
+    cpr: Object.fromEntries(cprRows.map((r) => [r.cpr, r.n])),
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
   };

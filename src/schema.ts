@@ -212,6 +212,13 @@ export const listingSchema = z.object({
     .describe('0 = "vi spiser ikke sammen", 7 = daily fællesspisning, 0.25 = a monthly fællesmiddag.'),
 
   furnishing: z.enum(["furnished", "partly_furnished", "unfurnished", "tenant_choice", "unknown"]),
+  cpr_registration: z
+    .enum(["allowed", "not_allowed", "unknown"])
+    .describe(
+      'Whether the tenant may register the address as their folkeregisteradresse. "allowed" and ' +
+        '"not_allowed" only when the post says so in words; "unknown" for every post that never ' +
+        "raises it. A sublet, a lease length or a contract implies neither.",
+    ),
   contact_email: z.string().nullable().describe("From the body's explicit instruction only — never from the post author."),
   contact_phone: z
     .string()
@@ -250,5 +257,11 @@ export type ExtractedListing = z.infer<typeof listingSchema>;
  * i alt for perioden") tripped the anti-move-in-total rule on "i alt" and came
  * out priceless; the stored extractions hold no number to rederive from, so
  * only a re-extraction can recover the price.
+ *
+ * cpr_registration deliberately did NOT bump: a row extracted before it existed
+ * simply has no key, the generated column reads NULL, and the filter counts
+ * that as "Ikke oplyst" — which is exactly what an unread post is. New posts
+ * carry it from the next ingest, and the corpus turns over in FRESH_DAYS
+ * anyway, so a re-extraction of 300+ posts would buy two weeks of coverage.
  */
 export const SCHEMA_VERSION = 5;

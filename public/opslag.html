@@ -225,6 +225,9 @@ const FURNISH = {
   furnished: "Møbleret", partly_furnished: "Delvist møbleret",
   unfurnished: "Umøbleret", tenant_choice: "Møblering valgfri",
 };
+// No key for "unknown": row() drops an undefined value, and the whole page
+// omits what the opslag never said rather than printing "Ikke oplyst" rows.
+const CPR = { allowed: "Mulig", not_allowed: "Ikke mulig" };
 const GENDER = {
   woman: "Kvinde", man: "Mand", nonbinary: "Non-binær",
   woman_or_nonbinary: "Kvinde eller non-binær", man_or_nonbinary: "Mand eller non-binær",
@@ -438,6 +441,7 @@ function aiFacts(l, d) {
   row("Ansøgningsfrist", longDate(l.application_deadline));
   row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
   row("Møblering", FURNISH[l.furnishing]);
+  row("CPR-registrering", CPR[l.cpr_registration]);
   row("Søger", GENDER[l.seeking_gender]);
   if (l.age_range && (l.age_range.min != null || l.age_range.max != null)) {
     const { min, max, is_soft } = l.age_range;
