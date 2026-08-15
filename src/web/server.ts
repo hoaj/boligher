@@ -878,7 +878,7 @@ async function handle(request: Request): Promise<Response> {
     return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
   }
 
-  // Lejeagenter. Login required everywhere; ownership is the only authorization
+  // Gemte søgninger (agents-tabellen). Login required everywhere; ownership is the only authorization
   // — no role checks, a "lejer" label grants nothing.
   if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
     const noStore = { "cache-control": "no-store" };
@@ -918,7 +918,7 @@ async function handle(request: Request): Promise<Response> {
         SELECT count(*)::int AS n FROM agents WHERE user_id = ${user.id}`;
       if ((cap?.n ?? 0) >= AGENT_CAP) {
         return json(
-          { error: `Du kan højst have ${AGENT_CAP} lejeagenter — slet en, før du opretter en ny` },
+          { error: `Du kan højst have ${AGENT_CAP} gemte søgninger — slet en, før du gemmer en ny` },
           request, noStore, 409,
         );
       }
@@ -932,10 +932,14 @@ async function handle(request: Request): Promise<Response> {
       // cannot be skipped. Canonical, so a query of nothing but view
       // preferences lands here too.
       if (!query) {
-        return json({ error: "Vælg mindst ét filter, før du opretter en lejeagent" }, request, noStore, 422);
+        return json({ error: "Vælg mindst ét filter, før du gemmer søgningen" }, request, noStore, 422);
       }
       const givenName = typeof body.name === "string" ? body.name.trim() : "";
       const name = (givenName || defaultAgentName(filters)).slice(0, 120);
+      // A search saved with the mail tick off is stored inactive — the same
+      // paused state the toggle on /konto sets, so there is one flag and one
+      // list. Absent means on: that is what every caller before it sent.
+      const active = body.notify !== false;
 
       const id = newId("a");
       // Everything matching today counts as already seen: the first digest must
@@ -951,8 +955,8 @@ async function handle(request: Request): Promise<Response> {
       const groups = (seeded.listings as Array<{ id: string }>).map((l) => ({ grp: l.id }));
       const agent = await sql.begin(async (tx) => {
         const [row] = await tx<AgentRow[]>`
-          INSERT INTO agents (id, user_id, name, query, unsubscribe_token)
-          VALUES (${id}, ${user.id}, ${name}, ${query}, ${randomToken()})
+          INSERT INTO agents (id, user_id, name, query, active, unsubscribe_token)
+          VALUES (${id}, ${user.id}, ${name}, ${query}, ${active}, ${randomToken()})
           RETURNING id, name, query, active, created_at, last_run_at`;
         if (groups.length) {
           // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify
@@ -1192,22 +1196,22 @@ async function handle(request: Request): Promise<Response> {
       // 200 on POST so a One-Click provider retrying a deleted agent's token
       // gets a terminal answer instead of hammering the endpoint.
       return shellPage(
-        `<p>Linket virker ikke længere. Dine lejeagenter kan du administrere under <a href="/konto">Min konto</a>.</p>`,
+        `<p>Linket virker ikke længere. Dine gemte søgninger kan du administrere under <a href="/konto">Min konto</a>.</p>`,
         request.method === "POST" ? 200 : 404,
       );
     }
     if (request.method === "POST") {
       await sql`UPDATE agents SET active = false WHERE id = ${agent.id}`;
       return shellPage(
-        `<p>Lejeagenten “${escapeHtml(agent.name)}” sender ikke flere mails. ` +
-          `Dine andre lejeagenter er stadig aktive — administrér dem under <a href="/konto">Min konto</a>.</p>`,
+        `<p>Den gemte søgning “${escapeHtml(agent.name)}” sender ikke flere mails. ` +
+          `Søgningen er der stadig — slå mailen til igen under <a href="/konto">Min konto</a>.</p>`,
         200,
       );
     }
     return shellPage(
-      `<p>Vil du afmelde lejeagenten “${escapeHtml(agent.name)}”? Den sender så ikke flere mails.</p>` +
+      `<p>Vil du slå mailen fra for den gemte søgning “${escapeHtml(agent.name)}”? Søgningen bliver liggende på din konto.</p>` +
         `<form method="post" action="/agent/afmeld?token=${escapeHtml(encodeURIComponent(token))}">` +
-        `<button type="submit">Afmeld lejeagent</button></form>` +
+        `<button type="submit">Slå mailen fra</button></form>` +
         `<p><a href="/konto">Min konto</a></p>`,
       200,
     );
