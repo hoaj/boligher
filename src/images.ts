@@ -664,9 +664,12 @@ async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
 export async function purgeBlockedPosts(): Promise<{ posts: number; images: number }> {
   if (BLOCKED_LINK_DOMAINS.length === 0) return { posts: 0, images: 0 };
 
+  // source = 'facebook' like clusterListings and pendingExtractions: a
+  // landlord who names an aggregator in their own listing text must not have
+  // their post, photos and listing deleted out from under them.
   const blocked = (await sql`
     SELECT p.legacy_id FROM posts p
-    WHERE EXISTS (
+    WHERE p.source = 'facebook' AND EXISTS (
       SELECT 1 FROM jsonb_array_elements_text(${BLOCKED_LINK_DOMAINS}::jsonb) AS d(domain)
       WHERE p.raw->>'link' ILIKE '%' || d.domain || '%'
          OR p.raw->'sharedPost'->>'link' ILIKE '%' || d.domain || '%'
