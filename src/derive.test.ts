@@ -29,6 +29,47 @@ test("a house is a house", () => {
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");
 });
 
+/** Spelling is not evidence about the building; both of these are real posts. */
+test("a misspelled flat is still a flat", () => {
+  expect(of("", "min søster lejer en 2 værelses lejelighed omkring Frederiksberg")).toBe("lejlighed");
+  expect(of("", "My sister is renting out a 2 bedroom appartment around Frederiksberg")).toBe("lejlighed");
+});
+
+/**
+ * A Dane names a flat by its room count as readily as by its type, and the three
+ * whole homes this corpus could not classify were all named only that way — the
+ * pile that used to pad every whole-home tick. The rækkehus line is the reason
+ * the rule sits after the hus rules and not before.
+ */
+test("a room count names a flat, unless the post names a house", () => {
+  expect(of("", "Ledig 2 værelses klar til overtagelse 15/9 -Hvidovre -altan -kælderrum")).toBe("lejlighed");
+  expect(of("To-værelses på Nansensgade fremlejes", "Jeg fremlejer min to-værelses møbleret.")).toBe("lejlighed");
+  expect(of("", "3-værelses rækkehus i Vanløse udlejes fra 1. oktober.")).toBe("hus");
+});
+
+/**
+ * "house" earns its vote by being described, not by being mentioned. An
+ * adjective between the article and the noun is the normal way to write it, so
+ * the determiner was dropped — which only holds because scrub() spends the two
+ * incidental constructions first. Cutting on the article instead traded a wrong
+ * Ørestad room for a wrong Søborg one, so both directions are pinned.
+ */
+test("a house is described, not merely mentioned", () => {
+  expect(of("", "One room in a 150 m² big house in Hvidovre. The rent is 5000.")).toBe("hus");
+  expect(of("", "Room in large non-smoking house in Kastrup for a reliable person.")).toBe("hus");
+  expect(of("", "Room for sublet in Søborg. The house is shared with 2 other people.")).toBe("hus");
+  expect(of("", "Room for rent, Ørestad. 5000 kr/month (all included, no wifi in the house)")).toBe("unknown");
+  expect(of("", "Private room. I never smoke inside the house.")).toBe("unknown");
+  expect(of("OPEN HOUSE - 44 M² APARTMENT", "Saturday, 8 August. The apartment is 44 m².")).toBe("lejlighed");
+});
+
+/** A storey only says "apartment building" from the third floor up. */
+test("a high storey is a flat, a low one says nothing", () => {
+  expect(of("", "My place is on the 3th. floor with a nice view to Hellerup.")).toBe("lejlighed");
+  expect(of("", "the cosy room in Østerbro is ready now, is in the third floor, nice view")).toBe("lejlighed");
+  expect(of("", "One room in a 150 m² big house. Located on the second floor.")).toBe("hus");
+});
+
 /**
  * The swap gate, pinned on the five real posts it was measured against (all
  * "bytt" occurrences in a 1128-post corpus) plus the one it must let through.

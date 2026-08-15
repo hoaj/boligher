@@ -81,11 +81,37 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // none, like Hus does. Subject only: a house offer that merely has one
   // names its hus up top anyway.
   { key: "anneks", re: /\banneks(et|er|erne)?\b|\bannexe?\b/, where: "subject" },
-  { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\b(the|my|our|a)\s+house\b/, where: "subject" },
-  { key: "lejlighed", re: /lejlighed|\bapartment\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
+  // The article stays, deliberately, though it misses three genuine "room in a
+  // big house" posts: dropping it for a bare \bhouses?\b was measured over the
+  // corpus and cost more than it bought — six rows moved wrong, among them an
+  // in-scope "OPEN HOUSE – 44 M² APARTMENT" and a flat whose only sin was "no
+  // wifi in the house". English has no scrub() entry for "open house" the way
+  // Danish has for "åbent hus", and incidental mentions outnumber descriptive
+  // ones. Widen this only with a fix for both, measured the same way.
+  // Bare \bhouse\b, no determiner: an adjective in between is the normal way to
+  // write it ("a 150 m² big house", "large non-smoking house in Kastrup",
+  // "a spacious and cozy house"), and all three are rooms genuinely inside
+  // houses. Safe only because scrub() has already spent the two incidental
+  // constructions — "open house" and "in/inside the house"; without those this
+  // rule is a regression, so they ship together.
+  { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\bhouse\b/, where: "subject" },
+  // A Danish post names a flat by its room count as often as by its type:
+  // "Ledig 2 værelses", "To-værelses på Nansensgade". After the hus rules on
+  // purpose, so a "3-værelses rækkehus" still lands on hus.
+  { key: "lejlighed", re: /\b(\d+|en|et|to|tre|fire|fem|seks)[\s-]*v(æ|ae)relses\b/, where: "subject" },
+  // Spelling is not evidence about the building. "lejelighed" and "appartment"
+  // are the misspellings this corpus actually produces, and one post used both —
+  // it advertised a 2-værelses flat, came out with no boligform at all, and that
+  // is how it ended up padding the Anneks tick.
+  { key: "lejlighed", re: /leje?lighed|\bap{1,2}arte?men?ts?\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
   // Last resort, only reached when the post never names its dwelling: a storey
-  // number is an apartment-building address — a hus has no "3. sal".
-  { key: "lejlighed", re: /\d\.\s*sal\b|\bopgang\b|\d(st|nd|rd|th)\s+floor\b/, where: "full" },
+  // number is an apartment-building address — a hus has no "3. sal". The
+  // English arm reads spelled-out and mispunctuated ordinals ("the third
+  // floor", "the 3th. floor") but starts at the third: a house has a first and
+  // a second floor too, and the corpus holds a 150 m² hus in Hvidovre that says
+  // exactly that. Danish "1. etage" is left out for the same reason — a villa
+  // has one, over a stueetage.
+  { key: "lejlighed", re: /\d\.\s*sal\b|\bopgang\b|\b(\d*[3-9](rd|th)|third|fourth|fifth)\.?\s*floor\b/, where: "full" },
 ];
 
 /** Surface forms that mean something other than the building they name. */
@@ -93,7 +119,7 @@ const scrub = (s: string) =>
   s
     .toLowerCase()
     .replace(/https?:\/\/\S+/g, " ")                        // a pasted permalink is not a description
-    .replace(/(å|aa)bent\s+hus/g, " fremvisning ")          // a viewing, not a house
+    .replace(/(å|aa)bent\s+hus|open\s+house/g, " fremvisning ") // a viewing, not a house
     .replace(/villa\s*-?\s*lejlighed(er)?/g, " lejlighed ") // a flat; the villa is only its shell
     // The same shell, spelled out: "lejlighed i en villa", "apartment in a
     // house", "lejligheden i Hannemanns Hus" — a flat keeps being a flat
@@ -102,7 +128,14 @@ const scrub = (s: string) =>
     // what the room sits in. The intervening words are \w+ on purpose, so a
     // comma or a full stop ends the phrase before it reaches an unrelated hus.
     .replace(/(lejlighed|apartment|flat)\w*\s+(i|in)\s+(\w+\s+){0,2}(villa|hus|house)\w*/g, " lejlighed ")
-    .replace(/in-house/g, " indendørs ");                   // "-" is a word boundary
+    .replace(/in-house/g, " indendørs ")                    // "-" is a word boundary
+    // "no wifi in the house", "I never smoke inside the house" — the article
+    // survives the rule below, but the preposition gives it away as a house
+    // rule rather than a description of what is let. "The house is shared with
+    // 2 other people" keeps its vote, which is why this cuts on the preposition
+    // and not on the article: dropping bare "the" was measured and traded one
+    // wrong row for another.
+    .replace(/\b(in|inside)\s+(the|my|our)\s+house\b/g, " indendørs ");
 
 export function dwellingFor(listing: ExtractedListing, postText: string): Dwelling {
   const title = scrub(listing.title ?? "");
