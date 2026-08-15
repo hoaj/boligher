@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor } from "./derive";
+import { derive, dwellingFor, isHousingSwap } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -27,6 +27,25 @@ test("a room inside a house is still in a house", () => {
 test("a house is a house", () => {
   expect(of("", "Vi udlejer vores hus i Brønshøj med have og carport.")).toBe("hus");
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");
+});
+
+/**
+ * The swap gate, pinned on the five real posts it was measured against (all
+ * "bytt" occurrences in a 1128-post corpus) plus the one it must let through.
+ */
+test("a housing swap is not a rental", () => {
+  expect(isHousingSwap("Byttebolig – hus med stor grund i Hedehusene", "Vi ønsker at bytte vores lejemål.")).toBe(true);
+  expect(isHousingSwap("", "Jeg tilbyder en 2 værelses lejlighed TIL BYTTE i KBH NV på 3.etage til 8000kr")).toBe(true);
+  expect(isHousingSwap("", "🏡 BOLIGBYTTE – Kirke Såby 4060 → Roskilde")).toBe(true);
+  expect(isHousingSwap("", "**ANDELSBOLIG I SKYDEBANEGADE (86 m²) – KUN BYTTE TIL 2 MINDRE**\nVi ønsker at bytte vores skønne andelslejlighed i Skydebanegade.")).toBe(true);
+});
+
+test("a clothes market in a kollektiv is not a swap", () => {
+  // The one false positive a bare /bytt/ would cost: byttebørs, deep in an
+  // amenity list, in a room offer that is genuinely for rent.
+  expect(
+    isHousingSwap("Værelse i kollektiv", "Vi har fælleshus og behandler-rum, workshop rum, træværksted, musikøvelokale og byttebørs, også med tøj, og så en flok gode naboer i vores lejlighed."),
+  ).toBe(false);
 });
 
 /**
