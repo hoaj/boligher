@@ -24,6 +24,17 @@ test("a room inside a house is still in a house", () => {
   expect(of("", "Jeg udlejer et værelse i mit hus i Valby.")).toBe("hus");
 });
 
+/**
+ * "in the house" is English for "here". The first case is the real post
+ * (28210400438649215) that sold a room on Edvard Thomsens Vej as "Værelse i
+ * hus" on the strength of its wifi clause; the second is the sibling the scrub
+ * must not touch, where the house is the sentence's subject.
+ */
+test("English 'in the house' names no building", () => {
+  expect(of("Room for rent", "Rent: 5000 kr/month (all included, no wifi in the house). THE APARTMENT: spacious common areas.")).toBe("lejlighed");
+  expect(of("Room for sublet in Søborg", "The house is shared with 2 other people (3 people in total).")).toBe("hus");
+});
+
 test("a house is a house", () => {
   expect(of("", "Vi udlejer vores hus i Brønshøj med have og carport.")).toBe("hus");
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");
