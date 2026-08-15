@@ -256,10 +256,29 @@ const HOME_SQM_LABEL = {
 };
 // "Tidsubegrænset" reads as "Tidsbegrænset" at a glance — one letter apart, opposite meaning.
 const TERM = { open_ended: "Ubegrænset", fixed_term: "Tidsbegrænset" };
-// A known length beats the bare open/fixed label; the label beats nothing.
-// Both the key-figures tile and the facts table print this same string.
+const maaneder = (n) => (n === 1 ? "1 måned" : `${n} måneder`);
+/**
+ * How long you can stay, in the post's own terms. "Tidsbegrænset" is the last
+ * resort, not the headline: a post saying "en periode på 6-12 måneder" was
+ * flattened to that one word while the numbers sat three rows further down in
+ * "Mindste lejetid" — two rows about the same thing, and the loud one said
+ * nothing. Same rule as stayText() in index.html's card, spelled out in full
+ * words because a facts table has the room. The month bounds come from
+ * src/derive.ts: a null minimum means the post never said, a null maximum means
+ * no upper bound was stated.
+ */
 function leaseText(d) {
-  const lease = d.duration_months != null ? `${d.duration_months} måneder` : TERM[d.lease_term_resolved] ?? null;
+  const min = d.stay_min_months, max = d.stay_max_months;
+  let lease;
+  if (d.lease_term_resolved === "open_ended") {
+    lease = min > 0 ? `Ubegrænset, mindst ${maaneder(min)}` : TERM.open_ended;
+  } else if (min == null) {
+    lease = TERM[d.lease_term_resolved] ?? null;
+  } else if (max == null) {
+    lease = `Mindst ${maaneder(min)}`;
+  } else {
+    lease = max === min ? maaneder(min) : `${min}-${max} måneder`;
+  }
   return lease && d.extension_possible ? `${lease} med evt. forlængelse` : lease;
 }
 // Only the owner-preview response (/api/mine/:id) carries `status`; a status in
@@ -409,8 +428,11 @@ function aiFacts(l, d) {
   );
   row("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
   row("Fraflytning", longDate(l.tenancy?.end_date));
+  // No separate "Mindste lejetid" row: leaseText already prints the minimum as
+  // "Mindst 6 måneder" when that is all the post gives, and the two rows
+  // disagreed in the one case that mattered — the row above said
+  // "Tidsbegrænset" while this one held the actual number.
   row("Lejeperiode", leaseText(d));
-  row("Mindste lejetid", l.tenancy?.min_stay_months != null ? `${l.tenancy.min_stay_months} måneder` : null);
   row("Ansøgningsfrist", longDate(l.application_deadline));
   row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
   row("Møblering", FURNISH[l.furnishing]);

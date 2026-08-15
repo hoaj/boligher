@@ -17,6 +17,8 @@ export interface Filters {
   rentMax: number | null;
   roomSqmMin: number | null;
   availableFrom: string | null;
+  /** Month buckets from PERIODS, plus "open" for an unlimited tenancy. */
+  periods: string[];
   furnishing: string[];
   gender: string[];
   /**
@@ -47,6 +49,7 @@ export const DEFAULT_FILTERS: Filters = {
   rentMax: null,
   roomSqmMin: null,
   availableFrom: null,
+  periods: [],
   furnishing: [],
   gender: [],
   includeUnknown: true,
@@ -59,6 +62,41 @@ export const DEFAULT_FILTERS: Filters = {
 };
 
 export const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"] as const;
+
+/**
+ * How long you can stay, in months — the axis a Facebook housing corpus is
+ * actually sorted along, where "tidsbegrænset" says nothing: four out of five
+ * time-limited posts here are under six months. Half-open [from, to), so a
+ * six-month sublet belongs to "6-12" and not to "3-6".
+ *
+ * The list is the only place the boundaries exist: the filter, the facet counts
+ * and the frontend's five ticks all read these numbers, and moving one is a
+ * free `bun run rederive` away from being true everywhere.
+ */
+export const PERIODS = [
+  { key: "lt3", from: 0, to: 3 },
+  { key: "3to6", from: 3, to: 6 },
+  { key: "6to12", from: 6, to: 12 },
+  { key: "12plus", from: 12, to: null },
+] as const;
+
+/**
+ * A listing matches a bucket when its own [stay_min, stay_max] range OVERLAPS
+ * it — not when it sits inside. A post offering "en periode på 6-12 måneder"
+ * answers both "6-12 mdr." and "mere end 1 år", which is exactly what the
+ * landlord wrote; containment would have picked one of the two for them.
+ *
+ * A NULL maximum is "no upper bound stated", so it overlaps everything above
+ * the minimum. A NULL minimum is "the post never said" — no bounds to compare,
+ * and the includeUnknown escape in the caller is what decides those rows.
+ *
+ * The bounds are code constants, never user input, so they are inlined: the
+ * facet counts reuse this expression verbatim, and a filter that disagreed with
+ * the number printed next to its own tick is the bug this shape prevents.
+ */
+const periodMatch = (p: (typeof PERIODS)[number]) =>
+  `(l.stay_min_months IS NOT NULL${p.to === null ? "" : ` AND l.stay_min_months < ${p.to}`}` +
+  ` AND (l.stay_max_months IS NULL OR l.stay_max_months >= ${p.from}))`;
 
 /**
  * Wire format → Filters. Lives here rather than in server.ts because the
@@ -89,6 +127,7 @@ export function parseFilters(url: URL): Filters {
         : list("dwelling"),
     furnishing: list("furnishing"),
     gender: list("gender"),
+    periods: list("period"),
     rentMax: num("rentMax"),
     roomSqmMin: num("roomSqmMin"),
     availableFrom: url.searchParams.get("availableFrom") || null,
@@ -128,6 +167,7 @@ export function serializeFilters(f: Filters): string {
   for (const value of f.neighborhoods) p.append("neighborhood", value);
   for (const value of f.furnishing) p.append("furnishing", value);
   for (const value of f.gender) p.append("gender", value);
+  for (const value of f.periods) p.append("period", value);
   if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
   if (f.roomSqmMin !== null) p.set("roomSqmMin", String(f.roomSqmMin));
   if (f.availableFrom) p.set("availableFrom", f.availableFrom);
@@ -353,6 +393,29 @@ export async function queryListings(
   oneOf("l.gender", f.gender, "any");
 
   /**
+   * Lejeperiode: month buckets ORed together, plus "Ubegrænset" — which is a
+   * claim about the lease, not a length. An unstated upper bound ("mindst 6
+   * måneder") is not the same offer as "ubegrænset lejeperiode", so the tick
+   * reads lease_term rather than a missing stay_max.
+   *
+   * includeUnknown escapes the whole group at once, and it has to: half the
+   * corpus states no length at all, and hiding those is the failure this flag
+   * exists to prevent. An open-ended tenancy carries a floor of zero rather
+   * than a NULL, so it never falls into the escape by accident.
+   */
+  if (f.periods.length) {
+    const parts = f.periods.flatMap((key) => {
+      if (key === "open") return [`l.lease_term = 'open_ended'`];
+      const bucket = PERIODS.find((p) => p.key === key);
+      return bucket ? [periodMatch(bucket)] : [];
+    });
+    if (parts.length) {
+      if (f.includeUnknown) parts.push("l.stay_min_months IS NULL");
+      where.push(`(${parts.join(" OR ")})`);
+    }
+  }
+
+  /**
    * The opt-in quality gate: only listings stating a price, a housing form and
    * an area. Boligform is known for every room offer (a room is a room
    * whatever it sits in); a whole home needs a read dwelling. Indifferent to
@@ -492,7 +555,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, totalRows] = await Promise.all([
+  const [counts, formRows, periodRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -508,6 +571,20 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'anneks'))::int AS anneks,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'kolonihave'))::int AS kolonihave,
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
+      FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+    // periodMatch verbatim, not a paraphrase: the number printed beside a tick
+    // has to be the number of rows that ticking it returns. `unknown` is the
+    // half of the corpus that states no length — printed as a note under the
+    // ticks, because includeUnknown adds those rows to every one of them and a
+    // count that silently disagreed with the list would be the visible lie.
+    // Keys are quoted: "3to6" starts with a digit and "open" is a keyword.
+    sql.unsafe<Array<Record<string, number>>>(`
+      SELECT
+        ${PERIODS.map((p) => `(count(*) FILTER (WHERE ${periodMatch(p)}))::int AS "${p.key}"`).join(",\n        ")},
+        (count(*) FILTER (WHERE l.lease_term = 'open_ended'))::int AS "open",
+        (count(*) FILTER (WHERE l.stay_min_months IS NULL))::int AS "unknown"
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
@@ -531,7 +608,13 @@ export async function facets(): Promise<unknown> {
       WHERE ${PUBLIC_GATE}`),
   ]);
 
-  return { neighborhoods: counts, forms: formRows[0] ?? {}, all: NEIGHBORHOODS, totals: totalRows[0] ?? {} };
+  return {
+    neighborhoods: counts,
+    forms: formRows[0] ?? {},
+    periods: periodRows[0] ?? {},
+    all: NEIGHBORHOODS,
+    totals: totalRows[0] ?? {},
+  };
 }
 
 interface VersionRow {
