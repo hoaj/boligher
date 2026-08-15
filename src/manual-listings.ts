@@ -282,7 +282,9 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     prepaid_rent_dkk: prepaidDkk,
     available_from: availableFrom!,
     application_deadline: null,
-    tenancy: { term: term!, min_stay_months: minStay, end_date: endDate },
+    // The landlord form asks for a minimum stay and an end date, never an upper
+    // bound on the length: a fixed term with an end date already has one.
+    tenancy: { term: term!, min_stay_months: minStay, max_stay_months: null, end_date: endDate },
     seeking_gender: gender,
     age_range: null,
     restrictions,

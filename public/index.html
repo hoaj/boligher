@@ -254,6 +254,11 @@
      needs its meaning restated — this is what keeps empty optional rows away. */
   .check[hidden] { display: none; }
 
+  /* Half the corpus states no lejeperiode, and includeUnknown puts every one of
+     those opslag inside whichever bucket is ticked. Without a line saying so,
+     the counts next to the ticks read as a promise the list then breaks. */
+  .fieldnote { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--faint); }
+
   /* Sorting is not filtering. The rule and the missing box are the whole
      signal — it costs no words and no extra height. Four options is inside
      the 2–5 band where a segmented control beats a disclosure: every option
@@ -646,6 +651,12 @@
   /* The only item allowed to lose characters: a clipped price is a false
      number, a clipped "kvm værelse" is still readable. */
   .figures .sqm { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted); }
+  /* No lejeperiode in this row, deliberately. A third figure fits only by taking
+     the space from the kvm text, and at four columns that ate the digits, not
+     the noun: "39 kvm værelse" became "39 kv…" and "70 kvm værelse" became
+     "7…" — a clipped price is a false number, and so is a clipped size. The
+     length lives on the detail page instead. Freeing it would mean dropping the
+     noun the kvm figure needs ("i alt" vs "værelse"), which is a worse trade. */
 
   /* Where it is, when it is free, how old the post is — one line, read as one
      sentence rather than three things pushed to the edges. The dot belongs to
@@ -921,6 +932,25 @@
       </label>
     </fieldset>
 
+    <!-- How long you can stay, in months — not whether the lease is
+         "tidsbegrænset". That label answered nobody's question: four out of five
+         time-limited opslag in this corpus run under six months, and a post
+         saying "en periode på 6-12 måneder" was flattened to the same word as a
+         two-week fremleje. A listing ticks every bucket its own range OVERLAPS,
+         so that post answers both 6-12 mdr. and Mere end 1 år — see PERIODS in
+         src/web/query.ts, which owns the boundaries for filter, counts and this
+         panel alike. Ubegrænset sits under the rule because it is a claim about
+         the lease, not a length: an unstated upper bound is not a promise. -->
+    <fieldset>
+      <legend>Lejeperiode</legend>
+      <label class="check"><input type="checkbox" name="period" value="lt3" data-label="under 3 mdr."><span>Under 3 mdr.</span><span class="count" data-period-count="lt3"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="3to6" data-label="3-6 mdr."><span>3-6 mdr.</span><span class="count" data-period-count="3to6"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr."><span>6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år"><span>Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
+      <label class="check split"><input type="checkbox" name="period" value="open" data-label="ubegrænset"><span>Ubegrænset</span><span class="count" data-period-count="open"></span></label>
+      <p class="fieldnote" id="periodNote" hidden></p>
+    </fieldset>
+
     <fieldset>
       <legend>Møblering</legend>
       <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span></label>
@@ -971,6 +1001,8 @@
  *   GET /api/facets
  *     { neighborhoods: [{ neighborhood: string, n: number }],   // in scope, not expired
  *       all: string[],                                          // every known område
+ *       forms: { vaerelse, lejlighed, hus, anneks, kolonihave, shared },
+ *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
  *
  *   GET /api/listings?<query params>
@@ -992,7 +1024,8 @@
  *
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
- * q -> search. neighborhood, type, furnishing and gender repeat; rentMax,
+ * q -> search and period -> periods. neighborhood, type, furnishing, gender and
+ * period repeat; rentMax,
  * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1,
  * includeExpired=1 is the non-default spelling, so a default
  * view carries an empty query string. includeUnknown is a wire parameter the server
@@ -1224,7 +1257,7 @@ function renderSqm() {
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["form", "shared", "neighborhood", "furnishing"]) {
+  for (const name of ["form", "shared", "neighborhood", "furnishing", "period"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // The top stop is "no cap" and the bottom one "no floor", so a default
@@ -1288,6 +1321,8 @@ function activeFilters() {
   if (forms.length) out.push(`fjerne boligform (${forms.join(", ")})`);
   const furnishing = checkedLabels("furnishing");
   if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
+  const periods = checkedLabels("period");
+  if (periods.length) out.push(`fjerne lejeperiode (${periods.join(", ")})`);
   if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
   return out;
 }
@@ -1318,7 +1353,7 @@ function chipsFor() {
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
 
-  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="period"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -1860,6 +1895,27 @@ function renderFormCounts(counts) {
   }
 }
 
+/**
+ * Same shape as renderFormCounts, and deliberately not merged with it: the
+ * period rows are all permanent, so there is no optional-row half to share.
+ * The note carries the opslag that state no length at all — includeUnknown puts
+ * every one of them inside whichever bucket is ticked, so a count beside a tick
+ * is a floor, never the number of rows the list will show.
+ */
+function renderPeriodCounts(counts) {
+  for (const span of document.querySelectorAll("[data-period-count]")) {
+    const n = counts?.[span.dataset.periodCount];
+    span.textContent = n == null ? "" : nf.format(n);
+    span.closest(".check")?.classList.toggle("is-empty", n === 0);
+  }
+  const note = $("#periodNote");
+  const unknown = Number(counts?.unknown) || 0;
+  note.textContent = unknown
+    ? `${nf.format(unknown)} opslag oplyser ingen lejeperiode. De vises uanset hvad du vælger her.`
+    : "";
+  note.hidden = !unknown;
+}
+
 async function loadFacets(boot) {
   const box = $("#hoods");
   const wanted = boot.getAll("neighborhood").filter(Boolean);
@@ -1869,6 +1925,7 @@ async function loadFacets(boot) {
     const data = await res.json();
     totals = data.totals ?? null;
     renderFormCounts(data.forms);
+    renderPeriodCounts(data.periods);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {

@@ -207,6 +207,20 @@ a 108 m² apartment invisible to "mindst 15 kvm". A room offer never falls back:
 the fallback once sold a room in a 414 m² kollektiv as a 414 kvm room, so an
 unstated room size stays unknown. `DISPLAYED_SQM` is the shared expression.
 
+**Lejeperiode matches on *overlap*, and its two nulls differ.** A listing
+carries `stay_min_months` / `stay_max_months` (`src/derive.ts`) and ticks every
+bucket in `PERIODS` (`src/web/query.ts`) its own range touches — a post offering
+"6-12 måneder" answers both "6-12 mdr." and "mere end 1 år", because that is
+what the landlord wrote. A null *minimum* means the post stated no length at all
+and is what `includeUnknown` escapes; a null *maximum* means no upper bound was
+stated and overlaps everything above the minimum. An open-ended tenancy
+therefore gets a floor of zero, never a null — otherwise it would fall into the
+unknown escape and the "Ubegrænset" tick would match it twice. The tick reads
+`lease_term`, not a missing maximum: "mindst 6 måneder" is not the same offer as
+"ubegrænset lejeperiode". Half the corpus states nothing, so the panel prints
+that count under the ticks — the facet numbers are floors, not the row count the
+list will show.
+
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
 It is repaired once server-side in `src/derive.ts`, not in the browser.
@@ -229,6 +243,17 @@ Every model call is real money, and so is every Apify run.
 - Extraction is idempotent: a run with nothing new makes zero model calls.
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
   not re-paid for every night.
+
+**A pipeline change is verified on a handful of posts, never on the corpus.**
+This is the standing rule for every change to `prompt.ts`, `schema.ts` or the
+extraction path: pick the two or three posts that motivated the change — the one
+the user pointed at, plus the edge case you are afraid of — delete their
+`listings` rows, run `bun run extract`, and read the result on those. Two model
+calls, not 339. The whole corpus only ever gets re-extracted by a deliberate
+`SCHEMA_VERSION` bump, and a new nullable field does not need one: old rows read
+it as `null`, `derive.ts` falls back, and the next natural re-extraction fills it
+in. Say in the report which posts you verified on and what the rest of the
+corpus therefore still lacks.
 
 ## Commands
 

@@ -183,6 +183,15 @@ export interface Derived {
   /** Stated dates beat the model's own `tenancy.term` label. */
   lease_term_resolved: "open_ended" | "fixed_term" | "unknown";
   duration_months: number | null;
+  /**
+   * How long a tenant may stay, in whole months — what the period filter reads.
+   * The two nulls do not mean the same thing: a null minimum is "the post says
+   * nothing about length", a null maximum is "no upper bound was stated". The
+   * filter needs to tell an open-ended room from one whose length was never
+   * mentioned, and only the minimum can carry that.
+   */
+  stay_min_months: number | null;
+  stay_max_months: number | null;
   /** A fixed term the post itself offers to extend ("mulighed for forlængelse"). */
   extension_possible: boolean;
   in_scope: 0 | 1;
@@ -318,6 +327,25 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
   const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
   const leaseTerm =
     listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
+  // The length the filter buckets on. Dates beat a stated length for the same
+  // reason they beat tenancy.term: "1/9 - 31/12" is evidence, "6-12 måneder" is
+  // an offer. An open-ended tenancy and a stated cap both get a floor of zero,
+  // so a null minimum keeps its one meaning: the post never said.
+  // gemma answered "udlejes i 1-2 måneder" with a lower bound of 0.5, and a card
+  // printing "0.5-2 mdr." is a worse reading than the half month it rounds away.
+  // A stated length is at least one month; the zero floor an open-ended tenancy
+  // gets below is set directly and never passes through here.
+  const wholeMonths = (n: number | null | undefined) =>
+    n == null ? null : Math.max(1, Math.round(n));
+  const statedMin = wholeMonths(listing.tenancy.min_stay_months);
+  const statedMax = wholeMonths(listing.tenancy.max_stay_months);
+  const stayMin =
+    durationMonths ?? statedMin ?? (leaseTerm === "open_ended" || statedMax !== null ? 0 : null);
+  const cappedAt = durationMonths ?? statedMax;
+  // A swapped range would otherwise be an empty interval, matching no bucket at
+  // all — the one failure mode that hides a listing rather than over-showing it.
+  const stayMax = cappedAt !== null && stayMin !== null ? Math.max(cappedAt, stayMin) : cappedAt;
+
   // Not in the extraction schema: the flag is read from the post text so it
   // costs no re-extraction. The lookbehind window rejects "uden mulighed for
   // forlængelse" / "kan ikke forlænges" without missing the plain offers.
@@ -410,6 +438,8 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     rent_covers_resolved: resolved,
     lease_term_resolved: leaseTerm,
     duration_months: durationMonths,
+    stay_min_months: stayMin,
+    stay_max_months: stayMax,
     extension_possible: extensionPossible,
     in_scope: inScope,
     warnings,

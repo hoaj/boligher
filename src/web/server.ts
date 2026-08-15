@@ -466,7 +466,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  */
 const AGENT_QUERY_KEYS = new Set([
   "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "gender",
-  "rentMax", "roomSqmMin", "availableFrom", "q", "quality", "includeUnknown",
+  "rentMax", "roomSqmMin", "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
 
 /** How many agents one user may keep — enough for real use, a lid on abuse. */
@@ -495,6 +495,10 @@ const TYPE_LABEL: Record<string, string> = {
 const FURNISHING_LABEL: Record<string, string> = {
   furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
 };
+const PERIOD_LABEL: Record<string, string> = {
+  lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
+  "12plus": "mere end 1 år", open: "ubegrænset",
+};
 const GENDER_LABEL: Record<string, string> = {
   woman: "kvinde", man: "mand", nonbinary: "non-binær",
   woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
@@ -515,6 +519,7 @@ function defaultAgentName(f: Filters): string {
   for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
   for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
   for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
+  for (const value of f.periods) parts.push(PERIOD_LABEL[value] ?? value);
   if (f.rentMax !== null) parts.push(`maks. ${nf.format(f.rentMax)} kr.`);
   if (f.roomSqmMin !== null) parts.push(`mindst ${nf.format(f.roomSqmMin)} kvm`);
   if (f.availableFrom) parts.push(`indflytning senest ${shortDate(f.availableFrom)}`);

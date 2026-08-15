@@ -163,7 +163,21 @@ export const listingSchema = z.object({
     term: z
       .enum(["open_ended", "fixed_term", "unknown"])
       .describe('"open_ended" only when stated ("ubegrænset lejeperiode", "ingen tidsbegrænsning"); "fixed_term" when an end is stated; otherwise "unknown".'),
-    min_stay_months: z.number().nullable().describe('Minimum expected stay, contractual or social ("mindst ét år").'),
+    min_stay_months: z
+      .number()
+      .nullable()
+      .describe(
+        'The SHORTEST stay the post offers, in WHOLE months, never a fraction: a minimum ("mindst ét år"), the low end of a range ' +
+          '("6-12 måneder" -> 6), or a single stated length with no dates ("fremleje i 6 måneder" -> 6).',
+      ),
+    max_stay_months: z
+      .number()
+      .nullable()
+      .describe(
+        'The LONGEST stay the post offers, in WHOLE months, never a fraction: the high end of a range ("6-12 måneder" -> 12), a cap ' +
+          '("op til 12 måneder"), or the same number as min_stay_months for a single stated length. ' +
+          'Null when no upper bound is stated ("mindst ét år").',
+      ),
     end_date: z
       .string()
       .nullable()

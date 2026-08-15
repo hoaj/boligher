@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { dwellingFor } from "./derive";
+import { derive, dwellingFor } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -27,4 +27,78 @@ test("a room inside a house is still in a house", () => {
 test("a house is a house", () => {
   expect(of("", "Vi udlejer vores hus i Brønshøj med have og carport.")).toBe("hus");
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");
+});
+
+/**
+ * The month bounds the Lejeperiode filter buckets on. The two nulls carry
+ * different meanings and the filter depends on the difference: a null minimum
+ * is "the post never said" and takes the includeUnknown escape, a null maximum
+ * is "no upper bound stated" and overlaps every bucket above the minimum.
+ */
+const BASE = {
+  record_type: "room_offer",
+  neighborhood: "Valby",
+  neighborhood_raw: null,
+  title: "Værelse i Valby",
+  room_sqm: null,
+  home_sqm: null,
+  rent: { dkk: null, period_total_dkk: null, couple_dkk: null, covers: "room" },
+  monthly_extras: [],
+  deposit: null,
+  prepaid_rent_months: null,
+  prepaid_rent_dkk: null,
+  available_from: null,
+  application_deadline: null,
+  tenancy: { term: "unknown", min_stay_months: null, max_stay_months: null, end_date: null },
+  seeking_gender: "any",
+  age_range: null,
+  restrictions: [],
+  shared_dinners_per_week: null,
+  furnishing: "unknown",
+  contact_email: null,
+  contact_phone: null,
+  contact_method: "unknown",
+  warnings: [],
+} as unknown as ExtractedListing;
+
+const stay = (tenancy: Record<string, unknown>, availableFrom: string | null = null) => {
+  const listing = {
+    ...BASE,
+    available_from: availableFrom,
+    tenancy: { ...(BASE.tenancy as object), ...tenancy },
+  } as unknown as ExtractedListing;
+  const d = derive(listing, "", "2026-08-01");
+  return [d.stay_min_months, d.stay_max_months];
+};
+
+test("a stated month range keeps both ends", () => {
+  // The Vallensbæk case: "en periode på 6-12 måneder", no end date anywhere.
+  expect(stay({ term: "fixed_term", min_stay_months: 6, max_stay_months: 12 })).toEqual([6, 12]);
+  // One stated length is both ends, so it lands in exactly one bucket.
+  expect(stay({ term: "fixed_term", min_stay_months: 6, max_stay_months: 6 })).toEqual([6, 6]);
+});
+
+test("stated dates beat a stated length", () => {
+  expect(stay({ term: "fixed_term", min_stay_months: 24, end_date: "2026-12-31" }, "2026-09-01")).toEqual([4, 4]);
+});
+
+test("a null minimum means the post never said", () => {
+  expect(stay({})).toEqual([null, null]);
+  // Only a floor: no upper bound to compare, so it overlaps everything above 6.
+  expect(stay({ min_stay_months: 6 })).toEqual([6, null]);
+  // Only a cap: the floor is zero, or the row would read as "never said".
+  expect(stay({ max_stay_months: 3 })).toEqual([0, 3]);
+  // An unlimited tenancy has a floor, never a null — the escape must not catch it.
+  expect(stay({ term: "open_ended" })).toEqual([0, null]);
+});
+
+test("a fractional month is rounded up to a whole one", () => {
+  // gemma read "udlejes i 1-2 måneder" as a 0.5 lower bound; the card would
+  // then have printed "0.5-2 mdr.".
+  expect(stay({ term: "fixed_term", min_stay_months: 0.5, max_stay_months: 2 })).toEqual([1, 2]);
+});
+
+test("a swapped range is clamped, never left empty", () => {
+  // An empty interval would match no bucket at all and hide the listing.
+  expect(stay({ term: "fixed_term", min_stay_months: 12, max_stay_months: 6 })).toEqual([12, 12]);
 });

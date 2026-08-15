@@ -100,6 +100,17 @@ export async function migrate(): Promise<void> {
       // failing that, leaves the default view via the 14-day freshness rule.
       ["expires_on", "text", `COALESCE(data->>'application_deadline', ${soberFrom})`],
       ["in_scope", "boolean", "(derived->>'in_scope')::int::boolean"],
+      // The period filter's two bounds, in months. NULL on the minimum means
+      // the post said nothing and the includeUnknown escape covers the row;
+      // NULL on the maximum means no upper bound was stated. Both stay NULL
+      // until the first rederive after this column ships, which reads as
+      // "nothing stated" — the harmless direction.
+      ["stay_min_months", "double precision", "(derived->>'stay_min_months')::double precision"],
+      ["stay_max_months", "double precision", "(derived->>'stay_max_months')::double precision"],
+      // Only the "Ubegrænset" tick reads this: an unstated upper bound is not
+      // the same claim as "ubegrænset lejeperiode", and the bounds alone cannot
+      // tell them apart.
+      ["lease_term", "text", "derived->>'lease_term_resolved'"],
       // NULL until the first rederive after this column ships; the filter's
       // includeUnknown escape covers NULL, so the window is harmless.
       ["dwelling", "text", "derived->>'dwelling'"],
