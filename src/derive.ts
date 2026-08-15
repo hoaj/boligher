@@ -325,8 +325,24 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
   // realistically hit at posting time, not from the discarded date.
   const moveInAnchor = moveInAsap ? nextFirst(postedOn) : listing.available_from;
   const durationMonths = monthsBetween(moveInAnchor, listing.tenancy.end_date);
+  // "Ubegrænset" is a promise a landlord makes in words, and the model hands it
+  // out for the mere absence of an end date: 8 of 23 open_ended rows had no such
+  // wording anywhere in the post — ordinary roomie ads that simply never
+  // mentioned how long. So the claim is verified against the text, the same way
+  // extension_possible is read from it below, and demoted to "unknown" when
+  // nothing backs it up. Free: a rederive re-checks the whole corpus with no
+  // model call. The internet lookahead matters — "ubegrænset internet" is in
+  // half the ads in this corpus and says nothing about the lease.
+  const claimsUnlimited =
+    /ubegræns\w*\b(?!\s*(?:internet|wi-?fi|wifi|data|fiber|bredbånd|forbrug))|ingen tidsbegræns|ikke tidsbegræns|uden tidsbegræns|ingen slutdato|ubestemt tid|open[- ]ended|unlimited (?:lease|rental|period|tenancy|contract)|no end date|indefinite|permanent (?:lease|rental|contract|tenancy)|fast lejemål|langtidsleje|længerevarende leje/i.test(
+      postText,
+    );
   const leaseTerm =
-    listing.tenancy.end_date !== null || durationMonths !== null ? "fixed_term" : listing.tenancy.term;
+    listing.tenancy.end_date !== null || durationMonths !== null
+      ? "fixed_term"
+      : listing.tenancy.term === "open_ended" && !claimsUnlimited
+        ? "unknown"
+        : listing.tenancy.term;
   // The length the filter buckets on. Dates beat a stated length for the same
   // reason they beat tenancy.term: "1/9 - 31/12" is evidence, "6-12 måneder" is
   // an offer. An open-ended tenancy and a stated cap both get a floor of zero,

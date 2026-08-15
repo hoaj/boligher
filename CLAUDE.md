@@ -178,7 +178,9 @@ Turning it off is what made the previous version of this project unusable — a
 max-rent filter silently deleted every listing whose price the model couldn't
 read, and the author ended up hand-deleting rows. It covers numeric filters
 (NULL) *and* enum filters (sentinel strings `"unknown"` / `"any"`); both paths
-live in `oneOf`/`nullable` in `src/web/query.ts`.
+live in `oneOf`/`nullable` in `src/web/query.ts`. One group opts out — Lejeperiode
+gives the unknowns a visible tick instead; see below for why that keeps the rule
+rather than breaking it.
 
 **Expiry is computed in the query, never stored.** It depends on today's date,
 so a stored verdict freezes at extraction time and stale rooms stay on the front
@@ -211,15 +213,28 @@ unstated room size stays unknown. `DISPLAYED_SQM` is the shared expression.
 carries `stay_min_months` / `stay_max_months` (`src/derive.ts`) and ticks every
 bucket in `PERIODS` (`src/web/query.ts`) its own range touches — a post offering
 "6-12 måneder" answers both "6-12 mdr." and "mere end 1 år", because that is
-what the landlord wrote. A null *minimum* means the post stated no length at all
-and is what `includeUnknown` escapes; a null *maximum* means no upper bound was
-stated and overlaps everything above the minimum. An open-ended tenancy
-therefore gets a floor of zero, never a null — otherwise it would fall into the
-unknown escape and the "Ubegrænset" tick would match it twice. The tick reads
-`lease_term`, not a missing maximum: "mindst 6 måneder" is not the same offer as
-"ubegrænset lejeperiode". Half the corpus states nothing, so the panel prints
-that count under the ticks — the facet numbers are floors, not the row count the
-list will show.
+what the landlord wrote. A null *minimum* means the post stated no length at
+all; a null *maximum* means no upper bound was stated and overlaps everything
+above the minimum. An open-ended tenancy gets a floor of zero, never a null, so
+the "Ubegrænset" and "Ikke oplyst" ticks can never claim the same row.
+"Ubegrænset" reads `lease_term`, not a missing maximum: "mindst 6 måneder" is
+not the same offer as "ubegrænset lejeperiode".
+
+**This is the one filter group that does not consult `includeUnknown`** — the
+six ticks partition the corpus, so the half that states no length has its own
+labelled tick with its own count instead of being folded invisibly into every
+other one. That is the spirit of `includeUnknown`, not a breach of it: the rule
+is that "the post doesn't say" must never be hidden *silently*, and a checkbox
+reading "Ikke oplyst 155" is not silent. Folding it in was worse — it put 155
+unstated opslag inside a "6-12 mdr." whose own count said 56.
+
+**`open_ended` from the model is verified against the post text.** It hands the
+label out for the mere absence of an end date: 8 of 23 open-ended rows had no
+such wording anywhere, just ordinary roomie ads that never said how long.
+`derive.ts` demotes an unbacked claim to `unknown`, which is free — a rederive
+re-checks the corpus with no model call. The regex needs its `internet`
+lookahead: "ubegrænset internet" is in half these ads and says nothing about the
+lease.
 
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.

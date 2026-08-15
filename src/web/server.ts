@@ -497,7 +497,7 @@ const FURNISHING_LABEL: Record<string, string> = {
 };
 const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
-  "12plus": "mere end 1 år", open: "ubegrænset",
+  "12plus": "mere end 1 år", open: "ubegrænset", unknown: "periode ikke oplyst",
 };
 const GENDER_LABEL: Record<string, string> = {
   woman: "kvinde", man: "mand", nonbinary: "non-binær",

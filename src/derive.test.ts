@@ -61,15 +61,21 @@ const BASE = {
   warnings: [],
 } as unknown as ExtractedListing;
 
-const stay = (tenancy: Record<string, unknown>, availableFrom: string | null = null) => {
+const derived = (tenancy: Record<string, unknown>, availableFrom: string | null = null, text = "") => {
   const listing = {
     ...BASE,
     available_from: availableFrom,
     tenancy: { ...(BASE.tenancy as object), ...tenancy },
   } as unknown as ExtractedListing;
-  const d = derive(listing, "", "2026-08-01");
+  return derive(listing, text, "2026-08-01");
+};
+
+const stay = (tenancy: Record<string, unknown>, availableFrom: string | null = null) => {
+  const d = derived(tenancy, availableFrom);
   return [d.stay_min_months, d.stay_max_months];
 };
+
+const term = (text: string) => derived({ term: "open_ended" }, null, text).lease_term_resolved;
 
 test("a stated month range keeps both ends", () => {
   // The Vallensbæk case: "en periode på 6-12 måneder", no end date anywhere.
@@ -88,14 +94,32 @@ test("a null minimum means the post never said", () => {
   expect(stay({ min_stay_months: 6 })).toEqual([6, null]);
   // Only a cap: the floor is zero, or the row would read as "never said".
   expect(stay({ max_stay_months: 3 })).toEqual([0, 3]);
-  // An unlimited tenancy has a floor, never a null — the escape must not catch it.
-  expect(stay({ term: "open_ended" })).toEqual([0, null]);
+  // An unlimited tenancy has a floor, never a null, so the "Ubegrænset" and
+  // "Ikke oplyst" ticks can never claim the same row. The claim needs the text
+  // behind it — see the demotion test below.
+  const unlimited = derived({ term: "open_ended" }, null, "Lejemålet er ikke tidsbegrænset.");
+  expect([unlimited.stay_min_months, unlimited.stay_max_months]).toEqual([0, null]);
 });
 
 test("a fractional month is rounded up to a whole one", () => {
   // gemma read "udlejes i 1-2 måneder" as a 0.5 lower bound; the card would
   // then have printed "0.5-2 mdr.".
   expect(stay({ term: "fixed_term", min_stay_months: 0.5, max_stay_months: 2 })).toEqual([1, 2]);
+});
+
+test("an unlimited tenancy has to be stated, not assumed", () => {
+  // The model hands out open_ended for the absence of an end date: 8 of 23 rows
+  // were ordinary roomie ads that never said how long.
+  expect(term("Vi søger en ny roomie til vores lejlighed i Valby fra 1. november.")).toBe("unknown");
+  // Half the ads in this corpus advertise their wifi.
+  expect(term("Lyst værelse på Nørrebro. Ubegrænset internet og vaskemaskine.")).toBe("unknown");
+  // Stated in words, in either language, and the claim stands.
+  expect(term("Lejemålet er ikke tidsbegrænset.")).toBe("open_ended");
+  expect(term("Værelset udlejes med ubegrænset lejeperiode.")).toBe("open_ended");
+  expect(term("The apartment is rented out with no end date.")).toBe("open_ended");
+  // An unbacked claim is demoted, so it lands under "Ikke oplyst" rather than
+  // keeping the zero floor an open-ended tenancy gets.
+  expect(derived({ term: "open_ended" }, null, "Roomie søges.").stay_min_months).toBe(null);
 });
 
 test("a swapped range is clamped, never left empty", () => {
