@@ -58,6 +58,11 @@
   .lede { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 52ch; }
   .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
   .hint:first-child { margin-top: 0; }
+  /* A section's intro hint sits directly on top of the first field label, which
+     reads as one run-on block. Only the two section-level hints are followed by
+     a form; the ones inside a form ("Mindst 8 tegn.") are not, so they keep
+     their tight 8px. */
+  .hint + form { margin-top: 14px; }
 
   .ok-note {
     margin: 0 0 22px; padding: 12px 16px;
