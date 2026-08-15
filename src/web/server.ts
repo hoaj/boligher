@@ -488,6 +488,11 @@ function shortDate(iso: string): string {
 // user was looking at when they pressed Opret.
 const FORM_LABEL: Record<string, string> = {
   vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus",
+  anneks: "anneks", kolonihave: "kolonihavehus",
+  // Qualified like the Møblering and Lejeperiode ones: three groups now have an
+  // "Ikke oplyst" tick, and a composed agent name saying it three times over
+  // would name none of them.
+  unknown: "boligform ikke oplyst",
 };
 const TYPE_LABEL: Record<string, string> = {
   room_offer: "værelse", home_offer: "helt lejemål",

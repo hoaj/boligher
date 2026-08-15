@@ -118,8 +118,10 @@ export async function migrate(): Promise<void> {
       // the same claim as "ubegrænset lejeperiode", and the bounds alone cannot
       // tell them apart.
       ["lease_term", "text", "derived->>'lease_term_resolved'"],
-      // NULL until the first rederive after this column ships; the filter's
-      // includeUnknown escape covers NULL, so the window is harmless.
+      // NULL until the first rederive after this column ships. The Boligform
+      // filter no longer carries an includeUnknown escape, so during that window
+      // every whole home reads as "Ikke oplyst" rather than staying invisible —
+      // visible, wrong, and one free `bun run rederive` from correct.
       ["dwelling", "text", "derived->>'dwelling'"],
     ];
 
