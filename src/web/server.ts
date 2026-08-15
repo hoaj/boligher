@@ -1,4 +1,4 @@
-import { describe, sha256Hex } from "../runner";
+import { describe, sha256Hex, tooManyAttempts } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
@@ -216,32 +216,6 @@ const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 const MIN_PASSWORD = 8;
 const weakPassword = (value: string) => [...value].length < MIN_PASSWORD;
 
-/**
- * Online-guessing brake for the credential routes, keyed on the ADDRESS and
- * never on the IP: nothing in this app can trust a client IP — Cloudflare
- * appends to X-Forwarded-For rather than replacing it, and the Railway origin
- * answers with Cloudflare out of the path entirely — so an IP key is one the
- * attacker re-picks per request.
- *
- * ponytail: in-process, so it resets on deploy and counts per container. Fine
- * while the web service runs a single replica; move it to Postgres if it ever
- * scales out.
- */
-const attempts = new Map<string, { n: number; resetAt: number }>();
-
-function tooManyAttempts(key: string, limit: number, windowMs: number): boolean {
-  const now = Date.now();
-  // Unbounded growth is the other lever: every miss invents a key.
-  if (attempts.size > 5_000) attempts.clear();
-  const seen = attempts.get(key);
-  if (!seen || seen.resetAt <= now) {
-    attempts.set(key, { n: 1, resetAt: now + windowMs });
-    return false;
-  }
-  seen.n += 1;
-  return seen.n > limit;
-}
-
 /** 'verify' is the signed-in address change; the other two are unauthenticated. */
 type TokenPurpose = "verify" | "signup" | "reset";
 
@@ -331,6 +305,11 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
   const email = typeof body.email === "string" ? body.email.trim() : "";
   // Never trimmed: a trailing space is a character the user typed.
   const password = typeof body.password === "string" ? body.password : "";
+  // Keyed on the ADDRESS and never on the IP: nothing in this app can trust a
+  // client IP — Cloudflare appends to X-Forwarded-For rather than replacing it,
+  // and the Railway origin answers with Cloudflare out of the path entirely — so
+  // an IP key is one the attacker re-picks per request. Per-account is what
+  // protects the account.
   const braked = (what: string, limit: number) =>
     tooManyAttempts(`${what}:${email.toLowerCase()}`, limit, 15 * 60_000);
   const tooMany = () =>
@@ -356,21 +335,17 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
         request, noStore, 409,
       );
     }
-    // An unconfirmed signup for the same address is re-used rather than
-    // duplicated, so asking twice replaces the password instead of littering
-    // users — and so the real owner of an unconfirmed squat can take it over.
-    const [pending] = await sql<Array<{ id: string }>>`
-      SELECT id FROM users
-      WHERE lower(email) = lower(${email}) AND NOT email_verified AND password_hash IS NOT NULL
-      ORDER BY created_at LIMIT 1`;
-    const hash = await hashPassword(password);
-    const userId = pending?.id ?? newId("u");
-    if (pending) await sql`UPDATE users SET password_hash = ${hash} WHERE id = ${userId}`;
-    else {
-      await sql`
-        INSERT INTO users (id, email, email_verified, password_hash)
-        VALUES (${userId}, ${email}, false, ${hash})`;
-    }
+    // Always a fresh row, never a re-used unconfirmed one. A pending link is not
+    // bound to the password it was minted for, so overwriting the hash on an
+    // existing row would hand the account to whoever POSTed last before the
+    // mailbox owner clicked — including on their own link. Separate rows make
+    // the click decide which password wins, which is the only honest answer.
+    // Unverified duplicates are harmless (idx_users_email_verified is partial)
+    // and the send caps bound how many can pile up.
+    const userId = newId("u");
+    await sql`
+      INSERT INTO users (id, email, email_verified, password_hash)
+      VALUES (${userId}, ${email}, false, ${await hashPassword(password)})`;
 
     const failure = await mailToken("signup", userId, email, 24 * 60, (token) => {
       const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
@@ -392,7 +367,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
     });
     if (failure) {
       // A row nobody can log into and nobody was told about is litter.
-      if (!pending) await sql`DELETE FROM users WHERE id = ${userId}`;
+      await sql`DELETE FROM users WHERE id = ${userId}`;
       return json({ error: failure.error }, request, noStore, failure.status);
     }
     return json({ ok: true, email }, request, noStore);

@@ -48,6 +48,38 @@ export function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+const attempts = new Map<string, { n: number; resetAt: number }>();
+
+/**
+ * Fixed-window counter for the credential routes. Lives here rather than in
+ * server.ts only so it can be tested without booting the server.
+ *
+ * ponytail: in-process, so it resets on deploy and counts per container. Fine
+ * while the web service runs a single replica; move it to Postgres if it ever
+ * scales out.
+ */
+export function tooManyAttempts(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  // Unbounded growth is the attacker's other lever: every miss invents a key.
+  // What must NOT happen is a flood of invented keys evicting the one counter
+  // that is guarding a real account — clearing the map, or dropping the oldest
+  // entry, both hand that away for the price of 5.000 requests. So only expired
+  // entries go, and then only single-miss ones, which cost nothing to forget.
+  // Anything above that is real repeat traffic and is allowed to occupy memory.
+  if (attempts.size > 5_000) {
+    for (const [seenKey, seen] of attempts) {
+      if (seen.resetAt <= now || seen.n === 1) attempts.delete(seenKey);
+    }
+  }
+  const seen = attempts.get(key);
+  if (!seen || seen.resetAt <= now) {
+    attempts.set(key, { n: 1, resetAt: now + windowMs });
+    return false;
+  }
+  seen.n += 1;
+  return seen.n > limit;
+}
+
 /** One hasher construction; `chars` truncates the hex digest. */
 export function sha256Hex(input: string, chars?: number): string {
   const digest = new Bun.CryptoHasher("sha256").update(input).digest("hex");

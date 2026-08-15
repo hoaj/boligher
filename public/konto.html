@@ -382,8 +382,13 @@ function renderAuth(mode) {
       return;
     }
     // Login and reset both come back with a session; the other two end in the inbox.
-    if (mode === "login" || mode === "nulstil") location.replace(next ?? "/konto");
-    else renderMailSent(mode, email);
+    if (mode === "login" || mode === "nulstil") {
+      // First login after confirming a mail account: the role step only ever
+      // fired on the OAuth callback, so a credential account would never be
+      // asked. A reset is not a first login, so it passes straight through.
+      if (mode === "login" && data?.user && data.user.role == null) renderWelcome(data.user);
+      else location.replace(next ?? "/konto");
+    } else renderMailSent(mode, email);
   });
 
   if (mode !== "nulstil") {

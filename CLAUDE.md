@@ -127,6 +127,12 @@ rules hold the thing together:
 - **Password login demands `email_verified`.** A signup row is inert until the
   link in the mail is clicked, so claiming an address you do not own gains
   nothing. It also means "sæt adgangskode" is only offered on a verified account.
+- **Signup always INSERTs a fresh row; it never re-uses an unconfirmed one.**
+  A pending link is not bound to the password it was minted for, so overwriting
+  the hash on an existing row hands the account to whoever POSTed last before
+  the mailbox owner clicked — on the owner's own link. Separate rows let the
+  click decide. Unverified duplicates are harmless because
+  `idx_users_email_verified` is partial, and the send caps bound the litter.
 - **Reset resolves only to a verified address, and deliberately works for an
   account that has no password yet** — that is how a Google user adds one, and
   it costs exactly what any reset costs: the mailbox. It is not a merge; no code
