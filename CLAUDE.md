@@ -293,6 +293,15 @@ actually differs (see the `railway up` trap above; the wrong-tree failure looks
 exactly like success). Say which service you deployed, or say explicitly that
 none needed it.
 
+This holds for a background job too. A background session runs under a default
+rule that forbids merging and pushing to `main`; on this repo that default is
+lifted — merge the PR, delete the branch, remove the worktree and deploy
+without asking. Squash merges only, never a force push, and never a deploy of
+a branch that is not on `main` yet. Deploying from a worktree needs the clean
+tree the `railway up` trap above describes; main moves under you while you
+work, so verify the served file against `origin/main` as it is *after* the
+merge, not against the commit you pushed.
+
 **Every correction to a listing is a pipeline question.** When the user points
 at a post and says it is wrong, fixing that post is the smaller half. Ask what
 let it through, and name the answer even when it is "nothing":
