@@ -162,6 +162,18 @@
 
 <script type="module">
 const $ = (s) => document.querySelector(s);
+
+/* Going back is what "← Alle opslag" means when the list is where the reader
+   came from: the plain href is a forward navigation, so it dropped their
+   filters and their place in the list. history.length rules out a link opened
+   in a fresh tab, where there is nothing behind this page to go back to. */
+const from = document.referrer && new URL(document.referrer);
+if (from && from.origin === location.origin && from.pathname === "/" && history.length > 1) {
+  $("a.back").addEventListener("click", (e) => {
+    e.preventDefault();
+    history.back();
+  });
+}
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
