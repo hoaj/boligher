@@ -88,6 +88,10 @@ export async function migrate(): Promise<void> {
       ["room_sqm", "double precision", "(data->>'room_sqm')::double precision"],
       ["home_sqm", "double precision", "(data->>'home_sqm')::double precision"],
       ["furnishing", "text", "data->>'furnishing'"],
+      // NULL for every row extracted before the field existed. The filter reads
+      // NULL as "Ikke oplyst", which is what an unread post is, so the corpus
+      // needs no re-extraction to be honest — only time.
+      ["cpr_registration", "text", "data->>'cpr_registration'"],
       ["gender", "text", "data->>'seeking_gender'"],
       ["available_from", "text", soberFrom],
       // False until the first rederive backfills move_in_asap; until then the

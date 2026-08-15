@@ -391,6 +391,19 @@
       <p class="err" data-err="furnishing"></p>
     </fieldset>
 
+    <fieldset disabled>
+      <legend>CPR-registrering</legend>
+      <label class="field">
+        <span>Kan lejeren få folkeregisteradresse på lejemålet? (valgfrit)</span>
+        <select id="cprRegistration">
+          <option value="">Vil du ikke oplyse</option>
+          <option value="allowed">Ja</option>
+          <option value="not_allowed">Nej</option>
+        </select>
+      </label>
+      <p class="err" data-err="cpr_registration"></p>
+    </fieldset>
+
     <!-- Only a room chooses its lejer; a whole home is let to whoever signs. -->
     <fieldset id="roomOnly" hidden disabled>
       <legend>Lejer</legend>
@@ -833,6 +846,7 @@ function buildPayload() {
 
   // "" is the server's cue for its 'unknown' default.
   payload.furnishing = $("#furnishing").value;
+  payload.cpr_registration = $("#cprRegistration").value;
 
   if (recordType === "room_offer") {
     payload.seeking_gender = $("#gender").value;
@@ -1082,6 +1096,8 @@ function prefill(listing) {
   setValue("#tenancyEnd", listing.tenancy?.end_date);
   setValue("#minStay", listing.tenancy?.min_stay_months);
   $("#furnishing").value = listing.furnishing && listing.furnishing !== "unknown" ? listing.furnishing : "";
+  $("#cprRegistration").value =
+    listing.cpr_registration && listing.cpr_registration !== "unknown" ? listing.cpr_registration : "";
   $("#gender").value = listing.seeking_gender ?? "any";
   const restrictions = Array.isArray(listing.restrictions) ? listing.restrictions : [];
   for (const box of document.querySelectorAll('input[name="restrictions"]')) {

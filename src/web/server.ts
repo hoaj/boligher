@@ -465,7 +465,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  * otherwise widen the agent to the whole corpus and mail everything.
  */
 const AGENT_QUERY_KEYS = new Set([
-  "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "gender",
+  "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "cpr", "gender",
   "rentMax", "roomSqmMin", "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
 
@@ -496,6 +496,10 @@ const FURNISHING_LABEL: Record<string, string> = {
   furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
   tenant_choice: "møblering valgfri", unknown: "møblering ikke oplyst",
 };
+const CPR_LABEL: Record<string, string> = {
+  allowed: "cpr-registrering mulig", not_allowed: "cpr-registrering ikke mulig",
+  unknown: "cpr-registrering ikke oplyst",
+};
 const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
   "12plus": "mere end 1 år", open: "ubegrænset", unknown: "periode ikke oplyst",
@@ -518,6 +522,7 @@ function defaultAgentName(f: Filters): string {
   }
   parts.push(...f.neighborhoods);
   for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
+  for (const value of f.cpr) parts.push(CPR_LABEL[value] ?? value);
   for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
   for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
   for (const value of f.periods) parts.push(PERIOD_LABEL[value] ?? value);

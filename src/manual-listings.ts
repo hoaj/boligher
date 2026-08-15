@@ -24,6 +24,7 @@ const DWELLINGS = new Set<Dwelling>(["lejlighed", "hus", "kollektiv", "kollegium
 // Mirrors of listingSchema's enums. listingSchema.parse() at the end enforces
 // them at runtime; these sets exist to produce field-level Danish errors first.
 const FURNISHINGS = new Set(["furnished", "partly_furnished", "unfurnished", "tenant_choice", "unknown"]);
+const CPR_REGISTRATIONS = new Set(["allowed", "not_allowed", "unknown"]);
 const GENDERS = new Set(["any", "woman", "man", "nonbinary", "woman_or_nonbinary", "man_or_nonbinary"]);
 const RESTRICTIONS = new Set([
   "no_children", "no_pets", "no_smoking_indoors", "no_couples",
@@ -207,6 +208,18 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     }
   }
 
+  // The landlord's own answer, not a guess: an unanswered select stays
+  // "unknown" and the listing shows under "Ikke oplyst", exactly like a
+  // Facebook post that never mentions it.
+  let cprRegistration: ExtractedListing["cpr_registration"] = "unknown";
+  if (payload.cpr_registration != null && payload.cpr_registration !== "") {
+    if (typeof payload.cpr_registration === "string" && CPR_REGISTRATIONS.has(payload.cpr_registration)) {
+      cprRegistration = payload.cpr_registration as ExtractedListing["cpr_registration"];
+    } else {
+      errors.cpr_registration = "Vælg et svar om CPR-registrering";
+    }
+  }
+
   // Room-only fields; a whole home is let to whoever signs, so they are forced
   // to the schema's "not applicable" values rather than silently stored.
   let gender: ExtractedListing["seeking_gender"] = "any";
@@ -290,6 +303,7 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     restrictions,
     shared_dinners_per_week: null,
     furnishing,
+    cpr_registration: cprRegistration,
     contact_email: contactEmail,
     contact_phone: contactPhone,
     contact_method: contactEmail ? "email" : "phone",
