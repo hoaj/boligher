@@ -59,7 +59,8 @@
   .create-nav { display: flex; gap: 8px; margin-left: auto; }
   /* Plain text links, same voice as the admin header nav — no frame. */
   .create-nav a,
-  .create-nav button {
+  .create-nav button,
+  .account > button {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
@@ -72,7 +73,8 @@
     cursor: pointer;
   }
   .create-nav a:hover,
-  .create-nav button:hover { color: var(--ink); }
+  .create-nav button:hover,
+  .account > button:hover { color: var(--ink); }
   .account { position: relative; }
   /* Every control in the header is the wordmark's own box — 20px of text plus
      its padding and hairline, 32px — so the row reads as one band instead of
@@ -82,6 +84,7 @@
      outrank .filter-toggle's own display and show it on wide screens. */
   .site-header .create-nav a,
   .site-header .create-nav button,
+  .site-header .account > button,
   .site-header .btn {
     align-items: center;
     height: 32px;
@@ -927,7 +930,7 @@
        screen. Which view is up is on #results' own label and the skip link. -->
   <button type="button" class="btn" id="viewToggle">Prisudvikling</button>
   <!-- Deliberately empty until /api/me answers: rendering "Log ind" first and
-       swapping to the name a beat later would flash the wrong state at every
+       swapping to "Konto" a beat later would flash the wrong state at every
        logged-in visitor. The create cluster fills only for a logged-in user —
        these are the two actions the account menu used to bury. -->
   <div class="create-nav" id="createNav"></div>
@@ -2540,7 +2543,7 @@ let me = null;
 /**
  * Fired at module evaluation so it runs alongside the facets and the first
  * listings fetch. The cluster renders only when the answer is in: painting
- * "Log ind" first and swapping to the name a beat later would flash the wrong
+ * "Log ind" first and swapping to "Konto" a beat later would flash the wrong
  * state at every logged-in visitor. An error renders the logged-out cluster —
  * a dead /api/me is almost always no session, and an empty header forever
  * would hide login exactly when it is needed.
@@ -2559,8 +2562,7 @@ const mePromise = (async () => {
 function renderAccount() {
   renderCreateNav();
   accountEl.replaceChildren();
-  const first = (me?.name ?? "").trim().split(/\s+/)[0];
-  const trigger = el("button", "btn", me ? (first || "Konto") : "Log ind");
+  const trigger = el("button", null, me ? "Konto" : "Log ind");
   trigger.type = "button";
   trigger.setAttribute("aria-haspopup", "true");
   trigger.setAttribute("aria-expanded", "false");
