@@ -726,7 +726,10 @@ function passwordSection(user) {
 // The same spellings as index.html's chips (data-label attributes and
 // chipsFor()) and the server's composed agent names — the agent's criteria
 // must read exactly like the filters the user set.
-const FORM_LABEL = { vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus" };
+const FORM_LABEL = {
+  vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus",
+  anneks: "anneks", kolonihave: "kolonihavehus", unknown: "boligform ikke oplyst",
+};
 const TYPE_LABEL = { room_offer: "værelse", home_offer: "helt lejemål" };
 const FURNISHING_LABEL = {
   furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",

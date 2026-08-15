@@ -200,6 +200,20 @@ const DISPLAYED_SQM =
   "(CASE WHEN l.record_type = 'room_offer' THEN l.room_sqm ELSE COALESCE(l.room_sqm, l.home_sqm) END)";
 
 /**
+ * The whole-home boligformer the panel offers. Værelse is deliberately absent:
+ * it is a record_type, not a dwelling — a room is a room whatever building it
+ * sits in.
+ */
+const HOME_FORMS = new Set(["lejlighed", "hus", "anneks", "kolonihave"]);
+
+/**
+ * How a dwelling spells "the post never named the building" — a NULL from a row
+ * predating the column, the sentinel from dwellingFor() otherwise. Shared by the
+ * Boligform filter and its facet count, so the two cannot drift apart.
+ */
+const DWELLING_UNKNOWN = "(l.dwelling IS NULL OR l.dwelling = 'unknown')";
+
+/**
  * Expiry is a question about today, not a fact about the row. Evaluating it in
  * the query means a listing lapses on the morning its deadline passes, with no
  * re-extraction and no cron; the alternative froze the answer at extraction
@@ -357,9 +371,14 @@ export async function queryListings(
   /**
    * `unknownToken` is how this column spells "the post does not say" — the
    * schema uses sentinel strings for enums where it uses NULL for numbers.
-   * Without it, `includeUnknown` only covered half the filters: ticking
-   * "Lejlighed" silently dropped every listing whose building the model could
-   * not read, which is the exact failure the flag exists to prevent.
+   * Without it, `includeUnknown` only covered half the filters: ticking "Alle
+   * køn" silently dropped every listing whose preference the model could not
+   * read, which is the exact failure the flag exists to prevent.
+   *
+   * Only the groups the sidebar prints no count for still use it. A group with
+   * counts gives its unknowns a labelled tick instead — see Boligform,
+   * Møblering and Lejeperiode below — because a fold makes the number beside a
+   * tick disagree with the number of rows ticking it returns.
    */
   const oneOf = (column: string, values: string[], unknownToken?: string) => {
     if (!values.length) return;
@@ -374,7 +393,10 @@ export async function queryListings(
   // neighborhood is already out of scope, and record_type is the scope gate.
   oneOf("l.neighborhood", f.neighborhoods);
   oneOf("l.record_type", f.types);
-  oneOf("l.dwelling", f.dwellings, "unknown");
+  // No unknown escape: the sidebar prints a count beside "Kun kollektiv/
+  // kollegie", and the escape made that 32 return 62 — every home whose
+  // building the text never named came along for the ride.
+  oneOf("l.dwelling", f.dwellings);
 
   /**
    * Møblering partitions the corpus the way Lejeperiode does, and for the same
@@ -412,24 +434,25 @@ export async function queryListings(
 
   /**
    * The merged axis: værelse is a record_type alone (a room is a room whatever
-   * it sits in), lejlighed and hus are a record_type × dwelling combo — which
-   * is why this cannot be two independent oneOf groups: ticking Værelse +
-   * Lejlighed would AND the axes and demand rooms in flats only. Each combo
-   * carries its own unknown escape so a whole home whose building the text
-   * never named survives a Lejlighed tick under includeUnknown.
+   * it sits in), the whole-home kinds are a record_type × dwelling combo —
+   * which is why this cannot be two independent oneOf groups: ticking Værelse +
+   * Lejlighed would AND the axes and demand rooms in flats only.
+   *
+   * Like Møblering and Lejeperiode, the group partitions the corpus and does
+   * NOT consult includeUnknown. The escape it used to carry folded the same
+   * unnamed-building homes into every whole-home tick at once, so a tick
+   * counting 2 returned 5 — and "Kolonihavehus", whose count of 0 keeps its row
+   * hidden, still returned 3 homes that were not kolonihavehuse to anyone
+   * holding the link. The unknowns are not hidden now, they are labelled.
    */
   if (f.forms.length) {
-    const dwellingIs = (value: string) =>
-      f.includeUnknown
-        ? `(l.dwelling = ${bind(value)} OR l.dwelling IS NULL OR l.dwelling = 'unknown')`
-        : `l.dwelling = ${bind(value)}`;
     const parts: string[] = [];
     for (const form of f.forms) {
       if (form === "vaerelse") parts.push(`l.record_type = 'room_offer'`);
-      else if (form === "lejlighed") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("lejlighed")})`);
-      else if (form === "hus") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("hus")})`);
-      else if (form === "anneks") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("anneks")})`);
-      else if (form === "kolonihave") parts.push(`(l.record_type = 'home_offer' AND ${dwellingIs("kolonihave")})`);
+      else if (form === "unknown") parts.push(`(l.record_type = 'home_offer' AND ${DWELLING_UNKNOWN})`);
+      // Allowlisted, so an unrecognised ?form= keeps being ignored rather than
+      // becoming a dwelling that matches nothing and empties the page.
+      else if (HOME_FORMS.has(form)) parts.push(`(l.record_type = 'home_offer' AND l.dwelling = ${bind(form)})`);
     }
     if (parts.length) where.push(`(${parts.join(" OR ")})`);
   }
@@ -616,6 +639,9 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'hus'))::int AS hus,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'anneks'))::int AS anneks,
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND l.dwelling = 'kolonihave'))::int AS kolonihave,
+        -- Quoted: the key has to equal the checkbox's own value, and the
+        -- frontend reads counts[input.value] to decide whether to show the row.
+        (count(*) FILTER (WHERE l.record_type = 'home_offer' AND ${DWELLING_UNKNOWN}))::int AS "unknown",
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
