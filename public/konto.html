@@ -180,7 +180,8 @@
  *
  * The page states, driven by the query string:
  *   ?login=1&next=      the provider buttons (also the logged-out fallback)
- *   ?velkommen=1&next=  first-login role choice; next is carried through, also by "Spring over"
+ *   ?velkommen=1&next=  first-login role choice; next is carried through, also by "Spring over".
+ *                       Without a next the role decides: lejer -> /, udlejer -> /opret
  *   ?bekraeftet=1       the email-verified banner
  */
 
@@ -298,12 +299,15 @@ function renderWelcome(user) {
   const err = statusMsg("msg error");
 
   // The caller's next (fx en halvfærdig lejeagent) survives the role step —
-  // and "Spring over" follows it too: nothing depends on the role.
-  const finish = (u) => {
-    if (next) location.replace(next);
+  // and "Spring over" follows it too: nothing depends on the role. Without a
+  // next the choice itself is the destination: søger bolig -> listen,
+  // udlejer -> opret-formularen.
+  const finish = (u, home) => {
+    const target = next ?? home;
+    if (target) location.replace(target);
     else renderAccount(u);
   };
-  const choose = async (role) => {
+  const choose = async (role, home) => {
     err.textContent = "";
     for (const b of choices.querySelectorAll("button")) b.disabled = true;
     const { ok, data } = await postJson("/api/me/role", { role });
@@ -312,7 +316,7 @@ function renderWelcome(user) {
       err.textContent = data?.error ?? "Valget kunne ikke gemmes. Prøv igen.";
       return;
     }
-    finish(data?.user ?? { ...user, role });
+    finish(data?.user ?? { ...user, role }, home);
   };
 
   const button = (cls, label, onClick) => {
@@ -322,9 +326,9 @@ function renderWelcome(user) {
     return b;
   };
   choices.append(
-    button("btn choice", "Jeg leder efter bolig", () => choose("lejer")),
-    button("btn choice", "Jeg vil udleje", () => choose("udlejer")),
-    button("btn subtle", "Spring over", () => finish(user)),
+    button("btn choice", "Jeg leder efter bolig", () => choose("lejer", "/")),
+    button("btn choice", "Jeg vil udleje", () => choose("udlejer", "/opret")),
+    button("btn subtle", "Spring over", () => finish(user, null)),
   );
   main.append(choices, err);
 }
