@@ -9,18 +9,25 @@ const { resolvePeriod } = await import("./query");
 const SPAN = { first: "2026-07-27", last: "2026-08-15" };
 const TODAY = "2026-08-15";
 
-test("no range asked for is the whole archive, plotted daily", () => {
+// Seven whole days INCLUDING today, the same arithmetic parsePeriod() uses for
+// the admin pages: 9. to 15. August is a week, not eight days.
+test("no range asked for is the last seven days", () => {
   expect(resolvePeriod({ from: null, to: null }, SPAN, TODAY)).toEqual({
-    from: "2026-07-27",
+    from: "2026-08-09",
     to: "2026-08-15",
     bucket: "day",
   });
 });
 
-test("an empty corpus falls back to today rather than a null date", () => {
+test("the default ignores an archive that reaches further back", () => {
+  const long = { first: "2024-01-01", last: "2026-08-15" };
+  expect(resolvePeriod({ from: null, to: null }, long, TODAY).from).toBe("2026-08-09");
+});
+
+test("an empty corpus still gets a week, not a null date", () => {
   const empty = { first: null, last: null };
   expect(resolvePeriod({ from: null, to: null }, empty, TODAY)).toEqual({
-    from: TODAY,
+    from: "2026-08-09",
     to: TODAY,
     bucket: "day",
   });
@@ -31,7 +38,7 @@ test("an empty corpus falls back to today rather than a null date", () => {
 test.each(["2026-02-31", "2026-13-01", "0000-01-01", "2026-02-29", "ikke-en-dato", ""])(
   "impossible date %p falls back to the default period",
   (bad) => {
-    expect(resolvePeriod({ from: bad, to: null }, SPAN, TODAY).from).toBe("2026-07-27");
+    expect(resolvePeriod({ from: bad, to: null }, SPAN, TODAY).from).toBe("2026-08-09");
   },
 );
 
@@ -53,9 +60,9 @@ test("bucket follows the data in the period, not the period", () => {
 
 test("bucket widens once the data itself is wide", () => {
   const year = { first: "2025-08-15", last: "2026-08-15" };
-  expect(resolvePeriod({ from: null, to: null }, year, TODAY).bucket).toBe("week");
+  expect(resolvePeriod({ from: "2025-08-15", to: TODAY }, year, TODAY).bucket).toBe("week");
   const decade = { first: "2016-08-15", last: "2026-08-15" };
-  expect(resolvePeriod({ from: null, to: null }, decade, TODAY).bucket).toBe("month");
+  expect(resolvePeriod({ from: "2016-08-15", to: TODAY }, decade, TODAY).bucket).toBe("month");
 });
 
 test("a period ending before the archive begins is empty, not negative", () => {
