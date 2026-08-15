@@ -2923,8 +2923,12 @@ function openAgentForm() {
   // position when the row closes.
   if (getComputedStyle(filtersEl).display === "none") setFiltersOpen(true);
   renderFilterFade();
-  name.focus();
-  name.select();
+  // Not the name field: the prefilled name is what nearly everyone keeps, so
+  // focusing it only raises the phone keyboard over the row. Focus still has to
+  // land inside the row — it is what makes Escape and Enter reach it — so it
+  // goes on the button the user is most likely to press. Opret is disabled with
+  // no filters set; Annullér never is.
+  (submit.disabled ? cancel : submit).focus();
 }
 
 // Escape dismisses like any transient row, but only from inside it — elsewhere
