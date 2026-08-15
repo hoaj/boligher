@@ -167,8 +167,8 @@
        closer sat visually glued to the thumb. */
     padding-right: 14px;
     /* Content clips at the padding box, so this transparent border is bottom
-       air that survives internal scrolling — "Ryd filtre" scrolled to the end
-       no longer sits on the clip edge. */
+       air that survives internal scrolling — "Anvend filter" scrolled to the
+       end no longer sits on the clip edge. */
     border-bottom: var(--bottom-air) solid transparent;
     /* Rows scrolled under an edge dissolve into the page background instead of
        clipping mid-line. The scroll listener raises each length only while
@@ -431,6 +431,15 @@
   /* Only Opret uses this, while the row waits for its first filter. The line
      above it carries the reason, so the button does not have to. */
   .btn:disabled, .btn:disabled:hover { border-color: var(--line); color: var(--faint); cursor: default; }
+  /* Same fill as the primary action on opret and konto: among a panel of
+     outlined controls, the filled one is the one that ends the round. */
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .btn.primary:hover { filter: brightness(1.08); color: var(--panel); }
 
   .filter-toggle { display: none; }
 
@@ -1096,7 +1105,12 @@
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
     </fieldset>
 
-    <button type="button" class="btn" id="reset">Ryd filtre</button>
+    <!-- The list already follows every tick, so this closes the round rather
+         than starting it: on a phone it shuts the overlay and puts the cards
+         back, on a wide screen it jumps to the grid the panel just filtered.
+         Clearing lives in the chips above the results, where a single filter
+         can be dropped without throwing away the other six. -->
+    <button type="button" class="btn primary" id="apply">Anvend filter</button>
   </aside>
 
   <section id="results" aria-label="Opslag">
@@ -1522,10 +1536,10 @@ function relaxable() {
 /* ---------- active filter chips ---------- */
 
 /**
- * One removable chip per active facet, above the results. This is the only way
- * to drop a single filter: the panel's own control is "Ryd filtre", which throws
- * away the other six, and below 860px the panel is not even rendered — so
- * without this row nothing on a phone names what is currently filtering.
+ * One removable chip per active facet, above the results. This row is now the
+ * only way to drop a filter at all — the panel's bottom control applies rather
+ * than clears — and below 860px the panel is not even rendered, so without it
+ * nothing on a phone names what is currently filtering.
  */
 function chipsFor() {
   const out = [];
@@ -2990,9 +3004,13 @@ $(".sort-seg").addEventListener("change", (event) => {
   debounced();
 });
 
-$("#reset").addEventListener("click", () => {
-  clearAll();
-  load();
+/* Nothing to apply — every control already loaded on change. Open, the panel is
+   the phone's overlay and closing it is the whole action (setFiltersOpen puts
+   the scroll offset back); on a wide screen the grid is a scroll away, so focus
+   moves there instead. */
+$("#apply").addEventListener("click", () => {
+  if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
+  else $("#cards").focus();
 });
 
 $("#viewToggle").addEventListener("click", () => {
