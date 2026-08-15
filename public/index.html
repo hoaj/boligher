@@ -167,8 +167,8 @@
        closer sat visually glued to the thumb. */
     padding-right: 14px;
     /* Content clips at the padding box, so this transparent border is bottom
-       air that survives internal scrolling — "Anvend filter" scrolled to the
-       end no longer sits on the clip edge. */
+       air that survives internal scrolling — the button at the end no longer
+       sits on the clip edge. */
     border-bottom: var(--bottom-air) solid transparent;
     /* Rows scrolled under an edge dissolve into the page background instead of
        clipping mid-line. The scroll listener raises each length only while
@@ -1125,7 +1125,7 @@
          back, on a wide screen it jumps to the grid the panel just filtered.
          Clearing lives in the chips above the results, where a single filter
          can be dropped without throwing away the other six. -->
-    <button type="button" class="btn primary" id="apply">Anvend filter</button>
+    <button type="button" class="btn primary" id="apply">Vis lejemål</button>
   </aside>
 
   <section id="results" aria-label="Opslag">
@@ -1920,8 +1920,21 @@ function reachableTotal() {
   return typeof total === "number" ? total : null;
 }
 
+/* The panel's bottom button names what pressing it leads to, so it counts the
+   same matches the summary states — matchCount, not the page in the grid. The
+   number is unknown before the first answer and after a failed one, and the
+   button promises none rather than repeating a count it can no longer stand
+   behind. */
+function renderApply() {
+  $("#apply").textContent =
+    matchCount == null ? "Vis lejemål"
+      : matchCount ? `Vis ${nf.format(matchCount)} lejemål`
+      : "Ingen lejemål";
+}
+
 function updateSummary(shown, truncated) {
   const summary = $("#summary");
+  renderApply();
   if (shown == null) {
     summary.textContent = "indlæser…";
     return;
@@ -2079,6 +2092,9 @@ async function load({ append = false } = {}) {
       return;
     }
     $("#summary").textContent = "kunne ikke hente opslag";
+    // This path writes the summary itself, so the button's own writer runs here
+    // too — otherwise it keeps counting a set the page no longer has.
+    renderApply();
     cards.classList.remove("is-skeleton");
     cards.replaceChildren(
       notice("Noget gik galt", "Opslagene kunne ikke hentes lige nu.", "Prøv igen", () => load()),
