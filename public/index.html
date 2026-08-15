@@ -60,12 +60,20 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  /* The create cluster owns the header's right edge. It holds the view toggle
-     from the first paint and the two create actions once /api/me answers, so the
-     row grows leftward and the account cluster the auto margin parks on the right
-     edge never jumps. */
-  .create-nav { display: flex; gap: 8px; margin-left: auto; }
+  /* Nothing left of the account may depend on the account's own width: its
+     label goes from "Log ind" to a first name once /api/me answers, and while
+     the auto margin sat on the create cluster that swap dragged every other
+     button in the header sideways. It sits on .account instead, so the account
+     is the only box the swap moves — it grows leftward into the gap, and the
+     two navs keep the places they had at first paint. Same arrangement the
+     narrow layout has always used. */
+  .view-nav,
+  .create-nav { display: flex; gap: 8px; }
+  /* Until /api/me answers it holds nothing, and an empty flex box still takes
+     the header's gap on both sides — a band of its own once the row wraps. */
+  .create-nav:empty { display: none; }
   /* Plain text links, same voice as the admin header nav — no frame. */
+  .view-nav button,
   .create-nav a,
   .create-nav button,
   .account > button,
@@ -81,17 +89,26 @@
     text-decoration: none;
     cursor: pointer;
   }
+  .view-nav button:hover,
   .create-nav a:hover,
   .create-nav button:hover,
   .account > button:hover,
   .account > a:hover { color: var(--ink); }
-  .account { position: relative; }
+  /* Which view is on screen, drawn under the word that names it. An inset
+     shadow rather than a border: a border joins the box model and would eat
+     2px of the shared 32px height, dropping the label out of the band. */
+  .view-nav [aria-pressed="true"] {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .account { position: relative; margin-left: auto; }
   /* Every control in the header is the wordmark's own box — 20px of text plus
      its padding and hairline, 32px — so the row reads as one band instead of
      three heights. .btn's global min-height is the page's 44px touch floor and
      stays that everywhere else; here it is overridden, and 32px still clears
      WCAG 2.2 AA's 24px minimum. Display is deliberately not set: it would
      outrank .filter-toggle's own display and show it on wide screens. */
+  .site-header .view-nav button,
   .site-header .create-nav a,
   .site-header .create-nav button,
   .site-header .account > button,
@@ -912,15 +929,17 @@
     main { grid-template-columns: minmax(0, 1fr); }
     .filter-toggle { display: inline-flex; }
     #apply { display: block; }
-    /* Inline beside the wordmark the two create buttons wrapped the account
-       cluster onto a ragged second row; as a deliberate full-width row of
-       their own they read as the page's actions, not header overflow. */
-    .create-nav { order: 5; flex: 1 1 auto; margin-left: 0; flex-wrap: wrap; }
+    /* Inline beside the wordmark the nav buttons wrapped the account cluster
+       onto a ragged second row; as a deliberate full-width band of their own
+       they read as the page's actions, not header overflow. The two navs share
+       that band and wrap within it. */
+    .view-nav,
+    .create-nav { order: 5; flex: 1 1 auto; flex-wrap: wrap; }
     /* Stretch to fill, but never below the label's own width: three controls
        sharing the band left each one 110px for a 114px label, and the text broke
        out of its 32px box rather than the row wrapping. */
+    .view-nav > *,
     .create-nav > * { flex: 1; min-width: max-content; justify-content: center; }
-    .account { margin-left: auto; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
@@ -982,19 +1001,20 @@
 
 <header class="site-header">
   <h1 class="wordmark"><a href="/">boligher</a></h1>
+  <!-- Two buttons, not one flipping label: each names its own view, and the
+       underline says which one is on screen. The old single toggle had to be
+       read as naming the view it opens, which is why it carried no aria-pressed
+       — with fixed labels the pressed state is simply true of the button under
+       it. Ships in the markup: the views say nothing about the session and must
+       not wait for /api/me to appear. -->
+  <nav class="view-nav" aria-label="Visning">
+    <button type="button" id="viewList" aria-pressed="true">Opslag</button>
+    <button type="button" id="viewChart" aria-pressed="false">Prisudvikling</button>
+  </nav>
   <!-- The two create actions arrive only once /api/me answers: rendering them
        before it would flash the wrong state at every logged-in visitor, the same
-       reason the account trigger waits to swap "Log ind" for "Konto". The view
-       toggle ships in the markup instead, because it says nothing about the
-       session and must not wait for a round trip to appear — renderCreateNav()
-       inserts the pair ahead of it, so the row reads Opret, Opret, Prisudvikling.
-       The label names the view the press opens, and there is no aria-pressed: a
-       name that flips AND a pressed state announce "Opslag, trykket" while the
-       price curve is what is on screen. Which view is up is carried by #results'
-       own label and the skip link. -->
-  <div class="create-nav" id="createNav">
-    <button type="button" id="viewToggle">Prisudvikling</button>
-  </div>
+       reason the account trigger waits to swap "Log ind" for "Konto". -->
+  <div class="create-nav" id="createNav"></div>
   <div class="account" id="account"></div>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Vis filter</button>
 </header>
@@ -2702,7 +2722,8 @@ function setView(chart) {
   if (next && !chartView) scrollInGrid = window.scrollY;
   chartView = next;
   document.body.classList.toggle("view-priser", chartView);
-  $("#viewToggle").textContent = chartView ? "Opslag" : "Prisudvikling";
+  $("#viewList").setAttribute("aria-pressed", String(!chartView));
+  $("#viewChart").setAttribute("aria-pressed", String(chartView));
   // Both of these name what is actually on screen: the skip link's target is
   // display:none in the other view, and the landmark keeps the wrong label.
   const skip = $(".skip");
@@ -2812,9 +2833,7 @@ function renderAccount() {
  * opens is back at the top of that panel.
  */
 function renderCreateNav() {
-  // Only this function's own pair is replaced: #viewToggle shares the row and
-  // ships in the markup, so replaceChildren() would delete it on every /api/me.
-  for (const old of createNavEl.querySelectorAll("[data-create]")) old.remove();
+  createNavEl.replaceChildren();
   const opret = el("a", null, "Opret lejemål");
   opret.href = "/opret";
   const agent = el("button", null, "Opret lejeagent");
@@ -2836,10 +2855,7 @@ function renderCreateNav() {
     }
     openAgentForm();
   });
-  opret.dataset.create = "";
-  agent.dataset.create = "";
-  // Ahead of the toggle, which is the row's last item and already in the DOM.
-  $("#viewToggle").before(opret, agent);
+  createNavEl.append(opret, agent);
 }
 
 /* What the row says about its own criteria, in both states. */
@@ -3177,12 +3193,18 @@ $(".sort-seg").addEventListener("change", (event) => {
    action (setFiltersOpen puts the scroll offset back). */
 $("#apply").addEventListener("click", () => setFiltersOpen(false));
 
-$("#viewToggle").addEventListener("click", () => {
-  setView(!chartView);
-  // setView leaves the listings alone, so nothing else writes the address bar
-  // on this path — and the view is what makes a link open on the curve.
-  writeUrl();
-});
+for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
+  $(id).addEventListener("click", () => {
+    // Pressing the view already on screen is a no-op, not a re-entry: setView
+    // scrolls, and from the grid it would throw the reader back to the offset
+    // stored when the chart was last opened.
+    if (chartView === chart) return;
+    setView(chart);
+    // setView leaves the listings alone, so nothing else writes the address bar
+    // on this path — and the view is what makes a link open on the curve.
+    writeUrl();
+  });
+}
 
 // `change`, not `input`: a date field fires per keystroke while a year is being
 // typed, and each one would be a request.
