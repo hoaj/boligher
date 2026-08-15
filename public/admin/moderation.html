@@ -41,10 +41,67 @@
   .modtext { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; max-height: 14rem; overflow-y: auto; }
   .modactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .modactions .warntext { margin-left: 4px; }
+
+  /* Native <dialog>: top layer, focus trap, Esc and an inert page behind it are
+     the browser's job. Kept here rather than in admin.js because this is the
+     only admin page with an irreversible button; move it to the shared shell
+     when a second one needs it. */
+  dialog.confirm {
+    padding: 0;
+    width: min(400px, calc(100vw - 32px));
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--ink);
+  }
+  dialog.confirm::backdrop { background: rgba(10, 12, 14, 0.5); }
+  .confirm-body { display: grid; gap: 8px; padding: 18px; }
+  .confirm-body h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+  .confirm-body p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  /* --panel, not #fff: dark mode lightens --bad, and white on it reads at 2.6:1. */
+  .btn-danger { border-color: var(--bad); background: var(--bad); color: var(--panel); font-weight: 600; }
 </style>
 
 <script type="module">
   import { adminPage, el, $, timeFmt } from "/admin/admin.js?v=adm2";
+
+  /**
+   * Resolves true only if the confirm button was pressed — Esc, the backdrop
+   * and Annuller all leave returnValue empty. method="dialog" does the closing
+   * and the returnValue with no JS; Annuller is first in the DOM because
+   * showModal() focuses the first focusable element and a stray Enter should
+   * land on the harmless one.
+   */
+  function confirmDialog({ title, body, confirmLabel }) {
+    const cancel = el("button", { class: "btn", value: "", text: "Annuller" });
+    const ok = el("button", { class: "btn btn-danger", value: "ok", text: confirmLabel });
+    const dialog = el("dialog", { class: "confirm", "aria-label": title }, [
+      el("form", { method: "dialog" }, [
+        el("div", { class: "confirm-body" }, [
+          el("h3", { text: title }),
+          el("p", { text: body }),
+          el("div", { class: "confirm-actions" }, [cancel, ok]),
+        ]),
+      ]),
+    ]);
+
+    // A click whose target is the dialog itself hit the backdrop: the box has
+    // no padding of its own, so everything visible belongs to .confirm-body.
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    document.body.append(dialog);
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => {
+        const confirmed = dialog.returnValue === "ok";
+        dialog.remove();
+        resolve(confirmed);
+      }, { once: true });
+    });
+  }
 
   const STATUS_LABEL = {
     live: "Online",
@@ -89,7 +146,14 @@
     // Afvis is a takedown: available for anything not already rejected.
     if (row.status !== "rejected") {
       const reject = el("button", { class: "btn", type: "button", text: "Afvis" });
-      reject.addEventListener("click", () => act("reject"));
+      reject.addEventListener("click", async () => {
+        const yes = await confirmDialog({
+          title: `Afvis “${row.title || "(uden overskrift)"}”?`,
+          body: "Opslaget tages ned med det samme, og det kan ikke fortrydes — hverken herfra eller af udlejeren selv.",
+          confirmLabel: "Afvis opslag",
+        });
+        if (yes) act("reject");
+      });
       actions.push(reject);
     }
     // Only live listings render publicly — for anything else /opslag/:id answers
