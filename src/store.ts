@@ -91,8 +91,8 @@ export async function upsertPosts(posts: FacebookGroupPost[]): Promise<IngestSta
   const now = new Date().toISOString();
 
   // Collapse repeats up front: Postgres rejects an ON CONFLICT DO UPDATE that
-  // touches the same row twice within one statement, and the six-hour overlap
-  // the scraper deliberately re-fetches does hand us the same post twice.
+  // touches the same row twice within one statement, and the overlap the
+  // scraper deliberately re-fetches does hand us the same post twice.
   const batch = new Map<string, PostRow>();
   let repeated = 0;
 
@@ -436,12 +436,24 @@ export async function saveExtractionFailure(
   `;
 }
 
-/** Newest post time we have for this group, or null before the first run. */
-export async function getWatermark(groupUrl: string): Promise<Date | null> {
-  const [row] = await sql<Array<{ last_post_at: Date | null }>>`
-    SELECT last_post_at FROM ingest_state WHERE group_url = ${groupUrl}
+export interface IngestState {
+  /** Newest post time we have for this group, or null before the first run. */
+  lastPostAt: Date | null;
+  /** Wall clock of the last attempt, successful or not. Null before the first. */
+  lastRunAt: Date | null;
+}
+
+/**
+ * Both anchors the fetch window needs. `last_run_at` is written on every path
+ * including failures, so it is always the clock of the last time this group's
+ * feed was actually looked at — which is what the floor in sinceFor measures
+ * back from.
+ */
+export async function getWatermark(groupUrl: string): Promise<IngestState> {
+  const [row] = await sql<Array<{ last_post_at: Date | null; last_run_at: Date | null }>>`
+    SELECT last_post_at, last_run_at FROM ingest_state WHERE group_url = ${groupUrl}
   `;
-  return row?.last_post_at ?? null;
+  return { lastPostAt: row?.last_post_at ?? null, lastRunAt: row?.last_run_at ?? null };
 }
 
 export async function setWatermark(
@@ -450,14 +462,17 @@ export async function setWatermark(
   status: string,
   seen: number,
 ): Promise<void> {
-  // A null `lastPostAt` means "this run saw no posts" — a failed or empty run
-  // still records its status, but must not blank the watermark and send the
-  // next run back to Apify for a fresh two weeks.
+  // GREATEST ignores NULLs, so it covers both cases at once. A null
+  // `lastPostAt` means "this run saw no posts" — a failed or empty run still
+  // records its status, but must not blank the watermark and send the next run
+  // back to Apify for a fresh two weeks. And the watermark must never move
+  // backwards: a manual `bun run ingest` finishing after the cron would
+  // otherwise rewind it, which widens the next paid window.
   await sql`
     INSERT INTO ingest_state (group_url, last_post_at, last_run_at, last_run_status, posts_seen)
     VALUES (${groupUrl}, ${lastPostAt}, now(), ${status}, ${seen})
     ON CONFLICT (group_url) DO UPDATE SET
-      last_post_at    = COALESCE(excluded.last_post_at, ingest_state.last_post_at),
+      last_post_at    = GREATEST(ingest_state.last_post_at, excluded.last_post_at),
       last_run_at     = excluded.last_run_at,
       last_run_status = excluded.last_run_status,
       posts_seen      = excluded.posts_seen
@@ -471,9 +486,9 @@ export function textHash(text: string): string {
 
 /**
  * Of the given posts, the ones we have no image for yet. The ingest window
- * deliberately overlaps by six hours, so without this every re-seen post
- * re-downloads its photos and throws them away after hashing — tens of MB of
- * egress per run, multiplied by every group.
+ * deliberately overlaps the last run by twenty minutes, so without this every
+ * re-seen post re-downloads its photos and throws them away after hashing —
+ * egress per run, multiplied by every group and now by twelve cycles a day.
  */
 export async function postsNeedingImages(legacyIds: string[]): Promise<Set<string>> {
   if (legacyIds.length === 0) return new Set();

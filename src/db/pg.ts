@@ -59,6 +59,9 @@ export async function migrate(): Promise<void> {
     await tx`CREATE INDEX IF NOT EXISTS idx_posts_hash ON posts(content_hash)`;
     await tx`CREATE INDEX IF NOT EXISTS idx_posts_group ON posts(listing_group)`;
     await tx`CREATE INDEX IF NOT EXISTS idx_posts_posted ON posts(posted_at DESC)`;
+    // /admin/indhentning runs one correlated scan over posts per ingest_runs
+    // row; at twelve cycles a day a 30-day view is 360 scans, not 30.
+    await tx`CREATE INDEX IF NOT EXISTS idx_posts_first_seen ON posts(first_seen_at)`;
 
     await tx`
       CREATE TABLE IF NOT EXISTS listings (

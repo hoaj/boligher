@@ -15,19 +15,41 @@ import {
   recordIngestRun,
   setWatermark,
   upsertPosts,
+  type IngestState,
 } from "../store";
 import type { FacebookGroupPost } from "../types";
 
 /**
- * Facebook's feed order is not strictly chronological and a post can surface
- * late, so each run re-asks for a window that overlaps what we already have.
- * A duplicate costs nothing (it loses on the primary key); a missed post costs
- * a whole day.
+ * How far before the last run the fetch window opens.
+ *
+ * The watermark is a post timestamp, not a clock reading, so a uniform
+ * indexing delay needs no overlap at all: a post written after the newest
+ * visible one carries a later timestamp and is caught anyway. Only an
+ * inversion loses a post — A written before B but made visible after it — and
+ * an inversion can never exceed the spread of the delay itself. Measured, the
+ * actor's visibility horizon trails real time by 8.8-16 minutes, so twenty
+ * covers the whole observed spread.
+ *
+ * Anchored to the last run's clock, NOT to the watermark. A watermark can be
+ * days old on a quiet group, so subtracting hours from it re-buys that group's
+ * busiest hours on every single run — that is what the old six-hour overlap
+ * did, at 40-66 already-known posts a night. Measured against the clock the
+ * re-bought slice is the same whether the cron fires once or twelve times a
+ * day, which is what makes a two-hourly cadence cheaper than a daily one.
+ *
+ * Costs ~$1.86/yr per minute beyond the horizon. Deliberately NOT sized for
+ * approval queues: those run hours to days, and this actor's post.time is
+ * stamped when a post becomes visible rather than when it was written — the
+ * one provably approval-gated group in GROUP_URLS has never produced an
+ * inversion.
  */
-const OVERLAP_HOURS = 6;
+const FLOOR_MS = 20 * 60_000;
 
 /** First run for a group has no watermark — how far back to reach. */
 const COLD_START = "14 days";
+
+/** The one cycle a day that also mails, reads cost and prunes photos. */
+const DAILY_JOBS_UTC_HOUR = 5;
 
 /**
  * Concurrent Apify runs. The account allows 16384 MB of actor memory and each
@@ -37,29 +59,48 @@ const COLD_START = "14 days";
  */
 const FETCH_CONCURRENCY = 4;
 
-function sinceFor(watermark: Date | null): string {
-  if (!watermark) return COLD_START;
-  const from = new Date(watermark.getTime() - OVERLAP_HOURS * 3600_000);
-  return from.toISOString();
+export function sinceFor(state: IngestState): string {
+  if (!state.lastPostAt) return COLD_START;
+  const floor = (state.lastRunAt ?? state.lastPostAt).getTime() - FLOOR_MS;
+  // The +1s applies to the watermark leg only: onlyPostsNewerThan does not
+  // document whether it is inclusive, and re-buying the watermark post on
+  // every group on every run is worth ~$51/yr. Nothing is at risk — no two
+  // posts in the corpus share a second.
+  return new Date(Math.min(state.lastPostAt.getTime() + 1000, floor)).toISOString();
 }
 
 async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<FacebookGroupPost[]> {
-  const watermark = await getWatermark(groupUrl);
-  const since = sinceFor(watermark);
-  console.log(`[fetch] ${groupUrl}\n        since ${since}${watermark ? "" : " (cold start)"}`);
+  const state = await getWatermark(groupUrl);
+  const since = sinceFor(state);
+  console.log(`[fetch] ${groupUrl}\n        since ${since}${state.lastPostAt ? "" : " (cold start)"}`);
 
-  const run = await client.actor(ACTOR_ID).call({
-    startUrls: [{ url: groupUrl }],
-    resultsLimit: RESULTS_LIMIT,
-    viewOption: "CHRONOLOGICAL",
-    onlyPostsNewerThan: since,
-  });
+  // waitSecs, because apify-client otherwise waits forever and Railway skips a
+  // cron slot while the previous container is still Active — one hung run
+  // silently kills every slot after it. A timeout leaves status RUNNING rather
+  // than throwing, so the check below turns it into a clean per-group failure
+  // that leaves the watermark alone.
+  const run = await client.actor(ACTOR_ID).call(
+    {
+      startUrls: [{ url: groupUrl }],
+      resultsLimit: RESULTS_LIMIT,
+      viewOption: "CHRONOLOGICAL",
+      onlyPostsNewerThan: since,
+    },
+    { waitSecs: 420, maxTotalChargeUsd: 0.75 },
+  );
 
   if (run.status !== "SUCCEEDED") {
+    if (run.status === "RUNNING") await client.run(run.id).abort().catch(() => {});
     throw new Error(`Apify run ${run.id} ended ${run.status}`);
   }
 
   const { items } = await client.dataset<FacebookGroupPost>(run.defaultDatasetId).listItems();
+  // The only place the watermark advances past posts we never stored: the
+  // batch truncates newest-first, so the middle of the gap is lost for good.
+  // Without this line a truncated run looks exactly like a busy one.
+  if (items.length >= RESULTS_LIMIT) {
+    console.warn(`[fetch] ${groupUrl} TRUNCATED at ${RESULTS_LIMIT} — older posts in this window were dropped`);
+  }
   console.log(`[fetch] ${items.length} posts returned`);
   return items;
 }
@@ -172,43 +213,55 @@ async function main(runStarted: Date): Promise<void> {
 
   const { ok, failed } = await extractPending();
 
-  // Agent digests and stale-listing warnings, right after extraction so the
-  // night's new listings go out while they are hours old. Isolated like the
-  // usage block below: Resend being down is not a reason to fail an ingest
-  // that already stored posts.
-  try {
-    const notify = await runNotify();
-    console.log(
-      `[notify] ${notify.digests} digests, ${notify.warnings} stale warnings` +
-        (notify.failed ? `, ${notify.failed} failed` : ""),
-    );
-  } catch (error) {
-    console.error(`[notify] ${describe(error)}`);
-  }
+  // Housekeeping that belongs to the day, not to the cycle. The cron fires
+  // twelve times a day and exactly one of those slots is hour 05 UTC — the
+  // hour this job ran on before the cadence went up — so mail, the cost
+  // reading and the photo prune keep their old once-a-day rhythm.
+  //
+  // Ungated, digests would not duplicate content (agent_notified is keyed per
+  // listing) but a broad agent would get eight dribbles instead of one morning
+  // mail, and collectUsage would re-read three days of Apify runs every two
+  // hours. Drop below hourly and this test needs the minute too: `*/30` hits
+  // both 05:00 and 05:30 and would mail twice.
+  if (runStarted.getUTCHours() === DAILY_JOBS_UTC_HOUR) {
+    // Agent digests and stale-listing warnings, right after extraction so the
+    // night's new listings go out while they are hours old. Isolated like the
+    // usage block below: Resend being down is not a reason to fail an ingest
+    // that already stored posts.
+    try {
+      const notify = await runNotify();
+      console.log(
+        `[notify] ${notify.digests} digests, ${notify.warnings} stale warnings` +
+          (notify.failed ? `, ${notify.failed} failed` : ""),
+      );
+    } catch (error) {
+      console.error(`[notify] ${describe(error)}`);
+    }
 
-  // The nightly cost reading for /forbrug. After extraction so the night's own
-  // spend is in the numbers; isolated because a billing API being down is not
-  // a reason to fail an ingest that already stored posts.
-  try {
-    const { errors } = await collectUsage();
-    const failedProviders = errors.map((e) => e.provider).join(", ");
-    console.log(`[usage] reading stored${failedProviders ? ` (${failedProviders} failed)` : ""}`);
-  } catch (error) {
-    console.error(`[usage] ${describe(error)}`);
-  }
+    // The nightly cost reading for /forbrug. After extraction so the night's own
+    // spend is in the numbers; isolated because a billing API being down is not
+    // a reason to fail an ingest that already stored posts.
+    try {
+      const { errors } = await collectUsage();
+      const failedProviders = errors.map((e) => e.provider).join(", ");
+      console.log(`[usage] reading stored${failedProviders ? ` (${failedProviders} failed)` : ""}`);
+    } catch (error) {
+      console.error(`[usage] ${describe(error)}`);
+    }
 
-  // Retention: drop photos of listings the default view no longer shows.
-  // Isolated like usage — a failed cleanup is not a reason to fail an ingest
-  // that already stored posts.
-  try {
-    const pruned = await pruneStaleImages();
-    console.log(
-      `[prune] ${pruned.images} images removed, ${(pruned.bytes / 1024 / 1024).toFixed(1)} MB freed` +
-        (pruned.orphans ? `, ${pruned.orphans} orphaned objects swept` : "") +
-        (pruned.failed ? ` (${pruned.failed} failed)` : ""),
-    );
-  } catch (error) {
-    console.error(`[prune] ${describe(error)}`);
+    // Retention: drop photos of listings the default view no longer shows.
+    // Isolated like usage — a failed cleanup is not a reason to fail an ingest
+    // that already stored posts.
+    try {
+      const pruned = await pruneStaleImages();
+      console.log(
+        `[prune] ${pruned.images} images removed, ${(pruned.bytes / 1024 / 1024).toFixed(1)} MB freed` +
+          (pruned.orphans ? `, ${pruned.orphans} orphaned objects swept` : "") +
+          (pruned.failed ? ` (${pruned.failed} failed)` : ""),
+      );
+    } catch (error) {
+      console.error(`[prune] ${describe(error)}`);
+    }
   }
 
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
@@ -241,29 +294,34 @@ async function main(runStarted: Date): Promise<void> {
   if (extractionBroken) process.exit(1);
 }
 
-const runStartedAt = new Date();
-try {
-  await main(runStartedAt);
-} catch (error) {
-  // The failure itself must land in the run log — a crash the admin page
-  // cannot see is a night silently lost.
-  console.error(`[ingest] ${describe(error)}`);
+// Guarded like every other job entry point (see notify.ts): without it, so
+// much as importing this module — a unit test, a script reaching for one
+// helper — starts a real Apify cycle and pays for it.
+if (import.meta.main) {
+  const runStartedAt = new Date();
   try {
-    await recordIngestRun({
-      startedAt: runStartedAt,
-      ok: false,
-      fetched: 0,
-      newPosts: 0,
-      images: 0,
-      extracted: 0,
-      extractFailed: 0,
-      groupsOk: 0,
-      groupsFailed: 0,
-      error: describe(error).slice(0, 500),
-    });
-  } catch {
-    // the database being the thing that is down is the one unloggable case
+    await main(runStartedAt);
+  } catch (error) {
+    // The failure itself must land in the run log — a crash the admin page
+    // cannot see is a night silently lost.
+    console.error(`[ingest] ${describe(error)}`);
+    try {
+      await recordIngestRun({
+        startedAt: runStartedAt,
+        ok: false,
+        fetched: 0,
+        newPosts: 0,
+        images: 0,
+        extracted: 0,
+        extractFailed: 0,
+        groupsOk: 0,
+        groupsFailed: 0,
+        error: describe(error).slice(0, 500),
+      });
+    } catch {
+      // the database being the thing that is down is the one unloggable case
+    }
+    process.exit(1);
   }
-  process.exit(1);
+  process.exit(0);
 }
-process.exit(0);

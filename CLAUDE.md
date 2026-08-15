@@ -189,8 +189,16 @@ Every model call is real money, and so is every Apify run.
   deleting its `listings` row and running `bun run extract` (a deleted row is
   pending again).
 - **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
-  `bun run seed` loads them. Apify bills ~$7 per 1000 posts ($0.005/post plus
-  the $0.002 date-filter add-on; measured from run pricingInfo, Aug 2026).
+  `bun run seed` loads them. Apify bills $0.005 per post plus $0.001 per run —
+  verified to the cent against the invoice, Aug 2026. The $0.002 date-filter
+  add-on stopped being charged when the account moved FREE to BRONZE on
+  2026-08-12; `ACTOR_USD_PER_POST` said 0.007 until then and `/admin/forbrug`
+  overstated by 40%. **Importing `src/jobs/ingest.ts` used to start a paid run**
+  — the entry point is now behind `import.meta.main` like every other job.
+- **How often the cron may fire is a budget question, not a taste question.**
+  `maxMonthlyUsageUsd` on the Apify account is a hard 29, so a flat schedule
+  caps out at 90 minutes. `CADENCE.md` has the cost model, the traps that bite
+  below hourly, and the canary query.
 - Extraction is idempotent: a run with nothing new makes zero model calls.
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
   not re-paid for every night.

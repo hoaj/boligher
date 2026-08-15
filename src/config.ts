@@ -53,17 +53,24 @@ export const GROUP_URLS = [
  *   cold start.
  */
 
-/** Posts per group per run. The actor bills ~$0.007/post — see below. */
-export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 100);
+/**
+ * Posts per group per run. Never reached in steady state — the date filter
+ * stops the actor early, and the busiest group returns 5-8 posts per two-hour
+ * window. It only sizes the backlog one run can absorb after an outage: at 300
+ * that is 5.5 days of the busiest group instead of 1.8. Past the cap the batch
+ * truncates newest-first while the watermark still advances, so the middle of
+ * the gap is lost for good — see the TRUNCATED warning in jobs/ingest.ts.
+ */
+export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 300);
 
 /**
- * What one returned post costs: $0.005 per post plus the $0.002 date-filter
- * add-on our onlyPostsNewerThan input triggers (run pricingInfo, Aug 2026;
- * each run also pays $0.001 to start). Only used to estimate cost per group
- * on the admin page — Apify's own meter on /admin/forbrug stays the
- * authoritative total.
+ * What one returned post costs. The $0.002 date-filter add-on stopped being
+ * billed on 2026-08-12, when the account moved from FREE to BRONZE; every run
+ * since bills exactly 0.005 per post plus 0.001 to start the run, with zero
+ * residual over 54 runs. Only used to estimate cost per group on the admin
+ * page — Apify's own meter on /admin/forbrug stays the authoritative total.
  */
-export const ACTOR_USD_PER_POST = 0.007;
+export const ACTOR_USD_PER_POST = 0.005;
 
 /**
  * Aggregator sites whose posts are link-only spam: a teaser line, an outbound
