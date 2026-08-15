@@ -207,7 +207,9 @@
 
 <main>
   <h1 id="pageTitle">Opret opslag</h1>
-  <p class="lede" id="lede">Udlejer du et værelse eller en hel bolig i Storkøbenhavn? Opslaget vises sammen med de øvrige boligopslag på boligher.</p>
+  <!-- The rule the whole form leans on: marking the optional half is only
+       readable if the unmarked half is stated once, up top. -->
+  <p class="lede" id="lede">Udlejer du et værelse eller en hel bolig i Storkøbenhavn? Opslaget vises sammen med de øvrige boligopslag på boligher. Felter uden (valgfrit) skal udfyldes.</p>
 
   <div id="gate" hidden></div>
   <p class="state" id="state">Henter…</p>
@@ -310,7 +312,7 @@
       </label>
       <p class="err" data-err="rent_dkk"></p>
       <div class="field">
-        <span>Faste udgifter oveni (fx aconto varme eller internet)</span>
+        <span>Faste udgifter oveni (valgfrit) — fx aconto varme eller internet</span>
         <div id="extras"></div>
         <div><button type="button" class="btn" id="addExtra">Tilføj fast udgift</button></div>
       </div>
@@ -321,7 +323,7 @@
     <fieldset disabled>
       <legend>Depositum og forudbetalt leje</legend>
       <label class="field">
-        <span>Depositum</span>
+        <span>Depositum (valgfrit)</span>
         <select id="depositMonths">
           <option value="">Intet</option>
           <option value="1">1 måneds husleje</option>
@@ -336,7 +338,7 @@
       </label>
       <p class="err" data-err="deposit_dkk"></p>
       <label class="field">
-        <span>Forudbetalt leje</span>
+        <span>Forudbetalt leje (valgfrit)</span>
         <select id="prepaidMonths">
           <option value="">Ingen</option>
           <option value="1">1 måneds husleje</option>
@@ -377,7 +379,7 @@
     <fieldset disabled>
       <legend>Møblering</legend>
       <label class="field">
-        <span>Møblering</span>
+        <span>Møblering (valgfrit)</span>
         <select id="furnishing">
           <option value="">Vil du ikke oplyse</option>
           <option value="furnished">Møbleret</option>
@@ -393,7 +395,7 @@
     <fieldset id="roomOnly" hidden disabled>
       <legend>Lejer</legend>
       <label class="field">
-        <span>Udlejes til</span>
+        <span>Udlejes til (valgfrit)</span>
         <select id="gender">
           <option value="any">Alle</option>
           <option value="woman">Kvinde</option>
@@ -407,7 +409,7 @@
     </fieldset>
 
     <fieldset disabled>
-      <legend>Regler</legend>
+      <legend>Regler (valgfrit)</legend>
       <label class="check"><input type="checkbox" name="restrictions" value="no_children"><span>Ingen børn</span></label>
       <label class="check"><input type="checkbox" name="restrictions" value="no_pets"><span>Ingen kæledyr</span></label>
       <label class="check"><input type="checkbox" name="restrictions" value="no_smoking_indoors"><span>Rygning forbudt indendørs</span></label>
@@ -452,6 +454,9 @@
 
     <fieldset disabled>
       <legend>Kontakt</legend>
+      <!-- Neither field is required alone, so the "mindst én" rule has to be
+           read before the two unmarked labels, not after them. -->
+      <p class="hint">Angiv mindst én — mail eller telefon. Kontakten vises på opslaget.</p>
       <label class="field">
         <span>Mail</span>
         <input type="email" id="contactEmail" autocomplete="email">
@@ -462,7 +467,6 @@
         <input type="tel" id="contactPhone" autocomplete="tel">
       </label>
       <p class="err" data-err="contact_phone"></p>
-      <p class="hint">Angiv mindst én — mail eller telefon. Kontakten vises på opslaget.</p>
       <p class="err" data-err="contact"></p>
     </fieldset>
 
@@ -1104,7 +1108,7 @@ $("#availableFrom").min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad
 if (editId) {
   document.title = "Rediger opslag — boligher";
   $("#pageTitle").textContent = "Rediger opslag";
-  $("#lede").textContent = "Ret dit opslag og gem ændringerne.";
+  $("#lede").textContent = "Ret dit opslag og gem ændringerne. Felter uden (valgfrit) skal udfyldes.";
   submitBtn.textContent = "Gem ændringer";
 }
 
