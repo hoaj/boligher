@@ -52,10 +52,10 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  /* The create cluster owns the header's right edge — empty until /api/me
-     answers, so account and toggle never jump. It stays in the flow at zero
-     width: the auto margin is what parks the account cluster on the right
-     edge, whether or not the buttons are there. */
+  /* The create cluster owns the header's right edge. It holds the view toggle
+     from the first paint and the two create actions once /api/me answers, so the
+     row grows leftward and the account cluster the auto margin parks on the right
+     edge never jumps. */
   .create-nav { display: flex; gap: 8px; margin-left: auto; }
   /* Plain text links, same voice as the admin header nav — no frame. */
   .create-nav a,
@@ -797,6 +797,28 @@
      icon, so the two share one row down to 360px; the cap is what stops them
      stretching across a 900px results column and reading as the page's subject. */
   .chart-period .field { flex: 1 1 150px; max-width: 220px; }
+  /* Same segmented control as public/admin/admin.css, restated here because this
+     page loads no stylesheet but tokens.css. One shared border with hairlines
+     between the buttons, so the four read as one control. */
+  .seg {
+    display: flex;
+    flex: none;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .seg button {
+    padding: 7px 10px;
+    border: 0;
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--line-strong); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
 
   /* No frame of its own: the chart is the column's content the way the card
      grid is, and the empty states are .notice boxes that bring their own
@@ -847,20 +869,11 @@
     /* Inline beside the wordmark the two create buttons wrapped the account
        cluster onto a ragged second row; as a deliberate full-width row of
        their own they read as the page's actions, not header overflow. */
-    .create-nav { order: 5; flex: 1 1 auto; margin-left: 0; }
-    /* Empty it would wrap a phantom row into the gap grid. */
-    .create-nav:empty { display: none; }
-    /* Stretch to fill, but never below the label's own width: sharing the band
-       with #viewToggle left each create button 110px for a 114px label, and the
-       text broke out of its 32px box rather than the row wrapping. */
+    .create-nav { order: 5; flex: 1 1 auto; margin-left: 0; flex-wrap: wrap; }
+    /* Stretch to fill, but never below the label's own width: three controls
+       sharing the band left each one 110px for a 114px label, and the text broke
+       out of its 32px box rather than the row wrapping. */
     .create-nav > * { flex: 1; min-width: max-content; justify-content: center; }
-    /* A fourth control does not fit beside the wordmark at 360px, so it drops to
-       the band .create-nav already gives one row down — and shares it wherever
-       the three fit, rather than claiming a third 32px row of its own on every
-       phone. Neither is pinned to 100%: what fits on one line stays on one line,
-       and what does not wraps to the row it used to have. Same order, ahead of
-       .create-nav in the markup, so focus follows the row left to right. */
-    #viewToggle { order: 5; flex: 1 1 auto; }
     .account { margin-left: auto; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
@@ -923,17 +936,19 @@
 
 <header class="site-header">
   <h1 class="wordmark">boligher</h1>
-  <!-- The same filtered opslag, read the other way. A .btn so the header's own
-       32px rule catches it with the rest of the row. The label names the view
-       the press opens, and no aria-pressed: a name that flips AND a pressed
-       state announce "Opslag, trykket" while the price curve is what is on
-       screen. Which view is up is on #results' own label and the skip link. -->
-  <button type="button" class="btn" id="viewToggle">Prisudvikling</button>
-  <!-- Deliberately empty until /api/me answers: rendering "Log ind" first and
-       swapping to "Konto" a beat later would flash the wrong state at every
-       logged-in visitor. The create cluster fills only for a logged-in user —
-       these are the two actions the account menu used to bury. -->
-  <div class="create-nav" id="createNav"></div>
+  <!-- The two create actions arrive only once /api/me answers: rendering them
+       before it would flash the wrong state at every logged-in visitor, the same
+       reason the account trigger waits to swap "Log ind" for "Konto". The view
+       toggle ships in the markup instead, because it says nothing about the
+       session and must not wait for a round trip to appear — renderCreateNav()
+       inserts the pair ahead of it, so the row reads Opret, Opret, Prisudvikling.
+       The label names the view the press opens, and there is no aria-pressed: a
+       name that flips AND a pressed state announce "Opslag, trykket" while the
+       price curve is what is on screen. Which view is up is carried by #results'
+       own label and the skip link. -->
+  <div class="create-nav" id="createNav">
+    <button type="button" id="viewToggle">Prisudvikling</button>
+  </div>
   <div class="account" id="account"></div>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Vis filter</button>
 </header>
@@ -1112,10 +1127,19 @@
          markup — the chart itself has nothing to draw until /api/prices answers,
          and it is redrawn at the box's pixel width on every resize. -->
     <div id="chart" tabindex="-1">
+      <!-- The same shape the admin pages use: whole-day presets ending today,
+           with the free dates beside them. A preset stays lit only while it
+           matches the period actually drawn, so a hand-typed date puts them all
+           out rather than leaving one claiming a window it no longer shows. -->
       <div class="chart-period">
+        <div class="seg" id="pricePresets" role="group" aria-label="Faste perioder">
+          <button type="button" data-days="7" aria-pressed="false">7 dage</button>
+          <button type="button" data-days="14" aria-pressed="false">14 dage</button>
+          <button type="button" data-days="30" aria-pressed="false">30 dage</button>
+          <button type="button" data-days="90" aria-pressed="false">90 dage</button>
+        </div>
         <label class="field"><span>Fra</span><input type="date" id="priceFrom"></label>
         <label class="field"><span>Til</span><input type="date" id="priceTo"></label>
-        <button type="button" class="btn" id="priceReset">Nulstil</button>
       </div>
       <div class="chart-box" id="chartBox"></div>
     </div>
@@ -2172,6 +2196,7 @@ addEventListener("pageshow", () => refreshAges());
 const chartBoxEl = $("#chartBox");
 const priceFromEl = $("#priceFrom");
 const priceToEl = $("#priceTo");
+const pricePresetsEl = $("#pricePresets");
 
 /** false is the card grid, true the price curve — the same filters either way. */
 let chartView = false;
@@ -2183,6 +2208,15 @@ let priceInflight = null;
 let priceCustom = false;
 /** Today as the server counts it — the payload's own default `to`, never a local clock. */
 let priceToday = "";
+/** The default the server opens on, so clicking it clears the period from the URL. */
+const DEFAULT_PERIOD_DAYS = 7;
+/**
+ * The server counts today in Europe/Copenhagen and the payload carries the
+ * answer, so that is what a preset measures back from. The local fallback only
+ * covers the first press before any payload has landed, which the chart view
+ * makes very hard to reach: entering it always fires a request.
+ */
+const chartToday = () => priceToday || new Date().toISOString().slice(0, 10);
 /** Where the grid was left, so switching back is not a jump to the top. */
 let scrollInGrid = 0;
 
@@ -2408,12 +2442,18 @@ function renderChart() {
   }
 
   // The chart's own basis, which is not the count above the grid: that one is
-  // the list's, and the list stops at two weeks.
+  // the list's, and the list stops at two weeks. Whether the curve reaches past
+  // that window is now a property of the chosen period — the default week does
+  // not — so the wider claim is only made when it is true. Dropping the expiry
+  // gate always is, which is why the shorter sentence still has something to say.
   const counts = points.map((point) => point.n).sort((a, b) => a - b);
   const typical = counts[Math.floor(counts.length / 2)];
+  const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / 86_400_000 > 14;
   const note = el("p", "hint",
-    `${nf.format(series.total)} opslag med pris i perioden. Kurven ser længere tilbage end listen:`
-    + " den tæller også opslag, der er udløbet eller faldet ud af de sidste 2 uger."
+    `${nf.format(series.total)} opslag med pris i perioden. `
+    + (beyondList
+      ? "Kurven ser længere tilbage end listen: den tæller også opslag, der er udløbet eller faldet ud af de sidste 2 uger."
+      : "Kurven tæller også opslag, der er udløbet, og som listen derfor ikke viser.")
     + (typical < 5 ? ` Typisk kun ${typical} opslag pr. punkt, så enkelte priser flytter den meget.` : ""));
 
   // The numbers themselves, for anyone the svg is only an aria-label to.
@@ -2452,8 +2492,18 @@ function syncPeriod() {
   priceFromEl.value = series.from;
   priceToEl.value = series.to;
   for (const input of [priceFromEl, priceToEl]) {
+    // The archive can start before the default week, so the floor is the corpus
+    // and not `from` — otherwise the presets could not reach further back.
     input.min = series.span?.first ?? "";
     input.max = priceToday || series.to;
+  }
+  // Lit against what is DRAWN, not against what was clicked: a preset whose
+  // window the server clamped or swapped must not keep claiming the period.
+  const span = (Date.parse(series.to) - Date.parse(series.from)) / 86_400_000 + 1;
+  for (const button of pricePresetsEl.querySelectorAll("button")) {
+    const on = series.to === chartToday() && span === Number(button.dataset.days);
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-pressed", String(on));
   }
 }
 
@@ -2625,7 +2675,9 @@ function renderAccount() {
  * opens is back at the top of that panel.
  */
 function renderCreateNav() {
-  createNavEl.replaceChildren();
+  // Only this function's own pair is replaced: #viewToggle shares the row and
+  // ships in the markup, so replaceChildren() would delete it on every /api/me.
+  for (const old of createNavEl.querySelectorAll("[data-create]")) old.remove();
   const opret = el("a", null, "Opret lejemål");
   opret.href = "/opret";
   const agent = el("button", null, "Opret lejeagent");
@@ -2647,7 +2699,10 @@ function renderCreateNav() {
     }
     openAgentForm();
   });
-  createNavEl.append(opret, agent);
+  opret.dataset.create = "";
+  agent.dataset.create = "";
+  // Ahead of the toggle, which is the row's last item and already in the DOM.
+  $("#viewToggle").before(opret, agent);
 }
 
 /* What the row says about its own criteria, in both states. */
@@ -3013,10 +3068,20 @@ for (const input of [priceFromEl, priceToEl]) {
   });
 }
 
-$("#priceReset").addEventListener("click", () => {
-  // Already the default period — the payload would come back identical.
-  if (!priceCustom) return;
-  priceCustom = false;
+/* Whole days ending today, inclusive: 7 dage is the 9th through the 15th, the
+   same arithmetic resolvePeriod() and the admin bar both count with. Pressing
+   the default clears the period instead of pinning it, so the plain /?view=priser
+   link and the "7 dage" button are the same page rather than two spellings. */
+pricePresetsEl.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-days]");
+  if (!button) return;
+  const days = Number(button.dataset.days);
+  const to = chartToday();
+  priceCustom = days !== DEFAULT_PERIOD_DAYS;
+  if (priceCustom) {
+    priceFromEl.value = new Date(Date.parse(to) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+    priceToEl.value = to;
+  }
   loadPrices();
   writeUrl();
 });

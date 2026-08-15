@@ -626,6 +626,15 @@ const isDate = (value: string) => {
 const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 /**
+ * The default period, in whole days ending today — the same 7 the admin pages
+ * open on, and the same inclusive arithmetic as parsePeriod() in server.ts. The
+ * archive's own first opslag was the earlier default, but it opened the chart on
+ * a five-week tail of single-listing points: what the reader wants first is the
+ * week they are actually house-hunting in.
+ */
+export const DEFAULT_PERIOD_DAYS = 7;
+
+/**
  * The requested period, made safe. Pure, and exported for its test: both bugs
  * this logic has had were here rather than in the SQL — an impossible date
  * reaching the `::date` cast as a 500, and a bucket width measured over the
@@ -642,7 +651,10 @@ export function resolvePeriod(
   today: string,
 ): { from: string; to: string; bucket: "day" | "week" | "month" } {
   const clean = (value: string | null, fallback: string) => (value && isDate(value) ? value : fallback);
-  let from = clean(range.from, span.first ?? today);
+  const weekAgo = new Date(Date.parse(today) - (DEFAULT_PERIOD_DAYS - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  let from = clean(range.from, weekAgo);
   let to = clean(range.to, today);
   if (from > to) [from, to] = [to, from];
 
