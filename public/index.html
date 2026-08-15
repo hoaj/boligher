@@ -471,6 +471,11 @@
 
   .filter-toggle { display: none; }
 
+  /* Both belong to the overlay: with the panel standing beside the grid, every
+     tick already redraws the cards in view, so a button promising to show them
+     is a step that leads nowhere. It comes back with the overlay below. */
+  #apply { display: none; }
+
   /* ---------- lejeagent ---------- */
 
   /* The naming row sits at the top of the filter panel, not in the results
@@ -903,6 +908,7 @@
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
     .filter-toggle { display: inline-flex; }
+    #apply { display: block; }
     /* Inline beside the wordmark the two create buttons wrapped the account
        cluster onto a ragged second row; as a deliberate full-width row of
        their own they read as the page's actions, not header overflow. */
@@ -1160,10 +1166,10 @@
     </fieldset>
 
     <!-- The list already follows every tick, so this closes the round rather
-         than starting it: on a phone it shuts the overlay and puts the cards
-         back, on a wide screen it jumps to the grid the panel just filtered.
-         Clearing lives in the chips above the results, where a single filter
-         can be dropped without throwing away the other six. -->
+         than starting it: it shuts the overlay and puts the cards back. Hidden
+         where the panel is a sidebar — see #apply in the stylesheet. Clearing
+         lives in the chips above the results, where a single filter can be
+         dropped without throwing away the other six. -->
     <button type="button" class="btn primary" id="apply">Vis lejemål</button>
   </aside>
 
@@ -3166,14 +3172,10 @@ $(".sort-seg").addEventListener("change", (event) => {
   debounced();
 });
 
-/* Nothing to apply — every control already loaded on change. Open, the panel is
-   the phone's overlay and closing it is the whole action (setFiltersOpen puts
-   the scroll offset back); on a wide screen the grid is a scroll away, so focus
-   moves there instead. */
-$("#apply").addEventListener("click", () => {
-  if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
-  else $("#cards").focus();
-});
+/* Nothing to apply — every control already loaded on change. The button only
+   exists while the panel is the phone's overlay, so closing it is the whole
+   action (setFiltersOpen puts the scroll offset back). */
+$("#apply").addEventListener("click", () => setFiltersOpen(false));
 
 $("#viewToggle").addEventListener("click", () => {
   setView(!chartView);
