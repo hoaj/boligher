@@ -59,7 +59,8 @@
   .create-nav { display: flex; gap: 8px; margin-left: auto; }
   /* Plain text links, same voice as the admin header nav — no frame. */
   .create-nav a,
-  .create-nav button {
+  .create-nav button,
+  .account > button {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
@@ -72,7 +73,8 @@
     cursor: pointer;
   }
   .create-nav a:hover,
-  .create-nav button:hover { color: var(--ink); }
+  .create-nav button:hover,
+  .account > button:hover { color: var(--ink); }
   .account { position: relative; }
   /* Every control in the header is the wordmark's own box — 20px of text plus
      its padding and hairline, 32px — so the row reads as one band instead of
@@ -82,6 +84,7 @@
      outrank .filter-toggle's own display and show it on wide screens. */
   .site-header .create-nav a,
   .site-header .create-nav button,
+  .site-header .account > button,
   .site-header .btn {
     align-items: center;
     height: 32px;
@@ -934,7 +937,8 @@
 <header class="site-header">
   <h1 class="wordmark">boligher</h1>
   <!-- The two create actions arrive only once /api/me answers: rendering them
-       before it would flash the wrong state at every logged-in visitor. The view
+       before it would flash the wrong state at every logged-in visitor, the same
+       reason the account trigger waits to swap "Log ind" for "Konto". The view
        toggle ships in the markup instead, because it says nothing about the
        session and must not wait for a round trip to appear — renderCreateNav()
        inserts the pair ahead of it, so the row reads Opret, Opret, Prisudvikling.
@@ -2589,7 +2593,7 @@ let me = null;
 /**
  * Fired at module evaluation so it runs alongside the facets and the first
  * listings fetch. The cluster renders only when the answer is in: painting
- * "Log ind" first and swapping to the name a beat later would flash the wrong
+ * "Log ind" first and swapping to "Konto" a beat later would flash the wrong
  * state at every logged-in visitor. An error renders the logged-out cluster —
  * a dead /api/me is almost always no session, and an empty header forever
  * would hide login exactly when it is needed.
@@ -2608,8 +2612,7 @@ const mePromise = (async () => {
 function renderAccount() {
   renderCreateNav();
   accountEl.replaceChildren();
-  const first = (me?.name ?? "").trim().split(/\s+/)[0];
-  const trigger = el("button", "btn", me ? (first || "Konto") : "Log ind");
+  const trigger = el("button", null, me ? "Konto" : "Log ind");
   trigger.type = "button";
   trigger.setAttribute("aria-haspopup", "true");
   trigger.setAttribute("aria-expanded", "false");
@@ -2977,8 +2980,12 @@ function openAgentForm() {
   // position when the row closes.
   if (getComputedStyle(filtersEl).display === "none") setFiltersOpen(true);
   renderFilterFade();
-  name.focus();
-  name.select();
+  // Not the name field: the prefilled name is what nearly everyone keeps, so
+  // focusing it only raises the phone keyboard over the row. Focus still has to
+  // land inside the row — it is what makes Escape and Enter reach it — so it
+  // goes on the button the user is most likely to press. Opret is disabled with
+  // no filters set; Annullér never is.
+  (submit.disabled ? cancel : submit).focus();
 }
 
 // Escape dismisses like any transient row, but only from inside it — elsewhere
