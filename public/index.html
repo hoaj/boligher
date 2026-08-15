@@ -325,19 +325,22 @@
      the rightmost ~8px of the box. */
   #hoods { max-height: 208px; overflow-y: auto; overflow-x: hidden; padding-right: 12px; }
 
-  /* The price control, hand-built from one native range input: no build step
+  /* The price control, hand-built from two native range inputs: no build step
      and no libraries, and the native element is the only thing that arrives
      with arrow keys, Home/End and role="slider" already working. */
-  .slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .slider-head label { font-size: 13px; color: var(--muted); }
-  .slider-head .slider-value {
-    width: 9ch;
+  .range-label { font-size: 13px; color: var(--muted); }
+  .range-head { display: flex; align-items: center; gap: 8px; color: var(--faint); }
+  .range-head .slider-value {
+    /* The 280px panel has no room for a label and two boxes on one line, so
+       the pair gets its own row and splits it. */
+    flex: 1;
+    min-width: 0;
     padding: 4px 6px;
-    text-align: right;
+    text-align: center;
     font-size: 15px;
     font-weight: 600;
-    /* Tabular figures, or the readout shoves the label sideways on every step
-       as "9.000" becomes "10.000". */
+    /* Tabular figures, or the readout shoves its neighbour sideways on every
+       step as "9.000" becomes "10.000". */
     font-variant-numeric: tabular-nums;
   }
   .slider-scale {
@@ -361,15 +364,32 @@
        the input keeps only the horizontal axis. */
     touch-action: pan-y;
   }
-  /* --fill is the percentage renderRent() last wrote — 0% at "Alle priser", so
-     a resting slider shows an empty track instead of looking like a max cap. */
-  input[type="range"]::-webkit-slider-runnable-track {
+  input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: transparent; }
+  input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: transparent; }
+  /* Two inputs share one row, so the track is drawn once by the wrapper from
+     the two percentages render() writes, and neither native track paints. The
+     inputs themselves are transparent to the pointer or the top one would
+     swallow every grab at the bottom thumb; only the thumbs take events, which
+     costs click-to-jump on the track and keeps both thumbs reachable. */
+  .range { position: relative; height: 44px; }
+  .range input[type="range"] { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+  .range::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    /* Centres the 4px bar on the 44px row, where both engines lay their own
+       track out, so the thumbs sit on it. */
+    top: 20px;
     height: 4px;
     border-radius: 999px;
-    background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line) var(--fill, 0%));
+    background: linear-gradient(to right,
+      var(--line) var(--from, 0%), var(--accent) var(--from, 0%),
+      var(--accent) var(--to, 100%), var(--line) var(--to, 100%));
   }
-  input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--line); }
-  input[type="range"]::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent); }
+  .range input[type="range"]::-webkit-slider-thumb { pointer-events: auto; }
+  .range input[type="range"]::-moz-range-thumb { pointer-events: auto; }
+  input[type="range"]::-moz-range-progress { height: 4px; background: transparent; }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
@@ -1010,36 +1030,47 @@
     <fieldset>
       <legend>Pris</legend>
       <div class="field">
-        <div class="slider-head">
-          <label for="rentMax">Maks. husleje inkl. faste udgifter</label>
-          <!-- A real input, not an <output>: a finger on a 315px track lands
-               within ±2 stops of where it aimed, so the precise path is typing.
-               Both controls write the same cap; the ladder snaps a typed value. -->
-          <input type="number" class="slider-value" id="rentMaxNum" inputmode="numeric" min="0"
-                 placeholder="Alle" aria-label="Maks. husleje i kroner">
+        <span class="range-label">Husleje inkl. faste udgifter</span>
+        <!-- Real inputs, not <output>s: a finger on a 280px track lands within
+             ±2 stops of where it aimed, so the precise path is typing. Each one
+             writes its own end of the range; the ladder snaps a typed value. -->
+        <div class="range-head">
+          <input type="number" class="slider-value range-num" id="rentMinNum" inputmode="numeric" min="0"
+                 placeholder="Fra" aria-label="Laveste husleje i kroner">
+          <span aria-hidden="true">–</span>
+          <input type="number" class="slider-value range-num" id="rentMaxNum" inputmode="numeric" min="0"
+                 placeholder="Til" aria-label="Højeste husleje i kroner">
         </div>
-        <!-- min/max/value are set in JS from RENT_STOPS, so the ladder and the
-             control cannot drift apart. -->
-        <input type="range" id="rentMax" min="0" step="1">
-        <div class="slider-scale" aria-hidden="true"><span>3.000 kr.</span><span>Alle priser</span></div>
+        <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
+             thumbs cannot drift apart. -->
+        <div class="range">
+          <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje">
+          <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje">
+        </div>
+        <div class="slider-scale" aria-hidden="true"><span>0 kr.</span><span>20.000+ kr.</span></div>
       </div>
     </fieldset>
 
     <fieldset>
       <legend>Størrelse</legend>
       <div class="field">
-        <div class="slider-head">
-          <!-- The server filters on the figure the card prints — the room for
-               a room offer, otherwise the whole home — so the label cannot
-               say "værelse". -->
-          <label for="sqmMin">Mindste størrelse (kvm)</label>
-          <input type="number" class="slider-value" id="sqmMinNum" inputmode="numeric" min="0"
-                 placeholder="Alle" aria-label="Mindste størrelse i kvm">
+        <!-- The server filters on the figure the card prints — the room for
+             a room offer, otherwise the whole home — so the label cannot
+             say "værelse". -->
+        <span class="range-label">Størrelse (kvm)</span>
+        <div class="range-head">
+          <input type="number" class="slider-value range-num" id="sqmMinNum" inputmode="numeric" min="0"
+                 placeholder="Fra" aria-label="Mindste størrelse i kvm">
+          <span aria-hidden="true">–</span>
+          <input type="number" class="slider-value range-num" id="sqmMaxNum" inputmode="numeric" min="0"
+                 placeholder="Til" aria-label="Største størrelse i kvm">
         </div>
-        <!-- min/max/value are set in JS from SQM_STOPS, same regime as the
-             price slider above. -->
-        <input type="range" id="sqmMin" min="0" step="1">
-        <div class="slider-scale" aria-hidden="true"><span>Alle størrelser</span><span>200 kvm</span></div>
+        <!-- Same regime as the price range above, from SQM_STOPS. -->
+        <div class="range">
+          <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse">
+          <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse">
+        </div>
+        <div class="slider-scale" aria-hidden="true"><span>0 kvm</span><span>200+ kvm</span></div>
       </div>
     </fieldset>
 
@@ -1338,7 +1369,130 @@ let offset = 0;
 /** How many rows the current filters match server-side; null if the API omitted it. */
 let matchCount = null;
 
-/* ---------- price slider ---------- */
+/* ---------- price and size ranges ---------- */
+
+/**
+ * One phrase for a range whose ends are both optional. Same wording as the
+ * server's rangeLabel(), so a chip, a composed agent name and the name the
+ * server would have given it are the same string.
+ */
+function rangeLabel(min, max, unit) {
+  // Both thumbs on one stop is reachable by pushing, and "40-40 kvm" names it
+  // twice.
+  if (min != null && min === max) return `${nf.format(min)} ${unit}`;
+  if (min != null && max != null) return `${nf.format(min)}-${nf.format(max)} ${unit}`;
+  if (min != null) return `mindst ${nf.format(min)} ${unit}`;
+  if (max != null) return `maks. ${nf.format(max)} ${unit}`;
+  return null;
+}
+
+/**
+ * A two-thumb range over a ladder of stops, from two native range inputs on one
+ * track. Positions run 0..stops.length + 1 and the two ends are the OFF
+ * positions: 0 is "no floor", the last is "no cap". A slider is always
+ * somewhere, so the ends have to mean "not filtering" — otherwise an untouched
+ * panel would carry a rentMin and a rentMax into every URL it writes.
+ */
+function rangeControl({ stops, ids, text }) {
+  const OFF = stops.length + 1;
+  const minEl = $(`#${ids.min}`);
+  const maxEl = $(`#${ids.max}`);
+  const minNumEl = $(`#${ids.minNum}`);
+  const maxNumEl = $(`#${ids.maxNum}`);
+  const track = minEl.parentElement;
+  minEl.max = String(OFF);
+  maxEl.max = String(OFF);
+
+  // A pushed thumb can come to rest on an OFF position, so reading a stop
+  // clamps into the ladder; what the OFF positions mean is decided just below.
+  const stopAt = (pos) => stops[Math.min(Math.max(pos, 1), stops.length) - 1];
+  const low = () => (Number(minEl.value) <= 0 ? null : stopAt(Number(minEl.value)));
+  const high = () => (Number(maxEl.value) >= OFF ? null : stopAt(Number(maxEl.value)));
+
+  /**
+   * Nearest stop to a value from a URL this page did not write, or typed by
+   * hand. The thumb and the applied filter have to agree, and load() rewrites
+   * the address bar from currentParams(), so the snapped value is the one that
+   * actually ran. The null guard is load-bearing: an absent parameter must rest
+   * at its own OFF position, and Number(null) is 0, which would otherwise snap
+   * every cold visit onto the bottom stop and a near-empty page.
+   */
+  function posOf(value, off) {
+    if (value == null || value === "") return off;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return off;
+    // A bound past the end of the ladder is no bound at all: a 25.000 kr. cap
+    // must not quietly become a 20.000 kr. one.
+    if (off === OFF && n > stops[stops.length - 1]) return OFF;
+    if (off === 0 && n < stops[0]) return 0;
+    let best = 0;
+    for (let i = 1; i < stops.length; i++) {
+      if (Math.abs(stops[i] - n) < Math.abs(stops[best] - n)) best = i;
+    }
+    return best + 1;
+  }
+
+  /**
+   * Runs on every `input`, so it stays free of layout reads and network: the
+   * readouts have to track the thumbs at 60fps while the query behind them is
+   * debounced.
+   */
+  function render() {
+    track.style.setProperty("--from", `${(Number(minEl.value) / OFF) * 100}%`);
+    track.style.setProperty("--to", `${(Number(maxEl.value) / OFF) * 100}%`);
+    // Never fight the person typing in it.
+    if (document.activeElement !== minNumEl) minNumEl.value = low() == null ? "" : String(low());
+    if (document.activeElement !== maxNumEl) maxNumEl.value = high() == null ? "" : String(high());
+    // role="slider" announces aria-valuenow, which here is a ladder index and
+    // means nothing out loud.
+    minEl.setAttribute("aria-valuetext", text(low(), "min"));
+    maxEl.setAttribute("aria-valuetext", text(high(), "max"));
+  }
+
+  /**
+   * The end the user just moved pushes the other rather than being blocked by
+   * it: two thumbs that met would otherwise have no way apart. `winner` is the
+   * end that keeps its value.
+   */
+  function settle(winner) {
+    if (Number(minEl.value) > Number(maxEl.value)) {
+      if (winner === minEl) maxEl.value = minEl.value;
+      else minEl.value = maxEl.value;
+    }
+    render();
+  }
+
+  const assign = (from, to) => {
+    minEl.value = String(posOf(from, 0));
+    maxEl.value = String(posOf(to, OFF));
+  };
+
+  // A typed number is applied on change (blur/Enter), never mid-keystroke —
+  // "6" on the way to "6000" must not run as a 3.000 kr. floor.
+  for (const el of [minNumEl, maxNumEl]) {
+    el.addEventListener("change", () => {
+      assign(minNumEl.value, maxNumEl.value);
+      settle(el === minNumEl ? minEl : maxEl);
+      debounced();
+    });
+  }
+
+  const control = {
+    /** [floor, cap] in the ladder's own unit; null for an end that is off. */
+    values: () => [low(), high()],
+    owns: (target) => target === minEl || target === maxEl,
+    drag: (target) => settle(target),
+    /** An inverted pair — only ever hand-written into the URL — loses its floor
+     *  rather than its cap, so it widens instead of matching nothing. */
+    set(from, to) {
+      assign(from, to);
+      settle(maxEl);
+    },
+    reset: () => control.set(null, null),
+  };
+  control.reset();
+  return control;
+}
 
 /**
  * Stops in kroner, finest where the listings are. Over the live corpus 70 of
@@ -1354,97 +1508,38 @@ const RENT_STOPS = [];
 for (let kr = 3000; kr <= 8000; kr += 250) RENT_STOPS.push(kr);
 for (let kr = 8500; kr <= 12500; kr += 500) RENT_STOPS.push(kr);
 for (let kr = 13000; kr <= 20000; kr += 1000) RENT_STOPS.push(kr);
-/**
- * One past the last price, and where the control rests. A slider is always
- * somewhere, so the top position has to mean "no cap" — otherwise an untouched
- * panel would carry a rentMax into every URL it writes.
- */
-const RENT_OFF = RENT_STOPS.length;
-
-const rentEl = $("#rentMax");
-const rentNumEl = $("#rentMaxNum");
-rentEl.max = String(RENT_OFF);
-rentEl.value = String(RENT_OFF);
-
-const rentKr = (index) => (index >= RENT_OFF ? null : (RENT_STOPS[index] ?? null));
-const rentValue = () => rentKr(Number(rentEl.value));
 
 /**
- * Nearest stop to a kroner value, for a URL this page did not write or a
- * number typed by hand. The thumb and the applied filter have to agree, and
- * load() rewrites the address bar from currentParams(), so the snapped value
- * is the one that actually ran. The null guard is load-bearing: an absent
- * parameter must rest at "Alle priser", and Number(null) is 0, which would
- * otherwise snap every cold visit to a 3.000 kr cap and a near-empty page.
+ * Spelled out because the printed figures are a bare "kr.": monthly is implicit
+ * on screen, and only here does it get said.
  */
-function rentIndex(kr) {
-  if (kr == null || kr === "") return RENT_OFF;
-  const n = Number(kr);
-  if (!Number.isFinite(n) || n <= 0 || n > RENT_STOPS[RENT_STOPS.length - 1]) return RENT_OFF;
-  let best = 0;
-  for (let i = 1; i < RENT_STOPS.length; i++) {
-    if (Math.abs(RENT_STOPS[i] - n) < Math.abs(RENT_STOPS[best] - n)) best = i;
-  }
-  return best;
-}
-
-/**
- * Runs on every `input`, so it stays free of layout reads and network: the
- * number has to track the thumb at 60fps while the query behind it is
- * debounced.
- */
-function renderRent() {
-  const kr = rentValue();
-  rentEl.style.setProperty("--fill", kr == null ? "0%" : `${(Number(rentEl.value) / RENT_OFF) * 100}%`);
-  // Never fight the person typing in it.
-  if (document.activeElement !== rentNumEl) rentNumEl.value = kr == null ? "" : String(kr);
-  // role="slider" announces aria-valuenow, which here is a ladder index and
-  // means nothing out loud. Spelled out because the printed figures are a bare
-  // "kr.": monthly is implicit on screen, and only here does it get said.
-  rentEl.setAttribute("aria-valuetext", kr == null ? "Alle priser, intet loft" : `${nf.format(kr)} kr. om måneden`);
-}
-
-/* ---------- size slider ---------- */
+const rentRange = rangeControl({
+  stops: RENT_STOPS,
+  ids: { min: "rentMin", max: "rentMax", minNum: "rentMinNum", maxNum: "rentMaxNum" },
+  text: (kr, end) =>
+    kr == null
+      ? (end === "min" ? "Ingen mindstepris" : "Alle priser, intet loft")
+      : `${nf.format(kr)} kr. om måneden`,
+});
 
 /**
  * Stops in kvm, finest where the rooms are: the corpus is mostly 8–25 kvm
  * rooms with a tail of whole homes, so 1 kvm steps to 30, then coarser bands
- * to the 200 kvm ceiling. Index 0 is "no minimum" — a floor's natural rest is
- * the far left, the mirror of the rent cap resting at "Alle priser" on the
- * right. Both controls show an empty track at rest.
+ * to the 200 kvm ceiling.
  */
 const SQM_STOPS = [];
 for (let kvm = 5; kvm <= 30; kvm += 1) SQM_STOPS.push(kvm);
 for (let kvm = 35; kvm <= 100; kvm += 5) SQM_STOPS.push(kvm);
 for (let kvm = 110; kvm <= 200; kvm += 10) SQM_STOPS.push(kvm);
 
-const sqmEl = $("#sqmMin");
-const sqmNumEl = $("#sqmMinNum");
-sqmEl.max = String(SQM_STOPS.length);
-sqmEl.value = "0";
-
-const sqmKvm = (index) => (index <= 0 ? null : (SQM_STOPS[index - 1] ?? null));
-const sqmValue = () => sqmKvm(Number(sqmEl.value));
-
-/** Nearest stop to a typed or URL-borne kvm value; 0 ("Alle") when absent. */
-function sqmIndex(kvm) {
-  if (kvm == null || kvm === "") return 0;
-  const n = Number(kvm);
-  if (!Number.isFinite(n) || n <= 0) return 0;
-  let best = 0;
-  for (let i = 1; i < SQM_STOPS.length; i++) {
-    if (Math.abs(SQM_STOPS[i] - n) < Math.abs(SQM_STOPS[best] - n)) best = i;
-  }
-  return best + 1;
-}
-
-function renderSqm() {
-  const kvm = sqmValue();
-  sqmEl.style.setProperty("--fill", kvm == null ? "0%" : `${(Number(sqmEl.value) / SQM_STOPS.length) * 100}%`);
-  // Never fight the person typing in it.
-  if (document.activeElement !== sqmNumEl) sqmNumEl.value = kvm == null ? "" : String(kvm);
-  sqmEl.setAttribute("aria-valuetext", kvm == null ? "Ingen mindste størrelse" : `Mindst ${nf.format(kvm)} kvm`);
-}
+const sqmRange = rangeControl({
+  stops: SQM_STOPS,
+  ids: { min: "sqmMin", max: "sqmMax", minNum: "sqmMinNum", maxNum: "sqmMaxNum" },
+  text: (kvm, end) =>
+    kvm == null
+      ? (end === "min" ? "Ingen mindste størrelse" : "Ingen største størrelse")
+      : `${end === "min" ? "Mindst" : "Højst"} ${nf.format(kvm)} kvm`,
+});
 
 /* ---------- filter state <-> URL ---------- */
 
@@ -1453,12 +1548,14 @@ function currentParams() {
   for (const name of ["form", "shared", "neighborhood", "furnishing", "cpr", "period"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
-  // The top stop is "no cap" and the bottom one "no floor", so a default
+  // Each slider's two end positions are "no floor" and "no cap", so a default
   // panel still writes an empty query.
-  const rentMax = rentValue();
+  const [rentMin, rentMax] = rentRange.values();
+  if (rentMin != null) p.set("rentMin", String(rentMin));
   if (rentMax != null) p.set("rentMax", String(rentMax));
-  const sqmMin = sqmValue();
+  const [sqmMin, sqmMax] = sqmRange.values();
   if (sqmMin != null) p.set("roomSqmMin", String(sqmMin));
+  if (sqmMax != null) p.set("roomSqmMax", String(sqmMax));
   const from = $("#availableFrom").value.trim();
   if (from) p.set("availableFrom", from);
   const q = $("#q").value.trim();
@@ -1490,8 +1587,8 @@ function restore(p) {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) {
     box.checked = p.getAll(box.name).includes(box.value);
   }
-  rentEl.value = String(rentIndex(p.get("rentMax")));
-  sqmEl.value = String(sqmIndex(p.get("roomSqmMin")));
+  rentRange.set(p.get("rentMin"), p.get("rentMax"));
+  sqmRange.set(p.get("roomSqmMin"), p.get("roomSqmMax"));
   $("#availableFrom").value = p.get("availableFrom") ?? "";
   $("#q").value = p.get("q") ?? "";
   $("#qualityOnly").checked = p.get("quality") === "1";
@@ -1504,20 +1601,16 @@ function restore(p) {
   priceToEl.value = p.get("to") ?? "";
   priceCustom = Boolean(priceFromEl.value || priceToEl.value);
   setView(p.get("view") === "priser");
-  renderRent();
-  renderSqm();
 }
 
 function clearAll() {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) box.checked = false;
   for (const id of ["#availableFrom", "#q"]) $(id).value = "";
-  rentEl.value = String(RENT_OFF);
-  sqmEl.value = "0";
+  rentRange.reset();
+  sqmRange.reset();
   $("#qualityOnly").checked = false;
   $("#includeExpired").checked = false;
   setSort("newest");
-  renderRent();
-  renderSqm();
 }
 
 /**
@@ -1527,10 +1620,10 @@ function clearAll() {
 function activeFilters() {
   const out = [];
   if ($("#qualityOnly").checked) out.push("slå “Skjul opslag uden pris, boligform eller område” fra");
-  const rentMax = rentValue();
-  if (rentMax != null) out.push(`hæve maks. husleje (${nf.format(rentMax)} kr.)`);
-  const sqmMin = sqmValue();
-  if (sqmMin != null) out.push(`sænke mindste størrelse (${nf.format(sqmMin)} kvm)`);
+  const rent = rangeLabel(...rentRange.values(), "kr.");
+  if (rent) out.push(`udvide huslejen (${rent})`);
+  const sqm = rangeLabel(...sqmRange.values(), "kvm");
+  if (sqm) out.push(`udvide størrelsen (${sqm})`);
   if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
   const hoods = checkedValues("neighborhood");
   if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
@@ -1576,12 +1669,12 @@ function chipsFor() {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
-  // The undo has to re-render, or removing the chip leaves "6.000" printed
-  // next to a slider that no longer filters.
-  const rentMax = rentValue();
-  if (rentMax != null) add(`maks. ${nf.format(rentMax)} kr.`, () => { rentEl.value = String(RENT_OFF); renderRent(); });
-  const sqmMin = sqmValue();
-  if (sqmMin != null) add(`mindst ${nf.format(sqmMin)} kvm`, () => { sqmEl.value = "0"; renderSqm(); });
+  // One chip per range, dropping both ends: reset() re-renders, or removing the
+  // chip would leave "6.000" printed next to a slider that no longer filters.
+  const rent = rangeLabel(...rentRange.values(), "kr.");
+  if (rent) add(rent, () => rentRange.reset());
+  const sqm = rangeLabel(...sqmRange.values(), "kvm");
+  if (sqm) add(sqm, () => sqmRange.reset());
   if ($("#availableFrom").value) {
     add(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`, () => { $("#availableFrom").value = ""; });
   }
@@ -2781,10 +2874,10 @@ function composedAgentName() {
   parts.push(...checkedValues("neighborhood"));
   parts.push(...checkedLabels("furnishing"));
   parts.push(...checkedLabels("cpr"));
-  const rentMax = rentValue();
-  if (rentMax != null) parts.push(`maks. ${nf.format(rentMax)} kr.`);
-  const sqmMin = sqmValue();
-  if (sqmMin != null) parts.push(`mindst ${nf.format(sqmMin)} kvm`);
+  const rent = rangeLabel(...rentRange.values(), "kr.");
+  if (rent) parts.push(rent);
+  const sqm = rangeLabel(...sqmRange.values(), "kvm");
+  if (sqm) parts.push(sqm);
   if ($("#availableFrom").value) {
     parts.push(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`);
   }
@@ -3028,25 +3121,15 @@ $("#filters").addEventListener("input", (event) => {
   // The naming row shares the panel: typing an agent name is not a filter
   // change and must not spend a request per keystroke.
   if (agentFormEl.contains(event.target)) return;
-  // A typed number is applied on change (blur/Enter), never mid-keystroke —
-  // "6" on the way to "6000" must not run as a 3.000 kr cap.
-  if (event.target === rentNumEl || event.target === sqmNumEl) return;
+  // A typed number is applied on change (blur/Enter) by the range control
+  // itself, never mid-keystroke — "6" on the way to "6000" must not run as a
+  // 3.000 kr. cap.
+  if (event.target.classList.contains("range-num")) return;
   // The readout is the only feedback during a drag, so it is not debounced
   // with the query.
-  if (event.target === rentEl) renderRent();
-  if (event.target === sqmEl) renderSqm();
-  debounced();
-});
-
-rentNumEl.addEventListener("change", () => {
-  rentEl.value = String(rentIndex(rentNumEl.value));
-  renderRent();
-  debounced();
-});
-
-sqmNumEl.addEventListener("change", () => {
-  sqmEl.value = String(sqmIndex(sqmNumEl.value));
-  renderSqm();
+  for (const range of [rentRange, sqmRange]) {
+    if (range.owns(event.target)) range.drag(event.target);
+  }
   debounced();
 });
 

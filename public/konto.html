@@ -745,6 +745,21 @@ const GENDER_LABEL = {
 };
 
 /**
+ * One phrase for a range whose ends are both optional, spelled as index.html's
+ * chip and the server's rangeLabel() spell it. Null when the agent set neither
+ * end, so the caller pushes no chip.
+ */
+function rangeLabel(min, max, unit) {
+  const from = Number(min) > 0 ? Number(min) : null;
+  const to = Number(max) > 0 ? Number(max) : null;
+  if (from !== null && from === to) return `${nf.format(from)} ${unit}`;
+  if (from !== null && to !== null) return `${nf.format(from)}-${nf.format(to)} ${unit}`;
+  if (from !== null) return `mindst ${nf.format(from)} ${unit}`;
+  if (to !== null) return `maks. ${nf.format(to)} ${unit}`;
+  return null;
+}
+
+/**
  * The stored query string is serializeFilters()'s canonical wire format —
  * matching criteria only, defaults omitted — so every key here is a criterion
  * worth a chip, and an empty string means the agent watches everything.
@@ -762,10 +777,10 @@ function criteriaChips(query) {
   for (const value of p.getAll("furnishing")) chips.push(FURNISHING_LABEL[value] ?? value);
   for (const value of p.getAll("cpr")) chips.push(CPR_LABEL[value] ?? value);
   for (const value of p.getAll("gender")) chips.push(GENDER_LABEL[value] ?? value);
-  const rentMax = Number(p.get("rentMax"));
-  if (rentMax > 0) chips.push(`maks. ${nf.format(rentMax)} kr.`);
-  const sqmMin = Number(p.get("roomSqmMin"));
-  if (sqmMin > 0) chips.push(`mindst ${nf.format(sqmMin)} kvm`);
+  const rent = rangeLabel(p.get("rentMin"), p.get("rentMax"), "kr.");
+  if (rent) chips.push(rent);
+  const sqm = rangeLabel(p.get("roomSqmMin"), p.get("roomSqmMax"), "kvm");
+  if (sqm) chips.push(sqm);
   const from = p.get("availableFrom");
   if (from) chips.push(`indflytning senest ${shortDate(from) ?? from}`);
   if (p.get("quality") === "1") chips.push("kun opslag med pris, boligform og område");

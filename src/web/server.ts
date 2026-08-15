@@ -467,7 +467,8 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  */
 const AGENT_QUERY_KEYS = new Set([
   "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "cpr", "gender",
-  "rentMax", "roomSqmMin", "availableFrom", "period", "q", "quality", "includeUnknown",
+  "rentMin", "rentMax", "roomSqmMin", "roomSqmMax",
+  "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
 
 /** How many agents one user may keep — enough for real use, a lid on abuse. */
@@ -515,6 +516,21 @@ const GENDER_LABEL: Record<string, string> = {
   woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
 };
 
+/**
+ * One phrase for a range whose ends are both optional, spelled exactly as
+ * index.html's chip for the same filter. Null when neither end is set, so the
+ * caller pushes nothing.
+ */
+function rangeLabel(min: number | null, max: number | null, unit: string): string | null {
+  // Both thumbs on one stop is reachable by pushing, and "40-40 kvm" names it
+  // twice.
+  if (min !== null && min === max) return `${nf.format(min)} ${unit}`;
+  if (min !== null && max !== null) return `${nf.format(min)}-${nf.format(max)} ${unit}`;
+  if (min !== null) return `mindst ${nf.format(min)} ${unit}`;
+  if (max !== null) return `maks. ${nf.format(max)} ${unit}`;
+  return null;
+}
+
 /** Danish default name for an agent created without one, in the chips' order. */
 function defaultAgentName(f: Filters): string {
   const parts: string[] = [];
@@ -532,8 +548,10 @@ function defaultAgentName(f: Filters): string {
   for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
   for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
   for (const value of f.periods) parts.push(PERIOD_LABEL[value] ?? value);
-  if (f.rentMax !== null) parts.push(`maks. ${nf.format(f.rentMax)} kr.`);
-  if (f.roomSqmMin !== null) parts.push(`mindst ${nf.format(f.roomSqmMin)} kvm`);
+  const rent = rangeLabel(f.rentMin, f.rentMax, "kr.");
+  if (rent) parts.push(rent);
+  const sqm = rangeLabel(f.roomSqmMin, f.roomSqmMax, "kvm");
+  if (sqm) parts.push(sqm);
   if (f.availableFrom) parts.push(`indflytning senest ${shortDate(f.availableFrom)}`);
   if (f.qualityOnly) parts.push("kun opslag med pris, boligform og område");
   return parts.length ? parts.join(", ") : "Alle opslag";
