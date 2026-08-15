@@ -14,8 +14,16 @@ export interface Filters {
   forms: string[];
   /** Dwelling values; the panel's "Kollektiv/kollegie" tick maps to two of them. */
   dwellings: string[];
+  /**
+   * The two ends of the price and size ranges. Both halves are optional and
+   * independent: the panel's sliders rest at "no floor" and "no cap", so an
+   * untouched control writes neither — and the old one-ended links and stored
+   * agents that only ever carried rentMax/roomSqmMin keep meaning what they did.
+   */
+  rentMin: number | null;
   rentMax: number | null;
   roomSqmMin: number | null;
+  roomSqmMax: number | null;
   availableFrom: string | null;
   /** Month buckets from PERIODS, plus "open" for an unlimited tenancy. */
   periods: string[];
@@ -53,8 +61,10 @@ export const DEFAULT_FILTERS: Filters = {
   types: [],
   forms: [],
   dwellings: [],
+  rentMin: null,
   rentMax: null,
   roomSqmMin: null,
+  roomSqmMax: null,
   availableFrom: null,
   periods: [],
   furnishing: [],
@@ -137,8 +147,10 @@ export function parseFilters(url: URL): Filters {
     cpr: list("cpr"),
     gender: list("gender"),
     periods: list("period"),
+    rentMin: num("rentMin"),
     rentMax: num("rentMax"),
     roomSqmMin: num("roomSqmMin"),
+    roomSqmMax: num("roomSqmMax"),
     availableFrom: url.searchParams.get("availableFrom") || null,
     search: url.searchParams.get("q") || null,
     includeUnknown: url.searchParams.get("includeUnknown") !== "0",
@@ -178,8 +190,10 @@ export function serializeFilters(f: Filters): string {
   for (const value of f.cpr) p.append("cpr", value);
   for (const value of f.gender) p.append("gender", value);
   for (const value of f.periods) p.append("period", value);
+  if (f.rentMin !== null) p.set("rentMin", String(f.rentMin));
   if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
   if (f.roomSqmMin !== null) p.set("roomSqmMin", String(f.roomSqmMin));
+  if (f.roomSqmMax !== null) p.set("roomSqmMax", String(f.roomSqmMax));
   if (f.availableFrom) p.set("availableFrom", f.availableFrom);
   if (f.search) p.set("q", f.search);
   if (f.qualityOnly) p.set("quality", "1");
@@ -523,8 +537,12 @@ function listingWhere(
     );
   };
 
+  // Each end is its own clause, so a listing with no price still escapes both
+  // through includeUnknown rather than being deleted by the half it can't answer.
+  if (f.rentMin !== null) nullable("l.rent_all_in", ">=", f.rentMin);
   if (f.rentMax !== null) nullable("l.rent_all_in", "<=", f.rentMax);
   if (f.roomSqmMin !== null) nullable(DISPLAYED_SQM, ">=", f.roomSqmMin);
+  if (f.roomSqmMax !== null) nullable(DISPLAYED_SQM, "<=", f.roomSqmMax);
   // available_from is stored as an ISO text column, so `<=` sorts as dates do.
   // An asap listing offers the next 1st a mover can realistically hit — the
   // following month's when the 1st is under a week out. A question about
