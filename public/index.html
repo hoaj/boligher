@@ -2062,7 +2062,7 @@ function renderCreateNav() {
 
 /* What the row says about its own criteria, in both states. */
 const AGENT_SCOPE_NOTE = "Agenten gemmer filtrene herover og mailer dig nye opslag, der matcher.";
-const AGENT_EMPTY_NOTE = "Vælg mindst ét filter, før du kan oprette lejeagenten — ellers ville den maile hvert eneste nye opslag.";
+const AGENT_EMPTY_NOTE = () => ["Vælg ", el("strong", null, "mindst ét filter"), ", før du kan oprette lejeagenten."];
 
 /**
  * The row opens in any state; an agent with no criteria would mail every new
@@ -2076,7 +2076,7 @@ function syncAgentForm() {
   const submit = agentFormEl.querySelector(".agent-submit");
   if (submit) submit.disabled = empty;
   const note = agentFormEl.querySelector(".agent-scope-note");
-  if (note) note.textContent = empty ? AGENT_EMPTY_NOTE : AGENT_SCOPE_NOTE;
+  if (note) note.replaceChildren(...(empty ? AGENT_EMPTY_NOTE() : [AGENT_SCOPE_NOTE]));
   // The prefill is a description of the filters, so it follows them — until
   // the user types, after which it is theirs and nothing overwrites it.
   const name = agentFormEl.querySelector("input");
