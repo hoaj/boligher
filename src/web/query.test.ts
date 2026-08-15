@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 // set. resolvePeriod never opens a connection, so any string will do — and
 // setting it here keeps the test independent of whatever the shell exports.
 process.env.DATABASE_URL ??= "postgresql://unused";
-const { resolvePeriod } = await import("./query");
+const { resolvePeriod, parseFilters, serializeFilters } = await import("./query");
 
 const SPAN = { first: "2026-07-27", last: "2026-08-15" };
 const TODAY = "2026-08-15";
@@ -63,6 +63,23 @@ test("bucket widens once the data itself is wide", () => {
   expect(resolvePeriod({ from: "2025-08-15", to: TODAY }, year, TODAY).bucket).toBe("week");
   const decade = { first: "2016-08-15", last: "2026-08-15" };
   expect(resolvePeriod({ from: "2016-08-15", to: TODAY }, decade, TODAY).bucket).toBe("month");
+});
+
+// serializeFilters has to stay parseFilters' inverse for the matching fields:
+// agents.query is re-parsed every night, so an end that survives the round trip
+// in only one direction silently rewrites what a stored agent matches.
+test("both ends of the price and size ranges round-trip", () => {
+  const query = "rentMin=4000&rentMax=9000&roomSqmMin=15&roomSqmMax=60";
+  const f = parseFilters(new URL(`https://x/api/listings?${query}`));
+  expect([f.rentMin, f.rentMax, f.roomSqmMin, f.roomSqmMax]).toEqual([4000, 9000, 15, 60]);
+  expect(serializeFilters(f)).toBe(query);
+});
+
+// The one-ended agents stored before the ranges existed.
+test("a one-ended range keeps its one end and gains no other", () => {
+  const f = parseFilters(new URL("https://x/api/listings?rentMax=9000&roomSqmMin=15"));
+  expect([f.rentMin, f.roomSqmMax]).toEqual([null, null]);
+  expect(serializeFilters(f)).toBe("rentMax=9000&roomSqmMin=15");
 });
 
 test("a period ending before the archive begins is empty, not negative", () => {
