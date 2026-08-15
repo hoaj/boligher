@@ -284,7 +284,7 @@ bun run dev         # http://localhost:4173
 | Repo | https://github.com/hoaj/boligher (private) |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
-| Worker cron | `0 5 * * *` UTC, restart policy `NEVER` |
+| Worker cron | `0 1-23/2 * * *` UTC (12 cyklusser), restart policy `NEVER` |
 | DNS | one.com registers, Cloudflare serves, proxied to Railway |
 
 Deploy with `railway up --service web|worker --detach`, then poll

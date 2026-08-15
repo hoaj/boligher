@@ -10,7 +10,7 @@
             │  kun posts nyere end watermark
             ▼
    ┌────────────────────┐
-   │  worker            │   cron: 0 5 * * *  (07:00 CET)
+   │  worker            │   cron: 0 1-23/2 * * *  (hver 2. time)
    │  jobs/ingest.ts    │   Bun, ingen HTTP-port
    │                    │
    │  1 fetch (delta)   │────────────────┐
