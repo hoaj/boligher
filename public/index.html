@@ -1020,6 +1020,17 @@
  * back" and the summary drops the denominator rather than inventing one.
  */
 
+/* The cards arrive from fetch(), so on a back navigation the browser restores
+   the scroll offset while the page is still eight skeletons tall and clamps it
+   to that height — the reader left at 3.000px and lands at 418. Save the offset
+   ourselves and reapply it after the first render, when the page is its real
+   height. Set before anything paints, so the browser's own attempt is off and
+   the two do not fight over the last word. A bfcache restore never re-runs this
+   script and keeps its own offset, so nothing here can spoil that path. */
+history.scrollRestoration = "manual";
+const SCROLL_KEY = "listScroll";
+addEventListener("pagehide", () => sessionStorage.setItem(SCROLL_KEY, String(window.scrollY)));
+
 const $ = (sel) => document.querySelector(sel);
 
 const el = (tag, cls, text) => {
@@ -2480,6 +2491,15 @@ await Promise.all([loadFacets(boot), load()]);
 // The facets grew the panel's content without resizing its box, which is the
 // one change the ResizeObserver above cannot see.
 renderFilterFade();
+
+// Only on a return to this page: a fresh visit or a shared link opens at the
+// top. An offset deeper than the first 200 cards clamps to their end — the
+// "Hent flere" pages are not part of the restored state.
+const navType = performance.getEntriesByType("navigation")[0]?.type;
+if (navType === "back_forward" || navType === "reload") {
+  const y = Number(sessionStorage.getItem(SCROLL_KEY));
+  if (y > 0) window.scrollTo(0, y);
+}
 </script>
 </body>
 </html>
