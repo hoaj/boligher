@@ -255,6 +255,32 @@ re-checks the corpus with no model call. The regex needs its `internet`
 lookahead: "ubegrænset internet" is in half these ads and says nothing about the
 lease.
 
+**`restrictions` is verified against the post text the same way, and for the
+same reason.** Rule 5 has said "an absent rule is not permission" since the
+first prompt, and the model invents them anyway. Audited over the whole corpus
+by checking every stored rule against the text it came from: of 208 rules on
+in-scope listings, **114 had no word on the subject anywhere in the post** —
+25 of 25 `pets_welcome`, 12 of 13 `children_welcome`, 31 of 76
+`no_smoking_indoors` — and 54 were duplicate entries, including a three-line ad
+that came back with `no_couples` listed three times. The detail page prints
+these as "Regler", so each one is a rule the landlord never made.
+`repairRestrictions()` in `derive.ts` drops a rule whose SUBJECT the post never
+raises and collapses duplicates; it runs in extraction and in rederive, so it
+is free and never touches a landlord's own ticks.
+
+Only the subject is checked, never the direction: a post that discusses pets
+and has its polarity misread keeps its rule, because only the wording settles
+that and the reader has the wording one click away. The subject patterns are
+deliberately loose — "et par uger" keeps a couples rule, "dyrt" keeps a pet
+rule — because every false match errs toward keeping the model's claim.
+
+The same audit clears the numbers, which is the reassuring half: rent is
+literal or a stated midpoint in 99% of in-scope rows, room_sqm and home_sqm in
+100%. `contact_method` is the other soft spot — 16% of in-scope rows claim a
+channel with no wording behind it, nearly always "facebook", because the posts
+are on Facebook. Nothing reads that field today (see the known-issues list), so
+it got a prompt clause rather than a repair.
+
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
 It is repaired once server-side in `src/derive.ts`, not in the browser.

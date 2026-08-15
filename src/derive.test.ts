@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHousingSwap } from "./derive";
+import { derive, dwellingFor, isHousingSwap, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -196,4 +196,28 @@ test("an unlimited tenancy has to be stated, not assumed", () => {
 test("a swapped range is clamped, never left empty", () => {
   // An empty interval would match no bucket at all and hide the listing.
   expect(stay({ term: "fixed_term", min_stay_months: 12, max_stay_months: 6 })).toEqual([12, 12]);
+});
+
+/**
+ * The rules the post never wrote. Measured over the corpus before this landed:
+ * every in-scope pets_welcome and all but one children_welcome had no word on
+ * the subject anywhere in the text.
+ */
+const rules = (restrictions: string[], text: string) =>
+  repairRestrictions({ restrictions } as unknown as ExtractedListing, text).restrictions;
+
+test("a rule the post never raised is dropped", () => {
+  expect(rules(["pets_welcome"], "Lyst værelse på Nørrebro, 16 kvm, 5.000 kr.")).toEqual([]);
+  // "family/friends are welcome" is what the model reads as children_welcome.
+  expect(rules(["children_welcome"], "Occasional overnight guests are welcome.")).toEqual([]);
+  // The subject is enough — the direction is the reader's to check.
+  expect(rules(["no_pets"], "Vi har desværre ikke plads til kæledyr.")).toEqual(["no_pets"]);
+  expect(rules(["pets_welcome"], "Vores kat bor her allerede, så dyr er velkomne.")).toEqual(["pets_welcome"]);
+  expect(rules(["no_smoking_indoors"], "Smoking only on the balcony.")).toEqual(["no_smoking_indoors"]);
+  // A backed rule survives next to an invented one.
+  expect(rules(["no_smoking_indoors", "children_welcome"], "Der ryges ikke indendørs.")).toEqual(["no_smoking_indoors"]);
+});
+
+test("a rule listed three times is listed once", () => {
+  expect(rules(["no_couples", "no_couples", "no_couples"], "Udlejes kun til en enkelt person, ikke et par.")).toEqual(["no_couples"]);
 });
