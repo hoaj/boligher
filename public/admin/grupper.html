@@ -22,8 +22,9 @@
         <div class="seg" id="metric-seg" role="group" aria-label="Måling">
           <button data-value="stored" class="on" aria-pressed="true" type="button">Nye opslag</button>
           <button data-value="usable" aria-pressed="false" type="button">Brugbare</button>
-          <button data-value="share" aria-pressed="false" type="button">Andel brugbar</button>
+          <button data-value="share" aria-pressed="false" type="button">Andel</button>
           <button data-value="cost" aria-pressed="false" type="button">Pris</button>
+          <button data-value="costper" aria-pressed="false" type="button">Pr. brugbart</button>
         </div>
       </div>
       <ul class="legend" id="dev-legend" aria-hidden="true"></ul>
@@ -44,9 +45,44 @@
 </main>
 
 <style>
-  /* The money columns are the narrowest, and "11,14 kr." broken across two
-     lines reads as two numbers. */
+  /* Fixed columns, so the numbers land in the same place whatever period is
+     loaded — with auto layout the group names decided the width and the money
+     ended up in whatever was left. Below the min-width the wrap scrolls
+     instead of squeezing nine columns into a phone. */
+  #funnel-table { table-layout: fixed; min-width: 900px; }
+  /* A panel is a grid item and a grid item's min-width is auto, so without this
+     the wide table widens the whole board instead of scrolling inside its wrap. */
+  #board .panel { min-width: 0; }
+  #funnel-table .c-name { width: 23%; }
+  #funnel-table .c-count { width: 8.4%; }
+  #funnel-table .c-price { width: 11.6%; }
+
+  /* Every row is exactly two lines: the URL is one line with an ellipsis (the
+     full one is in the title and in the link), and the numbers sit against the
+     middle of the name rather than the top of a ragged row. */
+  #funnel-table td { padding: 10px 10px 10px 0; vertical-align: middle; }
+  /* A minimum, not a cap: rows stay the same height whether the name cell holds
+     two lines, one, or a badge as well. */
+  #funnel-table tbody tr { height: 52px; }
+  #funnel-table .groupurl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+  /* "11,14 kr." broken across two lines reads as two numbers. */
   #funnel-table td.num { white-space: nowrap; }
+
+  /* The band row labels the two halves; the labels below hang from its bottom
+     edge so a two-line heading still lines up with a one-line one. */
+  #funnel-table thead th { vertical-align: bottom; padding-right: 10px; }
+  #funnel-table tr.band th {
+    padding-bottom: 2px;
+    border-bottom: 0;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  /* One rule down the whole table: left of it counts, right of it money. */
+  #funnel-table .divider { border-left: 1px solid var(--line); padding-left: 12px; }
+
+  /* Same complaint in the day table below the chart: "16. aug." broke over two
+     lines and made every second row taller than the one above it. */
+  #dev-table td:first-child { white-space: nowrap; }
 </style>
 
 <script type="module">
@@ -56,14 +92,23 @@
 
   let payload = null;
   let metric = "stored";
-  const METRIC_LABEL = { stored: "nye opslag", usable: "brugbare opslag", share: "andel brugbare opslag", cost: "pris" };
-  // The title names exactly what is plotted, so the chart never needs decoding.
+  const METRIC_LABEL = {
+    stored: "nye opslag",
+    usable: "brugbare opslag",
+    share: "andel brugbare opslag",
+    cost: "pris",
+    costper: "pris pr. brugbart opslag",
+  };
+  // The title names exactly what is plotted, so the chart never needs decoding —
+  // and the buttons can stay short enough to fit on one line.
   const METRIC_TITLE = {
     stored: "Nye opslag pr. gruppe pr. dag",
     usable: "Brugbare opslag pr. gruppe pr. dag",
     share: "Andel brugbare opslag pr. gruppe pr. dag",
     cost: "Pris pr. gruppe pr. dag (ca.)",
+    costper: "Pris pr. brugbart opslag pr. gruppe pr. dag (ca.)",
   };
+  const isMoney = () => metric === "cost" || metric === "costper";
 
   // Fixed identity: slot follows the group's position in the configured list.
   const seriesGroups = () => (payload?.groups ?? []).filter((g) => g.configured).slice(0, 6);
@@ -85,6 +130,14 @@
     if (metric === "cost") {
       return row && row.fetched != null ? costUsd(row.fetched, row.runs) * money().factor : null;
     }
+    // Same day on both sides of the division: what the day was billed, over
+    // what that day yielded. A day that yielded nothing has no price per
+    // usable post — the bill still stands, and the Pris curve is where it shows.
+    if (metric === "costper") {
+      return row && row.fetched != null && row.usable > 0
+        ? (costUsd(row.fetched, row.runs) / row.usable) * money().factor
+        : null;
+    }
     // A day without posts has no share — a gap, not a zero: 0 % would say
     // "everything was unusable" about a night that fetched nothing.
     if (metric === "share") return row && row.stored > 0 ? (row.usable / row.stored) * 100 : null;
@@ -92,7 +145,7 @@
     return metric === "usable" ? row.usable : row.stored;
   }
   const fmtValue = (v) => {
-    if (metric === "cost") {
+    if (isMoney()) {
       return `${v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${money().unit}`;
     }
     if (metric === "share") return `${Math.round(v)} %`;
@@ -132,7 +185,7 @@
       host.append(el("p", { class: "empty", text: "Ingen data endnu." }));
       return;
     }
-    if (metric === "cost" && !payload.groupDaily.some((row) => row.fetched != null)) {
+    if (isMoney() && !payload.groupDaily.some((row) => row.fetched != null)) {
       host.append(el("p", { class: "empty", text: "Prisen pr. gruppe logges fra næste natlige kørsel — kurven starter i morgen." }));
       return;
     }
@@ -150,8 +203,10 @@
         if (v != null && v > maxValue) maxValue = v;
       }
     }
-    const steps = metric === "cost"
-      ? [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50]
+    // Every money step is exact in two decimals, because that is all the tick
+    // labels print: a 0,025 grid would draw two lines both labelled "0,03".
+    const steps = isMoney()
+      ? [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2.5, 5, 10, 25, 50]
       : metric === "share"
         ? [5, 10, 25, 50]
         : [1, 2, 5, 10, 20, 50, 100, 200];
@@ -245,12 +300,12 @@
     // it is empty instead of showing a bare date.
     if (!rows.length) content.append(el("div", { class: "row" }, [el("span", { class: "k", text: "ingen data" })]));
     for (const { group, i, v } of rows) {
-      // The share alone hides its base — 100 % of one post is not a trend.
+      // A ratio alone hides its base — 100 % of one post is not a trend, and
+      // neither is a cheap price paid for a single usable opslag.
       let value = fmtValue(v);
-      if (metric === "share") {
-        const row = cell(group.url, day);
-        value += ` · ${row.usable}/${row.stored}`;
-      }
+      const row = cell(group.url, day);
+      if (metric === "share") value += ` · ${row.usable}/${row.stored}`;
+      if (metric === "costper") value += ` · ${row.usable} brugbare`;
       content.append(el("div", { class: "row" }, [
         el("span", { class: "k" }, [
           el("span", { class: "swatch", style: `width:8px;height:8px;border-radius:2px;flex:none;background:${colorOf(i)}` }),
@@ -284,21 +339,68 @@
   function funnelTable() {
     const table = $("#funnel-table");
     table.textContent = "";
-    const head = el("tr");
-    const headers = [
-      "Gruppe", "Hentet", "Opslag", "Brugbare opslag", "Heraf unikke boliger",
-      "Andel brugbar", "Pris", "Pr. brugbart", "Pr. bolig",
-    ];
-    for (const [i, h] of headers.entries()) {
-      head.append(el("th", { class: i >= 1 ? "num" : "", text: h }));
-    }
-    table.append(el("thead", {}, [head]));
-    const body = el("tbody");
     const byUrl = new Map((payload.groupPeriod ?? []).map((row) => [row.url, row]));
     const fmt = money().fmt;
     // Zero usable is not a price of zero but a bill with nothing to show for
-    // it: the ratio stays empty and the Pris column tells that story alone.
+    // it: the ratio stays empty and the I alt column tells that story alone.
     const per = (usd, count) => (usd == null || !count ? "—" : fmt(usd / count));
+
+    // One descriptor per column: which band it sits under, what it is called,
+    // what it means, and how it reads a row. The colgroup, both header rows and
+    // every cell walk this same list, so a column cannot drift away from its
+    // own heading. The two price columns name their denominator, and the count
+    // they divide by carries the same word two columns to the left.
+    const COLUMNS = [
+      { band: "opslag", label: "Hentet", dim: true,
+        hint: "Opslag Apify returnerede og fakturerede — også dem der var kendt i forvejen",
+        read: (r) => (r.period.fetched == null ? "—" : String(r.period.fetched)) },
+      { band: "opslag", label: "Nye",
+        hint: "Hentede opslag der ikke lå i arkivet i forvejen",
+        read: (r) => String(r.period.stored) },
+      { band: "opslag", label: "Brugbare opslag",
+        hint: "Nye opslag der blev til en bolig i site'ets område",
+        read: (r) => String(r.period.usablePosts) },
+      { band: "opslag", label: "Unikke boliger",
+        hint: "Brugbare opslag efter klyngedannelse: genopslag, bumps og krydsposteringer tæller som én bolig",
+        read: (r) => String(r.period.usableListings) },
+      { band: "opslag", label: "Andel", dim: true,
+        hint: "Brugbare opslag ud af nye opslag",
+        read: (r) => (r.share == null ? "—" : `${r.share} %`) },
+      { band: "pris", label: "I alt", divider: true,
+        hint: "Hentede opslag × aktor-taksten plus startgebyret pr. kørsel",
+        read: (r) => (r.usd == null ? "—" : fmt(r.usd)) },
+      { band: "pris", label: "Pr. brugbart opslag",
+        hint: "Hele regningen delt med brugbare opslag — prisen før dubletter er slået sammen",
+        read: (r) => per(r.usd, r.period.paidUsablePosts) },
+      { band: "pris", label: "Pr. unik bolig",
+        hint: "Hele regningen delt med unikke boliger — prisen på ét kort på forsiden",
+        read: (r) => per(r.usd, r.period.paidUsableListings) },
+    ];
+    const cellClass = (col) =>
+      `num${col.dim ? " dim" : ""}${col.divider ? " divider" : ""}`;
+
+    table.append(el("colgroup", {}, [
+      el("col", { class: "c-name" }),
+      ...COLUMNS.map((col) => el("col", { class: col.band === "pris" ? "c-price" : "c-count" })),
+    ]));
+
+    // Two header rows: the band says what kind of number the group of columns
+    // holds, so "Pr. unik bolig" does not have to repeat the word pris.
+    // Left-aligned on purpose, though the columns under them are right-aligned:
+    // a band label sits where its block begins, or it reads as a heading for
+    // the last column it happens to end above.
+    const band = el("tr", { class: "band" }, [
+      el("th", {}),
+      el("th", { colspan: String(COLUMNS.filter((c) => c.band === "opslag").length), text: "Opslag" }),
+      el("th", { class: "divider", colspan: String(COLUMNS.filter((c) => c.band === "pris").length), text: "Pris" }),
+    ]);
+    const head = el("tr", {}, [el("th", { text: "Gruppe" })]);
+    for (const col of COLUMNS) {
+      head.append(el("th", { class: cellClass(col), title: col.hint, text: col.label }));
+    }
+    table.append(el("thead", {}, [band, head]));
+
+    const body = el("tbody");
     const rows = payload.groups
       .map((group) => {
         const period = byUrl.get(group.url) ?? {
@@ -313,23 +415,21 @@
       .filter(({ group, period }) => group.configured || period.stored > 0 || period.fetched)
       // Best yield on top; a group with no posts has no share and sinks below 0 %.
       .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
-    for (const { group, period, share, usd } of rows) {
-      const nameCell = el("td", {}, [
-        el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
-        el("div", { class: "groupurl", text: group.url }),
+    for (const row of rows) {
+      const nameCell = el("td", { class: "name" }, [
+        el("a", { class: "grouplink", href: row.group.url, target: "_blank", rel: "noopener", text: row.group.name }),
       ]);
-      if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
-      body.append(el("tr", {}, [
-        nameCell,
-        el("td", { class: "num dim", text: period.fetched == null ? "—" : String(period.fetched) }),
-        el("td", { class: "num", text: String(period.stored) }),
-        el("td", { class: "num", text: String(period.usablePosts) }),
-        el("td", { class: "num", text: String(period.usableListings) }),
-        el("td", { class: "num dim", text: share == null ? "—" : `${share} %` }),
-        el("td", { class: "num", text: usd == null ? "—" : fmt(usd) }),
-        el("td", { class: "num", text: per(usd, period.paidUsablePosts) }),
-        el("td", { class: "num", text: per(usd, period.paidUsableListings) }),
-      ]));
+      // The slug, not the whole URL: truncating the URL cuts off the only part
+      // that identifies the group. Skipped when it is already the name — that
+      // is what an unnamed group falls back to.
+      const slug = row.group.url.split("/").filter(Boolean).pop() ?? row.group.url;
+      if (slug !== row.group.name) {
+        nameCell.append(el("div", { class: "groupurl", title: row.group.url, text: slug }));
+      }
+      if (!row.group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
+      const tr = el("tr", {}, [nameCell]);
+      for (const col of COLUMNS) tr.append(el("td", { class: cellClass(col), text: col.read(row) }));
+      body.append(tr);
     }
     table.append(body);
   }
