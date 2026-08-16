@@ -214,19 +214,6 @@ bump restarts the clock, and the card's "x dage siden", the newest sort and the
 prune all read the cluster's latest `posted_at` — see `isFresh()` and
 `last_posted_at` in `src/web/query.ts`.
 
-**The Område checkboxes are the state; the phone's `<select multiple>` is a
-mirror.** Below 860px `#hoods` swaps its 46 tick rows for a native multi-picker
-(`hoodSelect()` in `public/index.html`) — the ticks stay in the DOM under
-`display: none`, because `currentParams()`, `restore()`, the chips and the
-composed search name all read
-`input[name="neighborhood"]:checked`. The picker's `input` handler writes
-through to them (`input`, not `change`, so it lands *before* the panel's
-delegated listener schedules the request); `syncHoodSelect()` writes the other
-way and is called from `renderChips()`, which runs after every load — that is
-what makes a removed chip and "Ryd alle" reach the picker. Reading the picker
-directly anywhere, or moving `#hoods` out of `#filters`, silently breaks the
-filter with no error.
-
 **The rent and size readouts are `type="text"`, deliberately.** They print the
 grouped Danish figure ("8.500"), and `input[type=number]` refuses to hold a
 value with a separator in it — it blanks itself instead. `posOf()` reads them

@@ -45,11 +45,32 @@
      are the whole header on every page, so the visitor never has to learn where
      a thing moved to. A page-local copy rather than a shared token — moving it
      into tokens.css would cost a ?v= bump on all nine pages for a rule that
-     three of them share. */
-  .header-nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px 12px; }
+     four of them share. */
   .view-nav,
   .user-nav { display: flex; gap: 8px; }
-  .user-nav { margin-left: auto; padding-left: 12px; border-left: 1px solid var(--line); }
+  /* The cluster carries the popover attribute at every width, because the
+     attribute is markup and cannot be media-queried — but above 860px it is
+     just a box in the header, so every one of the UA's [popover] declarations
+     has to be undone here. That sheet sets `position: fixed; inset: 0; margin:
+     auto; width/height: fit-content; border: solid; background: Canvas;
+     overflow: auto` on the element itself and only `display: none` on the
+     closed state, so an author display:flex beats the display half alone and
+     the closed cluster comes back as a bordered box floating in the middle of
+     the page. The narrow :popover-open rule puts back what the menu needs. */
+  #userNav {
+    display: flex;
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    margin: 0 0 0 auto;
+    padding: 0 0 0 12px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    overflow: visible;
+  }
   .view-nav a,
   .user-nav a {
     display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
@@ -57,20 +78,67 @@
   }
   .view-nav a:hover,
   .user-nav a:hover { color: var(--ink); }
+  /* The one glyph in a chrome made of words, because below 860px no word fits
+     beside the mark and the view switch. 44 wide against the row's 32 tall: the
+     one header control a thumb has to find rather than an eye. */
+  .burger {
+    display: none;
+    align-items: center; justify-content: center;
+    min-width: 44px; height: 32px; padding: 0;
+    border: 0; background: none; color: var(--muted);
+    font: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .burger:hover,
+  .burger[aria-expanded="true"] { color: var(--ink); }
   .site-header [aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
-  /* Narrower than index.html's 860px, which is its two-column breakpoint: this
-     header shares its row with nothing, so it holds until the labels stop
-     fitting. Below that the two clusters take a band of their own, as there. */
-  @media (max-width: 620px) {
-    /* flex-basis 100% is what makes the break hard: left to fit, the band joins
-       the wordmark row whenever there happens to be room and strands whichever
-       cluster does not. */
-    .header-nav { flex-basis: 100%; }
-    .view-nav,
-    .user-nav { flex: 1 1 auto; flex-wrap: wrap; }
-    .user-nav { margin-left: 0; padding-left: 0; border-left: 0; }
-    .view-nav > *,
-    .user-nav > * { flex: 1; min-width: max-content; justify-content: center; }
+  /* The same 860px index.html uses, so the burger appears at one width across
+     the site rather than at two. */
+  @media (max-width: 860px) {
+    /* One row at every phone width: the mark, the view switch, the burger. The
+       band the account cluster used to take cost 42px of every phone viewport.
+       popover, not a hand-rolled menu — the platform brings Escape,
+       light-dismiss and focus-return, and the top layer keeps the open panel
+       out of the header's own box. */
+    .burger { display: inline-flex; margin-left: auto; }
+    .view-nav a { padding-inline: 8px; }
+    /* .user-nav's own display:flex is an author rule and beats the UA's
+       [popover] hide by origin, so the hide is restated here. */
+    #userNav:not(:popover-open) { display: none; }
+    /* Without the popover API both :popover-open rules drop and the cluster
+       keeps rendering inline, so the burger must not be a live control with
+       nothing behind it. */
+    @supports not selector(:popover-open) {
+      .burger { display: none; }
+    }
+    /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
+       the header is sticky at top 0, so this is always 6px under its bottom
+       edge. Every declaration also overrides the UA's own :popover-open block,
+       which would otherwise centre it in the viewport behind a system border. */
+    #userNav:popover-open {
+      display: grid;
+      position: fixed;
+      inset: auto;
+      top: calc(var(--header-h) + 6px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto; height: auto; min-width: 210px;
+      gap: 0; margin: 0; padding: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      color: var(--ink);
+      overflow: visible;
+      box-shadow: var(--shadow);
+    }
+    /* One row shape, 44px thumb targets: the header's 32px band is a row's
+       height and has no business inside a dropdown. */
+    .site-header #userNav a {
+      width: 100%; height: 44px;
+      justify-content: flex-start;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--ink);
+    }
+    .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
   }
 
   /* ---------- layout ---------- */
@@ -232,15 +300,15 @@
 
 <header class="site-header">
   <a class="brand wordmark" href="/">boligher</a>
-  <div class="header-nav">
-    <nav class="view-nav" aria-label="Visning">
-      <a href="/">Opslag</a>
-      <a href="/?view=priser">Prisudvikling</a>
-    </nav>
-    <div class="user-nav">
-      <a href="/opret" aria-current="page">Opret lejemål</a>
-      <a href="/konto">Konto</a>
-    </div>
+  <nav class="view-nav" aria-label="Visning">
+    <a href="/">Opslag</a>
+    <a href="/?view=priser">Prisudvikling</a>
+  </nav>
+  <button type="button" class="burger" id="burger" popovertarget="userNav"
+          aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
+  <div class="user-nav" id="userNav" popover>
+    <a href="/opret" aria-current="page">Opret lejemål</a>
+    <a href="/konto">Konto</a>
   </div>
 </header>
 
@@ -1220,6 +1288,23 @@ async function boot() {
 }
 
 await boot();
+</script>
+<script>
+  // The popover does the opening, closing, Escape and focus-return; only the
+  // invoker's aria-expanded is not mapped in every engine that ships it.
+  const burger = document.getElementById("burger");
+  const userNav = document.getElementById("userNav");
+  userNav.addEventListener("toggle", (event) => {
+    burger.setAttribute("aria-expanded", String(event.newState === "open"));
+  });
+  // The menu hangs off the header's measured bottom edge, and tokens.css ships
+  // only a 52px fallback — five pixels short of this row, which would tuck the
+  // panel under the header's own border. index.html measures the same way.
+  const siteHeader = document.querySelector(".site-header");
+  new ResizeObserver(() => {
+    const height = Math.round(siteHeader.getBoundingClientRect().height);
+    if (height) document.documentElement.style.setProperty("--header-h", height + "px");
+  }).observe(siteHeader);
 </script>
 </body>
 </html>

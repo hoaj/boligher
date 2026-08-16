@@ -12,6 +12,12 @@
      Same string in opslag.html — the two must move together. -->
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
 <style>
+  /* The results toolbar's measured height, read by the phone's filter overlay
+     and by the two anchors the skip link lands on. Local to this page, not
+     tokens.css: a token there costs a ?v= bump on every page that links it.
+     This value is only the pre-JS fallback; the observer writes the real one. */
+  :root { --listhead-h: 95px; }
+
   /* ---------- header ---------- */
 
   .site-header {
@@ -67,14 +73,34 @@
      that acts on the opslag currently on screen (Filtre, Gem søgning) belongs
      to the page, not to the chrome, and lives in the panel and the chip row.
      The hairline is what makes the right pair read as one group without a
-     second row or a frame around it. */
-  .header-nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px 12px; }
+     second row or a frame around it. Below 860px .user-nav is not on the row
+     at all — it is the burger's popover — so the wrapper that existed only to
+     force the two clusters onto a second band is gone with the band. */
   .view-nav,
   .user-nav { display: flex; gap: 8px; }
-  .user-nav {
-    margin-left: auto;
-    padding-left: 12px;
+  /* The cluster carries the popover attribute at every width, because the
+     attribute is markup and cannot be media-queried — but above 860px it is
+     just a box in the header, so every one of the UA's [popover] declarations
+     has to be undone here. That sheet sets `position: fixed; inset: 0; margin:
+     auto; width/height: fit-content; border: solid; background: Canvas;
+     overflow: auto` on the element itself and only `display: none` on the
+     closed state, so the .user-nav display:flex that used to sit here beat the
+     display half alone and the closed cluster came back as a bordered box
+     floating in the middle of the page. The narrow :popover-open rule puts back
+     what the menu needs. */
+  #userNav {
+    display: flex;
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    margin: 0 0 0 auto;
+    padding: 0 0 0 12px;
+    border: 0;
     border-left: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    overflow: visible;
   }
   /* Until /api/me answers it holds nothing — and both its items are rendered
      in one pass, so the "Log ind"/"Konto" swap never drags Opret lejemål
@@ -120,19 +146,44 @@
      its padding and hairline, 32px — so the row reads as one band instead of
      three heights. .btn's global min-height is the page's 44px touch floor and
      stays that everywhere else; here it is overridden, and 32px still clears
-     WCAG 2.2 AA's 24px minimum. Display is deliberately not set: it would
-     outrank .filter-toggle's own display and show it on wide screens. */
+     WCAG 2.2 AA's 24px minimum. Filtre used to take a seat in this list as
+     .site-header .btn; it rides the results toolbar now, and the seat — with
+     the display trap its comment used to describe — is gone with it. */
   .site-header .view-nav button,
   .site-header .view-nav a,
   .site-header .user-nav a,
-  .site-header .user-nav button,
-  .site-header .btn {
+  .site-header .user-nav button {
     align-items: center;
     height: 32px;
     min-height: 0;
     padding-top: 0;
     padding-bottom: 0;
   }
+  /* Its own rule rather than a seat in the list above, which sets
+     display:inline-flex and would outrank the hide. 44 wide against the band's
+     32 tall, because this is the one header control a thumb has to find rather
+     than an eye; both dimensions clear WCAG 2.2 AA's 24px. The glyph is text in
+     the page's own font, not an icon set and not a background image — a
+     background would vanish under forced-colors, and this is the only mark in a
+     chrome otherwise made entirely of words, so it should at least be made of
+     the same material. */
+  .burger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .burger:hover,
+  .burger[aria-expanded="true"] { color: var(--ink); }
   .popover {
     position: absolute;
     top: calc(100% + 6px);
@@ -348,13 +399,17 @@
   /* The options are painted by the platform, which does not inherit the page's
      transparent background — dark mode drew white-on-white without this. */
   #sort option { background: var(--panel); color: var(--ink); }
-  /* Nothing to reorder on the curve, and its own period control is elsewhere. */
-  body.view-priser #sort { display: none; }
+  /* Nothing to reorder on the curve, and its own period control is elsewhere.
+     The two-week count goes with it: the curve carries its own "N opslag med
+     pris i perioden", counted over the period the reader chose and including
+     the expired opslag the list cannot show — so beside it the list's count was
+     a second, smaller, contradictory number for the same picture. The chips
+     stay: they are what the curve is filtered by. On a phone the toolbar's
+     second row would then be empty, so the break that makes it goes too. */
+  body.view-priser #sort,
+  body.view-priser .summary { display: none; }
+  body.view-priser .listhead::before { content: none; }
 
-  /* The phone's picker, hidden on a wide screen where the ticks are better —
-     see hoodSelect(). It ships in the DOM at every width so nothing has to be
-     rebuilt on a resize, and the ticks it mirrors stay in the DOM too. */
-  #hoodSelect { display: none; }
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
      <details> with the empty områder stays inside the scroller. The right
@@ -498,7 +553,6 @@
   }
   .btn.primary:hover { filter: brightness(1.08); color: var(--panel); }
 
-  .filter-toggle { display: none; }
 
   /* Both belong to the overlay: with the panel standing beside the grid, every
      tick already redraws the cards in view, so a button promising to show them
@@ -556,12 +610,58 @@
 
   /* ---------- active filters ---------- */
 
-  /* The count sits in the grid's top right corner, on the chips' row when any
-     are up. The row wraps as a whole, so with many chips the count moves under
-     them rather than squeezing them — still right-aligned, still above the grid. */
-  .listhead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 16px; margin: 0 0 14px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  /* The one row that says what is on screen — what is filtering it, how many
+     that leaves, and in what order — so it stays on screen, stuck under the
+     header at every width. Nothing between here and the viewport clips
+     overflow, so the sticky container is the viewport and the bar releases at
+     the end of #more, which is where the row stops being true. top is flush at
+     --header-h rather than 12px below it like #filters: a stuck panel welding
+     itself to the header's border looked wrong, a bar is meant to weld. --bg,
+     not --panel: this is the page's own floor, and .chip is already the only
+     --panel in the row, so the pills stay legible and the cards visibly pass
+     under the bar rather than through it. z-index 16 clears the phone's filter
+     overlay (15) and its underlay (14) and stays under the header (20) — at
+     scroll offset 0 the bar sits below its stuck position and the overlay's top
+     edge lands inside it, so without this the panel would paint over the button
+     that has to close it. */
+  .listhead {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 16;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 8px 0;
+    margin: 0 0 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  /* One line, always. Wrapping, this row was two to four rows deep on a phone
+     and grew with every tick — a sticky bar that eats the viewport is worse
+     than no sticky bar. It scrolls sideways instead, and the bar's height stops
+     depending on the filter count at all. No scrollbar: 8-15px of a 36px line
+     for something nobody drags, when a chip cut in half at the right edge
+     already says there is more — the same affordance Område's own scroller
+     uses. padding-block is room for the focus ring the scrollport would
+     otherwise clip, and the negative margin gives the space back to the row. */
+  .chips {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow: auto hidden;
+    /* Or the swipe past the last chip becomes iOS's own back gesture. */
+    overscroll-behavior-x: contain;
+    padding-block: 4px;
+    margin-block: -4px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
   .chips:empty { display: none; }
+  /* Flex items shrink by default, and a sliver of a chip is unreadable. */
+  .chips > .chip { flex: none; }
   /* 9px top and bottom makes the single line as tall as a 36px chip, so the
      count shares the first chip row's centerline. */
   .summary { margin: 0 0 0 auto; padding: 9px 0; font-size: 13px; color: var(--muted); }
@@ -588,8 +688,30 @@
      ✕ and takes the accent that marks an action in this panel. */
   .chip.save { padding-right: 12px; border-color: var(--accent); color: var(--accent); }
   .chip.save::after { content: none; }
+  /* Shaped as a chip because a chip is what pressing it produces, and it takes
+     the same accent as .chip.save at the other end of the row: both add rather
+     than remove, so both drop the ✕. flex:none so the chip scroller beside it
+     takes all the slack instead. Two class selectors, not one: .chip's own
+     display comes later in the file and would otherwise put this on wide
+     screens, where the panel stands beside the grid with nothing to open — the
+     same trap the header band's comment used to describe. The 860px query turns
+     it on again with the same specificity. */
+  .chip.filter-toggle {
+    display: none;
+    flex: none;
+    padding-right: 12px;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip.filter-toggle::after { content: none; }
 
   /* ---------- cards ---------- */
+
+  /* The skip link lands on one of these two — setView() rewrites it between
+     them — and the stuck toolbar would otherwise cover the top of whichever is
+     on screen. */
+  #cards,
+  #chart { scroll-margin-top: calc(var(--header-h) + var(--listhead-h) + 8px); }
 
   .cards {
     display: grid;
@@ -963,48 +1085,96 @@
 
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
-    /* The auto margin, not the band's own width, is what parks it on the right
-       of the first row: the band below is a separate flex line and cannot push
-       anything on this one. */
-    .filter-toggle { display: inline-flex; margin-left: auto; }
+    /* First item of the results toolbar now, not a header child, so nothing
+       has to park it on the right. */
+    .chip.filter-toggle { display: inline-flex; }
     #apply { display: block; }
-    /* Inline beside the wordmark the nav buttons wrapped the account cluster
-       onto a ragged second row; as a deliberate full-width band of their own
-       they read as the page's actions, not header overflow. flex-basis 100% is
-       what makes the break hard — left to fit, the band joined row one whenever
-       there happened to be room and stranded whatever did not. The band is the
-       grouping here, so the hairline and the auto margin that separate the two
-       clusters on a wide row would only leave a stray rule and a gap. */
-    .header-nav { order: 5; flex-basis: 100%; }
-    .view-nav,
-    .user-nav { flex: 1 1 auto; flex-wrap: wrap; }
-    .user-nav { margin-left: 0; padding-left: 0; border-left: 0; }
-    /* Stretch to fill, but never below the label's own width: three controls
-       sharing the band left each one 110px for a 114px label, and the text broke
-       out of its 32px box rather than the row wrapping. */
-    .view-nav > *,
-    .user-nav > * { flex: 1; min-width: max-content; justify-content: center; }
-    /* Område swaps to the platform's own multi-picker: the 208px scroller was a
-       third nested scroll inside the overlay inside the frozen page, and a
-       finger that missed a 40px row scrolled the wrong one of the three. The
-       ticks stay in the DOM as the state — display:none, not removed — so every
-       reader and a shared link's ?neighborhood= are untouched. */
-    #hoodSelect {
-      display: block;
-      width: 100%;
-      padding: 4px;
+    /* One row at every phone width: the mark, the view switch, the burger. The
+       two-cluster band this replaces wanted 358 of the 358px a 390px phone
+       gives the row, and wrapped to a third below 376px — 141px of header. 8px
+       of side padding on the view labels instead of 10 is what keeps a 375px
+       screen off that threshold; no label text changes. */
+    .burger { display: inline-flex; margin-left: auto; }
+    .view-nav button { padding-inline: 8px; }
+    /* Closed, the cluster must neither paint nor count toward --header-h.
+       .user-nav's own display:flex is an author rule and beats the UA's
+       [popover] hide by origin, so the hide is restated here. */
+    #userNav:not(:popover-open) { display: none; }
+    /* An engine without the popover API drops both :popover-open rules, so the
+       cluster keeps rendering inline in the header the way it does above 860px
+       — and the burger would be a live control with nothing behind it. */
+    @supports not selector(:popover-open) {
+      .burger { display: none; }
+    }
+    /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
+       the header is sticky at top 0, so this is always 6px under its bottom
+       edge. Same frame as .popover, the page's other menu. Being in the top
+       layer it adds nothing to the header's box, so --header-h never moves when
+       it opens. Every declaration here also overrides the UA's own
+       :popover-open block, which would otherwise centre it in the viewport
+       behind a system border. */
+    #userNav:popover-open {
+      display: grid;
+      position: fixed;
+      inset: auto;
+      top: calc(var(--header-h) + 6px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto;
+      height: auto;
+      min-width: 210px;
+      gap: 0;
+      margin: 0;
+      padding: 6px;
       border: 1px solid var(--line-strong);
       border-radius: var(--radius-sm);
       background: var(--panel);
       color: var(--ink);
-      font: inherit;
-      /* 16px, the same iOS zoom guard the text inputs carry. */
-      font-size: 16px;
+      overflow: visible;
+      box-shadow: var(--shadow);
     }
-    #hoodSelect option { padding: 8px 6px; }
-    #hoods { max-height: none; overflow: visible; padding-right: 0; }
-    #hoods > .check,
-    #hoods > details { display: none; }
+    /* Inside a menu there is no second menu to open: the login rows are this
+       menu's own rows, so the trigger that used to reveal them is redundant and
+       its panel unfolds in place. Their hrefs come from writeLoginHrefs(),
+       which the popover's toggle event calls — reached this way they never pass
+       through the trigger that used to write them. */
+    #userNav .account { position: static; display: block; }
+    #userNav .account > button { display: none; }
+    #userNav .popover,
+    #userNav .popover[hidden] {
+      display: grid;
+      position: static;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    /* One row shape for all of them, .popover's own: 14px ink, full width, 44px
+       thumb targets. The header's 32px band is a row's height and has no
+       business inside a dropdown. */
+    .site-header #userNav a,
+    .site-header #userNav button {
+      width: 100%;
+      height: 44px;
+      justify-content: flex-start;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .site-header #userNav a:hover,
+    .site-header #userNav button:hover { background: var(--accent-soft); color: var(--accent); }
+
+    /* Two rows in the toolbar, and the split is hard: left to fit, the count
+       joined row one whenever the chip row was short, so the bar's height moved
+       with the summary's own wording. ::before is the first child box, so the
+       same order value puts it ahead of the two it pushes down; row-gap goes to
+       0 because the break's own line would otherwise take the gap twice. */
+    .listhead { row-gap: 0; }
+    .listhead::before { content: ""; order: 1; flex-basis: 100%; height: 6px; }
+    .summary,
+    #sort { order: 1; }
+    .summary { margin: 0 auto 0 0; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
@@ -1014,7 +1184,11 @@
     body.filters-open #filters {
       display: grid;
       position: fixed;
-      inset: var(--header-h) 0 0;
+      /* Below the toolbar, not below the header alone: the toolbar carries the
+         button that opened the panel, so it stays the one that closes it — and
+         the chips and the count now redraw above the panel, under the finger
+         that is ticking. */
+      inset: calc(var(--header-h) + var(--listhead-h)) 0 0;
       z-index: 15;
       max-height: none;
       overflow-y: auto;
@@ -1033,10 +1207,27 @@
     body.filters-open::before {
       content: "";
       position: fixed;
-      inset: var(--header-h) 0 0;
+      /* Below the toolbar, not below the header alone: the toolbar carries the
+         button that opened the panel, so it stays the one that closes it — and
+         the chips and the count now redraw above the panel, under the finger
+         that is ticking. */
+      inset: calc(var(--header-h) + var(--listhead-h)) 0 0;
       z-index: 14;
       background: var(--bg);
     }
+  }
+
+  /* The small-Android tier. The one-row header wants 311 of the 288px a 360px
+     screen gives it, so it wrapped and the burger sat alone on a second row —
+     42px of viewport for one button. Nothing is dropped or renamed to fix it:
+     the mark comes down one step and the row tightens, which buys 40px and
+     holds the row down to 320. Above 374 none of this applies and the mark is
+     its full size. */
+  @media (max-width: 374px) {
+    .site-header { gap: 10px 8px; padding-inline: 12px; }
+    .wordmark { font-size: 17px; }
+    .wordmark a { padding: 4px 10px; }
+    .view-nav button { padding-inline: 6px; }
   }
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
@@ -1071,24 +1262,32 @@
        read as naming the view it opens, which is why it carried no aria-pressed
        — with fixed labels the pressed state is simply true of the button under
        it. Ships in the markup: the views say nothing about the session and must
-       not wait for /api/me to appear. -->
-  <!-- Both clusters in one box so the narrow layout has something to break on:
-       as separate header children they packed onto the first row whenever they
-       happened to fit, and the account cluster was left stranded alone on the
-       second. -->
-  <div class="header-nav">
-    <nav class="view-nav" aria-label="Visning">
-      <button type="button" id="viewList" aria-pressed="true">Opslag</button>
-      <button type="button" id="viewChart" aria-pressed="false">Prisudvikling</button>
-    </nav>
-    <!-- Opret lejemål and the account, as one cluster and one render: they
-         arrive only once /api/me answers, because painting them before it would
-         flash the wrong state at every logged-in visitor. "Gem søgning" used to
-         sit here and does not any more — it acts on the filters, so it lives
-         with them, as the chip beside "Ryd alle". -->
-    <div class="user-nav" id="userNav"></div>
-  </div>
-  <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
+       not wait for /api/me to appear — and they stay on the row at every width,
+       because they are the switch between the two things this page is, not an
+       errand behind a menu. -->
+  <nav class="view-nav" aria-label="Visning">
+    <button type="button" id="viewList" aria-pressed="true">Opslag</button>
+    <button type="button" id="viewChart" aria-pressed="false">Prisudvikling</button>
+  </nav>
+  <!-- The one glyph in a chrome made of words, because no word fits: the mark,
+       the two view labels and a framed "Menu" want more than the 358px a 390px
+       phone gives this row. Its name is on aria-label. It sits before the
+       cluster it opens, so the menu's rows are the next tab stops. -->
+  <button type="button" class="burger" id="burger" popovertarget="userNav"
+          aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
+  <!-- Opret lejemål and the account, as one cluster and one render: they arrive
+       only once /api/me answers, because painting them before it would flash the
+       wrong state at every logged-in visitor. "Gem søgning" used to sit here and
+       does not any more — it acts on the filters, so it lives with them, as the
+       chip beside "Ryd alle".
+
+       Below 860px this same box is the burger's menu rather than a second header
+       band: the band cost 42px of every phone viewport and wrapped to a third row
+       under 376px. popover, not a hand-rolled menu — the platform brings Escape,
+       light-dismiss and focus-return, and the top layer keeps the open panel out
+       of the header's own border box, so the --header-h observer cannot shove the
+       page down when it opens. -->
+  <div class="user-nav" id="userNav" popover></div>
 </header>
 
 <main>
@@ -1275,6 +1474,14 @@
   <section id="results" aria-label="Opslag">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
     <div class="listhead">
+      <!-- The way into the panel, at the head of the row that lists what the
+           panel is currently doing: it is not one of the four destinations the
+           header holds, it acts on the opslag on screen, which is what the rest
+           of this row already is. Outside .chips, because that row scrolls
+           sideways and the way to change the filters cannot be one of the
+           things that scrolls off. Hidden above 860px, where the panel stands
+           beside the grid with nothing to open. -->
+      <button type="button" class="chip filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
       <div class="chips" id="chips"></div>
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
       <!-- A native select, not a custom menu: it is the one control that
@@ -1827,13 +2034,24 @@ function renderChips() {
   const row = $("#chips");
   const chips = chipsFor();
   // Same state, same moment: the chips are the saved search's criteria, so an
-  // open naming row — and the two dropdowns' own selections — are re-settled
-  // here rather than in their own listeners that could miss a filter path.
+  // open naming row — and the dropdown's own selection — are re-settled here
+  // rather than in their own listeners that could miss a filter path.
   syncAgentForm();
   syncSavedSelect();
-  syncHoodSelect();
   row.replaceChildren();
   if (!chips.length) return;
+
+  // First, not last: the row is a one-line sideways scroller now, and the chip
+  // that undoes everything is the one that must never be the one off the right
+  // edge. renderChips() runs on every non-append load, which resets scrollLeft,
+  // so this and the Filtre chip beside it are the first two things under the
+  // thumb after any filter change.
+  if (chips.length > 1) {
+    const clear = el("button", "chip clear", "Ryd alle");
+    clear.type = "button";
+    clear.addEventListener("click", () => { clearAll(); load(); });
+    row.append(clear);
+  }
 
   for (const chip of chips) {
     const button = el("button", "chip", chip.label);
@@ -1842,10 +2060,10 @@ function renderChips() {
     button.addEventListener("click", () => { chip.undo(); load(); });
     row.append(button);
   }
-  // Next to "Ryd alle", where the filters being saved are on screen — and now
-  // the only trigger, so it carries the disclosure wiring the header button
-  // used to. The row is rebuilt on every load, so the state is read off the
-  // naming row itself rather than left on a chip that no longer exists.
+  // Last, after the filters it would save, where the row reads as a sentence
+  // ending in the action. The row is rebuilt on every load, so the disclosure
+  // state is read off the naming row itself rather than left on a chip that no
+  // longer exists.
   const save = el("button", "chip save", "Gem søgning");
   save.type = "button";
   save.id = "agentSave";
@@ -1853,12 +2071,6 @@ function renderChips() {
   save.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
   save.addEventListener("click", openSaveForm);
   row.append(save);
-  if (chips.length > 1) {
-    const clear = el("button", "chip clear", "Ryd alle");
-    clear.type = "button";
-    clear.addEventListener("click", () => { clearAll(); load(); });
-    row.append(clear);
-  }
 }
 
 /* ---------- text ---------- */
@@ -2367,58 +2579,6 @@ function facetBox(name, value, text, count, isChecked) {
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
 
 /**
- * The phone's own multi-picker for Område, and only for the phone: 46 tick
- * rows inside a 208px scroller inside the filter overlay is three nested
- * scrolls deep on a touch screen, where the platform already ships a picker
- * for exactly this. The desktop panel keeps its ticks — there the rows are
- * visible all at once beside the results, and a select would hide the counts
- * behind a click.
- *
- * The checkboxes stay in the DOM either way and remain the state: every reader
- * — currentParams(), the chips, restore(), the composed search name — goes
- * through input[name="neighborhood"]:checked, so the picker writes to them
- * rather than being read directly. syncHoodSelect() is the other direction.
- */
-function hoodSelect(names, counts, wanted) {
-  const select = document.createElement("select");
-  select.id = "hoodSelect";
-  select.multiple = true;
-  // Enough rows to browse without the box owning the whole overlay; iOS shows
-  // an inline list, Android a checklist sheet, and both honour it.
-  select.size = 8;
-  select.setAttribute("aria-label", "Område");
-  for (const name of names) {
-    const option = document.createElement("option");
-    option.value = name;
-    const n = counts.get(name) ?? 0;
-    // The count is the same number the tick prints, in the only place a native
-    // option has for it.
-    option.textContent = n ? `${name} (${nf.format(n)})` : name;
-    option.selected = wanted.includes(name);
-    select.append(option);
-  }
-  // `input`, not `change`: it fires on the element before it bubbles to the
-  // panel's own delegated listener, so the checkboxes are already written when
-  // that one schedules the request. On `change` the order is the other way
-  // round and the query would run one selection behind.
-  select.addEventListener("input", () => {
-    const picked = new Set(Array.from(select.selectedOptions, (option) => option.value));
-    for (const input of document.querySelectorAll('input[name="neighborhood"]')) {
-      input.checked = picked.has(input.value);
-    }
-  });
-  return select;
-}
-
-/** The ticks back into the picker — after restore(), a removed chip, Ryd alle. */
-function syncHoodSelect() {
-  const select = $("#hoodSelect");
-  if (!select) return;
-  const picked = new Set(checkedValues("neighborhood"));
-  for (const option of select.options) option.selected = picked.has(option.value);
-}
-
-/**
  * Counts beside the static ticks in Boligform, Lejeperiode and Møblering — the
  * axes are market knowledge, not data, so only the numbers arrive here. A
  * data-optional-<key> row (hus, anneks, kolonihavehus, boligform ikke oplyst,
@@ -2479,7 +2639,6 @@ async function loadFacets(boot) {
     // <details> keeps every box in the DOM, so a shared link still round-trips.
     const live = names.filter((name) => (counts.get(name) ?? 0) > 0 || wanted.includes(name));
     const rest = names.filter((name) => !live.includes(name));
-    box.append(hoodSelect([...live, ...rest], counts, wanted));
     for (const name of live) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
     if (rest.length) {
       const more = document.createElement("details");
@@ -2913,6 +3072,34 @@ function setView(chart) {
 
 const userNavEl = $("#userNav");
 
+/* Opening, closing, Escape, click-outside and handing focus back to the button
+   are the popover API's job, not ours — which is also what keeps the burger out
+   of the page's three-layer Escape chain. Two things it does not do for us: the
+   invoker's aria-expanded is not mapped in every engine that ships the popover
+   itself, and the login rows below need their hrefs before they are tapped. */
+userNavEl.addEventListener("toggle", (event) => {
+  const open = event.newState === "open";
+  $("#burger").setAttribute("aria-expanded", String(open));
+  if (open) writeLoginHrefs();
+});
+
+/* The menu opens over the filter overlay from the header above it, and the
+   popover API's own Escape handling does not cancel the event — so one press
+   took both. This closes the menu itself, in capture, and swallows the press
+   before the overlay's own handler reads it: the same arrangement, and the same
+   reason, as the account popover's handler further down. */
+addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !userNavEl.matches(":popover-open")) return;
+  userNavEl.hidePopover();
+  event.stopPropagation();
+}, { capture: true });
+
+/* A rotation across the breakpoint with the menu open would strand it under the
+   UA's own :popover-open styling, which the narrow rules no longer reach. */
+matchMedia("(min-width: 861px)").addEventListener("change", (event) => {
+  if (event.matches && userNavEl.matches(":popover-open")) userNavEl.hidePopover();
+});
+
 /** The /api/me user — null while unanswered and while logged out. */
 let me = null;
 
@@ -2937,6 +3124,23 @@ const mePromise = (async () => {
   if (me) loadSavedSearches();
   return me;
 })();
+
+/**
+ * Written at open time, not render time: replaceState moves the address bar
+ * under the page, and login must land back on the filters the visitor is
+ * looking at now. Two callers — the wide screen's "Log ind" trigger, and the
+ * burger, because below 860px the rows are the menu's own and are never reached
+ * through that trigger.
+ */
+function writeLoginHrefs() {
+  const pop = $("#accountMenu");
+  if (!pop) return;
+  const next = encodeURIComponent(location.pathname + location.search);
+  for (const a of pop.querySelectorAll("a[data-provider]")) {
+    a.href = `/auth/${a.dataset.provider}/start?next=${next}`;
+  }
+  for (const a of pop.querySelectorAll("a[data-login]")) a.href = `/konto?login=1&next=${next}`;
+}
 
 function renderAccount() {
   // One pass for the whole cluster: Opret lejemål is painted in the same frame
@@ -2981,16 +3185,7 @@ function renderAccount() {
 
   trigger.addEventListener("click", () => {
     const open = pop.hidden;
-    // The hrefs are written at open time, not render time: replaceState moves
-    // the address bar under the page, and login must land back on the filters
-    // the user is looking at now.
-    if (open) {
-      const next = encodeURIComponent(location.pathname + location.search);
-      for (const a of pop.querySelectorAll("a[data-provider]")) {
-        a.href = `/auth/${a.dataset.provider}/start?next=${next}`;
-      }
-      for (const a of pop.querySelectorAll("a[data-login]")) a.href = `/konto?login=1&next=${next}`;
-    }
+    if (open) writeLoginHrefs();
     pop.hidden = !open;
     trigger.setAttribute("aria-expanded", String(open));
   });
@@ -3541,13 +3736,16 @@ filtersEl.addEventListener("scroll", renderFilterFade, { passive: true });
 // (viewport resize, the mobile overlay opening) re-run it from here.
 new ResizeObserver(renderFilterFade).observe(filtersEl);
 
-// The header's height is not a constant across zoom levels and widths, so
-// whatever sticks below it reads the measured height.
-const header = $(".site-header");
-new ResizeObserver(() => {
-  const height = Math.round(header.getBoundingClientRect().height);
-  if (height) document.documentElement.style.setProperty("--header-h", `${height}px`);
-}).observe(header);
+// Neither band is a constant across zoom levels and widths, and the toolbar
+// hangs under the header, so whatever sticks or opens below them reads the
+// measured values. No feedback loop: --listhead-h feeds the phone overlay's top
+// edge and two scroll-margins, never the toolbar's own box.
+const measure = (node, prop) => new ResizeObserver(() => {
+  const height = Math.round(node.getBoundingClientRect().height);
+  if (height) document.documentElement.style.setProperty(prop, `${height}px`);
+}).observe(node);
+measure($(".site-header"), "--header-h");
+measure($(".listhead"), "--listhead-h");
 
 const boot = new URLSearchParams(location.search);
 
