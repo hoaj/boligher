@@ -43,6 +43,12 @@
   </div>
 </main>
 
+<style>
+  /* The money columns are the narrowest, and "11,14 kr." broken across two
+     lines reads as two numbers. */
+  #funnel-table td.num { white-space: nowrap; }
+</style>
+
 <script type="module">
   import {
     adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl, periodBar,
@@ -64,14 +70,21 @@
   const colorOf = (index) => `var(--g${index + 1})`;
 
   const money = () => moneyFormatter(payload?.usdToDkk ?? null);
-  const costPerPost = () => (payload?.postUsd ?? 0.007) * money().factor;
+  // Everything the group was billed for: the posts fetched — the already known
+  // and the useless ones included — plus the fee for starting the actor, paid
+  // once per group per cycle. Leaving the fee out flatters a quiet group, which
+  // is the group these numbers exist to catch.
+  const costUsd = (fetched, runs) =>
+    fetched * (payload?.postUsd ?? 0.005) + runs * (payload?.runUsd ?? 0.001);
 
   function cell(url, day) {
     return payload.groupDaily.find((row) => row.url === url && row.day === day) ?? null;
   }
   function valueOf(url, day) {
     const row = cell(url, day);
-    if (metric === "cost") return row && row.fetched != null ? row.fetched * costPerPost() : null;
+    if (metric === "cost") {
+      return row && row.fetched != null ? costUsd(row.fetched, row.runs) * money().factor : null;
+    }
     // A day without posts has no share — a gap, not a zero: 0 % would say
     // "everything was unusable" about a night that fetched nothing.
     if (metric === "share") return row && row.stored > 0 ? (row.usable / row.stored) * 100 : null;
@@ -272,23 +285,35 @@
     const table = $("#funnel-table");
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Gruppe", "Opslag", "Brugbare opslag", "Heraf unikke boliger", "Andel brugbar"].entries()) {
+    const headers = [
+      "Gruppe", "Hentet", "Opslag", "Brugbare opslag", "Heraf unikke boliger",
+      "Andel brugbar", "Pris", "Pr. brugbart", "Pr. bolig",
+    ];
+    for (const [i, h] of headers.entries()) {
       head.append(el("th", { class: i >= 1 ? "num" : "", text: h }));
     }
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
     const byUrl = new Map((payload.groupPeriod ?? []).map((row) => [row.url, row]));
+    const fmt = money().fmt;
+    // Zero usable is not a price of zero but a bill with nothing to show for
+    // it: the ratio stays empty and the Pris column tells that story alone.
+    const per = (usd, count) => (usd == null || !count ? "—" : fmt(usd / count));
     const rows = payload.groups
       .map((group) => {
-        const period = byUrl.get(group.url) ?? { stored: 0, usablePosts: 0, usableListings: 0 };
+        const period = byUrl.get(group.url) ?? {
+          stored: 0, usablePosts: 0, usableListings: 0, fetched: null, runs: 0,
+          paidUsablePosts: 0, paidUsableListings: 0,
+        };
         const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
-        return { group, period, share };
+        const usd = period.fetched == null ? null : costUsd(period.fetched, period.runs);
+        return { group, period, share, usd };
       })
       // A group that left the config and has nothing in the period is noise.
-      .filter(({ group, period }) => group.configured || period.stored > 0)
+      .filter(({ group, period }) => group.configured || period.stored > 0 || period.fetched)
       // Best yield on top; a group with no posts has no share and sinks below 0 %.
       .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
-    for (const { group, period, share } of rows) {
+    for (const { group, period, share, usd } of rows) {
       const nameCell = el("td", {}, [
         el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
         el("div", { class: "groupurl", text: group.url }),
@@ -296,13 +321,27 @@
       if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
       body.append(el("tr", {}, [
         nameCell,
+        el("td", { class: "num dim", text: period.fetched == null ? "—" : String(period.fetched) }),
         el("td", { class: "num", text: String(period.stored) }),
         el("td", { class: "num", text: String(period.usablePosts) }),
         el("td", { class: "num", text: String(period.usableListings) }),
         el("td", { class: "num dim", text: share == null ? "—" : `${share} %` }),
+        el("td", { class: "num", text: usd == null ? "—" : fmt(usd) }),
+        el("td", { class: "num", text: per(usd, period.paidUsablePosts) }),
+        el("td", { class: "num", text: per(usd, period.paidUsableListings) }),
       ]));
     }
     table.append(body);
+  }
+
+  // Bill and yield must cover the same days. When the run log begins inside the
+  // period the two ratios divide by the yield from that day on, so the table
+  // says so — five days of bill over seven days of homes reads 40 % too cheap.
+  function clampNote() {
+    const since = payload.paidFrom;
+    if (!since || since <= payload.period.from) return "";
+    const day = dayFmt.format(new Date(since + "T12:00:00"));
+    return ` Kørselsloggen starter ${day}, så de to prisforhold deler med brugbare opslag og boliger fra og med den dag — kolonnerne før dem dækker hele perioden.`;
   }
 
   function render() {
@@ -312,10 +351,12 @@
     devTable();
     funnelTable();
     const rateNote = money().currency === "dkk"
-      ? ` Prisen er ca.: hentede opslag × aktor-taksten, omregnet med ECB-kursen.`
-      : ` Prisen er ca.: hentede opslag × aktor-taksten i dollars.`;
+      ? " omregnet med ECB-kursen."
+      : " i dollars.";
     $("#foot").textContent =
-      "Graf og tabel følger den valgte periode, hele dage. Nye og brugbare opslag beregnes fra arkivet, og andelen er brugbare ud af nye pr. dag; prisen bygger på hentede opslag, som logges pr. gruppe pr. kørsel." + rateNote;
+      "Graf og tabel følger den valgte periode, hele dage. Nye og brugbare opslag beregnes fra arkivet, og andelen er brugbare ud af nye pr. dag. Prisen er ca.: hentede opslag × aktor-taksten plus et startgebyr pr. kørsel pr. gruppe," + rateNote +
+      " Hentede opslag tæller også de allerede kendte og de ubrugelige, så pris pr. brugbart opslag og pr. unik bolig bærer hele gruppens regning. Det hentede logges pr. gruppe pr. kørsel, så en periode der rækker længere tilbage end loggen viser en streg i stedet for en pris." +
+      clampNote();
   }
 
   const { api } = adminPage({
