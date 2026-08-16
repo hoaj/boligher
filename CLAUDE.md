@@ -221,6 +221,18 @@ back through their digits alone, so 8500 and 8.500 are the same stop, and a
 `focusout` listener re-renders because `render()` will not write into a box that
 still has focus. `inputmode="numeric"` keeps the phone keypad.
 
+**Kr./m² is a thinner sample than the curve, and a room's figure is not a whole
+home's.** `priceSeries()` returns `sqmAvg` / `sqmMedian` / `sqmN` beside `avg` /
+`median` / `n`, from the same aggregate — a `FILTER (WHERE DISPLAYED_SQM > 0)`,
+not a second query. Two things follow. `sqmN` is its own count because roughly a
+quarter of the rows that state a rent state no size, so the tile prints it rather
+than letting the reader assume the curve's `n`. And a værelse's kr./m² is
+systematically higher than a whole home's — the tenant pays for shared areas the
+size does not count — so the figure is only comparable within one boligform; the
+panel says so in Danish, and a change that drops that sentence has to replace it.
+The period figure is the mean **weighted by `sqmN`**, never a median: medians do
+not aggregate, and a median of the bucket medians is a number nobody measured.
+
 **Filter, sort and the card must read the same size.** A whole home's card
 falls back from `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made
 a 108 m² apartment invisible to "mindst 15 kvm". A room offer never falls back:

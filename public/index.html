@@ -409,6 +409,13 @@
   body.view-priser #sort,
   body.view-priser .summary { display: none; }
   body.view-priser .listhead::before { content: none; }
+  /* Above 860px the toolbar's only possible content on the curve is the chips,
+     so an unfiltered visitor was left with a bare hairline floating over the
+     framed panels below. On a phone the Filtre chip is still in the row, which
+     is why this is scoped rather than general. */
+  @media (min-width: 861px) {
+    body.view-priser .listhead:has(#chips:empty) { display: none; }
+  }
 
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
@@ -1001,6 +1008,24 @@
 
   /* ---------- prisudvikling ---------- */
 
+  /* Both series carry the same weight now, so each needs a hue of its own — and
+     neither can be --accent. Københavnergrøn is chroma 0.079, under the 0.10
+     floor a 2px line needs to read as identity rather than as a grey, which is
+     the very problem the dashed median has today; and its dark step #96c6a9
+     sits at lightness 0.78, above the 0.48–0.67 band a mark on a dark surface
+     has to stay inside. So the chart owns two slots. Slot 1 is the brand green
+     stepped until it clears the floor; slot 2 is blue, because protanopia and
+     deuteranopia collapse the red-green axis and leave blue-yellow intact — an
+     amber would have landed in the same brown as the green. Dark is stepped,
+     not flipped: lightness moved, hue held. Validated on all four surfaces the
+     chart can sit on — worst pair ΔE 18.9 deutan / 20.2 normal on light,
+     16.5 / 18.5 on dark, every stroke over 3:1. Declared here and not in
+     tokens.css, which nine pages would have to bump a ?v= for. */
+  :root { --series-avg: #0f6d45; --series-median: #3060b8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --series-avg: #43a072; --series-median: #5b8fdc; }
+  }
+
   /* The cards stay in the DOM behind the chart, so coming back costs no request
      and keeps the offset the reader left at. display, not the hidden attribute:
      .cards' own display:grid outranks the UA's [hidden] rule — the same trap
@@ -1010,9 +1035,44 @@
   body.view-priser #cards,
   body.view-priser #more { display: none; }
 
-  /* Two native date inputs and their reset on one row, wrapping before they
-     squeeze. A date picker library is not on the table here. */
-  .chart-period { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
+  /* The one frame the admin pages use (.panel in public/admin/admin.css) — the
+     same border/radius/background/shadow quartet .card already wears here, so
+     nothing new is introduced. The period bar and both panels renderChart builds
+     take it: framing only the control would make the control outrank the chart. */
+  .panel {
+    padding: 18px 20px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  /* Admin's panel caption: small uppercase muted caps. It is what stops a framed
+     control from reading as an empty card. */
+  .panel h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* The title row when a panel carries a legend or a date range beside it. */
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+  }
+  .panel-range { margin: 0; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  /* Two native date inputs and the presets on one row, wrapping before they
+     squeeze. align-items: end, not admin's center: .field stacks its label above
+     the input where admin's sits beside it, so only the caption — which has no
+     input under it — centres on the row. */
+  .chart-period { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+  .chart-period h2 { flex: none; align-self: center; }
   /* 150px is what a native date field needs for "28/07/2026" and its picker
      icon, so the two share one row down to 360px; the cap is what stops them
      stretching across a 900px results column and reading as the page's subject. */
@@ -1040,21 +1100,81 @@
   .seg button + button { border-left: 1px solid var(--line-strong); }
   .seg button.on { background: var(--accent-soft); color: var(--accent); }
 
-  /* No frame of its own: the chart is the column's content the way the card
-     grid is, and the empty states are .notice boxes that bring their own
-     border. No horizontal padding either — the svg is drawn at this box's
-     clientWidth, which counts padding and would overflow by exactly that much. */
-  .chart-box { display: grid; gap: 10px; }
+  /* One key, drawn in three places — legend, stat tile, tooltip row. A line and
+     not a filled swatch: these are lines on the chart, and at this size a box is
+     data-weight ink doing a label's job. The colour lives on the key alone; the
+     words beside it keep their text token. */
+  .k { flex: none; align-self: center; width: 20px; border-top: 3px solid; }
+  .k-avg { border-top-color: var(--series-avg); }
+  .k-median { border-top-color: var(--series-median); }
+
+  /* The numbers the curve is evidence for. auto-fit, so the tiles are one row in
+     the results column and stack on a phone with no media query. */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin: 0; }
+  /* What the pair of series says together, and the caveat on a figure that is
+     neither of them — so it sits under the grid rather than inside a tile. */
+  .stats-note { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); max-width: 74ch; }
+  .stat { display: grid; gap: 6px; align-content: start; }
+  .stat dt { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  /* The UA gives dd a 40px indent it has no use for here. */
+  .stat dd { display: grid; gap: 4px; margin: 0; }
+  .stat-pair { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+  /* tabular-nums so two kroner figures beside each other line up on the
+     thousands separator, which is what makes them comparable at a glance. The
+     figure itself stays ink: 20px of a series colour would be the loudest text
+     on the page, and identity is the key's job. */
+  .stat-num {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-num small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .stat-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+  /* No frame of its own: the panels inside bring theirs. No horizontal padding
+     either — the svg is drawn at .chart-plot's clientWidth, and padding here
+     would be counted twice. */
+  .chart-box { display: grid; gap: 14px; }
   /* The same dim .cards.is-loading gets, off the attribute that is already set
-     for the whole round trip: without it the previous filter's curve, legend and
-     "N opslag med pris" stayed fully readable while the new one was in flight. */
+     for the whole round trip. It now covers the tiles as well as the curve: a
+     stale figure in 20px type must not look current while a new one is inflight. */
   .chart-box[aria-busy="true"] { opacity: 0.7; }
-  .chart-box svg { display: block; width: 100%; height: auto; }
+  /* A horizontal drag scrubs the crosshair; a vertical one still scrolls. */
+  .chart-box svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  /* The svg is tabbable — the arrow keys are the keyboard's crosshair — so it
+     needs a ring, and the ring has to sit inside the panel's padding. */
+  .chart-box svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* The tooltip's positioning parent. An HTML tooltip beats <text> inside the
+     svg: it wraps, it takes the page's own type, and it can be clamped to the box. */
+  .chart-plot { position: relative; }
+  .chart-tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-width: 150px;
+    padding: 8px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    font-size: 13px;
+    line-height: 1.5;
+    /* The pointer has to reach the plot underneath: the tip is moved by every
+       pointermove, so it would otherwise chase itself off the point. */
+    pointer-events: none;
+  }
+  .chart-tip > b { display: block; margin-bottom: 2px; color: var(--ink); }
+  .chart-tip span { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
+  .chart-tip span b { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .chart-tip .tip-n { margin-top: 2px; font-size: 12px; color: var(--faint); }
+
   .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13px; color: var(--muted); }
   .chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
-  /* Flex items, so a width and a top border are all a line sample needs. */
-  .chart-legend i { flex: none; width: 20px; border-top: 2px solid var(--accent); }
-  .chart-legend i.median { border-top: 1.5px dashed var(--muted); }
 
   /* .skip is the other kind of hidden text — parked off-screen until focus
      brings it back. This one never comes back: it is the chart's numbers for a
@@ -1507,7 +1627,8 @@
            with the free dates beside them. A preset stays lit only while it
            matches the period actually drawn, so a hand-typed date puts them all
            out rather than leaving one claiming a window it no longer shows. -->
-      <div class="chart-period">
+      <section class="chart-period panel" aria-labelledby="periodHead">
+        <h2 id="periodHead">Periode</h2>
         <div class="seg" id="pricePresets" role="group" aria-label="Faste perioder">
           <button type="button" data-days="7" aria-pressed="false">7 dage</button>
           <button type="button" data-days="14" aria-pressed="false">14 dage</button>
@@ -1516,7 +1637,7 @@
         </div>
         <label class="field"><span>Fra</span><input type="date" id="priceFrom"></label>
         <label class="field"><span>Til</span><input type="date" id="priceTo"></label>
-      </div>
+      </section>
       <div class="chart-box" id="chartBox"></div>
     </div>
   </section>
@@ -2762,15 +2883,145 @@ function gridValues(lo, hi) {
 }
 
 /**
- * The whole chart, redrawn from `series` at the container's current pixel width:
- * viewBox units are CSS pixels that way, so 11.5px axis text is 11.5px at 360
- * and at 1460 instead of shrinking with the box. Colours are tokens only —
- * a hardcoded hex would survive into dark mode and be the one thing that does.
+ * Both series in one place: the strokes, the markers, the direct labels, the
+ * legend, the tooltip rows and the stat tiles all read this, so no two of them
+ * can drift apart on a name or a colour. Both 2px and neither dashed — a dash
+ * reads as provisional, and percentile_cont measures the median on exactly the
+ * rows avg() averages.
+ */
+const SERIES = [
+  { key: "avg", label: "Gennemsnit", cls: "k-avg", stroke: "var(--series-avg)" },
+  { key: "median", label: "Median", cls: "k-median", stroke: "var(--series-median)" },
+];
+
+const kr = (value) => `${nf.format(value)} kr.`;
+
+/** A stroke in the series colour, mirroring the mark it stands for. */
+function seriesKey(s) {
+  const key = el("i", `k ${s.cls}`);
+  key.setAttribute("aria-hidden", "true");
+  return key;
+}
+
+/* "+1.240 kr." and "-5,2 %": the sign is the whole message in a change, and
+   Intl draws it — a hand-rolled "+" would pair a different minus glyph with the
+   one the percent formatter prints. */
+const krSigned = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0, signDisplay: "exceptZero" });
+const pctSigned = new Intl.NumberFormat("da-DK", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+
+/** What one point covers, as a noun the captions can take. */
+const bucketNoun = () => ({ day: "dag", week: "uge", month: "måned" })[series.bucket] ?? "periode";
+
+/**
+ * One tile: a caption, one or two figures on the same baseline, and a line of
+ * context under them. The key beside a figure is the only colour — the figure
+ * stays ink, so it reads on both surfaces and under any colour vision.
+ */
+function statTile(caption, figures, note) {
+  const tile = el("div", "stat");
+  tile.append(el("dt", null, caption));
+  const pair = el("div", "stat-pair");
+  for (const [s, value, unit] of figures) {
+    const figure = el("span", "stat-num");
+    // Null where the number belongs to neither series.
+    if (s) figure.append(seriesKey(s));
+    figure.append(value);
+    if (unit) figure.append(el("small", null, unit));
+    pair.append(figure);
+  }
+  const dd = el("dd");
+  dd.append(pair, el("p", "stat-note", note));
+  tile.append(dd);
+  return tile;
+}
+
+/**
+ * The figures the curve is evidence for. Level is read off the NEWEST bucket
+ * rather than averaged over the period: "hvad koster et værelse nu" is the
+ * question this view is opened with, and a bucket figure is exact where a
+ * period median would not even be computable — medians do not aggregate, the
+ * payload carries one per bucket, and a median of medians is a number nobody
+ * measured.
+ */
+function statsPanel(points, typical) {
+  const first = points[0];
+  const last = points[points.length - 1];
+  // The distance between the two lines is the skew, and which one is on top
+  // says which way the tail runs. That is the read neither line gives alone,
+  // and it is why both are drawn.
+  const gap = last.avg - last.median;
+  const skew = Math.abs(gap) < 100
+    ? "Gennemsnit og median følges ad."
+    : `Gennemsnittet ligger ${nf.format(Math.abs(gap))} kr. ${gap > 0 ? "over" : "under"} medianen`
+      + (gap > 0 ? " — enkelte dyre opslag trækker det op." : " — enkelte billige opslag trækker det ned.");
+  const move = (key) => [
+    `${krSigned.format(last[key] - first[key])} kr.`,
+    first[key] ? pctSigned.format((last[key] - first[key]) / first[key]) : "",
+  ];
+
+  const stats = el("dl", "stats");
+  stats.append(
+    statTile(`Seneste ${bucketNoun()}`, [
+      [SERIES[0], kr(last.avg), "gns."],
+      [SERIES[1], kr(last.median), "median"],
+    ], `${bucketLabel(last.date)} · ${last.n} opslag med pris`),
+    // Both series, because they can disagree: gennemsnittet op mens medianen
+    // står stille er "flere dyre opslag", ikke "dyrere marked".
+    statTile("Ændring i perioden", [
+      [SERIES[0], ...move("avg")],
+      [SERIES[1], ...move("median")],
+      // Both endpoint counts, because this figure is the first bucket against
+      // the last one and nothing else on the tile says how thin either is: a
+      // period that opens on a single 4.000 kr. opslag reads "+202 %" and is
+      // not wrong, only worthless without the 1 beside it.
+    ], `fra ${bucketLabel(first.date)} (${first.n} opslag) til ${bucketLabel(last.date)} (${last.n} opslag)`),
+    // Where the count deleted from the summary line lands, with the period it
+    // covers beside it and the per-point thinness under it.
+    statTile("Datagrundlag", [
+      [null, nf.format(series.total), "opslag med pris"],
+    ], `${points.length} punkter · typisk ${typical} opslag pr. punkt`),
+  );
+
+  // Only the opslag that state a size as well as a rent, which is a thinner
+  // sample than the curve's — so the tile is absent rather than empty when
+  // nobody in the period stated one, and it always prints its own count beside
+  // the figure. Weighted across the whole period, not read off the newest
+  // bucket like the level above: five sizes in a day swing this by a factor of
+  // two, where the same five barely move a rent. And not a median either —
+  // medians do not aggregate, and the payload carries one per bucket.
+  const sqmN = points.reduce((sum, point) => sum + (point.sqmN ?? 0), 0);
+  if (sqmN) {
+    const perSqm = points.reduce((sum, point) => sum + (point.sqmAvg ?? 0) * (point.sqmN ?? 0), 0) / sqmN;
+    stats.append(statTile("Pris pr. kvm", [
+      [null, kr(Math.round(perSqm)), "pr. m² pr. md."],
+    ], `${nf.format(sqmN)} opslag med både pris og størrelse`));
+  }
+
+  const panel = el("section", "panel");
+  const head = el("div", "panel-head");
+  head.append(el("h2", null, "Tal for perioden"),
+    el("p", "panel-range", `${shortDate(series.from)} – ${shortDate(series.to)}`));
+  // Under the grid, not inside a tile: the skew is the distance between the two
+  // series and the kvm caveat is about a third figure, so neither belongs to any
+  // one of them — and as tile notes they were what made the panel 547px tall on
+  // a phone and pushed the curve a whole screen down.
+  const note = el("p", "stats-note", skew);
+  if (sqmN) note.append(" Et værelse deler fællesarealer, så dets kvadratmeterpris er højere end en hel boligs.");
+  panel.append(head, stats, note);
+  return panel;
+}
+
+/**
+ * The whole view, redrawn from `series`: the figures, then the curve they came
+ * from, then the forbehold, then the table. The svg is drawn at the plot's
+ * current pixel width, so viewBox units are CSS pixels and 11.5px axis text is
+ * 11.5px at 360 and at 1460 instead of shrinking with the box. Colours are
+ * variables only — a hardcoded hex would survive into dark mode and be the one
+ * thing that does.
  */
 function renderChart() {
-  const width = Math.round(chartBoxEl.clientWidth);
   // Nothing to draw, or nowhere to draw it: a column that is display:none is 0.
-  if (!series || !width) return;
+  if (!series || !chartBoxEl.clientWidth) return;
   const points = Array.isArray(series.points) ? series.points : [];
 
   // No span at all means the filters match no opslag whatsoever, which is the
@@ -2780,9 +3031,23 @@ function renderChart() {
     return;
   }
   if (!points.length) {
+    // A corpus reaching further back than the chosen window is a period that
+    // would answer, so offer it rather than only naming it.
+    const wider = series.span.first < series.from;
     chartBoxEl.replaceChildren(notice(
       "Ingen priser i perioden",
-      "Ingen af de opslag, filtrene rammer, oplyser en pris mellem de to datoer. Prøv en længere periode.",
+      "Ingen af de opslag, filtrene rammer, oplyser en pris mellem de to datoer."
+        + (wider ? "" : " Prøv en længere periode."),
+      wider ? "Vis hele perioden" : undefined,
+      wider
+        ? () => {
+            priceCustom = true;
+            priceFromEl.value = series.span.first;
+            priceToEl.value = chartToday();
+            loadPrices();
+            writeUrl();
+          }
+        : undefined,
     ));
     return;
   }
@@ -2792,15 +3057,45 @@ function renderChart() {
     const only = points[0];
     chartBoxEl.replaceChildren(notice(
       "Kun ét datapunkt",
-      `${bucketLabel(only.date)}: ${nf.format(only.avg)} kr. i gennemsnit og ${nf.format(only.median)} kr. i median,`
+      `${bucketLabel(only.date)}: ${kr(only.avg)} i gennemsnit og ${kr(only.median)} i median,`
         + ` ud af ${only.n} opslag med pris. Vælg en længere periode for at se en udvikling.`,
     ));
     return;
   }
 
+  const counts = points.map((point) => point.n).sort((a, b) => a - b);
+  const typical = counts[Math.floor(counts.length / 2)];
+
+  const panel = el("section", "panel");
+  const head = el("div", "panel-head");
+  // Above the plot, not under it: with two series the identity has to be known
+  // before the lines are read, and the panel head is the one place it cannot
+  // scroll away from them.
+  const legend = el("p", "chart-legend");
+  for (const s of SERIES) {
+    const item = el("span");
+    item.append(seriesKey(s), s.label);
+    legend.append(item);
+  }
+  head.append(el("h2", null, "Huslejeniveau over tid"), legend);
+  const plot = el("div", "chart-plot");
+  panel.append(head, plot);
+  // The curve first, the figures under it: they are the numbers behind the
+  // picture, not a headline it illustrates, and stacked above it on a phone the
+  // four tiles pushed the thing the visitor pressed "Prisudvikling" for a whole
+  // screen down. In the DOM before anything is measured, because the svg is
+  // drawn at the PLOT's width — the panel's horizontal padding narrower than the
+  // box. Measuring the box instead draws it 40px too wide and it overflows.
+  chartBoxEl.replaceChildren(panel, statsPanel(points, typical));
+
+  const width = Math.round(plot.clientWidth);
+  if (!width) return;
   const height = Math.min(340, Math.max(220, Math.round(width * 0.45)));
-  // 68px of gutter is what "12.000 kr." needs at 11.5px, right-aligned.
-  const pad = { top: 16, right: 14, bottom: 30, left: 68 };
+  // 68px of left gutter is what "12.000 kr." needs at 11.5px, right-aligned.
+  // The right gutter is the two direct labels, and only when they fit: below
+  // 560px the legend in the panel head carries identity alone.
+  const named = width >= 560;
+  const pad = { top: 16, right: named ? 92 : 14, bottom: 30, left: 68 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -2828,16 +3123,22 @@ function renderChart() {
     pad.left + (lastBucket > firstBucket ? ((i - firstBucket) / (lastBucket - firstBucket)) * plotW : plotW / 2);
   const y = (value) => pad.top + plotH - ((value - lo) / (hi - lo)) * plotH;
 
+  const first = points[0];
   const last = points[points.length - 1];
   const svg = svgEl("svg", {
     viewBox: `0 0 ${width} ${height}`,
     width,
     height,
     role: "img",
+    // Focusable, because the crosshair below is the read-off and a pointer must
+    // not be the only way to reach it.
+    tabindex: "0",
     "aria-label":
-      `Gennemsnitlig husleje fra ${bucketLabel(points[0].date)} til ${bucketLabel(last.date)}:`
-      + ` fra ${nf.format(points[0].avg)} kr. til ${nf.format(last.avg)} kr.`
-      + ` Bygger på ${nf.format(series.total)} opslag med pris. Tallene står i tabellen under grafen.`,
+      `Husleje pr. ${bucketNoun()} fra ${bucketLabel(first.date)} til ${bucketLabel(last.date)}.`
+      + ` Gennemsnittet går fra ${kr(first.avg)} til ${kr(last.avg)},`
+      + ` medianen fra ${kr(first.median)} til ${kr(last.median)}.`
+      + ` Bygger på ${nf.format(series.total)} opslag med pris.`
+      + " Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
   });
 
   for (const value of gridValues(lo, hi)) {
@@ -2874,7 +3175,7 @@ function renderChart() {
     svg.append(label);
   }
 
-  const line = (key, attrs) => {
+  const line = (key, stroke) => {
     const d = [];
     idx.forEach((n, i) => {
       const px = x(n).toFixed(1);
@@ -2887,61 +3188,183 @@ function renderChart() {
       d.push(joined ? `L${px} ${py}` : island ? `M${px} ${py}L${px} ${py}` : `M${px} ${py}`);
     });
     return svgEl("path", {
-      d: d.join(""), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs,
+      d: d.join(""), fill: "none", stroke, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
     });
   };
-  // Median under average: the corpus is skewed enough (8.356 mod 6.850 i august)
-  // that the average alone would read as the going rate.
-  svg.append(line("median", { stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
-  svg.append(line("avg", { stroke: "var(--accent)", "stroke-width": 2 }));
+  // Median first, average second, and that is now the only thing separating
+  // them: same width, same solidity, own hue each. The corpus is skewed enough
+  // (8.356 mod 6.850 i august) that the two cross often, and something has to
+  // be on top where they do.
+  for (const s of [...SERIES].reverse()) svg.append(line(s.key, s.stroke));
 
-  const dots = svgEl("g", {});
-  const hits = svgEl("g", {});
-  points.forEach((point, i) => {
-    const cx = x(idx[i]).toFixed(1);
-    const cy = y(point.avg).toFixed(1);
-    dots.append(svgEl("circle", { cx, cy, r: 3.5, fill: "var(--panel)", stroke: "var(--accent)", "stroke-width": 2 }));
-    // The visible dot is a 7px target; this invisible one is the 20px a pointer
-    // needs to raise the browser's own tooltip, which is the whole read-off —
-    // no hover state to build, and it works on keyboard focus in most engines.
-    const hit = svgEl("circle", { cx, cy, r: 10, fill: "transparent" });
-    const title = document.createElementNS(SVG_NS, "title");
-    // n belongs in every read-off: a point built from two opslag is noise, and
-    // nothing else on the chart says how thin it is.
-    title.textContent =
-      `${bucketLabel(point.date)}: ${nf.format(point.avg)} kr. i gennemsnit,`
-      + ` median ${nf.format(point.median)} kr., ${point.n} opslag`;
-    hit.append(title);
-    hits.append(hit);
-  });
-  // Appended last so the hit areas sit on top of the lines they belong to.
-  svg.append(dots, hits);
-
-  const legend = el("p", "chart-legend");
-  for (const [cls, text] of [["avg", "Gennemsnit"], ["median", "Median"]]) {
-    const item = el("span");
-    const swatch = el("i", cls);
-    swatch.setAttribute("aria-hidden", "true");
-    item.append(swatch, text);
-    legend.append(item);
+  // Markers on both series or on neither, and only where they fit: 90 daily
+  // buckets across this column sit 7px apart, and 180 dots is a caterpillar.
+  // The 2px surface ring is what keeps the two readable where they cross —
+  // without it they merge into one blob at exactly the date that has to be seen.
+  const spacing = lastBucket > firstBucket ? plotW / (lastBucket - firstBucket) : plotW;
+  if (spacing >= 14) {
+    const dots = svgEl("g", {});
+    points.forEach((point, i) => {
+      for (const s of SERIES) {
+        dots.append(svgEl("circle", {
+          cx: x(idx[i]).toFixed(1), cy: y(point[s.key]).toFixed(1), r: 3.5,
+          fill: s.stroke, stroke: "var(--panel)", "stroke-width": 2,
+        }));
+      }
+    });
+    svg.append(dots);
   }
+
+  if (named) {
+    // Named where they end, so the common read never goes back to the legend —
+    // and so the pair survives greyscale and print. The word is text and wears
+    // --ink; the key beside it carries the identity, because 11.5px of a series
+    // colour is unreadable on both surfaces.
+    const ends = SERIES.map((s) => ({ label: s.label, stroke: s.stroke, at: y(last[s.key]) }));
+    const [high, low] = ends[0].at <= ends[1].at ? ends : [ends[1], ends[0]];
+    // Under 15px apart the two words overlap; the pair is pushed apart around
+    // its own midpoint, so neither moves further than it has to.
+    const overlap = 15 - (low.at - high.at);
+    if (overlap > 0) {
+      high.at -= overlap / 2;
+      low.at += overlap / 2;
+    }
+    // Anchored to the line's own last point, not to the axis edge: a period
+    // that ends in silence must not have its labels floating past the curve.
+    const at = x(idx[idx.length - 1]);
+    for (const end of ends) {
+      svg.append(svgEl("circle", { cx: at + 12, cy: (end.at - 4).toFixed(1), r: 3.5, fill: end.stroke }));
+      const text = svgEl("text", { x: at + 20, y: end.at.toFixed(1), "font-size": 11.5, fill: "var(--ink)" });
+      text.textContent = end.label;
+      svg.append(text);
+    }
+  }
+
+  // One shared crosshair for both series, not a popup per point: the two are
+  // measured at the same dates and read against each other, and a per-point
+  // tooltip makes the reader hunt for the other line's value at the same x.
+  // Moved, never rebuilt. Thinner than the 2px data, so it stays recessive.
+  const cross = svgEl("line", {
+    y1: pad.top, y2: pad.top + plotH, stroke: "var(--line-strong)", "stroke-width": 1, visibility: "hidden",
+  });
+  const marks = SERIES.map((s) =>
+    svgEl("circle", { r: 5.5, fill: s.stroke, stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden" }));
+  svg.append(cross, ...marks);
+
+  const tip = el("div", "chart-tip");
+  tip.hidden = true;
+  // The live region below says the same thing to a screen reader; announcing it
+  // twice from a box that follows the pointer is noise.
+  tip.setAttribute("aria-hidden", "true");
+  const tipWhen = el("b");
+  const tipValues = SERIES.map((s) => {
+    const row = el("span");
+    const value = el("b");
+    row.append(seriesKey(s), s.label, value);
+    tip.append(row);
+    return value;
+  });
+  const tipN = el("span", "tip-n");
+  tip.prepend(tipWhen);
+  tip.append(tipN);
+  // Written only when the keyboard moves the crosshair. A live region on the
+  // tooltip itself would make a screen reader narrate every pixel of movement.
+  const live = el("p", "sr-only");
+  live.setAttribute("role", "status");
+  plot.append(svg, tip, live);
+
+  let shown = -1;
+  const show = (i, speak) => {
+    const point = points[i];
+    if (i !== shown) {
+      shown = i;
+      const px = x(idx[i]);
+      cross.setAttribute("x1", px);
+      cross.setAttribute("x2", px);
+      cross.setAttribute("visibility", "visible");
+      SERIES.forEach((s, k) => {
+        marks[k].setAttribute("cx", px);
+        marks[k].setAttribute("cy", y(point[s.key]));
+        marks[k].setAttribute("visibility", "visible");
+        tipValues[k].textContent = kr(point[s.key]);
+      });
+      tipWhen.textContent = bucketLabel(point.date);
+      // n belongs in every read-off: a point built from two opslag is noise, and
+      // nothing else at that date says how thin it is.
+      tipN.textContent = `${point.n} opslag med pris`;
+      tip.hidden = false;
+      // The svg is drawn at the plot's pixel width, but CSS still scales it if
+      // the window moved between the last redraw and this read.
+      const box = svg.getBoundingClientRect();
+      const scale = box.width / width || 1;
+      // Clamped to the box rather than simply centred: a read-off at either end
+      // would otherwise hang outside the panel. Above the higher of the two
+      // points, flipped below the lower one when there is no room above.
+      const left = Math.min(Math.max(px * scale - tip.offsetWidth / 2, 0), box.width - tip.offsetWidth);
+      const above = Math.min(y(point.avg), y(point.median)) * scale - tip.offsetHeight - 12;
+      const below = Math.max(y(point.avg), y(point.median)) * scale + 14;
+      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(above < 0 ? below : above)}px)`;
+    }
+    if (speak) {
+      live.textContent =
+        `${bucketLabel(point.date)}: gennemsnit ${kr(point.avg)}, median ${kr(point.median)}, ${point.n} opslag.`;
+    }
+  };
+  const hide = () => {
+    shown = -1;
+    tip.hidden = true;
+    cross.setAttribute("visibility", "hidden");
+    for (const mark of marks) mark.setAttribute("visibility", "hidden");
+  };
+  const nearest = (clientX) => {
+    const box = svg.getBoundingClientRect();
+    const at = (clientX - box.left) * (width / (box.width || width));
+    let best = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      if (Math.abs(x(idx[i]) - at) < Math.abs(x(idx[best]) - at)) best = i;
+    }
+    return best;
+  };
+
+  // The whole svg is the hit area, not a 20px circle per point: the reader aims
+  // at a date, and the nearest bucket is the right answer anywhere in its
+  // column. That is plotW/points wide by the full height — about 60x300px at the
+  // default week. The listeners die with the node on the next replaceChildren.
+  const onPoint = (event) => show(nearest(event.clientX), false);
+  svg.addEventListener("pointermove", onPoint);
+  // A tap has no hover to arrive on, so pointerdown is the read on a phone;
+  // lifting the finger destroys the pointer and fires leave, which clears it.
+  svg.addEventListener("pointerdown", onPoint);
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("pointercancel", hide);
+  svg.addEventListener("blur", hide);
+  // The same read-off from the keyboard, which the browser's own <title>
+  // tooltip only ever handed to a pointer — and only for the average.
+  svg.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") return hide();
+    const step = { ArrowRight: 1, ArrowLeft: -1, Home: -points.length, End: points.length }[event.key];
+    if (step === undefined) return;
+    // Or the arrow scrolls the page out from under the point just read.
+    event.preventDefault();
+    const from = shown < 0 ? (step > 0 ? -1 : points.length) : shown;
+    show(Math.min(Math.max(from + step, 0), points.length - 1), true);
+  });
 
   // The chart's own basis, which is not the count above the grid: that one is
   // the list's, and the list stops at two weeks. Whether the curve reaches past
-  // that window is now a property of the chosen period — the default week does
-  // not — so the wider claim is only made when it is true. Dropping the expiry
-  // gate always is, which is why the shorter sentence still has something to say.
-  const counts = points.map((point) => point.n).sort((a, b) => a - b);
-  const typical = counts[Math.floor(counts.length / 2)];
-  const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / 86_400_000 > 14;
+  // that window is a property of the chosen period — the default week does not —
+  // so the wider claim is only made when it is true. The count itself now stands
+  // in Datagrundlag, with the period it covers beside it.
+  const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
   const note = el("p", "hint",
-    `${nf.format(series.total)} opslag med pris i perioden. `
-    + (beyondList
+    (beyondList
       ? "Kurven ser længere tilbage end listen: den tæller også opslag, der er udløbet eller faldet ud af de sidste 2 uger."
       : "Kurven tæller også opslag, der er udløbet, og som listen derfor ikke viser.")
-    + (typical < 5 ? ` Typisk kun ${typical} opslag pr. punkt, så enkelte priser flytter den meget.` : ""));
+    + (typical < 5 ? ` Typisk kun ${typical} opslag pr. punkt, så enkelte priser flytter kurven meget.` : ""));
 
-  // The numbers themselves, for anyone the svg is only an aria-label to.
+  // The numbers themselves, for anyone the svg is only an aria-label to. Still
+  // .sr-only and still in the a11y tree: a <details> would be the nicer widget
+  // but a closed one leaves the tree, which is the fallback itself.
   const table = el("table", "sr-only");
   table.append(el("caption", null, "Gennemsnit og median pr. periode"));
   const headRow = el("tr");
@@ -2950,24 +3373,19 @@ function renderChart() {
     th.scope = "col";
     headRow.append(th);
   }
-  const head = document.createElement("thead");
-  head.append(headRow);
-  const body = document.createElement("tbody");
+  const thead = document.createElement("thead");
+  thead.append(headRow);
+  const tbody = document.createElement("tbody");
   for (const point of points) {
     const row = el("tr");
     const th = el("th", null, bucketLabel(point.date));
     th.scope = "row";
-    row.append(
-      th,
-      el("td", null, `${nf.format(point.avg)} kr.`),
-      el("td", null, `${nf.format(point.median)} kr.`),
-      el("td", null, String(point.n)),
-    );
-    body.append(row);
+    row.append(th, el("td", null, kr(point.avg)), el("td", null, kr(point.median)), el("td", null, String(point.n)));
+    tbody.append(row);
   }
-  table.append(head, body);
+  table.append(thead, tbody);
 
-  chartBoxEl.replaceChildren(svg, legend, note, table);
+  panel.append(note, table);
 }
 
 /** The period the payload chose is the one the two inputs show and are bounded by. */
