@@ -3,7 +3,7 @@ import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
 import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate } from "../admin";
-import { ACTOR_USD_PER_POST } from "../config";
+import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN } from "../config";
 import {
   PASSWORD_BUSY,
   authCallback,
@@ -712,14 +712,17 @@ async function handle(request: Request): Promise<Response> {
     }
     if (url.pathname === "/api/admin/indhentning") {
       const { from, to } = parsePeriod(url, 7);
+      const period = await groupPeriod(from, to);
       return json(
         {
           groups: await groupStatuses(),
           runs: await ingestRuns(from, to),
           groupDaily: await groupDaily(from, to),
-          groupPeriod: await groupPeriod(from, to),
+          groupPeriod: period.groups,
+          paidFrom: period.paidFrom,
           period: { from, to },
           postUsd: ACTOR_USD_PER_POST,
+          runUsd: ACTOR_USD_PER_RUN,
           usdToDkk: await latestFxRate(),
         },
         request,

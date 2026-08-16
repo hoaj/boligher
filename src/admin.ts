@@ -147,6 +147,8 @@ export type GroupDay = {
   usable: number;
   /** Null before per-group logging began — the paid number has no history. */
   fetched: number | null;
+  /** Actor starts, billed on top of the posts. Zero where fetched is null. */
+  runs: number;
 };
 
 /**
@@ -168,8 +170,9 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
       AND p.first_seen_at >= ${from}::date
       AND p.first_seen_at < ${to}::date + interval '1 day'
     GROUP BY 1, 2`;
-  const fetched = await sql<Array<{ group_url: string; day: string; fetched: number }>>`
-    SELECT group_url, to_char(run_started_at, 'YYYY-MM-DD') AS day, sum(fetched)::int AS fetched
+  const fetched = await sql<Array<{ group_url: string; day: string; fetched: number; runs: number }>>`
+    SELECT group_url, to_char(run_started_at, 'YYYY-MM-DD') AS day,
+      sum(fetched)::int AS fetched, count(*)::int AS runs
     FROM ingest_group_runs
     WHERE run_started_at >= ${from}::date
       AND run_started_at < ${to}::date + interval '1 day'
@@ -180,7 +183,7 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
     const key = `${url}|${day}`;
     let entry = map.get(key);
     if (!entry) {
-      entry = { url, day, stored: 0, usable: 0, fetched: null };
+      entry = { url, day, stored: 0, usable: 0, fetched: null, runs: 0 };
       map.set(key, entry);
     }
     return entry;
@@ -190,7 +193,11 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
     entry.stored = row.stored;
     entry.usable = row.usable;
   }
-  for (const row of fetched) at(row.group_url, row.day).fetched = row.fetched;
+  for (const row of fetched) {
+    const entry = at(row.group_url, row.day);
+    entry.fetched = row.fetched;
+    entry.runs = row.runs;
+  }
   return [...map.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
 }
 
@@ -210,16 +217,36 @@ export type GroupPeriod = {
   stored: number;
   usablePosts: number;
   usableListings: number;
+  /**
+   * What the group was billed for: posts Apify returned, including the ones
+   * already known and the ones that never became a listing. Null before
+   * per-group logging began — the price of an older period is unknowable, not
+   * zero, and the table must show a dash rather than a flattering number.
+   */
+  fetched: number | null;
+  runs: number;
+  /**
+   * The two counts above, restricted to the days the run log covers. A price
+   * per usable listing divides a bill by a yield, and the two must be measured
+   * over the same days: the log begins later than the archive, so a period that
+   * reaches behind it would put five days of cost over seven days of homes and
+   * make every group look 40 % cheaper than it is. Equal to the unclamped
+   * counts whenever the log reaches the period's first day.
+   */
+  paidUsablePosts: number;
+  paidUsableListings: number;
 };
 
-/**
- * The funnel per group inside [from, to] (inclusive, whole days). Distinct
- * homes cannot be summed from daily rows, so the period gets its own query.
- */
-export async function groupPeriod(from: string, to: string): Promise<GroupPeriod[]> {
-  const rows = await sql<
-    Array<{ group_url: string; stored: number; usable_posts: number; usable_listings: number }>
-  >`
+type FunnelRow = {
+  group_url: string;
+  stored: number;
+  usable_posts: number;
+  usable_listings: number;
+};
+
+/** Posts, in-scope posts and distinct in-scope homes per group in a window. */
+function funnelRows(from: string, to: string) {
+  return sql<Array<FunnelRow>>`
     SELECT p.group_url,
       count(*)::int AS stored,
       count(*) FILTER (WHERE l.in_scope)::int AS usable_posts,
@@ -230,10 +257,76 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
       AND p.first_seen_at >= ${from}::date
       AND p.first_seen_at < ${to}::date + interval '1 day'
     GROUP BY p.group_url`;
-  return rows.map((row) => ({
-    url: row.group_url,
-    stored: row.stored,
-    usablePosts: row.usable_posts,
-    usableListings: row.usable_listings,
-  }));
+}
+
+export type GroupPeriodResult = {
+  groups: GroupPeriod[];
+  /** First day the run log prices, or null if it says nothing about the period. */
+  paidFrom: string | null;
+};
+
+/**
+ * The funnel per group inside [from, to] (inclusive, whole days). Distinct
+ * homes cannot be summed from daily rows, so the period gets its own query.
+ * The paid side comes from the run log, which starts later than the archive and
+ * counts groups the archive never saw a post from — hence the separate query
+ * and the merge.
+ *
+ * `paidFrom` is read across all groups rather than per group: a group added
+ * later is billed from its own first run, so its clamped yield window is a
+ * little too wide and its price reads a little too cheap — the direction that
+ * keeps the page from talking anyone into culling a group on a made-up number.
+ */
+export async function groupPeriod(from: string, to: string): Promise<GroupPeriodResult> {
+  const rows = await funnelRows(from, to);
+  const paid = await sql<
+    Array<{ group_url: string; fetched: number; runs: number; since: string }>
+  >`
+    SELECT group_url, sum(fetched)::int AS fetched, count(*)::int AS runs,
+      to_char(min(run_started_at), 'YYYY-MM-DD') AS since
+    FROM ingest_group_runs
+    WHERE run_started_at >= ${from}::date
+      AND run_started_at < ${to}::date + interval '1 day'
+    GROUP BY group_url`;
+
+  const paidFrom = paid.reduce<string | null>(
+    (earliest, row) => (earliest && earliest <= row.since ? earliest : row.since),
+    null,
+  );
+  const clamped = paidFrom && paidFrom > from ? await funnelRows(paidFrom, to) : rows;
+  const clampedByUrl = new Map(clamped.map((row) => [row.group_url, row]));
+
+  const byUrl = new Map<string, GroupPeriod>();
+  const at = (url: string): GroupPeriod => {
+    let entry = byUrl.get(url);
+    if (!entry) {
+      entry = {
+        url,
+        stored: 0,
+        usablePosts: 0,
+        usableListings: 0,
+        fetched: null,
+        runs: 0,
+        paidUsablePosts: 0,
+        paidUsableListings: 0,
+      };
+      byUrl.set(url, entry);
+    }
+    return entry;
+  };
+  for (const row of rows) {
+    const entry = at(row.group_url);
+    entry.stored = row.stored;
+    entry.usablePosts = row.usable_posts;
+    entry.usableListings = row.usable_listings;
+  }
+  for (const row of paid) {
+    const entry = at(row.group_url);
+    entry.fetched = row.fetched;
+    entry.runs = row.runs;
+    const window = clampedByUrl.get(row.group_url);
+    entry.paidUsablePosts = window?.usable_posts ?? 0;
+    entry.paidUsableListings = window?.usable_listings ?? 0;
+  }
+  return { groups: [...byUrl.values()], paidFrom };
 }

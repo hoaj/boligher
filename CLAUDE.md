@@ -314,6 +314,19 @@ it got a prompt clause rather than a repair.
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
 It is repaired once server-side in `src/derive.ts`, not in the browser.
 
+**The two price ratios on `/admin/grupper` divide by fewer usable opslag than
+the column three places to their left shows.** The bill comes from
+`ingest_group_runs`, which begins later than `posts` does — so a period reaching
+behind the log would put five days of cost over seven days of homes and read
+40% too cheap on every group at once. `groupPeriod()` therefore carries
+`paidUsablePosts`/`paidUsableListings`, the same counts clamped to the log's
+first day, and the foot names that date. The funnel columns beside them keep the
+whole period on purpose: they are counts, not money. Once the log is older than
+any period the page offers, the clamp is a no-op forever. The price itself is
+`fetched × ACTOR_USD_PER_POST + runs × ACTOR_USD_PER_RUN`: leave the run fee out
+and a group that fetches three posts a day looks half price, because at twelve
+cycles the fee is the larger half of its bill.
+
 ## Adding a data point to a post
 
 **Every field enumerates all the outcomes a post can state, plus an explicit

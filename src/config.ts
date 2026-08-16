@@ -73,6 +73,15 @@ export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 300);
 export const ACTOR_USD_PER_POST = 0.005;
 
 /**
+ * What starting the actor costs, before a single post is returned. One run per
+ * group per cycle, so at twelve cycles a day that is $0.012 per group per day —
+ * more than the posts themselves cost in a quiet group, which is exactly the
+ * group the price-per-usable column exists to expose. Counted for a failed run
+ * too: the run started, and Apify bills the start.
+ */
+export const ACTOR_USD_PER_RUN = 0.001;
+
+/**
  * Aggregator sites whose posts are link-only spam: a teaser line, an outbound
  * link and no listing text worth extracting. Matched against the post's link
  * attachment and body in SQL (see purgeBlockedPosts), so adding a domain here
