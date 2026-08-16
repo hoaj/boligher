@@ -12,7 +12,7 @@
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
-    display: flex; align-items: center; gap: 12px;
+    display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
     padding: 12px clamp(16px, 3vw, 28px);
     background: var(--panel); border-bottom: 1px solid var(--line);
   }
@@ -38,8 +38,37 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
-  .back:hover { color: var(--accent); }
+  /* The same four destinations as index.html, in the same two clusters: what
+     the site shows, left of the rule; what the visitor owns, right of it. They
+     are the whole header on every page, so the visitor never has to learn where
+     a thing moved to. A page-local copy rather than a shared token — moving it
+     into tokens.css would cost a ?v= bump on all nine pages for a rule that
+     four of them share. */
+  .header-nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px 12px; }
+  .view-nav,
+  .user-nav { display: flex; gap: 8px; }
+  .user-nav { margin-left: auto; padding-left: 12px; border-left: 1px solid var(--line); }
+  .view-nav a,
+  .user-nav a {
+    display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    font-size: 13px; color: var(--muted); text-decoration: none;
+  }
+  .view-nav a:hover,
+  .user-nav a:hover { color: var(--ink); }
+  /* Narrower than index.html's 860px, which is its two-column breakpoint: this
+     header shares its row with nothing, so it holds until the labels stop
+     fitting. Below that the two clusters take a band of their own, as there. */
+  @media (max-width: 620px) {
+    /* flex-basis 100% is what makes the break hard: left to fit, the band joins
+       the wordmark row whenever there happens to be room and strands whichever
+       cluster does not. */
+    .header-nav { flex-basis: 100%; }
+    .view-nav,
+    .user-nav { flex: 1 1 auto; flex-wrap: wrap; }
+    .user-nav { margin-left: 0; padding-left: 0; border-left: 0; }
+    .view-nav > *,
+    .user-nav > * { flex: 1; min-width: max-content; justify-content: center; }
+  }
 
   main {
     max-width: 720px; margin: 0 auto;
@@ -61,7 +90,16 @@
 <body>
 <header class="site-header">
   <a class="brand wordmark" href="/">boligher</a>
-  <a class="back" href="/">← Til forsiden</a>
+  <div class="header-nav">
+    <nav class="view-nav" aria-label="Visning">
+      <a href="/">Opslag</a>
+      <a href="/?view=priser">Prisudvikling</a>
+    </nav>
+    <div class="user-nav">
+      <a href="/opret">Opret lejemål</a>
+      <a href="/konto">Konto</a>
+    </div>
+  </div>
 </header>
 <main>
   <h1>Privatlivspolitik</h1>
