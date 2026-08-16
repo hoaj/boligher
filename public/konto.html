@@ -13,7 +13,7 @@
   /* Same shell as opslag.html: the fused wordmark is the way home. */
   .site-header {
     position: sticky; top: 0; z-index: 20;
-    display: flex; align-items: center; gap: 12px;
+    display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
     padding: 12px clamp(16px, 3vw, 28px);
     background: var(--panel); border-bottom: 1px solid var(--line);
   }
@@ -39,8 +39,38 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  .back { margin-left: auto; font-size: 14px; color: var(--muted); text-decoration: none; }
-  .back:hover { color: var(--accent); }
+  /* The same four destinations as index.html, in the same two clusters: what
+     the site shows, left of the rule; what the visitor owns, right of it. They
+     are the whole header on every page, so the visitor never has to learn where
+     a thing moved to. A page-local copy rather than a shared token — moving it
+     into tokens.css would cost a ?v= bump on all nine pages for a rule that
+     three of them share. */
+  .header-nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px 12px; }
+  .view-nav,
+  .user-nav { display: flex; gap: 8px; }
+  .user-nav { margin-left: auto; padding-left: 12px; border-left: 1px solid var(--line); }
+  .view-nav a,
+  .user-nav a {
+    display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    font-size: 13px; color: var(--muted); text-decoration: none;
+  }
+  .view-nav a:hover,
+  .user-nav a:hover { color: var(--ink); }
+  .site-header [aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  /* Narrower than index.html's 860px, which is its two-column breakpoint: this
+     header shares its row with nothing, so it holds until the labels stop
+     fitting. Below that the two clusters take a band of their own, as there. */
+  @media (max-width: 620px) {
+    /* flex-basis 100% is what makes the break hard: left to fit, the band joins
+       the wordmark row whenever there happens to be room and strands whichever
+       cluster does not. */
+    .header-nav { flex-basis: 100%; }
+    .view-nav,
+    .user-nav { flex: 1 1 auto; flex-wrap: wrap; }
+    .user-nav { margin-left: 0; padding-left: 0; border-left: 0; }
+    .view-nav > *,
+    .user-nav > * { flex: 1; min-width: max-content; justify-content: center; }
+  }
 
   /* Narrower than the detail page: this is lists and buttons, not a letter. */
   main {
@@ -50,6 +80,8 @@
   main a:not(.btn) { color: var(--accent); }
 
   h1 { margin: 0 0 4px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  /* The way out of a sub-view of the account, above its own title. */
+  .back-link { display: inline-block; margin: 0 0 12px; font-size: 13.5px; }
   .whoami { margin: 0 0 24px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 
   section { margin: 0 0 26px; }
@@ -211,7 +243,16 @@
 
 <header class="site-header">
   <a class="brand wordmark" href="/">boligher</a>
-  <a class="back" href="/">← Alle opslag</a>
+  <div class="header-nav">
+    <nav class="view-nav" aria-label="Visning">
+      <a href="/">Opslag</a>
+      <a href="/?view=priser">Prisudvikling</a>
+    </nav>
+    <div class="user-nav">
+      <a href="/opret">Opret lejemål</a>
+      <a href="/konto" aria-current="page">Konto</a>
+    </div>
+  </div>
 </header>
 
 <main id="main">
@@ -248,6 +289,9 @@
  *   ?nulstil=<token>    choose a new password; handled before /api/me, session or not
  *   ?velkommen=1&next=  first-login role choice; next is carried through, also by "Spring over".
  *                       Without a next the role decides: lejer -> /, udlejer -> /opret
+ *   ?adgangskode=1      choose or change the password, on its own; a session state,
+ *                       not a token one, and it needs no server route because /konto
+ *                       already serves this shell for any query string
  *   ?bekraeftet=1       the email-verified banner
  */
 
@@ -294,6 +338,7 @@ const wantLogin = boot.get("login") === "1";
 const wantSignup = boot.get("opret") === "1";
 const wantForgot = boot.get("glemt") === "1";
 const wantWelcome = boot.get("velkommen") === "1";
+const wantPassword = boot.get("adgangskode") === "1";
 const confirmed = boot.get("bekraeftet") === "1";
 /** The one-hour token from the reset mail; its presence is the whole state. */
 const resetToken = boot.get("nulstil");
@@ -648,17 +693,22 @@ function emailSection(user) {
   return section;
 }
 
-/* ---------- password section ---------- */
+/* ---------- password page ---------- */
 
 /**
  * Only rendered for a verified address, because that is exactly what password
  * login demands — offering it to an unverified account would set a password
  * that can never be used. For a Google account this row is "add a password";
  * the live session is the proof, so no current password is asked for.
+ *
+ * It is its own view (?adgangskode=1), not a section of the account page: a
+ * password field with a filled submit button beside it is the loudest thing a
+ * page can hold, and on an account whose real content is the saved searches it
+ * was answering a question almost nobody had. The account page keeps one quiet
+ * link to it. The page's own h1 names it, so this builds no heading.
  */
 function passwordSection(user) {
   const section = el("section");
-  section.append(el("h2", null, "Adgangskode"));
   section.append(el("p", "hint",
     user.hasPassword
       ? "Du logger ind med din mailadresse og en adgangskode. Skifter du den, bliver du logget ud alle andre steder."
@@ -719,6 +769,26 @@ function passwordSection(user) {
 
   section.append(form);
   return section;
+}
+
+/**
+ * The password view. An unverified address cannot have a password login at all,
+ * so a link that should not have been offered — or a typed URL — lands back on
+ * the account page rather than on a form that would set a password nobody could
+ * ever use.
+ */
+function renderPassword(user) {
+  if (!user.email || !user.emailVerified) {
+    location.replace("/konto");
+    return;
+  }
+  const title = user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode";
+  document.title = `${title} — boligher`;
+  const main = $("#main");
+  main.replaceChildren();
+  const back = el("a", "link back-link", "← Min konto");
+  back.href = "/konto";
+  main.append(back, el("h1", null, title), passwordSection(user));
 }
 
 /* ---------- agents section ---------- */
@@ -794,8 +864,12 @@ function agentRow(agent, user, reload) {
   head.append(el("strong", null, agent.name));
   // A saved search is useful without the mail — the flag says whether it also
   // writes, not whether the search is alive, so "På pause" would misname it.
-  if (!agent.active) head.append(el("span", "status", "Uden mail"));
+  // Both states get a badge, not just the off one: a row with nothing on it
+  // said "no news about this row", and the toggle beside it reads "Slå mail
+  // fra" — so the state the visitor is in was the one thing not written down.
+  if (!agent.active) head.append(el("span", "status", "Uden mail notifikation"));
   else if (!user.emailVerified) head.append(el("span", "status warn", "Sender, når din mail er bekræftet"));
+  else head.append(el("span", "status ok", "Med mail notifikation"));
   row.append(head);
 
   const chips = el("div", "chips");
@@ -1049,11 +1123,20 @@ function renderAccount(user) {
   main.replaceChildren();
   main.append(el("h1", null, "Min konto"));
   const who = [user.name, user.email].filter(Boolean).join(" · ");
-  main.append(el("p", "whoami", who ? `Logget ind som ${who}` : "Du er logget ind."));
+  const whoami = el("p", "whoami", who ? `Logget ind som ${who}` : "Du er logget ind.");
+  main.append(whoami);
 
   if (confirmed) main.append(okNote("Din mailadresse er bekræftet."));
+  // An unverified address is a live task and keeps its section. A password is
+  // not: it is a second way in for an account that already has one, so it gets
+  // a link on the identity line and its own page — the section it used to be
+  // outweighed the saved searches this page is actually for.
   if (!user.email || !user.emailVerified) main.append(emailSection(user));
-  else main.append(passwordSection(user));
+  else {
+    const link = el("a", "link", user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode");
+    link.href = "/konto?adgangskode=1";
+    whoami.append(" · ", link);
+  }
 
   // Sections render by data, not role alone: the role is a preference, and an
   // udlejer who also saved a search must still see it.
@@ -1118,6 +1201,10 @@ async function start() {
   // Already logged in behind a login link: pass straight through to its next.
   if (wantLogin && next) {
     location.replace(next);
+    return;
+  }
+  if (wantPassword) {
+    renderPassword(user);
     return;
   }
   renderAccount(user);

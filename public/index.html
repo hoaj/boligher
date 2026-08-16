@@ -60,24 +60,34 @@
     transform: translateY(-50%);
     background: var(--panel);
   }
-  /* Nothing left of the account may depend on the account's own width: its
-     label goes from "Log ind" to a first name once /api/me answers, and while
-     the auto margin sat on the create cluster that swap dragged every other
-     button in the header sideways. It sits on .account instead, so the account
-     is the only box the swap moves — it grows leftward into the gap, and the
-     two navs keep the places they had at first paint. Same arrangement the
-     narrow layout has always used. */
+  /* Two clusters, and the header holds nothing else: what the site shows
+     (.view-nav, left, beside the mark) and what the visitor owns (.user-nav,
+     right). Four items in all — Opslag, Prisudvikling, Opret lejemål, Konto —
+     because those are the four destinations that exist on every page. Anything
+     that acts on the opslag currently on screen (Filtre, Gem søgning) belongs
+     to the page, not to the chrome, and lives in the panel and the chip row.
+     The hairline is what makes the right pair read as one group without a
+     second row or a frame around it. */
+  .header-nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px 12px; }
   .view-nav,
-  .create-nav { display: flex; gap: 8px; }
-  /* Until /api/me answers it holds nothing, and an empty flex box still takes
-     the header's gap on both sides — a band of its own once the row wraps. */
-  .create-nav:empty { display: none; }
+  .user-nav { display: flex; gap: 8px; }
+  .user-nav {
+    margin-left: auto;
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+  /* Until /api/me answers it holds nothing — and both its items are rendered
+     in one pass, so the "Log ind"/"Konto" swap never drags Opret lejemål
+     sideways the way a separately-painted cluster did. An empty flex box would
+     still take the header's gap and paint its rule, so it is folded away. */
+  .user-nav:empty { display: none; }
   /* Plain text links, same voice as the admin header nav — no frame. */
   .view-nav button,
-  .create-nav a,
-  .create-nav button,
-  .account > button,
-  .account > a {
+  .view-nav a,
+  .user-nav a,
+  .user-nav button,
+  .user-nav .account > button,
+  .user-nav .account > a {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
@@ -90,18 +100,22 @@
     cursor: pointer;
   }
   .view-nav button:hover,
-  .create-nav a:hover,
-  .create-nav button:hover,
-  .account > button:hover,
-  .account > a:hover { color: var(--ink); }
+  .view-nav a:hover,
+  .user-nav a:hover,
+  .user-nav button:hover,
+  .user-nav .account > button:hover,
+  .user-nav .account > a:hover { color: var(--ink); }
   /* Which view is on screen, drawn under the word that names it. An inset
      shadow rather than a border: a border joins the box model and would eat
-     2px of the shared 32px height, dropping the label out of the band. */
+     2px of the shared 32px height, dropping the label out of the band. The
+     other three pages draw the same underline from aria-current instead: there
+     the nav is links to somewhere else, not buttons that swap what is on
+     screen, so which one is lit is a question about the URL. */
   .view-nav [aria-pressed="true"] {
     color: var(--ink);
     box-shadow: inset 0 -2px 0 var(--accent);
   }
-  .account { position: relative; margin-left: auto; }
+  .account { position: relative; }
   /* Every control in the header is the wordmark's own box — 20px of text plus
      its padding and hairline, 32px — so the row reads as one band instead of
      three heights. .btn's global min-height is the page's 44px touch floor and
@@ -109,10 +123,9 @@
      WCAG 2.2 AA's 24px minimum. Display is deliberately not set: it would
      outrank .filter-toggle's own display and show it on wide screens. */
   .site-header .view-nav button,
-  .site-header .create-nav a,
-  .site-header .create-nav button,
-  .site-header .account > button,
-  .site-header .account > a,
+  .site-header .view-nav a,
+  .site-header .user-nav a,
+  .site-header .user-nav button,
   .site-header .btn {
     align-items: center;
     height: 32px;
@@ -301,51 +314,47 @@
   .check[hidden] { display: none; }
 
 
-  /* Sorting is not filtering. The rule and the missing box are the whole
-     signal — it costs no words and no extra height. Four options is inside
-     the 2–5 band where a segmented control beats a disclosure: every option
-     stays visible, choosing is one tap, and there is no open/close state to
-     get wrong. 2×2 because four labels do not fit one 315px row. */
-  .sortbar {
-    display: grid;
-    gap: 6px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .sortbar > span {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  /* 8px, not 4: with separate bordered pills the tight gap read as one
-     crowded block rather than four comfortable targets. */
-  .sort-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .sort-seg label { position: relative; cursor: pointer; }
-  /* The radio is the state and the focus stop; the pill is its face. */
-  .sort-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; pointer-events: none; }
-  .sort-seg span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 38px;
-    padding: 6px 8px;
-    border: 1px solid var(--line-strong);
+  /* Sorting is not filtering, and it is not a headline either: four segmented
+     pills at the top of the panel gave the least consequential control on the
+     page the most weight in it. It reads at the count's own size and colour so
+     the two together are one quiet line about the list — the frame appears on
+     hover and focus, where a control has to say it is one. 36px, not the page's
+     44px floor: it shares a row with the chips and the count, which are both
+     36px, and a taller box would sit off their centerline. Still well over
+     WCAG 2.2 AA's 24px target minimum. */
+  #sort {
+    min-height: 36px;
+    margin: 0;
+    padding: 0 22px 0 6px;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: var(--panel);
-    color: var(--ink);
-    font-size: 13.5px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    /* The UA arrow is drawn in the platform's own colour and sits too far from
+       the text at this size; this one is the token colour and the box is padded
+       for it. */
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: 5px 5px, 5px 5px;
+    background-position: right 10px center, right 6px center;
+    background-repeat: no-repeat;
   }
-  .sort-seg label:hover span { border-color: var(--accent); }
-  .sort-seg input:checked + span {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--panel);
-    font-weight: 600;
-  }
-  .sort-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #sort:hover { border-color: var(--line-strong); color: var(--ink); }
+  /* The options are painted by the platform, which does not inherit the page's
+     transparent background — dark mode drew white-on-white without this. */
+  #sort option { background: var(--panel); color: var(--ink); }
+  /* Nothing to reorder on the curve, and its own period control is elsewhere. */
+  body.view-priser #sort { display: none; }
 
+  /* The phone's picker, hidden on a wide screen where the ticks are better —
+     see hoodSelect(). It ships in the DOM at every width so nothing has to be
+     rebuilt on a resize, and the ticks it mirrors stay in the DOM too. */
+  #hoodSelect { display: none; }
   /* Capped so Område holds second place without burying the price control
      1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
      <details> with the empty områder stays inside the scroller. The right
@@ -954,19 +963,48 @@
 
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
-    .filter-toggle { display: inline-flex; }
+    /* The auto margin, not the band's own width, is what parks it on the right
+       of the first row: the band below is a separate flex line and cannot push
+       anything on this one. */
+    .filter-toggle { display: inline-flex; margin-left: auto; }
     #apply { display: block; }
     /* Inline beside the wordmark the nav buttons wrapped the account cluster
        onto a ragged second row; as a deliberate full-width band of their own
-       they read as the page's actions, not header overflow. The two navs share
-       that band and wrap within it. */
+       they read as the page's actions, not header overflow. flex-basis 100% is
+       what makes the break hard — left to fit, the band joined row one whenever
+       there happened to be room and stranded whatever did not. The band is the
+       grouping here, so the hairline and the auto margin that separate the two
+       clusters on a wide row would only leave a stray rule and a gap. */
+    .header-nav { order: 5; flex-basis: 100%; }
     .view-nav,
-    .create-nav { order: 5; flex: 1 1 auto; flex-wrap: wrap; }
+    .user-nav { flex: 1 1 auto; flex-wrap: wrap; }
+    .user-nav { margin-left: 0; padding-left: 0; border-left: 0; }
     /* Stretch to fill, but never below the label's own width: three controls
        sharing the band left each one 110px for a 114px label, and the text broke
        out of its 32px box rather than the row wrapping. */
     .view-nav > *,
-    .create-nav > * { flex: 1; min-width: max-content; justify-content: center; }
+    .user-nav > * { flex: 1; min-width: max-content; justify-content: center; }
+    /* Område swaps to the platform's own multi-picker: the 208px scroller was a
+       third nested scroll inside the overlay inside the frozen page, and a
+       finger that missed a 40px row scrolled the wrong one of the three. The
+       ticks stay in the DOM as the state — display:none, not removed — so every
+       reader and a shared link's ?neighborhood= are untouched. */
+    #hoodSelect {
+      display: block;
+      width: 100%;
+      padding: 4px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      color: var(--ink);
+      font: inherit;
+      /* 16px, the same iOS zoom guard the text inputs carry. */
+      font-size: 16px;
+    }
+    #hoodSelect option { padding: 8px 6px; }
+    #hoods { max-height: none; overflow: visible; padding-right: 0; }
+    #hoods > .check,
+    #hoods > details { display: none; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
@@ -1034,15 +1072,22 @@
        — with fixed labels the pressed state is simply true of the button under
        it. Ships in the markup: the views say nothing about the session and must
        not wait for /api/me to appear. -->
-  <nav class="view-nav" aria-label="Visning">
-    <button type="button" id="viewList" aria-pressed="true">Opslag</button>
-    <button type="button" id="viewChart" aria-pressed="false">Prisudvikling</button>
-  </nav>
-  <!-- The two create actions arrive only once /api/me answers: rendering them
-       before it would flash the wrong state at every logged-in visitor, the same
-       reason the account trigger waits to swap "Log ind" for "Konto". -->
-  <div class="create-nav" id="createNav"></div>
-  <div class="account" id="account"></div>
+  <!-- Both clusters in one box so the narrow layout has something to break on:
+       as separate header children they packed onto the first row whenever they
+       happened to fit, and the account cluster was left stranded alone on the
+       second. -->
+  <div class="header-nav">
+    <nav class="view-nav" aria-label="Visning">
+      <button type="button" id="viewList" aria-pressed="true">Opslag</button>
+      <button type="button" id="viewChart" aria-pressed="false">Prisudvikling</button>
+    </nav>
+    <!-- Opret lejemål and the account, as one cluster and one render: they
+         arrive only once /api/me answers, because painting them before it would
+         flash the wrong state at every logged-in visitor. "Gem søgning" used to
+         sit here and does not any more — it acts on the filters, so it lives
+         with them, as the chip beside "Ryd alle". -->
+    <div class="user-nav" id="userNav"></div>
+  </div>
   <button type="button" class="btn filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
 </header>
 
@@ -1059,19 +1104,10 @@
          on a phone, so they can still be changed while the search is named. Its
          states are built in JS — they depend on /api/me. -->
     <div id="agentForm" role="group" aria-label="Gem søgning" hidden></div>
-    <!-- Not a filter: sorting reorders whatever the filters below return. Every
-         filter is a bordered card with an uppercase legend, so this is
-         deliberately neither. All four options stay visible as a segmented
-         pair of rows — no disclosure, nothing to open before choosing. -->
-    <div class="sortbar">
-      <span id="sortLabel">Sortér</span>
-      <div class="sort-seg" role="radiogroup" aria-labelledby="sortLabel">
-        <label><input type="radio" name="sortopt" value="newest" checked><span>Nyeste</span></label>
-        <label><input type="radio" name="sortopt" value="rent_asc"><span>Billigste</span></label>
-        <label><input type="radio" name="sortopt" value="rent_desc"><span>Dyreste</span></label>
-        <label><input type="radio" name="sortopt" value="sqm_desc"><span>Største kvm</span></label>
-      </div>
-    </div>
+    <!-- Sorting used to open the panel: it is not a filter, and it sat in the
+         filter panel anyway, which below 860px meant it could not be reached at
+         all without opening the overlay. It now sits beside the count it
+         reorders, above the results. -->
 
     <!-- One axis, one question: what do you rent? A room is a room whatever
          building it sits in — kollektiv and kollegium live under Værelse, as a
@@ -1104,12 +1140,18 @@
         <span class="range-label">Husleje inkl. faste udgifter</span>
         <!-- Real inputs, not <output>s: a finger on a 280px track lands within
              ±2 stops of where it aimed, so the precise path is typing. Each one
-             writes its own end of the range; the ladder snaps a typed value. -->
+             writes its own end of the range; the ladder snaps a typed value.
+             type=text, not number: the readouts are grouped the Danish way —
+             8.500, the same figure the card and the chips print — and a number
+             input refuses to hold a value with a separator in it, silently
+             blanking itself. inputmode keeps the phone's numeric keypad; the
+             typed value is read back through its digits alone, so a visitor may
+             type 8500 or 8.500. -->
         <div class="range-head">
-          <input type="number" class="slider-value range-num" id="rentMinNum" inputmode="numeric" min="0"
+          <input type="text" class="slider-value range-num" id="rentMinNum" inputmode="numeric" autocomplete="off"
                  placeholder="Fra" aria-label="Laveste husleje i kroner">
           <span aria-hidden="true">–</span>
-          <input type="number" class="slider-value range-num" id="rentMaxNum" inputmode="numeric" min="0"
+          <input type="text" class="slider-value range-num" id="rentMaxNum" inputmode="numeric" autocomplete="off"
                  placeholder="Til" aria-label="Højeste husleje i kroner">
         </div>
         <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
@@ -1130,10 +1172,10 @@
              say "værelse". -->
         <span class="range-label">Størrelse (kvm)</span>
         <div class="range-head">
-          <input type="number" class="slider-value range-num" id="sqmMinNum" inputmode="numeric" min="0"
+          <input type="text" class="slider-value range-num" id="sqmMinNum" inputmode="numeric" autocomplete="off"
                  placeholder="Fra" aria-label="Mindste størrelse i kvm">
           <span aria-hidden="true">–</span>
-          <input type="number" class="slider-value range-num" id="sqmMaxNum" inputmode="numeric" min="0"
+          <input type="text" class="slider-value range-num" id="sqmMaxNum" inputmode="numeric" autocomplete="off"
                  placeholder="Til" aria-label="Største størrelse i kvm">
         </div>
         <!-- Same regime as the price range above, from SQM_STOPS. -->
@@ -1235,6 +1277,17 @@
     <div class="listhead">
       <div class="chips" id="chips"></div>
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
+      <!-- A native select, not a custom menu: it is the one control that
+           arrives with keyboard, screen reader and a phone's own picker already
+           working, and there is nothing here a custom one would add. No visible
+           label — the option itself reads as the answer to "sorteret hvordan?",
+           and the row it sits in is the count of what it orders. -->
+      <select id="sort" aria-label="Sortér opslagene">
+        <option value="newest">Nyeste først</option>
+        <option value="rent_asc">Billigste først</option>
+        <option value="rent_desc">Dyreste først</option>
+        <option value="sqm_desc">Største først</option>
+      </select>
     </div>
     <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
@@ -1360,20 +1413,17 @@ const el = (tag, cls, text) => {
 const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
 const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
 
+/* The same four values the <option>s carry, and the allowlist a ?sort= from a
+   link has to clear. */
 const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"];
 
-const SORT_LABEL = {
-  rent_asc: "billigste først",
-  rent_desc: "dyreste først",
-  sqm_desc: "største først",
-};
+const sortEl = $("#sort");
 
-const sortValue = () => document.querySelector('input[name="sortopt"]:checked')?.value ?? "newest";
+const sortValue = () => (SORTS.includes(sortEl.value) ? sortEl.value : "newest");
 
-/** The segmented radios are the whole state — this is the one writer. */
+/** The select is the whole state — this is the one writer. */
 function setSort(value) {
-  const v = SORTS.includes(value) ? value : "newest";
-  for (const radio of document.querySelectorAll('input[name="sortopt"]')) radio.checked = radio.value === v;
+  sortEl.value = SORTS.includes(value) ? value : "newest";
 }
 
 
@@ -1493,7 +1543,10 @@ function rangeControl({ stops, ids, text }) {
    */
   function posOf(value, off) {
     if (value == null || value === "") return off;
-    const n = Number(value);
+    // Digits only: the readout boxes hold a grouped figure ("8.500"), and both
+    // that and a plain "8500" have to mean the same stop. A number arriving
+    // from the URL or from set() is already one and passes through.
+    const n = typeof value === "number" ? value : Number(String(value).replace(/\D/g, ""));
     if (!Number.isFinite(n) || n <= 0) return off;
     // A bound past the end of the ladder is no bound at all: a 25.000 kr. cap
     // must not quietly become a 20.000 kr. one.
@@ -1514,9 +1567,12 @@ function rangeControl({ stops, ids, text }) {
   function render() {
     track.style.setProperty("--from", `${(Number(minEl.value) / OFF) * 100}%`);
     track.style.setProperty("--to", `${(Number(maxEl.value) / OFF) * 100}%`);
-    // Never fight the person typing in it.
-    if (document.activeElement !== minNumEl) minNumEl.value = low() == null ? "" : String(low());
-    if (document.activeElement !== maxNumEl) maxNumEl.value = high() == null ? "" : String(high());
+    // Never fight the person typing in it. Grouped through nf, the same
+    // formatter the chips, the cards and the scale under the track use — a
+    // four-digit rent read as "8500" in the one place the reader sets it and
+    // "8.500 kr." everywhere it came back.
+    if (document.activeElement !== minNumEl) minNumEl.value = low() == null ? "" : nf.format(low());
+    if (document.activeElement !== maxNumEl) maxNumEl.value = high() == null ? "" : nf.format(high());
     // role="slider" announces aria-valuenow, which here is a ladder index and
     // means nothing out loud.
     minEl.setAttribute("aria-valuetext", text(low(), "min"));
@@ -1549,6 +1605,11 @@ function rangeControl({ stops, ids, text }) {
       settle(el === minNumEl ? minEl : maxEl);
       debounced();
     });
+    // render() refuses to write into the box that has focus, and `change` fires
+    // while it still does — so a typed 8500 stayed ungrouped, and the snap onto
+    // the nearest stop was invisible too. focusout, when the focus has already
+    // moved on, is the first moment the box may be rewritten.
+    el.addEventListener("focusout", render);
   }
 
   const control = {
@@ -1754,7 +1815,10 @@ function chipsFor() {
   }
   if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
   if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
-  if (SORT_LABEL[sortValue()]) add(SORT_LABEL[sortValue()], () => { setSort("newest"); });
+  // No sort chip: the select sits at the other end of this very row and names
+  // the order in the same words, so the chip was the same fact twice — and it
+  // only ever appeared when the sort was non-default, which read as a filter
+  // that had been applied to the list rather than an ordering of it.
 
   return out;
 }
@@ -1763,10 +1827,11 @@ function renderChips() {
   const row = $("#chips");
   const chips = chipsFor();
   // Same state, same moment: the chips are the saved search's criteria, so an
-  // open naming row — and the dropdown's own selection — are re-settled here
-  // rather than in their own listeners that could miss a filter path.
+  // open naming row — and the two dropdowns' own selections — are re-settled
+  // here rather than in their own listeners that could miss a filter path.
   syncAgentForm();
   syncSavedSelect();
+  syncHoodSelect();
   row.replaceChildren();
   if (!chips.length) return;
 
@@ -1777,10 +1842,15 @@ function renderChips() {
     button.addEventListener("click", () => { chip.undo(); load(); });
     row.append(button);
   }
-  // Next to "Ryd alle", where the filters being saved are on screen — the
-  // header carries the same action for a visitor who has not set one yet.
+  // Next to "Ryd alle", where the filters being saved are on screen — and now
+  // the only trigger, so it carries the disclosure wiring the header button
+  // used to. The row is rebuilt on every load, so the state is read off the
+  // naming row itself rather than left on a chip that no longer exists.
   const save = el("button", "chip save", "Gem søgning");
   save.type = "button";
+  save.id = "agentSave";
+  save.setAttribute("aria-controls", "agentForm");
+  save.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
   save.addEventListener("click", openSaveForm);
   row.append(save);
   if (chips.length > 1) {
@@ -2297,6 +2367,58 @@ function facetBox(name, value, text, count, isChecked) {
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
 
 /**
+ * The phone's own multi-picker for Område, and only for the phone: 46 tick
+ * rows inside a 208px scroller inside the filter overlay is three nested
+ * scrolls deep on a touch screen, where the platform already ships a picker
+ * for exactly this. The desktop panel keeps its ticks — there the rows are
+ * visible all at once beside the results, and a select would hide the counts
+ * behind a click.
+ *
+ * The checkboxes stay in the DOM either way and remain the state: every reader
+ * — currentParams(), the chips, restore(), the composed search name — goes
+ * through input[name="neighborhood"]:checked, so the picker writes to them
+ * rather than being read directly. syncHoodSelect() is the other direction.
+ */
+function hoodSelect(names, counts, wanted) {
+  const select = document.createElement("select");
+  select.id = "hoodSelect";
+  select.multiple = true;
+  // Enough rows to browse without the box owning the whole overlay; iOS shows
+  // an inline list, Android a checklist sheet, and both honour it.
+  select.size = 8;
+  select.setAttribute("aria-label", "Område");
+  for (const name of names) {
+    const option = document.createElement("option");
+    option.value = name;
+    const n = counts.get(name) ?? 0;
+    // The count is the same number the tick prints, in the only place a native
+    // option has for it.
+    option.textContent = n ? `${name} (${nf.format(n)})` : name;
+    option.selected = wanted.includes(name);
+    select.append(option);
+  }
+  // `input`, not `change`: it fires on the element before it bubbles to the
+  // panel's own delegated listener, so the checkboxes are already written when
+  // that one schedules the request. On `change` the order is the other way
+  // round and the query would run one selection behind.
+  select.addEventListener("input", () => {
+    const picked = new Set(Array.from(select.selectedOptions, (option) => option.value));
+    for (const input of document.querySelectorAll('input[name="neighborhood"]')) {
+      input.checked = picked.has(input.value);
+    }
+  });
+  return select;
+}
+
+/** The ticks back into the picker — after restore(), a removed chip, Ryd alle. */
+function syncHoodSelect() {
+  const select = $("#hoodSelect");
+  if (!select) return;
+  const picked = new Set(checkedValues("neighborhood"));
+  for (const option of select.options) option.selected = picked.has(option.value);
+}
+
+/**
  * Counts beside the static ticks in Boligform, Lejeperiode and Møblering — the
  * axes are market knowledge, not data, so only the numbers arrive here. A
  * data-optional-<key> row (hus, anneks, kolonihavehus, boligform ikke oplyst,
@@ -2357,6 +2479,7 @@ async function loadFacets(boot) {
     // <details> keeps every box in the DOM, so a shared link still round-trips.
     const live = names.filter((name) => (counts.get(name) ?? 0) > 0 || wanted.includes(name));
     const rest = names.filter((name) => !live.includes(name));
+    box.append(hoodSelect([...live, ...rest], counts, wanted));
     for (const name of live) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
     if (rest.length) {
       const more = document.createElement("details");
@@ -2788,8 +2911,7 @@ function setView(chart) {
 
 /* ---------- account ---------- */
 
-const accountEl = $("#account");
-const createNavEl = $("#createNav");
+const userNavEl = $("#userNav");
 
 /** The /api/me user — null while unanswered and while logged out. */
 let me = null;
@@ -2817,8 +2939,14 @@ const mePromise = (async () => {
 })();
 
 function renderAccount() {
-  renderCreateNav();
-  accountEl.replaceChildren();
+  // One pass for the whole cluster: Opret lejemål is painted in the same frame
+  // as the account, so the "Log ind"/"Konto" width difference is never a second
+  // layout the visitor sees it move through.
+  const opret = el("a", null, "Opret lejemål");
+  opret.href = "/opret";
+  const accountEl = el("div", "account");
+  accountEl.id = "account";
+  userNavEl.replaceChildren(opret, accountEl);
 
   // Logged in there is no menu: Konto is a plain link to /konto, which is the
   // one place "Log ud" lives now. A popover holding a single other row made
@@ -2871,29 +2999,15 @@ function renderAccount() {
 }
 
 /**
- * The two create actions, one click from anywhere — logged out too, so the
- * header advertises them: "Opret lejemål" goes to /opret, which sends a logged
- * out visitor on to the login page and back, and "Gem søgning" hands off to
- * login, resuming with the naming row open. The chip beside "Ryd alle" is the
- * same action where the filters are; both go through openSaveForm().
+ * The one trigger, the chip beside "Ryd alle". It used to have a twin in the
+ * header, which is gone: saving is an action on the filters currently on
+ * screen, so it belongs where they are — and the header copy was a dead end
+ * anyway on the one state the chip does not cover, a page with no filter set,
+ * where POST /api/agents refuses the submission regardless.
  */
-function renderCreateNav() {
-  createNavEl.replaceChildren();
-  const opret = el("a", null, "Opret lejemål");
-  opret.href = "/opret";
-  const agent = el("button", null, "Gem søgning");
-  agent.type = "button";
-  agent.id = "agentCreate";
-  agent.setAttribute("aria-controls", "agentForm");
-  agent.setAttribute("aria-expanded", "false");
-  agent.addEventListener("click", openSaveForm);
-  createNavEl.append(opret, agent);
-}
-
-/** Both triggers, one behaviour: the header button and the chip by "Ryd alle". */
 function openSaveForm() {
-  // The header button renders only after /api/me answers, and the chip is only
-  // pressed on a page that has already rendered it, so me is settled here.
+  // The chip is only pressed on a page that has already rendered it, which is
+  // after the first load(), so me is settled here.
   if (!me) {
     location.href = agentLoginUrl();
     return;
@@ -2931,16 +3045,20 @@ function syncAgentForm() {
   if (name && !name.dataset.touched) name.value = composedAgentName();
 }
 
+// Queried rather than held: the account box is built by renderAccount(), so
+// these listeners are registered before it exists and must not close over it.
+const accountBox = () => $("#account");
+
 function closeAccountMenu() {
-  const pop = accountEl.querySelector(".popover");
+  const pop = accountBox()?.querySelector(".popover");
   if (!pop || pop.hidden) return false;
   pop.hidden = true;
-  accountEl.querySelector("button")?.setAttribute("aria-expanded", "false");
+  accountBox()?.querySelector("button")?.setAttribute("aria-expanded", "false");
   return true;
 }
 
 addEventListener("click", (event) => {
-  if (!accountEl.contains(event.target)) closeAccountMenu();
+  if (!accountBox()?.contains(event.target)) closeAccountMenu();
 });
 
 // Capture, so an open menu swallows the Escape before the filter overlay's own
@@ -2949,7 +3067,7 @@ addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   if (!closeAccountMenu()) return;
   event.stopPropagation();
-  accountEl.querySelector("button")?.focus();
+  accountBox()?.querySelector("button")?.focus();
 }, { capture: true });
 
 /* ---------- gemte søgninger ---------- */
@@ -3208,7 +3326,7 @@ function closeAgentForm() {
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
   delete agentFormEl.dataset.mode;
-  $("#agentCreate")?.setAttribute("aria-expanded", "false");
+  $("#agentSave")?.setAttribute("aria-expanded", "false");
   // The row opened the overlay on a narrow screen, so it takes it down again —
   // and that is what puts the frozen page offset back. No-op on a wide one.
   if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
@@ -3221,7 +3339,7 @@ function openAgentForm() {
   agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   agentFormEl.dataset.mode = "name";
   agentFormEl.hidden = false;
-  $("#agentCreate")?.setAttribute("aria-expanded", "true");
+  $("#agentSave")?.setAttribute("aria-expanded", "true");
   agentFormEl.replaceChildren();
   const field = el("label", "field");
   field.append(el("span", null, "Navn på søgningen"));
@@ -3314,14 +3432,9 @@ $("#filters").addEventListener("input", (event) => {
   debounced();
 });
 
-/* The segmented sort control has no open/close state. `change` rather than
-   relying on the delegated `input` alone: change fires for a radio in every
-   engine there has ever been, and the debounce collapses the pair into one
-   request. */
-$(".sort-seg").addEventListener("change", (event) => {
-  setSort(event.target.value);
-  debounced();
-});
+/* The select lives outside #filters, so the panel's delegated listener never
+   sees it — this is the only path from a sort change to a request. */
+sortEl.addEventListener("change", debounced);
 
 /* Nothing to apply — every control already loaded on change. The button only
    exists while the panel is the phone's overlay, so closing it is the whole
