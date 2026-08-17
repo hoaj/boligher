@@ -22,10 +22,11 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/vaerlserkobenhavn",
   // Boliger København — whole homes city-wide
   "https://www.facebook.com/groups/boliger.koebenhavn",
-  // On trial since 2026-08: the four remaining "brug"-tested groups whose
-  // names don't resolve logged-out. Each was a separate entry in the 2023
-  // list, so none should duplicate an active group. Name them in GROUP_NAMES
-  // once the fetched posts reveal what they are; drop any that stays empty.
+  // Added on trial 2026-08: the four remaining "brug"-tested groups whose
+  // names don't resolve logged-out. All four deliver, and all four are now
+  // named in GROUP_NAMES from the group_title their fetched posts carry.
+  // 276651505784150 really is a second group called "Kollektiver i København",
+  // separate from 1882881398604112 — hence the longer name on the latter.
   "https://www.facebook.com/groups/392100670895026",
   "https://www.facebook.com/groups/276651505784150",
   "https://www.facebook.com/groups/903433176531524",
@@ -111,15 +112,21 @@ export const RAILWAY_WORKSPACE_ID = "9a3a40c6-14fe-4717-aa12-b206402a7798";
 export const CLOUDFLARE_ACCOUNT_ID = "951153eafd24861bdaa92f255f7d26e0";
 
 /**
- * Display names for the admin pages only — the URL stays the identity
- * everywhere else (see the watermark trap in CLAUDE.md). An unmapped group
- * falls back to its URL slug.
+ * Display names for the admin pages and the public /grupper list — the URL
+ * stays the identity everywhere else (see the watermark trap in CLAUDE.md), so
+ * renaming an entry here is free. An unmapped group falls back to its URL slug,
+ * which is a bare number for half the list and unreadable to a visitor: every
+ * configured group needs a name here before it reaches /grupper.
  */
 export const GROUP_NAMES: Record<string, string> = {
-  "https://www.facebook.com/groups/1882881398604112": "Kollektiver i København",
+  "https://www.facebook.com/groups/1882881398604112": "Kollektiver i København - ukommerciel gruppe",
   "https://www.facebook.com/groups/LedigeLejlighederKBH": "Ledige Lejligheder KBH",
   "https://www.facebook.com/groups/lejeboligerKBH": "Lejeboliger København",
   "https://www.facebook.com/groups/vaerlserkobenhavn": "Værelser København",
   "https://www.facebook.com/groups/boliger.koebenhavn": "Boliger København",
+  "https://www.facebook.com/groups/392100670895026": "Lejligheder til salg og leje i København",
+  "https://www.facebook.com/groups/276651505784150": "Kollektiver i København",
+  "https://www.facebook.com/groups/903433176531524": "Ledige lejligheder i København - Omegn",
+  "https://www.facebook.com/groups/714147912053272": "Sublet Copenhagen / Fremleje København",
 };
 

@@ -2,8 +2,8 @@ import { describe, sha256Hex, tooManyAttempts } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate } from "../admin";
-import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN } from "../config";
+import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor } from "../admin";
+import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS } from "../config";
 import {
   PASSWORD_BUSY,
   authCallback,
@@ -173,6 +173,31 @@ async function jsonBody(request: Request): Promise<Record<string, unknown> | nul
   } catch {
     return null;
   }
+}
+
+/**
+ * A pasted Facebook group link reduced to the form GROUP_URLS uses, or null.
+ * Strict at the boundary because /api/grupper/forslag is unauthenticated: the
+ * only thing it may store is something that could actually be a group. A link
+ * to a post inside a group is accepted and trimmed back to the group itself —
+ * that is what the sender meant, and canonicalising here is what makes "same
+ * group suggested three times" an equality test on the admin page.
+ */
+function facebookGroupUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 300) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  // Anchored, so facebook.com.example.net and evil-facebook.com both fail.
+  if (!/^([a-z0-9-]+\.)?facebook\.com$/.test(parsed.hostname)) return null;
+  const [segment, id] = parsed.pathname.split("/").filter(Boolean);
+  if (segment !== "groups" || !id || !/^[A-Za-z0-9._-]{1,100}$/.test(id)) return null;
+  return `https://www.facebook.com/groups/${id}`;
 }
 
 /**
@@ -735,6 +760,58 @@ async function handle(request: Request): Promise<Response> {
       }
       return json(await moderationQueue(), request, { "cache-control": "no-store" });
     }
+    // Visitor-suggested groups, newest first — one row per suggestion, NOT per
+    // group, because each row carries its own note and its own status. Rows are
+    // deliberately not merged: `repeats` is a window count over the whole table
+    // that tells each row how many suggestions its group has in total, so five
+    // people suggesting one group is five rows all reading "foreslået 5 gange"
+    // — and marking that group handled is five clicks. Merge on url if that
+    // ever becomes the common case; the notes are what a merge has to keep.
+    if (url.pathname === "/api/admin/forslag") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+      }
+      const rows = await sql<
+        Array<{ id: string; url: string; note: string | null; status: string; created_at: Date; repeats: number }>
+      >`
+        SELECT id, url, note, status, created_at,
+               count(*) OVER (PARTITION BY url)::int AS repeats
+        FROM group_suggestions
+        ORDER BY created_at DESC
+        LIMIT 200`;
+      return json(
+        {
+          suggestions: rows.map((r) => ({
+            id: r.id,
+            url: r.url,
+            note: r.note,
+            status: r.status,
+            repeats: r.repeats,
+            createdAt: iso(r.created_at),
+          })),
+        },
+        request,
+        { "cache-control": "no-store" },
+      );
+    }
+    // Marks a suggestion only. Adding the group is a deploy and a paid cold
+    // start, so no button here may write to GROUP_URLS.
+    const suggestion = /^\/api\/admin\/forslag\/([^/]+)\/(handled|rejected)$/.exec(url.pathname);
+    if (suggestion) {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      if (!sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+      }
+      const rows = await sql<Array<{ id: string }>>`
+        UPDATE group_suggestions SET status = ${suggestion[2]!}
+        WHERE id = ${decodeURIComponent(suggestion[1]!)}
+        RETURNING id`;
+      if (!rows.length) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+      return json({ ok: true }, request, { "cache-control": "no-store" });
+    }
+
     const moderation = /^\/api\/admin\/moderation\/([^/]+)\/(approve|reject)$/.exec(url.pathname);
     if (moderation) {
       if (request.method !== "POST") {
@@ -1126,8 +1203,9 @@ async function handle(request: Request): Promise<Response> {
       if ("error" in photos) return json({ error: photos.error }, request, noStore, 422);
       // Replaces this post's rows only; the bucket objects stay — they are
       // content-addressed and may be shared with other posts' rows. Status is
-      // untouched: photos never pass the LLM (the documented moderation gap);
-      // the admin page's recent list exists for spot-checks.
+      // untouched: photos never pass the LLM (the documented moderation gap),
+      // and since the admin page's recent list was removed nothing looks at
+      // them either.
       // Store first, prune after: deleting the old rows before the new writes
       // land would turn an S3 hiccup into a silently photo-less listing.
       const stored = await storeUploadedImages(id, photos.images);
@@ -1220,6 +1298,61 @@ async function handle(request: Request): Promise<Response> {
     );
   }
 
+  // The groups behind the site, and the suggestion box on the same page. Above
+  // the global guard because the suggestion is a POST.
+  if (url.pathname === "/api/grupper" || url.pathname === "/api/grupper/forslag") {
+    const noStore = { "cache-control": "no-store" };
+
+    if (url.pathname === "/api/grupper") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+      }
+      // Rendered from the config rather than from a copy in the HTML: the URL
+      // is the group's identity everywhere else, so a list that can drift away
+      // from GROUP_URLS would be a page that lies about what the site reads.
+      return json(
+        { groups: GROUP_URLS.map((groupUrl) => ({ url: groupUrl, name: nameFor(groupUrl) })) },
+        request,
+        { "cache-control": "public, max-age=3600" },
+      );
+    }
+
+    if (request.method !== "POST") {
+      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+    }
+    if (!sameOrigin(request, origin)) {
+      return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+    }
+    const body = await jsonBody(request);
+    if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+    const suggested = facebookGroupUrl(typeof body.url === "string" ? body.url : "");
+    if (!suggested) {
+      return json(
+        { error: "Det ligner ikke et link til en Facebook-gruppe. Kopiér adressen fra gruppens forside" },
+        request, noStore, 422,
+      );
+    }
+    const note = (typeof body.note === "string" ? body.note : "").trim().slice(0, 500);
+    // Never keyed on the IP — Cloudflare appends to X-Forwarded-For and the
+    // Railway origin can be reached with Cloudflare out of the path, so an IP
+    // key is one the sender re-picks per request (same rule as the login
+    // brake). The group URL is what a duplicate flood repeats; the second,
+    // endpoint-wide counter is what bounds the table when the URL is varied
+    // instead. Both are evaluated, so neither miss goes uncounted.
+    // ponytail: the endpoint-wide cap lets one flooder mute the box for an
+    // hour. Key it per account instead if suggesting ever requires a login.
+    const repeated = tooManyAttempts(`forslag:${suggested}`, 3, 60 * 60_000);
+    const flooded = tooManyAttempts("forslag", 30, 60 * 60_000);
+    if (repeated || flooded) {
+      return json({ error: "For mange forslag lige nu. Prøv igen om en time" }, request, noStore, 429);
+    }
+    const user = await currentUser(request);
+    await sql`
+      INSERT INTO group_suggestions (id, url, note, user_id)
+      VALUES (${newId("gs")}, ${suggested}, ${note || null}, ${user?.id ?? null})`;
+    return json({ ok: true }, request, noStore);
+  }
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
   }
@@ -1273,7 +1406,7 @@ async function handle(request: Request): Promise<Response> {
 
   // Account and listing-creation shells. 404, not 500, while the pages are
   // still being built — the routes ship ahead of the HTML.
-  for (const page of ["konto", "opret", "privatliv"]) {
+  for (const page of ["konto", "opret", "privatliv", "grupper"]) {
     if (url.pathname === `/${page}`) {
       const shell = await serveStatic(`/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;

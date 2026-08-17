@@ -21,7 +21,7 @@ export type GroupStatus = {
   usableListings: number;
 };
 
-const nameFor = (url: string) =>
+export const nameFor = (url: string) =>
   GROUP_NAMES[url] ?? url.split("/").filter(Boolean).pop() ?? url;
 
 export async function groupStatuses(): Promise<GroupStatus[]> {

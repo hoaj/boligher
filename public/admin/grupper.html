@@ -40,6 +40,14 @@
       <div class="tablewrap"><table id="funnel-table"></table></div>
     </section>
 
+    <section class="panel">
+      <div class="panel-head"><h2>Foreslåede grupper</h2></div>
+      <div class="tablewrap"><table id="suggest-table"></table></div>
+      <p class="foot">Knapperne markerer kun forslaget. En ny gruppe skal ind i GROUP_URLS i
+        src/config.ts og deployes — den kold-starter ca. 14 dage tilbage, op til 300 opslag,
+        mod et hårdt Apify-loft på $29 pr. måned.</p>
+    </section>
+
     <p class="foot" id="foot"></p>
   </div>
 </main>
@@ -83,11 +91,25 @@
   /* Same complaint in the day table below the chart: "16. aug." broke over two
      lines and made every second row taller than the one above it. */
   #dev-table td:first-child { white-space: nowrap; }
+
+  /* Fixed like the funnel table above, so the badge under a group name has a
+     column wide enough to stay on one line. */
+  #suggest-table { table-layout: fixed; min-width: 720px; }
+  #suggest-table .c-group { width: 20%; }
+  #suggest-table .c-when { width: 14%; }
+  #suggest-table .c-note { width: 32%; }
+  #suggest-table .c-acts { width: 20%; }
+  #suggest-table td { padding: 10px 10px 10px 0; }
+  #suggest-table .note { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rowacts { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* The rest of this page is read-only, so these are the only touch targets on
+     it — and they get the 44px the site holds itself to. */
+  .rowacts .btn { min-height: 44px; }
 </style>
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, moneyFormatter, svgEl, tooltip, segControl, periodBar,
+    adminPage, el, $, dayFmt, timeFmt, moneyFormatter, svgEl, tooltip, segControl, periodBar,
   } from "/admin/admin.js?v=adm4";
 
   let payload = null;
@@ -459,6 +481,80 @@
       clampNote();
   }
 
+  /* ---------- foreslåede grupper ---------- */
+
+  const SUGGEST_STATUS = { new: "Ny", handled: "Håndteret", rejected: "Afvist" };
+
+  /* Every visitor-authored string goes through el()'s textContent — a stored
+     XSS here would exfiltrate the admin key from localStorage. */
+  function suggestRow(fetcher, row) {
+    const error = el("span", { class: "warntext" });
+    const acts = el("div", { class: "rowacts" });
+    const mark = async (status, button) => {
+      error.textContent = "";
+      button.disabled = true;
+      try {
+        const done = await fetcher(`/api/admin/forslag/${encodeURIComponent(row.id)}/${status}`, { method: "POST" });
+        if (done) await loadSuggestions(fetcher);
+      } catch (e) {
+        button.disabled = false;
+        error.textContent = String(e.message ?? e);
+      }
+    };
+    // Neither button adds the group: GROUP_URLS is code, and the cold start it
+    // buys is real money. They only record what a human decided.
+    for (const [status, label] of [["handled", "Håndteret"], ["rejected", "Afvist"]]) {
+      if (row.status === status) continue;
+      const button = el("button", { class: "btn", type: "button", text: label });
+      button.addEventListener("click", () => mark(status, button));
+      acts.append(button);
+    }
+    acts.append(error);
+
+    // The slug, not the whole URL — the same choice the funnel table above makes.
+    const name = el("td", { class: "name" }, [
+      el("a", {
+        class: "grouplink", href: row.url, target: "_blank", rel: "noopener",
+        title: row.url, text: row.url.split("/").filter(Boolean).pop() ?? row.url,
+      }),
+    ]);
+    if (row.repeats > 1) {
+      name.append(el("div", {}, [el("span", { class: "badge", text: `foreslået ${row.repeats} gange` })]));
+    }
+    return el("tr", {}, [
+      name,
+      el("td", { class: "dim", text: timeFmt.format(new Date(row.createdAt)) }),
+      el("td", { class: "note", text: row.note ?? "—" }),
+      el("td", { class: "dim", text: SUGGEST_STATUS[row.status] ?? row.status }),
+      el("td", {}, [acts]),
+    ]);
+  }
+
+  function suggestTable(fetcher, rows) {
+    const table = $("#suggest-table");
+    table.textContent = "";
+    table.append(el("colgroup", {}, [
+      el("col", { class: "c-group" }), el("col", { class: "c-when" }), el("col", { class: "c-note" }),
+      el("col", { class: "c-when" }), el("col", { class: "c-acts" }),
+    ]));
+    table.append(el("thead", {}, [
+      el("tr", {}, ["Gruppe", "Foreslået", "Begrundelse", "Status", "Handling"].map((text) => el("th", { text }))),
+    ]));
+    const body = el("tbody");
+    if (!rows.length) {
+      body.append(el("tr", {}, [el("td", { class: "empty", colspan: "5", text: "Ingen forslag endnu." })]));
+    }
+    for (const row of rows) body.append(suggestRow(fetcher, row));
+    table.append(body);
+  }
+
+  async function loadSuggestions(fetcher) {
+    const data = await fetcher("/api/admin/forslag");
+    if (!data) return false;
+    suggestTable(fetcher, data.suggestions);
+    return true;
+  }
+
   const { api } = adminPage({
     current: "grupper",
     onLoad: async (fetcher) => {
@@ -466,6 +562,7 @@
       if (!data) return false;
       payload = data;
       render();
+      return loadSuggestions(fetcher);
     },
   });
 

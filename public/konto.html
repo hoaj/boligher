@@ -963,7 +963,9 @@ function agentRow(agent, user, reload) {
   see.href = agent.query ? `/?${agent.query}` : "/";
   actions.append(see);
 
-  const toggle = el("button", "btn small", agent.active ? "Slå mail fra" : "Slå mail til");
+  // The badge above says "Med/Uden mail notifikation"; the button says the same
+  // words back, so the state and the switch cannot read as two different things.
+  const toggle = el("button", "btn small", agent.active ? "Slå mail notifikation fra" : "Slå mail notifikation til");
   toggle.type = "button";
   toggle.addEventListener("click", () => act(`/api/agents/${encodeURIComponent(agent.id)}/toggle`, toggle));
   actions.append(toggle);
