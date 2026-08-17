@@ -751,9 +751,9 @@ export interface PricePoint {
   n: number;
   /**
    * Kroner per square metre, over the subset of the same bucket that states a
-   * size as well as a rent — null where none of them do. Its own count, because
-   * it is a different sample from `n` and a reader comparing the two figures has
-   * to know how much thinner it is.
+   * size and a boligform as well as a rent — null where none of them do. Its own
+   * count, because it is a different sample from `n` and a reader comparing the
+   * two figures has to know how much thinner it is.
    */
   sqmAvg: number | null;
   sqmMedian: number | null;
@@ -815,10 +815,15 @@ export async function priceSeries(
   // third round trip: it is the same rows, filtered further. DISPLAYED_SQM is
   // the size the card prints — filtering and sorting already read it, so a
   // kr./m² built on anything else would disagree with the number on screen.
-  // The FILTER is what makes it "only the ones that state both": a listing
-  // without a size is absent from the average rather than counted as zero.
+  // The FILTER is what makes it "only the ones that state all three": a listing
+  // missing one of them is absent from the average rather than counted as zero.
+  // Boligform is the third because the figure is only comparable within one —
+  // a værelse states its form by being a værelse, a whole home only where
+  // dwellingFor() actually read a building out of the post, so a home nobody
+  // can place would be averaged into a number it cannot be compared against.
   const perSqm = `(l.rent_all_in / ${DISPLAYED_SQM})`;
-  const statedSqm = `${DISPLAYED_SQM} > 0`;
+  const comparable =
+    `(${DISPLAYED_SQM} > 0 AND (l.record_type = 'room_offer' OR NOT ${DWELLING_UNKNOWN}))`;
   // The second grouping set is the whole period, and it costs no round trip:
   // the total row comes back beside the buckets with a null date. It has to be
   // measured on the rows rather than folded from the buckets — see `period`.
@@ -827,10 +832,10 @@ export async function priceSeries(
             round(avg(l.rent_all_in))::int AS avg,
             round(percentile_cont(0.5) WITHIN GROUP (ORDER BY l.rent_all_in))::int AS median,
             count(*)::int AS n,
-            round(avg(${perSqm}) FILTER (WHERE ${statedSqm}))::int AS "sqmAvg",
+            round(avg(${perSqm}) FILTER (WHERE ${comparable}))::int AS "sqmAvg",
             round(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${perSqm})
-                  FILTER (WHERE ${statedSqm}))::int AS "sqmMedian",
-            count(*) FILTER (WHERE ${statedSqm})::int AS "sqmN"
+                  FILTER (WHERE ${comparable}))::int AS "sqmMedian",
+            count(*) FILTER (WHERE ${comparable})::int AS "sqmN"
      ${source}
        AND l.rent_all_in IS NOT NULL
        AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
