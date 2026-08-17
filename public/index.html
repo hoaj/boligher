@@ -1995,7 +1995,11 @@ function setSortDir(dir) {
 
 /** The two controls are the whole state — this is the one writer. */
 function setSort(value) {
-  const [field, dir] = SORTS[value] ?? SORTS.newest;
+  // Own keys only. The allowlist used to be an array and `includes` could not
+  // be fooled; a plain object answers ?sort=toString with Object.prototype's
+  // own method, which is truthy and not iterable — so the link threw here, in
+  // restore(), before load() had ever run and left the page on "indlæser…".
+  const [field, dir] = Object.hasOwn(SORTS, value) ? SORTS[value] : SORTS.newest;
   sortEl.value = field;
   setSortDir(dir);
 }
