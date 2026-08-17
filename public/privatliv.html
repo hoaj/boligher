@@ -10,6 +10,11 @@
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<!-- Sproget, før maling og i samme form som temaet ovenfor. Rækkefølgen er
+     ?lang= → localStorage → brugerens lang fra /api/me → navigator.language →
+     dansk; de to sidste led kan et head-script se, det tredje kan det ikke, så
+     siden spejler brugerens valg i localStorage og rammer det herfra. -->
+<script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
 <style>

@@ -19,6 +19,7 @@ import {
   type AuthUser,
 } from "../auth";
 import { escapeHtml, sendMail } from "../mail";
+import { acceptLang, t, type Lang } from "../i18n";
 import {
   MANUAL_CAP,
   adminSetStatus,
@@ -217,23 +218,26 @@ async function mePayload(user: AuthUser): Promise<unknown> {
       emailVerified: user.emailVerified,
       hasPassword: user.hasPassword,
       role: user.role,
+      // null when the welcome step was skipped; the browser then resolves the
+      // language itself (see the head script in public/konto.html).
+      lang: user.lang,
       counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0 },
     },
   };
 }
 
-/** Small self-contained Danish page skeleton; the body carries raw markup. */
-const shellPage = (body: string, status: number) =>
+/** Small self-contained page skeleton; the body carries raw markup. */
+const shellPage = (lang: Lang, body: string, status: number) =>
   new Response(
-    `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boligher</title>` +
+    `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boligher</title>` +
       `<body style="font-family: system-ui, sans-serif; max-width: 30rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">` +
       `${body}</body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 
 /** A single escaped message plus a link home. */
-const htmlPage = (message: string, status: number) =>
-  shellPage(`<p>${escapeHtml(message)}</p><p><a href="/">Til forsiden</a></p>`, status);
+const htmlPage = (lang: Lang, message: string, status: number) =>
+  shellPage(lang, `<p>${escapeHtml(message)}</p><p><a href="/">${t(lang, "toFrontPage")}</a></p>`, status);
 
 /** Syntactic check only — the verification mail is the real proof. */
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -253,9 +257,10 @@ type TokenPurpose = "verify" | "signup" | "reset";
  * signup run cannot starve the signed-in verification mail — that fuse is the
  * only reason `purpose` is grouped rather than counted per value.
  *
- * Returns null on success, or the Danish error the caller should answer with.
+ * Returns null on success, or the error the caller should answer with.
  */
 async function mailToken(
+  lang: Lang,
   purpose: TokenPurpose,
   userId: string,
   email: string,
@@ -273,16 +278,13 @@ async function mailToken(
       (SELECT count(*)::int FROM email_tokens
          WHERE (purpose = 'verify') = ${signedIn} AND created_at > now() - interval '1 day') AS per_flow`;
   if ((caps?.per_email ?? 0) >= 1) {
-    return {
-      error: "Der er lige sendt en mail til den adresse — vent ti minutter, før du beder om en ny",
-      status: 429,
-    };
+    return { error: t(lang, "mailCooldown"), status: 429 };
   }
   if ((caps?.per_user ?? 0) >= 3) {
-    return { error: "Du har nået dagens grænse for mails", status: 429 };
+    return { error: t(lang, "mailDailyCap"), status: 429 };
   }
   if ((caps?.per_flow ?? 0) >= (signedIn ? 50 : 20)) {
-    return { error: "Der sendes for mange mails lige nu — prøv igen i morgen", status: 429 };
+    return { error: t(lang, "mailFlowCap"), status: 429 };
   }
 
   const rawToken = randomToken();
@@ -296,7 +298,7 @@ async function mailToken(
     // The row must not burn a cap for a mail that never left the building.
     await sql`DELETE FROM email_tokens WHERE token_hash = ${tokenHash}`;
     console.error(`[web] ${purpose} mail to user ${userId}: ${describe(error)}`);
-    return { error: "Mailen kunne ikke sendes lige nu. Prøv igen senere", status: 502 };
+    return { error: t(lang, "mailSendFailed"), status: 502 };
   }
   return null;
 }
@@ -319,14 +321,18 @@ const mailShell = (body: string) =>
  */
 async function credentialApi(url: URL, request: Request, origin: string): Promise<Response> {
   const noStore = { "cache-control": "no-store" };
+  // Accept-Language and nothing else, on every route here: three of the four are
+  // unauthenticated by definition, and the signup mail goes out BEFORE the user
+  // has been asked which language they want — the row barely exists yet.
+  const lang = acceptLang(request.headers.get("accept-language"));
   if (request.method !== "POST") {
-    return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+    return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
   }
   if (!sameOrigin(request, origin)) {
-    return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+    return json({ error: t(lang, "badRequest") }, request, noStore, 403);
   }
   const body = await jsonBody(request);
-  if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+  if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
 
   const email = typeof body.email === "string" ? body.email.trim() : "";
   // Never trimmed: a trailing space is a character the user typed.
@@ -339,14 +345,14 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
   const braked = (what: string, limit: number) =>
     tooManyAttempts(`${what}:${email.toLowerCase()}`, limit, 15 * 60_000);
   const tooMany = () =>
-    json({ error: "For mange forsøg. Prøv igen om et kvarter" }, request, noStore, 429);
+    json({ error: t(lang, "tooManyAttempts") }, request, noStore, 429);
 
   if (url.pathname === "/api/auth/signup") {
     if (!looksLikeEmail(email)) {
-      return json({ error: "Det ligner ikke en mailadresse" }, request, noStore, 422);
+      return json({ error: t(lang, "notAnEmail") }, request, noStore, 422);
     }
     if (weakPassword(password)) {
-      return json({ error: `Adgangskoden skal være mindst ${MIN_PASSWORD} tegn` }, request, noStore, 422);
+      return json({ error: t(lang, "passwordTooShort", { n: MIN_PASSWORD }) }, request, noStore, 422);
     }
     if (braked("signup", 5)) return tooMany();
 
@@ -356,10 +362,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
       // Deliberately tells the truth: an immediate "you already have one" beats
       // hiding a fact this site does not treat as secret, and /api/auth/reset
       // is the recovery the message points at.
-      return json(
-        { error: "Der findes allerede en konto med den adresse. Log ind, eller vælg Glemt adgangskode" },
-        request, noStore, 409,
-      );
+      return json({ error: t(lang, "emailTaken") }, request, noStore, 409);
     }
     // Always a fresh row, never a re-used unconfirmed one. A pending link is not
     // bound to the password it was minted for, so overwriting the hash on an
@@ -373,22 +376,20 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
       INSERT INTO users (id, email, email_verified, password_hash)
       VALUES (${userId}, ${email}, false, ${await hashPassword(password)})`;
 
-    const failure = await mailToken("signup", userId, email, 24 * 60, (token) => {
+    const failure = await mailToken(lang, "signup", userId, email, 24 * 60, (token) => {
       const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
       return {
-        subject: "Bekræft din konto på boligher",
+        subject: t(lang, "signupMailSubject"),
         html: mailShell(
-          `<p>Der er oprettet en konto på boligher med denne mailadresse.</p>` +
-            `<p>Tryk på linket for at bekræfte adressen og tage kontoen i brug:</p>` +
-            `<p><a href="${escapeHtml(link)}">Bekræft min konto</a></p>` +
-            `<p>Linket virker i 24 timer. Har du ikke selv oprettet kontoen, skal du ikke gøre noget — ` +
-            `den kan ikke bruges, før adressen er bekræftet.</p>`,
+          `<p>${t(lang, "signupMailIntro")}</p>` +
+            `<p>${t(lang, "signupMailAsk")}</p>` +
+            `<p><a href="${escapeHtml(link)}">${t(lang, "signupMailCta")}</a></p>` +
+            `<p>${t(lang, "signupMailFooter")}</p>`,
         ),
         text:
-          `Der er oprettet en konto på boligher med denne mailadresse.\n\n` +
-          `Bekræft adressen: ${link}\n\n` +
-          `Linket virker i 24 timer. Har du ikke selv oprettet kontoen, skal du ikke gøre noget — ` +
-          `den kan ikke bruges, før adressen er bekræftet.\n`,
+          `${t(lang, "signupMailIntro")}\n\n` +
+          `${t(lang, "signupMailCta")}: ${link}\n\n` +
+          `${t(lang, "signupMailFooter")}\n`,
       };
     });
     if (failure) {
@@ -402,14 +403,14 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
   if (url.pathname === "/api/auth/login") {
     if (braked("login", 10)) return tooMany();
     const [row] = await sql<Array<AuthUser & { password_hash: string }>>`
-      SELECT id, email, email_verified AS "emailVerified", name, role, password_hash
+      SELECT id, email, email_verified AS "emailVerified", name, role, lang, password_hash
       FROM users
       WHERE lower(email) = lower(${email}) AND email_verified AND password_hash IS NOT NULL
       LIMIT 1`;
     if (!row || !(await verifyPassword(password, row.password_hash))) {
       // One message for every failure: wrong address, wrong password, an
       // OAuth-only account and an unconfirmed signup all read the same.
-      return json({ error: "Forkert mailadresse eller adgangskode" }, request, noStore, 401);
+      return json({ error: t(lang, "badCredentials") }, request, noStore, 401);
     }
     return json(await mePayload({ ...row, hasPassword: true }), request, {
       ...noStore,
@@ -419,7 +420,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
 
   if (url.pathname === "/api/auth/reset") {
     if (!looksLikeEmail(email)) {
-      return json({ error: "Det ligner ikke en mailadresse" }, request, noStore, 422);
+      return json({ error: t(lang, "notAnEmail") }, request, noStore, 422);
     }
     // Everything past this point answers ok, whatever happened: whether an
     // address has an account is not something this endpoint confirms.
@@ -427,20 +428,18 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
       const [row] = await sql<Array<{ id: string }>>`
         SELECT id FROM users WHERE lower(email) = lower(${email}) AND email_verified LIMIT 1`;
       if (row) {
-        const failure = await mailToken("reset", row.id, email, 60, (token) => {
+        const failure = await mailToken(lang, "reset", row.id, email, 60, (token) => {
           const link = `${origin}/konto?nulstil=${encodeURIComponent(token)}`;
           return {
-            subject: "Nulstil din adgangskode på boligher",
+            subject: t(lang, "resetMailSubject"),
             html: mailShell(
-              `<p>Tryk på linket for at vælge en ny adgangskode til din boligher-konto:</p>` +
-                `<p><a href="${escapeHtml(link)}">Vælg ny adgangskode</a></p>` +
-                `<p>Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen — ` +
-                `din adgangskode er uændret.</p>`,
+              `<p>${t(lang, "resetMailAsk")}</p>` +
+                `<p><a href="${escapeHtml(link)}">${t(lang, "resetMailCta")}</a></p>` +
+                `<p>${t(lang, "resetMailFooter")}</p>`,
             ),
             text:
-              `Vælg en ny adgangskode til din boligher-konto: ${link}\n\n` +
-              `Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen — ` +
-              `din adgangskode er uændret.\n`,
+              `${t(lang, "resetMailCta")}: ${link}\n\n` +
+              `${t(lang, "resetMailFooter")}\n`,
           };
         });
         if (failure) console.error(`[web] reset mail for user ${row.id}: ${failure.error}`);
@@ -451,7 +450,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
 
   if (url.pathname === "/api/auth/reset/confirm") {
     if (weakPassword(password)) {
-      return json({ error: `Adgangskoden skal være mindst ${MIN_PASSWORD} tegn` }, request, noStore, 422);
+      return json({ error: t(lang, "passwordTooShort", { n: MIN_PASSWORD }) }, request, noStore, 422);
     }
     const raw = typeof body.token === "string" ? body.token : "";
     // purpose = 'reset' is what stops a 24-hour verification link from setting
@@ -462,26 +461,23 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
           WHERE token_hash = ${sha256Hex(raw)} AND purpose = 'reset' AND expires_at > now()`
       : [];
     if (!token) {
-      return json(
-        { error: "Linket er udløbet eller allerede brugt. Bed om et nyt" },
-        request, noStore, 410,
-      );
+      return json({ error: t(lang, "resetLinkSpent") }, request, noStore, 410);
     }
     await sql`UPDATE users SET password_hash = ${await hashPassword(password)} WHERE id = ${token.user_id}`;
     // Single use, and every sibling link dies with it.
     await sql`DELETE FROM email_tokens WHERE user_id = ${token.user_id} AND purpose = 'reset'`;
     await endAllSessions(token.user_id);
     const [user] = await sql<Array<AuthUser>>`
-      SELECT id, email, email_verified AS "emailVerified", name, role, true AS "hasPassword"
+      SELECT id, email, email_verified AS "emailVerified", name, role, lang, true AS "hasPassword"
       FROM users WHERE id = ${token.user_id}`;
-    if (!user) return json({ error: "Kontoen findes ikke længere" }, request, noStore, 410);
+    if (!user) return json({ error: t(lang, "accountGone") }, request, noStore, 410);
     return json(await mePayload(user), request, {
       ...noStore,
       "set-cookie": await startSession(user.id, request),
     });
   }
 
-  return json({ error: "Findes ikke" }, request, noStore, 404);
+  return json({ error: t(lang, "notFound") }, request, noStore, 404);
 }
 
 /**
@@ -562,7 +558,16 @@ function rangeLabel(min: number | null, max: number | null, unit: string): strin
   return null;
 }
 
-/** Danish default name for an agent created without one, in the chips' order. */
+/**
+ * Danish default name for an agent created without one, in the chips' order.
+ *
+ * ponytail: stays Danish in both languages, and deliberately so — the name is
+ * DATA, written once into agents.name, and translating at write time would
+ * freeze whichever language the user happened to be in. /konto already prints
+ * the criteria beside it as translated chips from the same query, so an English
+ * reader is not left guessing. Upgrade path if it ever matters: store no name
+ * for an unnamed agent and let each page compose it from `query` at render time.
+ */
 function defaultAgentName(f: Filters): string {
   const parts: string[] = [];
   if (f.search) parts.push(`“${f.search}”`);
@@ -636,17 +641,17 @@ type UploadPart = Exclude<ReturnType<MultipartForm["getAll"]>[number], string>;
  * content type is a claim, detectFormat reads the bytes (same stance as the
  * scrape pipeline).
  */
-async function readPhotoParts(form: MultipartForm): Promise<{ images: DownloadedImage[] } | { error: string }> {
+async function readPhotoParts(form: MultipartForm, lang: Lang): Promise<{ images: DownloadedImage[] } | { error: string }> {
   const parts = form.getAll("photo").filter((part): part is UploadPart => typeof part !== "string");
   if (parts.length > MAX_IMAGES_PER_POST) {
-    return { error: `Du kan højst uploade ${MAX_IMAGES_PER_POST} billeder` };
+    return { error: t(lang, "tooManyImages", { n: MAX_IMAGES_PER_POST }) };
   }
   const images: DownloadedImage[] = [];
   for (const part of parts) {
-    if (part.size > MAX_IMAGE_BYTES) return { error: "Hvert billede må højst fylde 5 MB" };
+    if (part.size > MAX_IMAGE_BYTES) return { error: t(lang, "imageTooBig") };
     const bytes = new Uint8Array(await part.arrayBuffer());
     const format = detectFormat(bytes);
-    if (!format) return { error: "Billedet kunne ikke læses — brug JPEG, PNG, WebP eller GIF" };
+    if (!format) return { error: t(lang, "imageUnreadable") };
     images.push({ bytes, ...format });
   }
   return { images };
@@ -658,16 +663,16 @@ async function readPhotoParts(form: MultipartForm): Promise<{ images: Downloaded
  * unbounded) and under the cap, then the body is framed. Returns the parsed
  * form, or the error Response to hand straight back.
  */
-async function readMultipart(request: Request): Promise<MultipartForm | Response> {
+async function readMultipart(request: Request, lang: Lang): Promise<MultipartForm | Response> {
   const err = (msg: string, status: number) =>
     json({ error: msg }, request, { "cache-control": "no-store" }, status);
   const declared = declaredLength(request);
-  if (declared === null) return err("Anmodningen mangler Content-Length", 411);
-  if (declared > MAX_UPLOAD_BYTES) return err("Anmodningen er for stor", 413);
+  if (declared === null) return err(t(lang, "missingContentLength"), 411);
+  if (declared > MAX_UPLOAD_BYTES) return err(t(lang, "requestTooLarge"), 413);
   try {
     return await request.formData();
   } catch {
-    return err("Ugyldig anmodning", 400);
+    return err(t(lang, "badRequest"), 400);
   }
 }
 
@@ -737,12 +742,19 @@ async function handle(request: Request): Promise<Response> {
   // rebuild the origin from the forwarded proto — url.origin would say http.
   const origin = `${request.headers.get("x-forwarded-proto") ?? url.protocol.slice(0, -1)}://${url.host}`;
 
+  // The language of everything this handler writes. Accept-Language answers it
+  // for anyone without a session; the authed blocks below re-assign it from the
+  // user's own choice the moment they have looked the user up — that is the
+  // whole rule, and it costs no extra query, because a signed-in choice can
+  // only be known once currentUser() has run anyway.
+  let lang = acceptLang(request.headers.get("accept-language"));
+
   // Everything under /api/admin/ shares the one key gate, so a future admin
   // endpoint only needs a branch inside it. Sits above the method guard:
   // refresh is a POST.
   if (url.pathname.startsWith("/api/admin/")) {
     if (!adminKeyOk(url, request)) {
-      return json({ error: "Adgangsnøglen mangler eller er forkert" }, request, { "cache-control": "no-store" }, 403);
+      return json({ error: t(lang, "adminKeyBad") }, request, { "cache-control": "no-store" }, 403);
     }
     if (url.pathname === "/api/admin/usage") {
       const period = parsePeriod(url, 7);
@@ -750,7 +762,7 @@ async function handle(request: Request): Promise<Response> {
     }
     if (url.pathname === "/api/admin/usage/refresh") {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       const period = parsePeriod(url, 7);
       const { errors } = await collectUsage();
@@ -777,7 +789,7 @@ async function handle(request: Request): Promise<Response> {
     }
     if (url.pathname === "/api/admin/moderation") {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
       return json(await moderationQueue(), request, { "cache-control": "no-store" });
     }
@@ -790,7 +802,7 @@ async function handle(request: Request): Promise<Response> {
     // ever becomes the common case; the notes are what a merge has to keep.
     if (url.pathname === "/api/admin/forslag") {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
       const rows = await sql<
         Array<{ id: string; url: string; note: string | null; status: string; created_at: Date; repeats: number }>
@@ -820,16 +832,16 @@ async function handle(request: Request): Promise<Response> {
     const suggestion = /^\/api\/admin\/forslag\/([^/]+)\/(handled|rejected)$/.exec(url.pathname);
     if (suggestion) {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       if (!sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
       }
       const rows = await sql<Array<{ id: string }>>`
         UPDATE group_suggestions SET status = ${suggestion[2]!}
         WHERE id = ${decodeURIComponent(suggestion[1]!)}
         RETURNING id`;
-      if (!rows.length) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+      if (!rows.length) return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
       return json({ ok: true }, request, { "cache-control": "no-store" });
     }
 
@@ -840,7 +852,7 @@ async function handle(request: Request): Promise<Response> {
     // is currently hidden — which is what makes the hide undoable from here.
     if (url.pathname === "/api/admin/rapporter") {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
       const rows = await sql<
         Array<{
@@ -892,10 +904,10 @@ async function handle(request: Request): Promise<Response> {
     const report = /^\/api\/admin\/rapporter\/([^/]+)\/(skjul|afvis)$/.exec(url.pathname);
     if (report) {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       if (!sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
       }
       // updated_at by hand: it is the ETag basis, and a hide nobody's cache
       // hears about is a hide that did not happen.
@@ -904,27 +916,27 @@ async function handle(request: Request): Promise<Response> {
         SET status = ${report[2] === "skjul" ? "hidden" : "dismissed"}, updated_at = now()
         WHERE listing_group = ${decodeURIComponent(report[1]!)} AND status <> 'dismissed'
         RETURNING listing_group`;
-      if (!rows.length) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+      if (!rows.length) return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
       return json({ ok: true }, request, { "cache-control": "no-store" });
     }
 
     const moderation = /^\/api\/admin\/moderation\/([^/]+)\/(approve|reject)$/.exec(url.pathname);
     if (moderation) {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       // The admin key can ride in ?key=, which a cross-site form could carry
       // too — so the moderation POSTs take the same Origin check as the
       // cookie-authenticated routes.
       if (!sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
       }
       const id = decodeURIComponent(moderation[1]!);
       const ok = await adminSetStatus(id, moderation[2] === "approve" ? "live" : "rejected");
-      if (!ok) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+      if (!ok) return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
       return json({ ok: true }, request, { "cache-control": "no-store" });
     }
-    return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+    return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
   }
 
   // Auth polices its own methods — logout is a POST, the rest are GET
@@ -933,7 +945,7 @@ async function handle(request: Request): Promise<Response> {
     for (const provider of ["google", "facebook"] as const) {
       if (url.pathname === `/auth/${provider}/start` || url.pathname === `/auth/${provider}/callback`) {
         if (request.method !== "GET" && request.method !== "HEAD") {
-          return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET" }, 405);
+          return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET" }, 405);
         }
         return url.pathname.endsWith("/start")
           ? authStart(provider, request, url, origin)
@@ -942,14 +954,14 @@ async function handle(request: Request): Promise<Response> {
     }
     if (url.pathname === "/auth/logout") {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       if (!sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
       }
       return logout(request, origin);
     }
-    return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+    return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
   }
 
   // Also above the global guard: every credential route is a POST.
@@ -958,45 +970,64 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/api/me" || url.pathname.startsWith("/api/me/")) {
     if (url.pathname === "/api/me") {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
       const user = await currentUser(request);
+      // A signed-in visitor is answered in their own language from here on; an
+      // unset lang keeps the Accept-Language answer.
+      if (user?.lang) lang = user.lang;
       if (!user) return json({ user: null }, request, { "cache-control": "no-store" });
       return json(await mePayload(user), request, { "cache-control": "no-store" });
     }
 
     if (
       url.pathname === "/api/me/role" ||
+      url.pathname === "/api/me/lang" ||
       url.pathname === "/api/me/email" ||
       url.pathname === "/api/me/password"
     ) {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       if (!sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
       }
       const user = await currentUser(request);
+      if (user?.lang) lang = user.lang;
       if (!user) {
-        return json({ error: "Du skal være logget ind" }, request, { "cache-control": "no-store" }, 401);
+        return json({ error: t(lang, "mustBeLoggedIn") }, request, { "cache-control": "no-store" }, 401);
       }
       const body = await jsonBody(request);
-      if (!body) return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 400);
+      if (!body) return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 400);
 
       if (url.pathname === "/api/me/role") {
         const role = body.role;
         if (role !== "lejer" && role !== "udlejer") {
-          return json({ error: "Ugyldig rolle" }, request, { "cache-control": "no-store" }, 422);
+          return json({ error: t(lang, "badRole") }, request, { "cache-control": "no-store" }, 422);
         }
         await sql`UPDATE users SET role = ${role} WHERE id = ${user.id}`;
         return json(await mePayload({ ...user, role }), request, { "cache-control": "no-store" });
+      }
+
+      // The language lives on the row and not in localStorage because the
+      // SERVER writes in it too — the theme can stay in the browser, a mail
+      // cannot read one. Same allowlist stance as the role above: an unknown
+      // value is 422, never a stored token nothing can read back.
+      if (url.pathname === "/api/me/lang") {
+        const chosen = body.lang;
+        if (chosen !== "da" && chosen !== "en") {
+          return json({ error: t(lang, "badLang") }, request, { "cache-control": "no-store" }, 422);
+        }
+        await sql`UPDATE users SET lang = ${chosen} WHERE id = ${user.id}`;
+        lang = chosen;
+        return json(await mePayload({ ...user, lang: chosen }), request, { "cache-control": "no-store" });
       }
 
       if (url.pathname === "/api/me/password") {
         const password = typeof body.password === "string" ? body.password : "";
         if (weakPassword(password)) {
           return json(
-            { error: `Adgangskoden skal være mindst ${MIN_PASSWORD} tegn` },
+            { error: t(lang, "passwordTooShort", { n: MIN_PASSWORD }) },
             request, { "cache-control": "no-store" }, 422,
           );
         }
@@ -1009,7 +1040,7 @@ async function handle(request: Request): Promise<Response> {
           const current = typeof body.current === "string" ? body.current : "";
           if (!(await verifyPassword(current, row.password_hash))) {
             return json(
-              { error: "Den nuværende adgangskode er forkert" },
+              { error: t(lang, "wrongCurrentPassword") },
               request, { "cache-control": "no-store" }, 403,
             );
           }
@@ -1029,21 +1060,21 @@ async function handle(request: Request): Promise<Response> {
 
       const email = typeof body.email === "string" ? body.email.trim() : "";
       if (!looksLikeEmail(email)) {
-        return json({ error: "Det ligner ikke en mailadresse" }, request, { "cache-control": "no-store" }, 422);
+        return json({ error: t(lang, "notAnEmail") }, request, { "cache-control": "no-store" }, 422);
       }
-      const failure = await mailToken("verify", user.id, email, 24 * 60, (token) => {
+      const failure = await mailToken(lang, "verify", user.id, email, 24 * 60, (token) => {
         const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
         return {
-          subject: "Bekræft din mailadresse på boligher",
+          subject: t(lang, "verifyMailSubject"),
           html: mailShell(
-            `<p>Hej${user.name ? ` ${escapeHtml(user.name)}` : ""},</p>` +
-              `<p>Tryk på linket for at bekræfte din mailadresse på boligher:</p>` +
-              `<p><a href="${escapeHtml(link)}">Bekræft mailadresse</a></p>` +
-              `<p>Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.</p>`,
+            `<p>${t(lang, "verifyMailHello", { name: user.name ? ` ${escapeHtml(user.name)}` : "" })}</p>` +
+              `<p>${t(lang, "verifyMailAsk")}</p>` +
+              `<p><a href="${escapeHtml(link)}">${t(lang, "verifyMailCta")}</a></p>` +
+              `<p>${t(lang, "verifyMailFooter")}</p>`,
           ),
           text:
-            `Bekræft din mailadresse på boligher: ${link}\n\n` +
-            `Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.\n`,
+            `${t(lang, "verifyMailCta")}: ${link}\n\n` +
+            `${t(lang, "verifyMailFooter")}\n`,
         };
       });
       // The 429 texts name the cooldown, so they are answered verbatim.
@@ -1051,7 +1082,7 @@ async function handle(request: Request): Promise<Response> {
       return json({ ok: true }, request, { "cache-control": "no-store" });
     }
 
-    return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+    return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
   }
 
   // Gemte søgninger (agents-tabellen). Login required everywhere; ownership is the only authorization
@@ -1062,13 +1093,14 @@ async function handle(request: Request): Promise<Response> {
     if (url.pathname === "/api/agents") {
       const listing = request.method === "GET" || request.method === "HEAD";
       if (!listing && request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD, POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD, POST" }, 405);
       }
       if (!listing && !sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+        return json({ error: t(lang, "badRequest") }, request, noStore, 403);
       }
       const user = await currentUser(request);
-      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+      if (user?.lang) lang = user.lang;
+      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
 
       if (listing) {
         const rows = await sql<AgentRow[]>`
@@ -1079,7 +1111,7 @@ async function handle(request: Request): Promise<Response> {
 
       const body = await jsonBody(request);
       if (!body || typeof body.query !== "string") {
-        return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+        return json({ error: t(lang, "badRequest") }, request, noStore, 400);
       }
       // The same URLSearchParams both validates and parses: it strips a leading
       // "?" where new URL() would keep it as part of the first key, and the two
@@ -1087,14 +1119,14 @@ async function handle(request: Request): Promise<Response> {
       const submitted = new URLSearchParams(body.query);
       for (const key of submitted.keys()) {
         if (!AGENT_QUERY_KEYS.has(key)) {
-          return json({ error: `Ukendt filter: ${key}` }, request, noStore, 422);
+          return json({ error: t(lang, "unknownFilter", { key }) }, request, noStore, 422);
         }
       }
       const [cap] = await sql<Array<{ n: number }>>`
         SELECT count(*)::int AS n FROM agents WHERE user_id = ${user.id}`;
       if ((cap?.n ?? 0) >= AGENT_CAP) {
         return json(
-          { error: `Du kan højst have ${AGENT_CAP} gemte søgninger — slet en, før du gemmer en ny` },
+          { error: t(lang, "agentCap", { n: AGENT_CAP }) },
           request, noStore, 409,
         );
       }
@@ -1108,7 +1140,7 @@ async function handle(request: Request): Promise<Response> {
       // cannot be skipped. Canonical, so a query of nothing but view
       // preferences lands here too.
       if (!query) {
-        return json({ error: "Vælg mindst ét filter, før du gemmer søgningen" }, request, noStore, 422);
+        return json({ error: t(lang, "agentNeedsFilter") }, request, noStore, 422);
       }
       const givenName = typeof body.name === "string" ? body.name.trim() : "";
       const name = (givenName || defaultAgentName(filters)).slice(0, 120);
@@ -1151,20 +1183,21 @@ async function handle(request: Request): Promise<Response> {
     const action = /^\/api\/agents\/([^/]+)\/(toggle|delete)$/.exec(url.pathname);
     if (action) {
       if (request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
       }
       if (!sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+        return json({ error: t(lang, "badRequest") }, request, noStore, 403);
       }
       const user = await currentUser(request);
-      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+      if (user?.lang) lang = user.lang;
+      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
 
       // The one ownership lookup every branch shares. A foreign id gets the
       // same 404 as a missing one — a 403 would leak that it exists.
       const id = decodeURIComponent(action[1]!);
       const [owned] = await sql<Array<{ id: string }>>`
         SELECT id FROM agents WHERE id = ${id} AND user_id = ${user.id}`;
-      if (!owned) return json({ error: "Findes ikke" }, request, noStore, 404);
+      if (!owned) return json({ error: t(lang, "notFound") }, request, noStore, 404);
 
       if (action[2] === "toggle") {
         const [agent] = await sql<AgentRow[]>`
@@ -1177,7 +1210,7 @@ async function handle(request: Request): Promise<Response> {
       return json({ ok: true }, request, noStore);
     }
 
-    return json({ error: "Findes ikke" }, request, noStore, 404);
+    return json({ error: t(lang, "notFound") }, request, noStore, 404);
   }
 
   // Udlejer-opslag. Login required everywhere, ownership is the only
@@ -1206,20 +1239,21 @@ async function handle(request: Request): Promise<Response> {
     if (url.pathname === "/api/mine") {
       const listing = request.method === "GET" || request.method === "HEAD";
       if (!listing && request.method !== "POST") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD, POST" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD, POST" }, 405);
       }
       if (!listing && !sameOrigin(request, origin)) {
-        return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+        return json({ error: t(lang, "badRequest") }, request, noStore, 403);
       }
       const user = await currentUser(request);
-      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+      if (user?.lang) lang = user.lang;
+      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
 
       if (listing) {
         return json({ listings: await listOwnListings(user.id) }, request, noStore);
       }
 
       // Create. The size gate comes before the body is touched.
-      const form = await readMultipart(request);
+      const form = await readMultipart(request, lang);
       if (form instanceof Response) return form;
       const payloadPart = form.get("payload");
       let payload: Record<string, unknown> | null = null;
@@ -1232,17 +1266,17 @@ async function handle(request: Request): Promise<Response> {
       } catch {
         // Falls through to the 400 below.
       }
-      if (!payload) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      if (!payload) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
 
       // Photos are fully validated before the create transaction, so a seventh
       // file or a fake JPEG never leaves an orphaned post behind.
-      const photos = await readPhotoParts(form);
+      const photos = await readPhotoParts(form, lang);
       if ("error" in photos) return json({ error: photos.error }, request, noStore, 422);
 
       const created = await createManualListing(user, payload);
       if (created.kind === "invalid") return json({ errors: created.errors }, request, noStore, 422);
       if (created.kind === "cap") {
-        return json({ error: `Du kan højst have ${MANUAL_CAP} opslag på boligher` }, request, noStore, 409);
+        return json({ error: t(lang, "listingCap", { n: MANUAL_CAP }) }, request, noStore, 409);
       }
 
       await storeUploadedImages(created.id, photos.images);
@@ -1251,7 +1285,7 @@ async function handle(request: Request): Promise<Response> {
     }
 
     const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);
-    if (!mine) return json({ error: "Findes ikke" }, request, noStore, 404);
+    if (!mine) return json({ error: t(lang, "notFound") }, request, noStore, 404);
     const id = decodeURIComponent(mine[1]!);
     const action = mine[2];
 
@@ -1259,33 +1293,35 @@ async function handle(request: Request): Promise<Response> {
       // The owner-preview channel: full detail incl. moderation status,
       // no-store. /api/listing/:id stays strictly public and cacheable.
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
       const user = await currentUser(request);
-      if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+      if (user?.lang) lang = user.lang;
+      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
       const owned = await ownListing(id, user.id);
-      if (!owned) return json({ error: "Findes ikke" }, request, noStore, 404);
+      if (!owned) return json({ error: t(lang, "notFound") }, request, noStore, 404);
       const detail = await ownerListingById(id);
-      if (!detail) return json({ error: "Findes ikke" }, request, noStore, 404);
+      if (!detail) return json({ error: t(lang, "notFound") }, request, noStore, 404);
       return json(detail, request, noStore);
     }
 
     if (request.method !== "POST") {
-      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
     }
     if (!sameOrigin(request, origin)) {
-      return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+      return json({ error: t(lang, "badRequest") }, request, noStore, 403);
     }
     const user = await currentUser(request);
-    if (!user) return json({ error: "Du skal være logget ind" }, request, noStore, 401);
+    if (user?.lang) lang = user.lang;
+    if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
     // The one ownership lookup every branch shares. A foreign id gets the
     // same 404 as a missing one — a 403 would leak that it exists.
     const owned = await ownListing(id, user.id);
-    if (!owned) return json({ error: "Findes ikke" }, request, noStore, 404);
+    if (!owned) return json({ error: t(lang, "notFound") }, request, noStore, 404);
 
     if (action === "update") {
       const body = await jsonBody(request);
-      if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
       const updated = await updateManualListing(id, body);
       if (updated.kind === "invalid") return json({ errors: updated.errors }, request, noStore, 422);
       const status = await moderateEdited(id, owned.status, updated.title, updated.description);
@@ -1293,9 +1329,9 @@ async function handle(request: Request): Promise<Response> {
     }
 
     if (action === "images") {
-      const form = await readMultipart(request);
+      const form = await readMultipart(request, lang);
       if (form instanceof Response) return form;
-      const photos = await readPhotoParts(form);
+      const photos = await readPhotoParts(form, lang);
       if ("error" in photos) return json({ error: photos.error }, request, noStore, 422);
       // Replaces this post's rows only; the bucket objects stay — they are
       // content-addressed and may be shared with other posts' rows. Status is
@@ -1306,7 +1342,7 @@ async function handle(request: Request): Promise<Response> {
       // land would turn an S3 hiccup into a silently photo-less listing.
       const stored = await storeUploadedImages(id, photos.images);
       if (stored.some((s) => s.outcome === "failed")) {
-        return json({ error: "Billederne kunne ikke gemmes. Prøv igen om lidt." }, request, noStore, 502);
+        return json({ error: t(lang, "imagesSaveFailed") }, request, noStore, 502);
       }
       const hashes = stored.map((s) => s.hash);
       for (const [position, s] of stored.entries()) {
@@ -1325,20 +1361,20 @@ async function handle(request: Request): Promise<Response> {
 
     if (action === "status") {
       const body = await jsonBody(request);
-      if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+      if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
       const next =
         body.status === "live" ? ("live" as const) : body.status === "deactivated" ? ("deactivated" as const) : null;
       if (!next) {
-        return json({ error: "Ugyldig status" }, request, noStore, 422);
+        return json({ error: t(lang, "badStatus") }, request, noStore, 422);
       }
       const ok = await setOwnStatus(id, owned.status, next);
       if (!ok) {
         const why =
           owned.status === "flagged"
-            ? "Opslaget afventer kontrol og kan ikke ændres endnu"
+            ? t(lang, "listingFlaggedLocked")
             : owned.status === "rejected"
-              ? "Opslaget er afvist efter kontrol og kan ikke genaktiveres"
-              : "Opslaget har allerede den status";
+              ? t(lang, "listingRejectedLocked")
+              : t(lang, "listingSameStatus");
         return json({ error: why }, request, noStore, 409);
       }
       return json({ id, status: next }, request, noStore);
@@ -1346,7 +1382,7 @@ async function handle(request: Request): Promise<Response> {
 
     if (action === "delete") {
       const ok = await deleteOwnListing(id, user.id);
-      if (!ok) return json({ error: "Findes ikke" }, request, noStore, 404);
+      if (!ok) return json({ error: t(lang, "notFound") }, request, noStore, 404);
       return json({ ok: true }, request, noStore);
     }
 
@@ -1361,35 +1397,37 @@ async function handle(request: Request): Promise<Response> {
   // prefetch every link, and a click they can trigger must not deactivate.
   if (url.pathname === "/agent/afmeld") {
     if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "POST") {
-      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD, POST" }, 405);
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD, POST" }, 405);
     }
     const token = url.searchParams.get("token") ?? "";
     const rows = token
       ? await sql<Array<{ id: string; name: string }>>`
           SELECT id, name FROM agents WHERE unsubscribe_token = ${token}`
       : [];
+    // The one link in the sentence, so the account page keeps its own name in
+    // both languages instead of "Min konto" surviving inside an English line.
+    const accountLink = `<a href="/konto">${t(lang, "myAccount")}</a>`;
     const agent = rows[0];
     if (!agent) {
       // 200 on POST so a One-Click provider retrying a deleted agent's token
       // gets a terminal answer instead of hammering the endpoint.
       return shellPage(
-        `<p>Linket virker ikke længere. Dine gemte søgninger kan du administrere under <a href="/konto">Min konto</a>.</p>`,
+        lang,
+        `<p>${t(lang, "unsubGone", { account: accountLink })}</p>`,
         request.method === "POST" ? 200 : 404,
       );
     }
+    const name = escapeHtml(agent.name);
     if (request.method === "POST") {
       await sql`UPDATE agents SET active = false WHERE id = ${agent.id}`;
-      return shellPage(
-        `<p>Den gemte søgning “${escapeHtml(agent.name)}” sender ikke flere mails. ` +
-          `Søgningen er der stadig — slå mailen til igen under <a href="/konto">Min konto</a>.</p>`,
-        200,
-      );
+      return shellPage(lang, `<p>${t(lang, "unsubDone", { name, account: accountLink })}</p>`, 200);
     }
     return shellPage(
-      `<p>Vil du slå mailen fra for den gemte søgning “${escapeHtml(agent.name)}”? Søgningen bliver liggende på din konto.</p>` +
+      lang,
+      `<p>${t(lang, "unsubAsk", { name })}</p>` +
         `<form method="post" action="/agent/afmeld?token=${escapeHtml(encodeURIComponent(token))}">` +
-        `<button type="submit">Slå mailen fra</button></form>` +
-        `<p><a href="/konto">Min konto</a></p>`,
+        `<button type="submit">${t(lang, "unsubButton")}</button></form>` +
+        `<p>${accountLink}</p>`,
       200,
     );
   }
@@ -1401,7 +1439,7 @@ async function handle(request: Request): Promise<Response> {
 
     if (url.pathname === "/api/grupper") {
       if (request.method !== "GET" && request.method !== "HEAD") {
-        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
       // Rendered from the config rather than from a copy in the HTML: the URL
       // is the group's identity everywhere else, so a list that can drift away
@@ -1414,13 +1452,13 @@ async function handle(request: Request): Promise<Response> {
     }
 
     if (request.method !== "POST") {
-      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
     }
     if (!sameOrigin(request, origin)) {
-      return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+      return json({ error: t(lang, "badRequest") }, request, noStore, 403);
     }
     const body = await jsonBody(request);
-    if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+    if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
     const suggested = facebookGroupUrl(typeof body.url === "string" ? body.url : "");
     if (!suggested) {
       return json(
@@ -1440,7 +1478,7 @@ async function handle(request: Request): Promise<Response> {
     const repeated = tooManyAttempts(`forslag:${suggested}`, 3, 60 * 60_000);
     const flooded = tooManyAttempts("forslag", 30, 60 * 60_000);
     if (repeated || flooded) {
-      return json({ error: "For mange forslag lige nu. Prøv igen om en time" }, request, noStore, 429);
+      return json({ error: t(lang, "tooManySuggestions") }, request, noStore, 429);
     }
     const user = await currentUser(request);
     await sql`
@@ -1456,13 +1494,13 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/api/rapport") {
     const noStore = { "cache-control": "no-store" };
     if (request.method !== "POST") {
-      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
     }
     if (!sameOrigin(request, origin)) {
-      return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+      return json({ error: t(lang, "badRequest") }, request, noStore, 403);
     }
     const body = await jsonBody(request);
-    if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+    if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
     // Length-bounded before it becomes a brake key. The counter is an in-process
     // Map that only sheds entries above 5.000, so an unbounded id lets one
     // unauthenticated sender park a megabyte of key per request: 200 requests
@@ -1472,7 +1510,7 @@ async function handle(request: Request): Promise<Response> {
     const id = typeof body.id === "string" && body.id.length <= 64 ? body.id : "";
     const reason = typeof body.reason === "string" ? body.reason : "";
     if (!id || !REPORT_REASONS.has(reason)) {
-      return json({ error: "Vælg hvad der er galt med opslaget" }, request, noStore, 422);
+      return json({ error: t(lang, "pickReportReason") }, request, noStore, 422);
     }
     const note = (typeof body.note === "string" ? body.note : "").trim().slice(0, 500);
     // Keyed on the listing and never on the IP — Cloudflare appends to
@@ -1485,7 +1523,7 @@ async function handle(request: Request): Promise<Response> {
     // ponytail: no endpoint-wide fuse, unlike /api/grupper/forslag — add the same
     // second counter if the queue is ever flooded across listings.
     if (tooManyAttempts(`rapport:${id}`, 5, 60 * 60_000)) {
-      return json({ error: "Opslaget er lige blevet rapporteret. Tak — vi kigger på det" }, request, noStore, 429);
+      return json({ error: t(lang, "alreadyReported") }, request, noStore, 429);
     }
     const user = await currentUser(request);
     // The INSERT ... SELECT is the existence check: any copy's id resolves to
@@ -1496,12 +1534,12 @@ async function handle(request: Request): Promise<Response> {
       SELECT ${newId("lr")}, listing_group, ${reason}, ${note || null}, ${user?.id ?? null}
       FROM posts WHERE legacy_id = ${id} AND listing_group IS NOT NULL
       RETURNING id`;
-    if (!rows.length) return json({ error: "Opslaget findes ikke" }, request, noStore, 404);
+    if (!rows.length) return json({ error: t(lang, "listingNotFound") }, request, noStore, 404);
     return json({ ok: true }, request, noStore);
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+    return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
   }
 
   // Admin pages live under /admin/; forbrug is the first and the landing.
@@ -1538,14 +1576,15 @@ async function handle(request: Request): Promise<Response> {
       // Unknown or expired token, but the session user is already verified:
       // the scanner got there first, and the human still lands on success.
       const user = await currentUser(request);
+      if (user?.lang) lang = user.lang;
       if (user?.emailVerified) return Response.redirect(`${origin}/konto?bekraeftet=1`, 302);
-      return htmlPage("Linket er udløbet eller ugyldigt. Log ind og bed om en ny bekræftelsesmail under Min konto.", 410);
+      return htmlPage(lang, t(lang, "verifyLinkBad"), 410);
     }
     const taken = (await sql`
       SELECT 1 FROM users
       WHERE lower(email) = lower(${token.email}) AND email_verified AND id <> ${token.user_id}`) as unknown[];
     if (taken.length > 0) {
-      return htmlPage("Mailadressen er allerede i brug på en anden konto.", 409);
+      return htmlPage(lang, t(lang, "emailInUse"), 409);
     }
     await sql`UPDATE users SET email = ${token.email}, email_verified = true WHERE id = ${token.user_id}`;
     return Response.redirect(`${origin}/konto?bekraeftet=1`, 302);
@@ -1612,12 +1651,12 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname.startsWith("/api/listing/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/listing/".length));
     const listing = id ? await listingById(id) : null;
-    if (!listing) return json({ error: "Opslaget findes ikke" }, request, { "cache-control": "no-store" }, 404);
+    if (!listing) return json({ error: t(lang, "listingNotFound") }, request, { "cache-control": "no-store" }, 404);
     // A manual listing that is no longer live answers a tombstone, so the
     // detail page can say "sandsynligvis udlejet" instead of the generic
     // missing-post line. Still a 404: the listing is not publicly there.
     if ("inactive" in listing) {
-      return json({ error: "Opslaget er ikke længere aktivt", inactive: true }, request, { "cache-control": "no-store" }, 404);
+      return json({ error: t(lang, "listingInactive"), inactive: true }, request, { "cache-control": "no-store" }, 404);
     }
     return json(listing, request, { "cache-control": "public, max-age=60" });
   }
@@ -1675,6 +1714,9 @@ await migrate();
 const server = Bun.serve({
   port: PORT,
   async fetch(request) {
+    // Accept-Language only: a handler that threw is exactly the one that never
+    // got as far as looking the user up.
+    const lang = acceptLang(request.headers.get("accept-language"));
     try {
       return await handle(request);
     } catch (error) {
@@ -1682,16 +1724,16 @@ const server = Bun.serve({
       // than queue once a few are in flight. Caught here so all five of them
       // share one answer.
       if (error === PASSWORD_BUSY) {
-        return json({ error: "Der er travlt lige nu. Prøv igen om et øjeblik" }, request, { "cache-control": "no-store" }, 429);
+        return json({ error: t(lang, "busy") }, request, { "cache-control": "no-store" }, 429);
       }
       // A malformed filter or a dropped connection costs one request, not the process.
       console.error(`[web] ${request.method} ${new URL(request.url).pathname}: ${describe(error)}`);
-      return json({ error: "Der skete en fejl" }, request, { "cache-control": "no-store" }, 500);
+      return json({ error: t(lang, "serverError") }, request, { "cache-control": "no-store" }, 500);
     }
   },
   error(error) {
     console.error(`[web] ${describe(error)}`);
-    return new Response(JSON.stringify({ error: "Der skete en fejl" }), {
+    return new Response(JSON.stringify({ error: t("da", "serverError") }), {
       status: 500,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
     });

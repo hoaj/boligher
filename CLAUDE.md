@@ -493,8 +493,44 @@ money and makes the prompt worse.
 
 ## Style
 
-Comments explain **why**, never what. Danish for anything a user reads, English
-for identifiers and comments. No emoji. Match the surrounding code.
+Comments explain **why**, never what. No emoji. Match the surrounding code.
+Identifiers and comments are English.
+
+**User-facing text goes through a dictionary, never in as a literal.** The site
+is Danish and English, mails and server errors included. Danish is the *source*
+language: an English string may be missing (it falls back to Danish, then to the
+key — never to "undefined"), a Danish one may not.
+
+- **The server's dictionary is `src/i18n.ts`**: `t(lang, key, vars)` with
+  `{name}` placeholders. It sits beside `src/mail.ts` and NOT in
+  `src/web/server.ts`, because `src/jobs/notify.ts` needs the mail strings and
+  runs in the worker container — importing the server there would start
+  `Bun.serve` inside a cron job and the run would never exit. `src/mail.ts`
+  itself stays free of user-facing text.
+- **The server picks the language** from the session user's `users.lang`, and
+  from `Accept-Language` when there is none. `handle()` starts on the header and
+  re-assigns after `currentUser()`. The signup and reset mails deliberately use
+  `Accept-Language` only: they are sent before the person has been asked.
+- **Each page carries its own inline `const T = { da, en }`** and its own
+  `t("key")` — no shared `/i18n.js`. Same trade-off as the page-local header CSS
+  in `privatliv.html`: a shared file is an external request on pages that are
+  self-contained, and one `?v=` bump on all ten pages every time one page's
+  wording changes. The cost is real (60-80 strings repeat across three or more
+  pages) and named in a `ponytail:` comment in `public/konto.html`, which is the
+  **reference page** — copy its form.
+- **`users.lang` is NULL until chosen** ('da' | 'en'), set from the welcome step
+  or `/konto`, and mirrored into `localStorage` so the `<head>` script paints the
+  right language before `/api/me` lands. Resolution order, written in that
+  script: `?lang=` → `localStorage` → the user's `lang` → `navigator.language` →
+  Danish. The theme is the opposite case and stays in `localStorage` alone: it
+  follows the browser and works logged out.
+- **The four pages under `public/admin/` stay Danish.** An internal panel for one
+  operator; translating it is work nobody reads. Their API errors go through
+  `src/i18n.ts` anyway, because carving them out costs more than it saves.
+- **An annonce on boligher is a "lejemål"; the Facebook post it came from is an
+  "opslag".** Two dictionary keys, never one — "Åbn opslaget på Facebook" must
+  not become "Åbn lejemålet på Facebook". "lejemål" is the same in singular and
+  plural, so `{n} lejemål` needs no inflection; English needs both.
 
 The frontend is one self-contained `public/index.html` — inline CSS and an
 inline ES module, no build step and no external requests. Keep it that way.

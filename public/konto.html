@@ -10,6 +10,11 @@
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<!-- Sproget, før maling og i samme form som temaet ovenfor. Rækkefølgen er
+     ?lang= → localStorage → brugerens lang fra /api/me → navigator.language →
+     dansk; de to sidste led kan et head-script se, det tredje kan det ikke, så
+     siden spejler brugerens valg i localStorage og rammer det herfra. -->
+<script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
 <style>
@@ -332,7 +337,8 @@
 </header>
 
 <main id="main">
-  <noscript><p class="state">Siden kræver JavaScript.</p></noscript>
+  <!-- Begge sprog: en <noscript> kan ikke oversættes af det script der er slået fra. -->
+  <noscript><p class="state">Siden kræver JavaScript. / This page requires JavaScript.</p></noscript>
   <p class="state" id="state">Henter din konto…</p>
 </main>
 
@@ -341,8 +347,10 @@
  * Server contract this page is written against (owned by src/web/server.ts):
  *
  *   GET  /api/me                    -> { user: null } | { user: { id, name, email,
- *                                      emailVerified, role, counts: { agents, listings } } }
+ *                                      emailVerified, role, lang, counts: { agents, listings } } }
  *   POST /api/me/role  { role }     -> { user } — role is 'lejer' | 'udlejer', a UI preference only
+ *   POST /api/me/lang  { lang }     -> { user } — 'da' | 'en'; null on the row means "not chosen",
+ *                                      and the server then answers in Accept-Language
  *   POST /api/me/email { email }    -> { ok } | { error } (422/429/502, Danish)
  *   POST /api/me/password { current?, password } -> { ok } + a fresh session cookie
  *   POST /api/auth/signup  { email, password } -> { ok } | { error } (409 = address already has an account)
@@ -363,8 +371,9 @@
  *   ?opret=1&next=      the same form as a signup
  *   ?glemt=1&next=      ask for a reset link
  *   ?nulstil=<token>    choose a new password; handled before /api/me, session or not
- *   ?velkommen=1&next=  first-login role choice; next is carried through, also by "Spring over".
- *                       Without a next the role decides: lejer -> /, udlejer -> /opret
+ *   ?velkommen=1&next=  first-login language and role choice; next is carried through, also by
+ *                       "Spring over". Without a next the role decides: lejer -> /, udlejer -> /opret
+ *   ?lang=da|en         forces the language for this browser and remembers it; beats everything else
  *   ?adgangskode=1      choose or change the password, on its own; a session state,
  *                       not a token one, and it needs no server route because /konto
  *                       already serves this shell for any query string
@@ -379,8 +388,412 @@ const el = (tag, cls, text) => {
   return node;
 };
 
-const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
-const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+/* ---------- sprog ----------
+ *
+ * REFERENCESIDEN. De øvrige sider kopierer formen herfra.
+ *
+ * Formen:
+ *   T[lang][key] er en streng. {navn} i strengen erstattes af vars.navn.
+ *   t("key") slår op i det valgte sprog, falder tilbage til dansk og derefter
+ *   til nøglen selv — der kan aldrig stå "undefined" på skærmen.
+ *   Nøglenavne er engelske identifiers, som resten af koden.
+ *   Dansk er kildesproget: en engelsk streng må mangle, en dansk må ikke.
+ *
+ * To ord der IKKE er synonymer, og som har hver sin nøgle:
+ *   lejemål (listing…) — annoncen på boligher
+ *   opslag  (post…)    — den oprindelige Facebook-post
+ * "Åbn opslaget på Facebook" må aldrig blive "Åbn lejemålet på Facebook".
+ * "lejemål" er ens i ental og flertal, så {n} lejemål behøver ingen bøjning;
+ * engelsk gør, så listing/listings er to nøgler.
+ *
+ * ponytail: ordbogen er skrevet HELT UD på hver side i stedet for i en delt
+ * /i18n.js. Prisen er reel — omkring 60-80 strenge (headeren, fejllinjerne,
+ * "Henter…", chip-stavemåderne) går igen på tre eller flere sider og skal
+ * rettes hvert sted. Det er husets afvejning, ikke en forglemmelse: en delt fil
+ * er en ekstern request på en side der er selvindeholdt, og den ville koste et
+ * ?v=-bump på alle ti sider hver gang én sides tekst rettes — nøjagtig samme
+ * regnestykke som den side-lokale header-CSS i privatliv.html. Opgraderingsvej,
+ * hvis duplikeringen bliver dyrere end bumpet: flyt DELTE nøgler til en
+ * /i18n.js?v=<streng>, lad hver side beholde sine egne.
+ *
+ * De fire sider under /admin/ forbliver DANSKE med vilje: et internt panel til
+ * én bruger, hvor oversættelse er arbejde ingen læser.
+ */
+const T = {
+  da: {
+    /* --- header og fælles --- */
+    navView: "Visning",
+    navListings: "Lejemål",
+    navPrices: "Prisudvikling",
+    navCreate: "Opret lejemål",
+    navAccount: "Konto",
+    navMenu: "Menu",
+    genericError: "Noget gik galt. Prøv igen.",
+    retry: "Prøv igen",
+    cancel: "Annuller",
+    delete: "Slet",
+    frontPage: "forsiden",
+    createListing: "opret et lejemål",
+    theListing: "Lejemålet",
+    unitKr: "kr.",
+    unitSqm: "kvm",
+
+    /* --- log ind, opret, nulstil --- */
+    authLoginTitle: "Log ind",
+    authSignupTitle: "Opret konto",
+    authForgotTitle: "Glemt adgangskode",
+    authForgotButton: "Send link",
+    authResetTitle: "Vælg ny adgangskode",
+    authResetButton: "Gem adgangskode",
+    verifiedThenLogin: "Din mailadresse er bekræftet. Log ind for at fortsætte.",
+    signupLede: "Du får en mail med et link. Kontoen kan først bruges, når du har trykket på det.",
+    forgotLede: "Skriv din mailadresse, så sender vi et link til at vælge en ny adgangskode.",
+    resetLede: "Vælg en ny adgangskode. Du bliver logget ind med det samme — og logget ud alle andre steder.",
+    loginAgentLede: "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen — og få en mail, når nye lejemål matcher.",
+    loginLede: "Log ind med din mailadresse, eller fortsæt med Google.",
+    emailLabel: "Mailadresse",
+    passwordLabel: "Adgangskode",
+    minEightChars: "Mindst 8 tegn.",
+    forgotLink: "Glemt adgangskode?",
+    backToLogin: "Tilbage til log ind",
+    or: "eller",
+    continueWithGoogle: "Fortsæt med Google",
+    checkYourMail: "Tjek din mail",
+    signupMailSent: "Vi har sendt et link til {email}. Tryk på det for at aktivere din konto — linket virker i 24 timer.",
+    resetMailSent: "Findes der en konto med {email}, er der sendt et link til at vælge en ny adgangskode. Linket virker i én time.",
+
+    /* --- velkomst --- */
+    welcomeDocTitle: "Velkommen",
+    welcomeTitle: "Velkommen til boligher",
+    welcomeRoleTitle: "Hvad vil du bruge boligher til?",
+    welcomeRoleLede: "Valget bestemmer kun, hvad din konto viser først — du kan altid begge dele.",
+    roleTenant: "Jeg leder efter bolig",
+    roleLandlord: "Jeg vil udleje",
+    skip: "Spring over",
+    choiceSaveFailed: "Valget kunne ikke gemmes. Prøv igen.",
+
+    /* --- mailadresse --- */
+    emailUnverifiedHint: "{email} er ikke bekræftet endnu — mails sendes først, når adressen er bekræftet.",
+    emailAddHint: "Tilføj en mailadresse — den bruges til dine gemte søgninger og til beskeder om dine lejemål.",
+    sendVerifyMail: "Send bekræftelsesmail",
+    typeAnEmail: "Skriv en mailadresse.",
+    sending: "Sender…",
+    mailSent: "Mail sendt",
+    mailSendFailed: "Mailen kunne ikke sendes. Prøv igen senere.",
+    verifyMailSentTo: "Bekræftelsesmailen er sendt til {email} — tjek din indbakke. Linket virker i 24 timer.",
+
+    /* --- adgangskode --- */
+    changePassword: "Skift adgangskode",
+    choosePassword: "Vælg adgangskode",
+    currentPasswordLabel: "Nuværende adgangskode",
+    newPasswordLabel: "Ny adgangskode",
+    passwordHasHint: "Du logger ind med din mailadresse og en adgangskode. Skifter du den, bliver du logget ud alle andre steder.",
+    passwordAddHint: "Vælg en adgangskode, hvis du også vil kunne logge ind med {email} i stedet for Google.",
+    passwordSaveFailed: "Adgangskoden kunne ikke gemmes. Prøv igen.",
+    backToAccount: "← Min konto",
+
+    /* --- kriterie-chips: samme stavemåder som filterpanelet på forsiden --- */
+    chipRoom: "værelse",
+    chipFlat: "lejlighed",
+    chipHouse: "hus",
+    chipAnnex: "anneks",
+    chipAllotment: "kolonihavehus",
+    chipFormUnknown: "boligform ikke oplyst",
+    chipWholeHome: "helt lejemål",
+    chipFurnished: "møbleret",
+    chipPartlyFurnished: "delvist møbleret",
+    chipUnfurnished: "umøbleret",
+    chipTenantChoice: "møblering valgfri",
+    chipFurnishingUnknown: "møblering ikke oplyst",
+    chipCprAllowed: "cpr-registrering mulig",
+    chipCprNot: "cpr-registrering ikke mulig",
+    chipCprUnknown: "cpr-registrering ikke oplyst",
+    chipWoman: "kvinde",
+    chipMan: "mand",
+    chipOtherGender: "andet køn",
+    chipAnyGender: "alle køn / ikke oplyst",
+    chipNonbinary: "non-binær",
+    chipWomanOrNonbinary: "kvinde eller non-binær",
+    chipManOrNonbinary: "mand eller non-binær",
+    chipShared: "kollektiv/kollegie",
+    chipMoveIn: "indflytning senest {date}",
+    chipQuality: "kun lejemål med pris, boligform og område",
+    chipExclUnknown: "ekskl. ukendte",
+    chipAll: "alle lejemål",
+    rangeExact: "{from} {unit}",
+    rangeBetween: "{from}-{to} {unit}",
+    rangeAtLeast: "mindst {from} {unit}",
+    rangeAtMost: "maks. {to} {unit}",
+
+    /* --- gemte søgninger --- */
+    savedSearches: "Gemte søgninger",
+    loadingAgents: "Henter gemte søgninger…",
+    agentsLoadFailed: "De gemte søgninger kunne ikke hentes.",
+    agentsEmptyStart: "Du har ingen gemte søgninger endnu. Gem en fra filtrene på ",
+    agentsEmptyEnd: ".",
+    agentNoMail: "Uden mail notifikation",
+    agentPendingVerify: "Sender, når din mail er bekræftet",
+    agentWithMail: "Med mail notifikation",
+    agentSeeMatches: "Se matchende lejemål",
+    agentMailOff: "Slå mail notifikation fra",
+    agentMailOn: "Slå mail notifikation til",
+    confirmDeleteAgentTitle: "Slet den gemte søgning “{name}”?",
+    confirmDeleteAgentBody: "Filtrene forsvinder fra listen på forsiden, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
+    confirmDeleteAgentButton: "Slet søgning",
+
+    /* --- dine lejemål --- */
+    myListings: "Dine lejemål",
+    loadingListings: "Henter dine lejemål…",
+    listingsLoadFailed: "Dine lejemål kunne ikke hentes.",
+    listingsEmptyStart: "Du har ingen lejemål endnu. ",
+    listingsEmptyEnd: ", når du vil udleje.",
+    createListingCap: "Opret et lejemål",
+    statusLive: "Online",
+    statusFlagged: "Afventer kontrol",
+    statusRejected: "Afvist",
+    statusDeactivated: "Deaktiveret",
+    statusStale: "Skjult — forny",
+    noTitle: "(uden overskrift)",
+    staleHint: "Lejemålet vises ikke længere på forsiden — tryk Forny, så kommer det frem igen.",
+    flaggedHint: "Lejemålet bliver tjekket, før det vises.",
+    rejectedHint: "Afvist efter kontrol. Kontakt boligher, hvis det er en fejl.",
+    edit: "Rediger",
+    renew: "Forny",
+    deactivate: "Deaktiver",
+    activate: "Aktivér",
+    confirmDeleteListingTitle: "Slet lejemålet permanent?",
+    confirmDeleteListingBody: "“{title}” og billederne bliver fjernet. Det kan ikke fortrydes.",
+    confirmDeleteListingButton: "Slet lejemål",
+
+    /* --- kontoen --- */
+    myAccount: "Min konto",
+    loadingAccount: "Henter din konto…",
+    accountLoadFailed: "Din konto kunne ikke hentes.",
+    loggedInAs: "Logget ind som {who}",
+    loggedIn: "Du er logget ind.",
+    emailVerifiedNote: "Din mailadresse er bekræftet.",
+    emptyAccountStart: "Din konto er tom endnu. Gem en søgning fra filtrene på ",
+    emptyAccountMid: ", eller ",
+    emptyAccountEnd: " som udlejer.",
+    appearanceTitle: "Udseende",
+    themeHint: "Valget gemmes i denne browser, ikke på kontoen.",
+    themeDark: "Mørkt",
+    themeLight: "Lyst",
+    themeAuto: "Følg systemet",
+    languageTitle: "Sprog",
+    langHint: "Valget følger din konto — også i mails — ikke browseren.",
+    langSaveFailed: "Sproget kunne ikke gemmes. Prøv igen.",
+    logout: "Log ud",
+  },
+  en: {
+    navView: "View",
+    navListings: "Listings",
+    navPrices: "Price trend",
+    navCreate: "Post a listing",
+    navAccount: "Account",
+    navMenu: "Menu",
+    genericError: "Something went wrong. Try again.",
+    retry: "Try again",
+    cancel: "Cancel",
+    delete: "Delete",
+    frontPage: "the front page",
+    createListing: "post a listing",
+    theListing: "The listing",
+    unitKr: "kr.",
+    unitSqm: "sqm",
+
+    authLoginTitle: "Log in",
+    authSignupTitle: "Create account",
+    authForgotTitle: "Forgot password",
+    authForgotButton: "Send link",
+    authResetTitle: "Choose a new password",
+    authResetButton: "Save password",
+    verifiedThenLogin: "Your email address is confirmed. Log in to continue.",
+    signupLede: "You will get a mail with a link. The account cannot be used until you have followed it.",
+    forgotLede: "Enter your email address and we will send a link for choosing a new password.",
+    resetLede: "Choose a new password. You are logged in straight away — and logged out everywhere else.",
+    loginAgentLede: "Log in to save your search. Then you can bring the filters back — and get a mail when new listings match.",
+    loginLede: "Log in with your email address, or continue with Google.",
+    emailLabel: "Email address",
+    passwordLabel: "Password",
+    minEightChars: "At least 8 characters.",
+    forgotLink: "Forgot password?",
+    backToLogin: "Back to log in",
+    or: "or",
+    continueWithGoogle: "Continue with Google",
+    checkYourMail: "Check your mail",
+    signupMailSent: "We have sent a link to {email}. Follow it to activate your account — the link works for 24 hours.",
+    resetMailSent: "If an account exists for {email}, a link for choosing a new password has been sent. The link works for one hour.",
+
+    welcomeDocTitle: "Welcome",
+    welcomeTitle: "Welcome to boligher",
+    welcomeRoleTitle: "What will you use boligher for?",
+    welcomeRoleLede: "The choice only decides what your account shows first — you can always do both.",
+    roleTenant: "I am looking for a home",
+    roleLandlord: "I want to rent one out",
+    skip: "Skip",
+    choiceSaveFailed: "The choice could not be saved. Try again.",
+
+    emailUnverifiedHint: "{email} is not confirmed yet — no mail is sent until the address is confirmed.",
+    emailAddHint: "Add an email address — it is used for your saved searches and for news about your listings.",
+    sendVerifyMail: "Send confirmation mail",
+    typeAnEmail: "Enter an email address.",
+    sending: "Sending…",
+    mailSent: "Mail sent",
+    mailSendFailed: "The mail could not be sent. Try again later.",
+    verifyMailSentTo: "The confirmation mail has been sent to {email} — check your inbox. The link works for 24 hours.",
+
+    changePassword: "Change password",
+    choosePassword: "Choose a password",
+    currentPasswordLabel: "Current password",
+    newPasswordLabel: "New password",
+    passwordHasHint: "You log in with your email address and a password. Changing it logs you out everywhere else.",
+    passwordAddHint: "Choose a password if you also want to log in with {email} instead of Google.",
+    passwordSaveFailed: "The password could not be saved. Try again.",
+    backToAccount: "← My account",
+
+    chipRoom: "room",
+    chipFlat: "flat",
+    chipHouse: "house",
+    chipAnnex: "annex",
+    chipAllotment: "allotment house",
+    chipFormUnknown: "type of home not stated",
+    chipWholeHome: "whole home",
+    chipFurnished: "furnished",
+    chipPartlyFurnished: "partly furnished",
+    chipUnfurnished: "unfurnished",
+    chipTenantChoice: "furnishing optional",
+    chipFurnishingUnknown: "furnishing not stated",
+    chipCprAllowed: "CPR registration possible",
+    chipCprNot: "CPR registration not possible",
+    chipCprUnknown: "CPR registration not stated",
+    chipWoman: "woman",
+    chipMan: "man",
+    chipOtherGender: "another gender",
+    chipAnyGender: "any gender / not stated",
+    chipNonbinary: "non-binary",
+    chipWomanOrNonbinary: "woman or non-binary",
+    chipManOrNonbinary: "man or non-binary",
+    chipShared: "shared flat/hall of residence",
+    chipMoveIn: "move in by {date}",
+    chipQuality: "only listings with price, type of home and area",
+    chipExclUnknown: "excl. unknown",
+    chipAll: "all listings",
+    rangeExact: "{from} {unit}",
+    rangeBetween: "{from}-{to} {unit}",
+    rangeAtLeast: "at least {from} {unit}",
+    rangeAtMost: "at most {to} {unit}",
+
+    savedSearches: "Saved searches",
+    loadingAgents: "Loading saved searches…",
+    agentsLoadFailed: "The saved searches could not be loaded.",
+    agentsEmptyStart: "You have no saved searches yet. Save one from the filters on ",
+    agentsEmptyEnd: ".",
+    agentNoMail: "Without mail notification",
+    agentPendingVerify: "Sends once your mail is confirmed",
+    agentWithMail: "With mail notification",
+    agentSeeMatches: "See matching listings",
+    agentMailOff: "Turn mail notification off",
+    agentMailOn: "Turn mail notification on",
+    confirmDeleteAgentTitle: "Delete the saved search “{name}”?",
+    confirmDeleteAgentBody: "The filters disappear from the list on the front page, and you get no more mail about new listings that match. The listings themselves are untouched.",
+    confirmDeleteAgentButton: "Delete search",
+
+    myListings: "Your listings",
+    loadingListings: "Loading your listings…",
+    listingsLoadFailed: "Your listings could not be loaded.",
+    listingsEmptyStart: "You have no listings yet. ",
+    listingsEmptyEnd: " when you want to rent one out.",
+    createListingCap: "Post a listing",
+    statusLive: "Online",
+    statusFlagged: "Awaiting review",
+    statusRejected: "Rejected",
+    statusDeactivated: "Deactivated",
+    statusStale: "Hidden — renew",
+    noTitle: "(no headline)",
+    staleHint: "The listing no longer shows on the front page — press Renew and it comes back.",
+    flaggedHint: "The listing is being reviewed before it is shown.",
+    rejectedHint: "Rejected after review. Contact boligher if that is a mistake.",
+    edit: "Edit",
+    renew: "Renew",
+    deactivate: "Deactivate",
+    activate: "Activate",
+    confirmDeleteListingTitle: "Delete the listing for good?",
+    confirmDeleteListingBody: "“{title}” and its photos are removed. This cannot be undone.",
+    confirmDeleteListingButton: "Delete listing",
+
+    myAccount: "My account",
+    loadingAccount: "Loading your account…",
+    accountLoadFailed: "Your account could not be loaded.",
+    loggedInAs: "Logged in as {who}",
+    loggedIn: "You are logged in.",
+    emailVerifiedNote: "Your email address is confirmed.",
+    emptyAccountStart: "Your account is still empty. Save a search from the filters on ",
+    emptyAccountMid: ", or ",
+    emptyAccountEnd: " as a landlord.",
+    appearanceTitle: "Appearance",
+    themeHint: "The choice is kept in this browser, not on the account.",
+    themeDark: "Dark",
+    themeLight: "Light",
+    themeAuto: "Follow the system",
+    languageTitle: "Language",
+    langHint: "The choice follows your account — mail included — not the browser.",
+    langSaveFailed: "The language could not be saved. Try again.",
+    logout: "Log out",
+  },
+};
+
+const LANG_STORE = "boligher-lang";
+/** Read once, before setLang can overwrite it: it is what says whether the
+    visitor has ever chosen, and therefore whether /api/me may decide. */
+const STORED_LANG = (() => {
+  try { return localStorage.getItem(LANG_STORE); } catch { return null; }
+})();
+
+/** The <head> script already resolved it; this is only how the module reads it. */
+let LANG = document.documentElement.lang === "en" ? "en" : "da";
+
+const t = (key, vars) => {
+  const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+};
+
+/* Tal og datoer følger sproget og ikke maskinen: "8.500" læses som 8,5 af en
+   engelsk læser. De bygges om ved et sprogskift, fordi skiftet sker uden reload. */
+let nf, dayFmt;
+function buildFormats() {
+  const locale = LANG === "en" ? "en-GB" : "da-DK";
+  nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  dayFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+}
+buildFormats();
+
+/* Headeren er det ene stykke tekst siden ikke selv bygger med el(), så den
+   males herfra — ved opstart og igen ved hvert sprogskift. */
+function paintChrome() {
+  $(".view-nav").setAttribute("aria-label", t("navView"));
+  $('.view-nav a[href="/"]').textContent = t("navListings");
+  $('.view-nav a[href="/?view=priser"]').textContent = t("navPrices");
+  $("#burger").setAttribute("aria-label", t("navMenu"));
+  $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#userNav a[href="/konto"]').textContent = t("navAccount");
+}
+
+/* Sproget ligger på KONTOEN, ikke i localStorage som temaet: serveren skriver
+   også i det — fejlbeskeder og ni mailskabeloner — og en mail kan ikke læse en
+   browsers localStorage. localStorage er kun et spejl, så næste sides
+   head-script rammer rigtigt fra første pixel i stedet for at male dansk og
+   skifte, når /api/me lander. Temaet er omvendt: det følger browseren og
+   virker også uden konto. */
+function setLang(lang) {
+  LANG = lang;
+  document.documentElement.lang = lang;
+  try { localStorage.setItem(LANG_STORE, lang); } catch { /* privat tilstand */ }
+  buildFormats();
+  paintChrome();
+}
+paintChrome();
 
 /** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
 function parseDay(value) {
@@ -459,7 +872,7 @@ function confirmDialog({ title, body, confirmLabel }) {
   if (body) inner.append(el("p", null, body));
 
   const actions = el("div", "confirm-actions");
-  const cancel = el("button", "btn small", "Annuller");
+  const cancel = el("button", "btn small", t("cancel"));
   cancel.value = "";
   const ok = el("button", "btn small danger", confirmLabel);
   ok.value = "ok";
@@ -511,12 +924,16 @@ function inputField(labelText, type, autocomplete) {
   return { label, input };
 }
 
-/** Server contract: /api/auth/* mirrors this table one for one. */
+/**
+ * Server contract: /api/auth/* mirrors this table one for one. `title` and
+ * `button` are dictionary KEYS, not text — the table is built once and the
+ * language may change under it.
+ */
 const AUTH_MODES = {
-  login: { title: "Log ind", button: "Log ind", path: "/api/auth/login" },
-  opret: { title: "Opret konto", button: "Opret konto", path: "/api/auth/signup" },
-  glemt: { title: "Glemt adgangskode", button: "Send link", path: "/api/auth/reset" },
-  nulstil: { title: "Vælg ny adgangskode", button: "Gem adgangskode", path: "/api/auth/reset/confirm" },
+  login: { title: "authLoginTitle", button: "authLoginTitle", path: "/api/auth/login" },
+  opret: { title: "authSignupTitle", button: "authSignupTitle", path: "/api/auth/signup" },
+  glemt: { title: "authForgotTitle", button: "authForgotButton", path: "/api/auth/reset" },
+  nulstil: { title: "authResetTitle", button: "authResetButton", path: "/api/auth/reset/confirm" },
 };
 
 /** Same page, another state — and the caller's next survives every hop. */
@@ -528,48 +945,48 @@ const authHref = (mode) => {
 
 function renderAuth(mode) {
   const conf = AUTH_MODES[mode];
-  document.title = `${conf.title} — boligher`;
+  document.title = `${t(conf.title)} — boligher`;
   const main = $("#main");
   main.replaceChildren();
   // The verify link works without a session, so the banner must too: the user
   // may have opened the mail in a browser where boligher is logged out.
   if (confirmed && mode === "login") {
-    main.append(okNote("Din mailadresse er bekræftet. Log ind for at fortsætte."));
+    main.append(okNote(t("verifiedThenLogin")));
   }
-  main.append(el("h1", null, conf.title));
-  main.append(el("p", "lede",
+  main.append(el("h1", null, t(conf.title)));
+  main.append(el("p", "lede", t(
     mode === "opret"
-      ? "Du får en mail med et link. Kontoen kan først bruges, når du har trykket på det."
+      ? "signupLede"
       : mode === "glemt"
-        ? "Skriv din mailadresse, så sender vi et link til at vælge en ny adgangskode."
+        ? "forgotLede"
         : mode === "nulstil"
-          ? "Vælg en ny adgangskode. Du bliver logget ind med det samme — og logget ud alle andre steder."
+          ? "resetLede"
           : next?.includes("opretagent")
-            ? "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen — og få en mail, når nye opslag matcher."
-            : "Log ind med din mailadresse, eller fortsæt med Google."));
+            ? "loginAgentLede"
+            : "loginLede")));
 
   const form = document.createElement("form");
   const fields = el("div", "fields");
   let emailInput = null;
   let passwordInput = null;
   if (mode !== "nulstil") {
-    const f = inputField("Mailadresse", "email", "email");
+    const f = inputField(t("emailLabel"), "email", "email");
     emailInput = f.input;
     fields.append(f.label);
   }
   if (mode !== "glemt") {
-    const f = inputField("Adgangskode", "password", mode === "login" ? "current-password" : "new-password");
+    const f = inputField(t("passwordLabel"), "password", mode === "login" ? "current-password" : "new-password");
     // The server rejects shorter; minLength lets the browser say so first.
     if (mode !== "login") f.input.minLength = 8;
     passwordInput = f.input;
     fields.append(f.label);
   }
   form.append(fields);
-  if (mode === "opret" || mode === "nulstil") form.append(el("p", "hint", "Mindst 8 tegn."));
+  if (mode === "opret" || mode === "nulstil") form.append(el("p", "hint", t("minEightChars")));
 
   // Not .choice: that left-aligns its label for the stacked provider buttons,
   // and a full-width submit reads better centred.
-  const submit = el("button", "btn primary", conf.button);
+  const submit = el("button", "btn primary", t(conf.button));
   submit.type = "submit";
   const actions = el("div", "auth-actions");
   actions.append(submit);
@@ -597,7 +1014,7 @@ function renderAuth(mode) {
       // The server's texts name the actual limit ("vent ti minutter…"), so they
       // are shown verbatim rather than paraphrased.
       msg.classList.add("error");
-      msg.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
+      msg.textContent = data?.error ?? t("genericError");
       return;
     }
     // Login and reset both come back with a session; the other two end in the inbox.
@@ -613,13 +1030,13 @@ function renderAuth(mode) {
   if (mode !== "nulstil") {
     const links = el("div", "auth-links");
     if (mode === "login") {
-      const create = el("a", null, "Opret konto");
+      const create = el("a", null, t("authSignupTitle"));
       create.href = authHref("opret");
-      const forgot = el("a", null, "Glemt adgangskode?");
+      const forgot = el("a", null, t("forgotLink"));
       forgot.href = authHref("glemt");
       links.append(create, forgot);
     } else {
-      const back = el("a", null, "Tilbage til log ind");
+      const back = el("a", null, t("backToLogin"));
       back.href = authHref("login");
       links.append(back);
     }
@@ -627,12 +1044,12 @@ function renderAuth(mode) {
   }
 
   if (mode === "login" || mode === "opret") {
-    main.append(el("p", "auth-or", "eller"));
+    main.append(el("p", "auth-or", t("or")));
     // Without a next of its own, login lands back here — the page the user asked for.
     const target = next ?? "/konto";
     const providers = el("div", "providers");
     // Facebook login is hidden until the Facebook app works; the backend route stays.
-    for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
+    for (const [provider, label] of [["google", t("continueWithGoogle")]]) {
       const a = el("a", "btn choice", label);
       a.href = `/auth/${provider}/start?next=${encodeURIComponent(target)}`;
       providers.append(a);
@@ -645,24 +1062,64 @@ function renderAuth(mode) {
 function renderMailSent(mode, email) {
   const main = $("#main");
   main.replaceChildren();
-  main.append(el("h1", null, "Tjek din mail"));
-  main.append(okNote(
-    mode === "opret"
-      ? `Vi har sendt et link til ${email}. Tryk på det for at aktivere din konto — linket virker i 24 timer.`
-      : `Findes der en konto med ${email}, er der sendt et link til at vælge en ny adgangskode. Linket virker i én time.`));
-  const back = el("a", "btn", "Tilbage til log ind");
+  main.append(el("h1", null, t("checkYourMail")));
+  main.append(okNote(t(mode === "opret" ? "signupMailSent" : "resetMailSent", { email })));
+  const back = el("a", "btn", t("backToLogin"));
   back.href = authHref("login");
   main.append(back);
 }
 
 /* ---------- welcome step ---------- */
 
+/**
+ * The language buttons, shared by the welcome step and the account page: one
+ * .choices set, one POST, and `rerender` is what makes the switch land at once
+ * — the page builds its whole DOM in el() calls, so re-running the view IS the
+ * translation. The language names stay in their own language: someone looking
+ * for English cannot read "Engelsk".
+ */
+function langChoices(rerender) {
+  const choices = el("div", "choices");
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", t("languageTitle"));
+  const err = statusMsg("msg error");
+  for (const [value, label] of [["da", "Dansk"], ["en", "English"]]) {
+    const button = el("button", "btn choice", label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(value === LANG));
+    button.addEventListener("click", async () => {
+      if (value === LANG) return;
+      err.textContent = "";
+      for (const b of choices.querySelectorAll("button")) b.disabled = true;
+      const { ok, data } = await postJson("/api/me/lang", { lang: value });
+      if (!ok) {
+        for (const b of choices.querySelectorAll("button")) b.disabled = false;
+        err.textContent = data?.error ?? t("langSaveFailed");
+        return;
+      }
+      setLang(value);
+      rerender();
+    });
+    choices.append(button);
+  }
+  return { choices, err };
+}
+
 function renderWelcome(user) {
-  document.title = "Velkommen — boligher";
+  document.title = `${t("welcomeDocTitle")} — boligher`;
   const main = $("#main");
   main.replaceChildren();
-  main.append(el("h1", null, "Hvad vil du bruge boligher til?"));
-  main.append(el("p", "lede", "Valget bestemmer kun, hvad din konto viser først — du kan altid begge dele."));
+  main.append(el("h1", null, t("welcomeTitle")));
+
+  // The language question comes first, because it is the one that decides
+  // whether the next question can be read at all. Same step, not a new flow:
+  // choosing re-renders this view in the chosen language.
+  main.append(el("h2", null, t("languageTitle")));
+  const lang = langChoices(() => renderWelcome(user));
+  main.append(lang.choices, lang.err);
+
+  main.append(el("h2", null, t("welcomeRoleTitle")));
+  main.append(el("p", "lede", t("welcomeRoleLede")));
 
   const choices = el("div", "choices");
   const err = statusMsg("msg error");
@@ -682,7 +1139,7 @@ function renderWelcome(user) {
     const { ok, data } = await postJson("/api/me/role", { role });
     if (!ok) {
       for (const b of choices.querySelectorAll("button")) b.disabled = false;
-      err.textContent = data?.error ?? "Valget kunne ikke gemmes. Prøv igen.";
+      err.textContent = data?.error ?? t("choiceSaveFailed");
       return;
     }
     finish(data?.user ?? { ...user, role }, home);
@@ -695,9 +1152,9 @@ function renderWelcome(user) {
     return b;
   };
   choices.append(
-    button("btn choice", "Jeg leder efter bolig", () => choose("lejer", "/")),
-    button("btn choice", "Jeg vil udleje", () => choose("udlejer", "/opret")),
-    button("btn subtle", "Spring over", () => finish(user, null)),
+    button("btn choice", t("roleTenant"), () => choose("lejer", "/")),
+    button("btn choice", t("roleLandlord"), () => choose("udlejer", "/opret")),
+    button("btn subtle", t("skip"), () => finish(user, null)),
   );
   main.append(choices, err);
 }
@@ -706,15 +1163,15 @@ function renderWelcome(user) {
 
 function emailSection(user) {
   const section = el("section");
-  section.append(el("h2", null, "Mailadresse"));
+  section.append(el("h2", null, t("emailLabel")));
   section.append(el("p", "hint",
     user.email
-      ? `${user.email} er ikke bekræftet endnu — mails sendes først, når adressen er bekræftet.`
-      : "Tilføj en mailadresse — den bruges til dine gemte søgninger og til beskeder om dine opslag."));
+      ? t("emailUnverifiedHint", { email: user.email })
+      : t("emailAddHint")));
 
   const form = document.createElement("form");
   const field = el("label", "field");
-  field.append(el("span", null, "Mailadresse"));
+  field.append(el("span", null, t("emailLabel")));
   const input = document.createElement("input");
   input.type = "email";
   input.autocomplete = "email";
@@ -723,7 +1180,7 @@ function emailSection(user) {
   form.append(field);
 
   const actionRow = el("div", "email-actions");
-  const send = el("button", "btn primary", "Send bekræftelsesmail");
+  const send = el("button", "btn primary", t("sendVerifyMail"));
   send.type = "submit";
   actionRow.append(send);
   form.append(actionRow);
@@ -738,30 +1195,30 @@ function emailSection(user) {
     msg.textContent = "";
     if (!email) {
       msg.classList.add("error");
-      msg.textContent = "Skriv en mailadresse.";
+      msg.textContent = t("typeAnEmail");
       return;
     }
     send.disabled = true;
-    send.textContent = "Sender…";
+    send.textContent = t("sending");
     const { ok, data } = await postJson("/api/me/email", { email });
     if (!ok) {
       // The server's 429-texts name the cooldown ("vent ti minutter…"), so they
       // are shown verbatim rather than paraphrased.
       send.disabled = false;
-      send.textContent = "Send bekræftelsesmail";
+      send.textContent = t("sendVerifyMail");
       msg.classList.add("error");
-      msg.textContent = data?.error ?? "Mailen kunne ikke sendes. Prøv igen senere.";
+      msg.textContent = data?.error ?? t("mailSendFailed");
       return;
     }
-    send.textContent = "Mail sendt";
+    send.textContent = t("mailSent");
     msg.classList.add("ok-text");
-    msg.textContent = `Bekræftelsesmailen er sendt til ${email} — tjek din indbakke. Linket virker i 24 timer.`;
+    msg.textContent = t("verifyMailSentTo", { email });
   });
   // A new address re-arms the button; the server's per-address cap still rules.
   input.addEventListener("input", () => {
-    if (send.textContent === "Mail sendt") {
+    if (send.textContent === t("mailSent")) {
       send.disabled = false;
-      send.textContent = "Send bekræftelsesmail";
+      send.textContent = t("sendVerifyMail");
     }
   });
 
@@ -787,8 +1244,8 @@ function passwordSection(user) {
   const section = el("section");
   section.append(el("p", "hint",
     user.hasPassword
-      ? "Du logger ind med din mailadresse og en adgangskode. Skifter du den, bliver du logget ud alle andre steder."
-      : `Vælg en adgangskode, hvis du også vil kunne logge ind med ${user.email} i stedet for Google.`));
+      ? t("passwordHasHint")
+      : t("passwordAddHint", { email: user.email })));
 
   const form = document.createElement("form");
   // Hidden, but present: without it a password manager saves the new password
@@ -805,18 +1262,18 @@ function passwordSection(user) {
   const fields = el("div", "fields");
   let currentInput = null;
   if (user.hasPassword) {
-    const f = inputField("Nuværende adgangskode", "password", "current-password");
+    const f = inputField(t("currentPasswordLabel"), "password", "current-password");
     currentInput = f.input;
     fields.append(f.label);
   }
-  const { label, input } = inputField("Ny adgangskode", "password", "new-password");
+  const { label, input } = inputField(t("newPasswordLabel"), "password", "new-password");
   input.minLength = 8;
   fields.append(label);
   form.append(fields);
-  form.append(el("p", "hint", "Mindst 8 tegn."));
+  form.append(el("p", "hint", t("minEightChars")));
 
   const actions = el("div", "email-actions");
-  const save = el("button", "btn primary", user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode");
+  const save = el("button", "btn primary", t(user.hasPassword ? "changePassword" : "choosePassword"));
   save.type = "submit";
   actions.append(save);
   form.append(actions);
@@ -835,7 +1292,7 @@ function passwordSection(user) {
     save.disabled = false;
     if (!ok) {
       msg.classList.add("error");
-      msg.textContent = data?.error ?? "Adgangskoden kunne ikke gemmes. Prøv igen.";
+      msg.textContent = data?.error ?? t("passwordSaveFailed");
       return;
     }
     // The response carried a fresh session cookie; reloading picks up the new
@@ -858,11 +1315,11 @@ function renderPassword(user) {
     location.replace("/konto");
     return;
   }
-  const title = user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode";
+  const title = t(user.hasPassword ? "changePassword" : "choosePassword");
   document.title = `${title} — boligher`;
   const main = $("#main");
   main.replaceChildren();
-  const back = el("a", "link back-link", "← Min konto");
+  const back = el("a", "link back-link", t("backToAccount"));
   back.href = "/konto";
   main.append(back, el("h1", null, title), passwordSection(user));
 }
@@ -872,25 +1329,29 @@ function renderPassword(user) {
 // The same spellings as index.html's chips (data-label attributes and
 // chipsFor()) and the server's composed agent names — the agent's criteria
 // must read exactly like the filters the user set.
+// Schema value -> dictionary KEY, not -> text: a wire token has no language,
+// and an unknown one still falls through to itself (chipOf below).
 const FORM_LABEL = {
-  vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus",
-  anneks: "anneks", kolonihave: "kolonihavehus", unknown: "boligform ikke oplyst",
+  vaerelse: "chipRoom", lejlighed: "chipFlat", hus: "chipHouse",
+  anneks: "chipAnnex", kolonihave: "chipAllotment", unknown: "chipFormUnknown",
 };
-const TYPE_LABEL = { room_offer: "værelse", home_offer: "helt lejemål" };
+const TYPE_LABEL = { room_offer: "chipRoom", home_offer: "chipWholeHome" };
 const FURNISHING_LABEL = {
-  furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
-  tenant_choice: "møblering valgfri", unknown: "møblering ikke oplyst",
+  furnished: "chipFurnished", partly_furnished: "chipPartlyFurnished", unfurnished: "chipUnfurnished",
+  tenant_choice: "chipTenantChoice", unknown: "chipFurnishingUnknown",
 };
 const CPR_LABEL = {
-  allowed: "cpr-registrering mulig", not_allowed: "cpr-registrering ikke mulig",
-  unknown: "cpr-registrering ikke oplyst",
+  allowed: "chipCprAllowed", not_allowed: "chipCprNot", unknown: "chipCprUnknown",
 };
 const GENDER_LABEL = {
-  woman: "kvinde", man: "mand", other: "andet køn",
-  unknown: "alle køn / ikke oplyst",
-  nonbinary: "non-binær",
-  woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
+  woman: "chipWoman", man: "chipMan", other: "chipOtherGender",
+  unknown: "chipAnyGender",
+  nonbinary: "chipNonbinary",
+  woman_or_nonbinary: "chipWomanOrNonbinary", man_or_nonbinary: "chipManOrNonbinary",
 };
+
+/** A wire token as a chip: the mapped label, or the raw token when it is new. */
+const chipOf = (map, value) => (map[value] ? t(map[value]) : value);
 
 /**
  * One phrase for a range whose ends are both optional, spelled as index.html's
@@ -900,10 +1361,11 @@ const GENDER_LABEL = {
 function rangeLabel(min, max, unit) {
   const from = Number(min) > 0 ? Number(min) : null;
   const to = Number(max) > 0 ? Number(max) : null;
-  if (from !== null && from === to) return `${nf.format(from)} ${unit}`;
-  if (from !== null && to !== null) return `${nf.format(from)}-${nf.format(to)} ${unit}`;
-  if (from !== null) return `mindst ${nf.format(from)} ${unit}`;
-  if (to !== null) return `maks. ${nf.format(to)} ${unit}`;
+  const vars = { from: from === null ? "" : nf.format(from), to: to === null ? "" : nf.format(to), unit };
+  if (from !== null && from === to) return t("rangeExact", vars);
+  if (from !== null && to !== null) return t("rangeBetween", vars);
+  if (from !== null) return t("rangeAtLeast", vars);
+  if (to !== null) return t("rangeAtMost", vars);
   return null;
 }
 
@@ -917,23 +1379,23 @@ function criteriaChips(query) {
   const chips = [];
   const q = p.get("q");
   if (q) chips.push(`“${q}”`);
-  for (const value of p.getAll("form")) chips.push(FORM_LABEL[value] ?? value);
-  for (const value of p.getAll("type")) chips.push(TYPE_LABEL[value] ?? value);
-  if (p.get("shared") === "1") chips.push("kollektiv/kollegie");
+  for (const value of p.getAll("form")) chips.push(chipOf(FORM_LABEL, value));
+  for (const value of p.getAll("type")) chips.push(chipOf(TYPE_LABEL, value));
+  if (p.get("shared") === "1") chips.push(t("chipShared"));
   for (const value of p.getAll("dwelling")) chips.push(value);
   for (const value of p.getAll("neighborhood")) chips.push(value);
-  for (const value of p.getAll("furnishing")) chips.push(FURNISHING_LABEL[value] ?? value);
-  for (const value of p.getAll("cpr")) chips.push(CPR_LABEL[value] ?? value);
-  for (const value of p.getAll("gender")) chips.push(GENDER_LABEL[value] ?? value);
-  const rent = rangeLabel(p.get("rentMin"), p.get("rentMax"), "kr.");
+  for (const value of p.getAll("furnishing")) chips.push(chipOf(FURNISHING_LABEL, value));
+  for (const value of p.getAll("cpr")) chips.push(chipOf(CPR_LABEL, value));
+  for (const value of p.getAll("gender")) chips.push(chipOf(GENDER_LABEL, value));
+  const rent = rangeLabel(p.get("rentMin"), p.get("rentMax"), t("unitKr"));
   if (rent) chips.push(rent);
-  const sqm = rangeLabel(p.get("roomSqmMin"), p.get("roomSqmMax"), "kvm");
+  const sqm = rangeLabel(p.get("roomSqmMin"), p.get("roomSqmMax"), t("unitSqm"));
   if (sqm) chips.push(sqm);
   const from = p.get("availableFrom");
-  if (from) chips.push(`indflytning senest ${shortDate(from) ?? from}`);
-  if (p.get("quality") === "1") chips.push("kun opslag med pris, boligform og område");
-  if (p.get("includeUnknown") === "0") chips.push("ekskl. ukendte");
-  return chips.length ? chips : ["alle opslag"];
+  if (from) chips.push(t("chipMoveIn", { date: shortDate(from) ?? from }));
+  if (p.get("quality") === "1") chips.push(t("chipQuality"));
+  if (p.get("includeUnknown") === "0") chips.push(t("chipExclUnknown"));
+  return chips.length ? chips : [t("chipAll")];
 }
 
 function agentRow(agent, user, reload) {
@@ -945,9 +1407,9 @@ function agentRow(agent, user, reload) {
   // Both states get a badge, not just the off one: a row with nothing on it
   // said "no news about this row", and the toggle beside it reads "Slå mail
   // fra" — so the state the visitor is in was the one thing not written down.
-  if (!agent.active) head.append(el("span", "status", "Uden mail notifikation"));
-  else if (!user.emailVerified) head.append(el("span", "status warn", "Sender, når din mail er bekræftet"));
-  else head.append(el("span", "status ok", "Med mail notifikation"));
+  if (!agent.active) head.append(el("span", "status", t("agentNoMail")));
+  else if (!user.emailVerified) head.append(el("span", "status warn", t("agentPendingVerify")));
+  else head.append(el("span", "status ok", t("agentWithMail")));
   row.append(head);
 
   const chips = el("div", "chips");
@@ -963,30 +1425,30 @@ function agentRow(agent, user, reload) {
     const { ok, data } = await postJson(path);
     if (!ok) {
       button.disabled = false;
-      err.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
+      err.textContent = data?.error ?? t("genericError");
       return;
     }
     reload();
   };
 
-  const see = el("a", "link", "Se matchende opslag");
+  const see = el("a", "link", t("agentSeeMatches"));
   see.href = agent.query ? `/?${agent.query}` : "/";
   actions.append(see);
 
   // The badge above says "Med/Uden mail notifikation"; the button says the same
   // words back, so the state and the switch cannot read as two different things.
-  const toggle = el("button", "btn small", agent.active ? "Slå mail notifikation fra" : "Slå mail notifikation til");
+  const toggle = el("button", "btn small", t(agent.active ? "agentMailOff" : "agentMailOn"));
   toggle.type = "button";
   toggle.addEventListener("click", () => act(`/api/agents/${encodeURIComponent(agent.id)}/toggle`, toggle));
   actions.append(toggle);
 
-  const remove = el("button", "btn small", "Slet");
+  const remove = el("button", "btn small", t("delete"));
   remove.type = "button";
   remove.addEventListener("click", async () => {
     const yes = await confirmDialog({
-      title: `Slet den gemte søgning “${agent.name}”?`,
-      body: "Filtrene forsvinder fra listen på forsiden, og du får ikke flere mails om nye opslag, der matcher. Opslagene bliver ikke berørt.",
-      confirmLabel: "Slet søgning",
+      title: t("confirmDeleteAgentTitle", { name: agent.name }),
+      body: t("confirmDeleteAgentBody"),
+      confirmLabel: t("confirmDeleteAgentButton"),
     });
     if (yes) act(`/api/agents/${encodeURIComponent(agent.id)}/delete`, remove);
   });
@@ -996,22 +1458,22 @@ function agentRow(agent, user, reload) {
 }
 
 async function loadAgents(host, user, reload) {
-  host.replaceChildren(el("p", "hint", "Henter gemte søgninger…"));
+  host.replaceChildren(el("p", "hint", t("loadingAgents")));
   let agents;
   try {
     const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(String(res.status));
     agents = (await res.json()).agents ?? [];
   } catch {
-    host.replaceChildren(retryLine("De gemte søgninger kunne ikke hentes.", reload));
+    host.replaceChildren(retryLine(t("agentsLoadFailed"), reload));
     return;
   }
   if (!agents.length) {
     const p = el("p", "hint");
-    p.append("Du har ingen gemte søgninger endnu. Gem en fra filtrene på ");
-    const a = el("a", null, "forsiden");
+    p.append(t("agentsEmptyStart"));
+    const a = el("a", null, t("frontPage"));
     a.href = "/";
-    p.append(a, ".");
+    p.append(a, t("agentsEmptyEnd"));
     host.replaceChildren(p);
     return;
   }
@@ -1022,7 +1484,7 @@ async function loadAgents(host, user, reload) {
 
 function agentsSection(user) {
   const section = el("section");
-  section.append(el("h2", null, "Gemte søgninger"));
+  section.append(el("h2", null, t("savedSearches")));
   const host = el("div");
   section.append(host);
   const reload = () => loadAgents(host, user, reload);
@@ -1032,11 +1494,12 @@ function agentsSection(user) {
 
 /* ---------- listings section ---------- */
 
+// `label` is a dictionary key, like AUTH_MODES above.
 const LISTING_STATUS = {
-  live: { label: "Online", cls: "status ok" },
-  flagged: { label: "Afventer kontrol", cls: "status warn" },
-  rejected: { label: "Afvist", cls: "status warn" },
-  deactivated: { label: "Deaktiveret", cls: "status" },
+  live: { label: "statusLive", cls: "status ok" },
+  flagged: { label: "statusFlagged", cls: "status warn" },
+  rejected: { label: "statusRejected", cls: "status warn" },
+  deactivated: { label: "statusDeactivated", cls: "status" },
 };
 
 function listingRow(listing, reload) {
@@ -1055,7 +1518,7 @@ function listingRow(listing, reload) {
 
   const body = el("div", "listing-main");
   const head = el("div", "row-head");
-  head.append(el("strong", null, listing.title || "(uden overskrift)"));
+  head.append(el("strong", null, listing.title || t("noTitle")));
 
   // "Skjult — forny" is computed, not stored: the 14-day clock ticks against
   // today, and a stored verdict would freeze at write time. Compare against
@@ -1066,18 +1529,21 @@ function listingRow(listing, reload) {
   const now = new Date();
   const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const stale = listing.status === "live" && Number.isFinite(at) && at < utcMidnight - FRESH_DAYS * DAY;
+  const known = LISTING_STATUS[listing.status];
   const status = stale
-    ? { label: "Skjult — forny", cls: "status warn" }
-    : (LISTING_STATUS[listing.status] ?? { label: listing.status, cls: "status" });
+    ? { label: t("statusStale"), cls: "status warn" }
+    : known
+      ? { label: t(known.label), cls: known.cls }
+      : { label: listing.status, cls: "status" };
   head.append(el("span", status.cls, status.label));
   body.append(head);
 
   if (stale) {
-    body.append(el("p", "hint", "Opslaget vises ikke længere på forsiden — tryk Forny, så kommer det frem igen."));
+    body.append(el("p", "hint", t("staleHint")));
   } else if (listing.status === "flagged") {
-    body.append(el("p", "hint", "Opslaget bliver tjekket, før det vises."));
+    body.append(el("p", "hint", t("flaggedHint")));
   } else if (listing.status === "rejected") {
-    body.append(el("p", "hint", "Afvist efter kontrol. Kontakt boligher, hvis det er en fejl."));
+    body.append(el("p", "hint", t("rejectedHint")));
   }
 
   const actions = el("div", "actions");
@@ -1089,7 +1555,7 @@ function listingRow(listing, reload) {
     const { ok, data } = await postJson(path, payload);
     if (!ok) {
       button.disabled = false;
-      err.textContent = data?.error ?? "Noget gik galt. Prøv igen.";
+      err.textContent = data?.error ?? t("genericError");
       return;
     }
     reload();
@@ -1101,19 +1567,19 @@ function listingRow(listing, reload) {
     b.addEventListener("click", () => onClick(b));
     return b;
   };
-  const edit = el("a", "btn small", "Rediger");
+  const edit = el("a", "btn small", t("edit"));
   edit.href = `/opret?id=${encodeURIComponent(listing.id)}`;
 
   const id = encodeURIComponent(listing.id);
   if (listing.status === "live") {
     actions.append(
-      button("Forny", (b) => act(`/api/mine/${id}/renew`, undefined, b)),
+      button(t("renew"), (b) => act(`/api/mine/${id}/renew`, undefined, b)),
       edit,
-      button("Deaktiver", (b) => act(`/api/mine/${id}/status`, { status: "deactivated" }, b)),
+      button(t("deactivate"), (b) => act(`/api/mine/${id}/status`, { status: "deactivated" }, b)),
     );
   } else if (listing.status === "deactivated") {
     actions.append(
-      button("Aktivér", (b) => act(`/api/mine/${id}/status`, { status: "live" }, b)),
+      button(t("activate"), (b) => act(`/api/mine/${id}/status`, { status: "live" }, b)),
       edit,
     );
   } else if (listing.status === "flagged") {
@@ -1123,11 +1589,11 @@ function listingRow(listing, reload) {
   }
   // The owner can always delete their own post for good, whatever its status.
   actions.append(
-    button("Slet", async (b) => {
+    button(t("delete"), async (b) => {
       const yes = await confirmDialog({
-        title: "Slet opslaget permanent?",
-        body: `“${listing.title || "Opslaget"}” og billederne bliver fjernet. Det kan ikke fortrydes.`,
-        confirmLabel: "Slet opslag",
+        title: t("confirmDeleteListingTitle"),
+        body: t("confirmDeleteListingBody", { title: listing.title || t("theListing") }),
+        confirmLabel: t("confirmDeleteListingButton"),
       });
       if (yes) act(`/api/mine/${id}/delete`, undefined, b);
     }),
@@ -1140,22 +1606,22 @@ function listingRow(listing, reload) {
 }
 
 async function loadListings(host, reload) {
-  host.replaceChildren(el("p", "hint", "Henter dine opslag…"));
+  host.replaceChildren(el("p", "hint", t("loadingListings")));
   let listings;
   try {
     const res = await fetch("/api/mine", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(String(res.status));
     listings = (await res.json()).listings ?? [];
   } catch {
-    host.replaceChildren(retryLine("Dine opslag kunne ikke hentes.", reload));
+    host.replaceChildren(retryLine(t("listingsLoadFailed"), reload));
     return;
   }
   if (!listings.length) {
     const p = el("p", "hint");
-    p.append("Du har ingen opslag endnu. ");
-    const a = el("a", null, "Opret et lejemål");
+    p.append(t("listingsEmptyStart"));
+    const a = el("a", null, t("createListingCap"));
     a.href = "/opret";
-    p.append(a, ", når du vil udleje.");
+    p.append(a, t("listingsEmptyEnd"));
     host.replaceChildren(p);
     return;
   }
@@ -1166,7 +1632,7 @@ async function loadListings(host, reload) {
 
 function listingsSection() {
   const section = el("section");
-  section.append(el("h2", null, "Dine opslag"));
+  section.append(el("h2", null, t("myListings")));
   const host = el("div");
   section.append(host);
   const reload = () => loadListings(host, reload);
@@ -1178,7 +1644,7 @@ function listingsSection() {
 
 function retryLine(text, reload) {
   const p = el("p", "hint", `${text} `);
-  const retry = el("button", "btn small", "Prøv igen");
+  const retry = el("button", "btn small", t("retry"));
   retry.type = "button";
   retry.addEventListener("click", reload);
   p.append(retry);
@@ -1190,7 +1656,7 @@ function logoutSection() {
   const form = document.createElement("form");
   form.method = "post";
   form.action = "/auth/logout";
-  const button = el("button", "btn", "Log ud");
+  const button = el("button", "btn", t("logout"));
   button.type = "submit";
   form.append(button);
   section.append(form);
@@ -1221,18 +1687,19 @@ const writeTheme = (theme) => {
   } catch { /* privat tilstand */ }
 };
 
-const THEMES = [["dark", "Mørkt"], ["light", "Lyst"], ["auto", "Følg systemet"]];
+// value -> dictionary key, like LISTING_STATUS.
+const THEMES = [["dark", "themeDark"], ["light", "themeLight"], ["auto", "themeAuto"]];
 
 function themeSection() {
   const section = el("section");
-  section.append(el("h2", null, "Udseende"));
-  section.append(el("p", "hint", "Valget gemmes i denne browser, ikke på kontoen."));
+  section.append(el("h2", null, t("appearanceTitle")));
+  section.append(el("p", "hint", t("themeHint")));
 
   const choices = el("div", "choices");
   choices.setAttribute("role", "group");
-  choices.setAttribute("aria-label", "Udseende");
-  const buttons = THEMES.map(([value, label]) => {
-    const button = el("button", "btn choice", label);
+  choices.setAttribute("aria-label", t("appearanceTitle"));
+  const buttons = THEMES.map(([value, key]) => {
+    const button = el("button", "btn choice", t(key));
     button.type = "button";
     button.addEventListener("click", () => {
       writeTheme(value);
@@ -1251,23 +1718,38 @@ function themeSection() {
   return section;
 }
 
+/**
+ * The language sits beside the theme because they read as the same kind of
+ * choice — and are deliberately not the same thing: the theme lives in
+ * localStorage and follows the browser, the language lives on the account and
+ * follows the person, mail included.
+ */
+function langSection(user) {
+  const section = el("section");
+  section.append(el("h2", null, t("languageTitle")));
+  section.append(el("p", "hint", t("langHint")));
+  const { choices, err } = langChoices(() => renderAccount(user));
+  section.append(choices, err);
+  return section;
+}
+
 function renderAccount(user) {
-  document.title = "Min konto — boligher";
+  document.title = `${t("myAccount")} — boligher`;
   const main = $("#main");
   main.replaceChildren();
-  main.append(el("h1", null, "Min konto"));
+  main.append(el("h1", null, t("myAccount")));
   const who = [user.name, user.email].filter(Boolean).join(" · ");
-  const whoami = el("p", "whoami", who ? `Logget ind som ${who}` : "Du er logget ind.");
+  const whoami = el("p", "whoami", who ? t("loggedInAs", { who }) : t("loggedIn"));
   main.append(whoami);
 
-  if (confirmed) main.append(okNote("Din mailadresse er bekræftet."));
+  if (confirmed) main.append(okNote(t("emailVerifiedNote")));
   // An unverified address is a live task and keeps its section. A password is
   // not: it is a second way in for an account that already has one, so it gets
   // a link on the identity line and its own page — the section it used to be
   // outweighed the saved searches this page is actually for.
   if (!user.email || !user.emailVerified) main.append(emailSection(user));
   else {
-    const link = el("a", "link", user.hasPassword ? "Skift adgangskode" : "Vælg adgangskode");
+    const link = el("a", "link", t(user.hasPassword ? "changePassword" : "choosePassword"));
     link.href = "/konto?adgangskode=1";
     whoami.append(" · ", link);
   }
@@ -1281,16 +1763,17 @@ function renderAccount(user) {
   if (showListings) main.append(listingsSection());
   if (!showAgents && !showListings) {
     const p = el("p", "lede");
-    p.append("Din konto er tom endnu. Gem en søgning fra filtrene på ");
-    const front = el("a", null, "forsiden");
+    p.append(t("emptyAccountStart"));
+    const front = el("a", null, t("frontPage"));
     front.href = "/";
-    p.append(front, ", eller ");
-    const create = el("a", null, "opret et lejemål");
+    p.append(front, t("emptyAccountMid"));
+    const create = el("a", null, t("createListing"));
     create.href = "/opret";
-    p.append(create, " som udlejer.");
+    p.append(create, t("emptyAccountEnd"));
     main.append(p);
   }
 
+  main.append(langSection(user));
   main.append(themeSection());
   main.append(logoutSection());
   // The one-shot params (velkommen, login, bekraeftet, next) are spent once
@@ -1301,6 +1784,7 @@ function renderAccount(user) {
 /* ---------- boot ---------- */
 
 async function start() {
+  $("#state").textContent = t("loadingAccount");
   // Before /api/me on purpose: a reset link must work in a browser that still
   // holds a stale session, and confirming it ends every session anyway.
   if (resetToken) {
@@ -1315,8 +1799,8 @@ async function start() {
     payload = await res.json();
   } catch {
     const state = $("#state");
-    state.textContent = "Din konto kunne ikke hentes.";
-    const retry = el("button", "btn small", "Prøv igen");
+    state.textContent = t("accountLoadFailed");
+    const retry = el("button", "btn small", t("retry"));
     retry.type = "button";
     retry.addEventListener("click", () => location.reload());
     state.append(retry);
@@ -1324,6 +1808,12 @@ async function start() {
   }
 
   const user = payload.user;
+  // Step three of the order the <head> script began: ?lang= -> localStorage ->
+  // the user's stored lang -> navigator.language -> Danish. It only gets a say
+  // when neither of the first two spoke, and setLang mirrors it into
+  // localStorage so this browser never waits for /api/me again.
+  const chosenHere = ["da", "en"].includes(boot.get("lang")) || ["da", "en"].includes(STORED_LANG);
+  if (user?.lang && !chosenHere && user.lang !== LANG) setLang(user.lang);
   if (!user) {
     // Also the ?login=1 case: logged out, every path leads to a login screen.
     renderAuth(wantSignup ? "opret" : wantForgot ? "glemt" : "login");

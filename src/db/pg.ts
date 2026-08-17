@@ -420,5 +420,12 @@ export async function migrate(): Promise<void> {
       )`;
     // Every listings request asks whether this cluster has a 'hidden' report.
     await tx`CREATE INDEX IF NOT EXISTS idx_listing_reports ON listing_reports(listing_group, status)`;
+
+    // 'da' | 'en' | null. On the row and not in localStorage because the SERVER
+    // writes in it too: 70-odd error strings and every mail, and a mail cannot
+    // read a browser. NULL means "not chosen yet" — a welcome step that was
+    // skipped — and falls back to Accept-Language; a NOT NULL DEFAULT would
+    // claim a choice the user never made.
+    await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS lang text`;
   });
 }
