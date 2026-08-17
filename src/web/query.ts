@@ -51,7 +51,7 @@ export interface Filters {
   qualityOnly: boolean;
   includeExpired: boolean;
   search: string | null;
-  sort: "newest" | "rent_asc" | "rent_desc" | "sqm_desc";
+  sort: "newest" | "oldest" | "rent_asc" | "rent_desc" | "sqm_asc" | "sqm_desc";
   limit: number;
   offset: number;
 }
@@ -79,7 +79,15 @@ export const DEFAULT_FILTERS: Filters = {
   offset: 0,
 };
 
-export const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"] as const;
+/**
+ * Every field readable both ways, because the toolbar now carries the field and
+ * the direction as two controls: half a pair ("Største først" with no smallest)
+ * is a direction button that does nothing on one of its three settings.
+ * Nothing on the agent side moves with this list — serializeFilters() never
+ * writes sort and AGENT_QUERY_KEYS does not hold it, so a stored søgning cannot
+ * carry one of these values.
+ */
+export const SORTS = ["newest", "oldest", "rent_asc", "rent_desc", "sqm_asc", "sqm_desc"] as const;
 
 /**
  * How long you can stay, in months — the axis a Facebook housing corpus is
@@ -268,8 +276,13 @@ const ORDER: Record<Filters["sort"], string> = {
   // the card's "x dage siden" prints the same stamp — sort, filter and card
   // must agree or a reposted room reads "2 dage siden" halfway down the page.
   newest: "COALESCE(c.last_posted_at, p.posted_at) DESC",
+  oldest: "COALESCE(c.last_posted_at, p.posted_at) ASC",
   rent_asc: "l.rent_all_in ASC NULLS LAST",
   rent_desc: "l.rent_all_in DESC NULLS LAST",
+  // NULLS LAST in both directions: a listing whose size the post never stated
+  // is not the smallest one, it is the one with no answer — it belongs at the
+  // end of either reading, never at the head of the ascending one.
+  sqm_asc: `${DISPLAYED_SQM} ASC NULLS LAST`,
   sqm_desc: `${DISPLAYED_SQM} DESC NULLS LAST`,
 };
 

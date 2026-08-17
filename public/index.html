@@ -412,6 +412,35 @@
   /* The options are painted by the platform, which does not inherit the page's
      transparent background — dark mode drew white-on-white without this. */
   #sort option { background: var(--panel); color: var(--ink); }
+  /* Field and direction are two controls reading as one, so the row's own 16px
+     column gap must not get between them. */
+  .sort-group { display: flex; align-items: center; gap: 2px; }
+  /* The direction, split off the field beside it: one select carrying both axes
+     could only offer the directions somebody had thought to enumerate, and it
+     had a "Største først" with no smallest and a "Nyeste først" with no oldest.
+     Same quiet box as #sort — transparent until hover or focus. 44 wide against
+     the row's 36 tall, the trade the burger already makes: this is the one
+     control in the row a thumb aims at rather than reads, and both dimensions
+     clear WCAG 2.2 AA's 24px. */
+  #sortDir {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  #sortDir:hover { border-color: var(--line-strong); color: var(--ink); }
+  #sortDir svg { width: 12px; height: 14px; }
+  /* The arrow points the way the list runs, so the state is on screen and not
+     only in the button's name. */
+  #sortDir[data-dir="asc"] svg { transform: rotate(180deg); }
   /* Nothing to reorder on the curve, and its own period control is elsewhere.
      The two-week count goes with it: the curve carries its own "N opslag med
      pris i perioden", counted over the period the reader chose and including
@@ -419,7 +448,7 @@
      a second, smaller, contradictory number for the same picture. The chips
      stay: they are what the curve is filtered by. On a phone the toolbar's
      second row would then be empty, so the break that makes it goes too. */
-  body.view-priser #sort,
+  body.view-priser .sort-group,
   body.view-priser .summary { display: none; }
   body.view-priser .listhead::before { content: none; }
   /* Above 860px the toolbar's only possible content on the curve is the chips,
@@ -546,6 +575,17 @@
   }
   input[type="search"] { -webkit-appearance: none; appearance: none; }
 
+  /* Chromium matches :focus-visible on a <select> after a mouse press too, so
+     tokens.css's ring stayed drawn around the control long after the choice was
+     made and looked like an error state hanging on the toolbar. The ring is not
+     removed — only the modality it was never meant for: Tab to the same select
+     and it is back, because the pointer flag is dropped on the next keypress.
+     Selects only. A text box a click puts a caret in is one the eye still has
+     to find, so #q keeps its ring at every modality — and the same is true of
+     the file's other outline swap, .card-title a:focus-visible, which does not
+     drop the ring but moves it onto the whole card. */
+  :root[data-pointer] select:focus-visible { outline: none; }
+
   .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
   .btn {
@@ -620,14 +660,31 @@
   .saved-row span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .saved-row select {
     width: 100%;
-    padding: 8px 10px;
+    /* Right side padded for the caret drawn below, the way #sort's box is; 9px
+       rather than 8 top and bottom because appearance:none drops the UA's own
+       metrics, and 9 lands the row on the page's 44px touch floor. */
+    padding: 9px 28px 9px 10px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--panel);
     color: var(--ink);
     font: inherit;
     font-size: 16px;
+    /* The same hand-drawn caret as #sort, for the same reason: the UA arrow is
+       the platform's own colour and sat beside a control that is otherwise
+       entirely ours. Longhands after the background shorthand, which would
+       reset the image to none. */
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: 5px 5px, 5px 5px;
+    background-position: right 14px center, right 10px center;
+    background-repeat: no-repeat;
   }
+  /* Painted by the platform, which does not inherit the page's colours — the
+     same white-on-white in dark mode #sort's options had. */
+  .saved-row select option { background: var(--panel); color: var(--ink); }
 
   /* ---------- active filters ---------- */
 
@@ -709,6 +766,59 @@
      ✕ and takes the accent that marks an action in this panel. */
   .chip.save { padding-right: 12px; border-color: var(--accent); color: var(--accent); }
   .chip.save::after { content: none; }
+  /* The save chip once the filters spell out a search that is already saved:
+     pressing it deletes rather than adds, so it cannot keep the accent that
+     means "adds" everywhere else in this row. Outlined, not filled — it is one
+     chip among chips, and the filled red belongs to the dialog's own confirm.
+     Same two values as .btn.danger on /konto and --bad in admin/admin.css:
+     tokens.css has no red, and putting one there costs a ?v= bump on the nine
+     pages that link it. 5.9:1 light, 4.5:1 dark. */
+  .chip.danger {
+    --danger: #b3383d;
+    padding-right: 12px;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .chip.danger::after { content: none; }
+  .chip.danger:hover { border-color: var(--danger); color: var(--danger); }
+  @media (prefers-color-scheme: dark) { .chip.danger { --danger: #e06c65; } }
+  /* The two action chips are rendered at every moment, so with nothing filtering
+     they are disabled rather than absent — appearing under the thumb the instant
+     the first box is ticked is how the bar used to change height mid-tap. Last
+     of the three, so it outranks their colours at equal specificity. */
+  .chip:disabled,
+  .chip:disabled:hover { border-color: var(--line); color: var(--faint); cursor: default; }
+
+  /* Native <dialog>: the top layer, the focus trap, Esc and the inert page
+     behind it are the browser's, so only the paint is ours. window.confirm
+     cannot be styled, prefixes the text with the origin, and Safari offers to
+     mute it for the rest of the tab — which would silence a delete warning.
+     Same box as the one on /konto; the two pages ask the same question. */
+  dialog.confirm {
+    padding: 0;
+    width: min(400px, calc(100vw - 32px));
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  dialog.confirm::backdrop { background: rgba(20, 24, 20, 0.45); }
+  .confirm-body { display: grid; gap: 8px; padding: 20px; }
+  .confirm-body h2 { margin: 0; font-size: 16px; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+  .confirm-body p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  /* --panel for the text, not #fff: dark mode lightens the fill, and white on
+     it reads at 2.6:1. */
+  .btn.danger {
+    --danger: #b3383d;
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--panel);
+    font-weight: 600;
+  }
+  .btn.danger:hover { filter: brightness(1.08); color: var(--panel); }
+  @media (prefers-color-scheme: dark) { .btn.danger { --danger: #e06c65; } }
   /* Shaped as a chip because a chip is what pressing it produces, and it takes
      the same accent as .chip.save at the other end of the row: both add rather
      than remove, so both drop the ✕. flex:none so the chip scroller beside it
@@ -1297,6 +1407,15 @@
       font-size: 14px;
       color: var(--ink);
     }
+    /* The rows are the anchors, and their display has to be restated here:
+       `.popover a` sets block at the same specificity as the .user-nav
+       inline-flex further up and stands later in the file, so it won the two
+       login rows — inside a 44px box their text flowed from the top edge, 2px
+       above it, while "Opret lejemål" outside the popover stayed a centred flex
+       box. justify-content above means nothing without this. Anchors only: the
+       one button under #userNav is the "Log ind" trigger, which this menu hides
+       — a display in the shared rule would beat that hide and bring it back. */
+    .site-header #userNav a { display: flex; align-items: center; }
     .site-header #userNav a:hover,
     .site-header #userNav button:hover { background: var(--accent-soft); color: var(--accent); }
 
@@ -1308,8 +1427,15 @@
     .listhead { row-gap: 0; }
     .listhead::before { content: ""; order: 1; flex-basis: 100%; height: 6px; }
     .summary,
-    #sort { order: 1; }
+    .sort-group { order: 1; }
     .summary { margin: 0 auto 0 0; }
+    /* The chip row goes, and the three buttons it used to hide take its place.
+       A sideways scroller is a poor place for the names of the active filters
+       and a worse one for the two actions that were stuck at its far end; the
+       Filtre chip counts them ("Filtre (3)") and the panel a tap away spells
+       them out. Row one is what you can DO to the search, row two what it
+       found and in what order. */
+    #chips { display: none; }
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
@@ -1380,6 +1506,12 @@
     .wordmark { font-size: 17px; }
     .wordmark a { padding: 4px 10px; }
     .view-nav button { padding-inline: 6px; }
+    /* Same tier, same problem one row down: Filtre, Nulstil søgning and Gem
+       søgning want 331px of the 328 a 360px screen leaves them, and the third
+       chip dropped to a line of its own. 8px is what holds all three from 336px
+       up. Below that they wrap, which costs a third line and nothing else — the
+       air comes off the row, never off a target. */
+    .listhead { column-gap: 8px; }
   }
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
@@ -1431,7 +1563,7 @@
        only once /api/me answers, because painting them before it would flash the
        wrong state at every logged-in visitor. "Gem søgning" used to sit here and
        does not any more — it acts on the filters, so it lives with them, as the
-       chip beside "Ryd alle".
+       chip beside "Nulstil søgning".
 
        Below 860px this same box is the burger's menu rather than a second header
        band: the band cost 42px of every phone viewport and wrapped to a third row
@@ -1650,19 +1782,45 @@
            things that scrolls off. On the row at every width: above 860px the
            panel stands beside the grid, and the press puts it away. -->
       <button type="button" class="chip filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
+      <!-- Static, beside the Filtre chip and for its reason: both are ways to
+           act on the search rather than parts of it, and inside .chips they
+           scrolled off sideways — measured on a 390px phone with three filters
+           up, "Gem søgning" stood at x=527 in a 264px scrollport, which is to
+           say nowhere. Rendered at every moment and disabled while nothing is
+           filtering, so the bar cannot change height under the finger that sets
+           the first filter. "Gem søgning" becomes "Slet søgning" when the
+           filters spell out a search that is already saved — see
+           syncListheadActions(). -->
+      <button type="button" class="chip clear" id="resetSearch">Nulstil søgning</button>
+      <button type="button" class="chip save" id="agentSave" aria-controls="agentForm" aria-expanded="false">Gem søgning</button>
       <div class="chips" id="chips"></div>
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
-      <!-- A native select, not a custom menu: it is the one control that
-           arrives with keyboard, screen reader and a phone's own picker already
-           working, and there is nothing here a custom one would add. No visible
-           label — the option itself reads as the answer to "sorteret hvordan?",
-           and the row it sits in is the count of what it orders. -->
-      <select id="sort" aria-label="Sortér opslagene">
-        <option value="newest">Nyeste først</option>
-        <option value="rent_asc">Billigste først</option>
-        <option value="rent_desc">Dyreste først</option>
-        <option value="sqm_desc">Største først</option>
-      </select>
+      <!-- Two controls, one order: the field on a native select, the direction
+           on the button beside it. One select carrying both could only offer
+           the pairs somebody had enumerated — it had a "Største først" with no
+           smallest and a "Nyeste først" with no oldest — and every field it
+           gains would cost two more options. Native, because it is the one
+           control that arrives with keyboard, screen reader and a phone's own
+           picker already working, and there is nothing here a custom one would
+           add. No visible label: the two together read as the answer to
+           "sorteret hvordan?", and the row they sit in is the count they
+           order. The button's name is written by setSortDir() and ships here
+           for the default, so it is never an unlabelled glyph. -->
+      <div class="sort-group">
+        <select id="sort" aria-label="Sortér opslagene efter">
+          <option value="date">Dato</option>
+          <option value="rent">Husleje</option>
+          <option value="sqm">Størrelse</option>
+        </select>
+        <button type="button" id="sortDir" data-dir="desc"
+                aria-label="Faldende rækkefølge — skift til stigende"
+                title="Faldende rækkefølge — skift til stigende">
+          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
+            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
+                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
@@ -1791,17 +1949,55 @@ const el = (tag, cls, text) => {
 const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
 const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
 
-/* The same four values the <option>s carry, and the allowlist a ?sort= from a
-   link has to clear. */
-const SORTS = ["newest", "rent_asc", "rent_desc", "sqm_desc"];
+/* Which modality the last press came from, for the select focus rule in the
+   stylesheet. Capture, so a handler that stops propagation cannot leave the
+   page claiming the wrong one. */
+addEventListener("pointerdown", () => { document.documentElement.dataset.pointer = "1"; }, true);
+addEventListener("keydown", () => { delete document.documentElement.dataset.pointer; }, true);
+
+/* The wire carries one string; the toolbar is a field and a direction. This map
+   is the only place the two spellings meet — currentParams() and restore() see
+   nothing but sortValue()/setSort() — and it doubles as the allowlist a ?sort=
+   from a link has to clear. It is free of the agent invariant: serializeFilters
+   never writes sort and AGENT_QUERY_KEYS does not hold it, so no stored søgning
+   can carry a value from here. */
+const SORTS = {
+  newest: ["date", "desc"],
+  oldest: ["date", "asc"],
+  rent_asc: ["rent", "asc"],
+  rent_desc: ["rent", "desc"],
+  sqm_asc: ["sqm", "asc"],
+  sqm_desc: ["sqm", "desc"],
+};
 
 const sortEl = $("#sort");
+const sortDirEl = $("#sortDir");
 
-const sortValue = () => (SORTS.includes(sortEl.value) ? sortEl.value : "newest");
+/* Both halves in one name, because a button labelled with the direction it
+   produces contradicts the arrow above it, and one labelled with the direction
+   it is in reads as an instruction that does the opposite. */
+const DIR_LABEL = {
+  desc: "Faldende rækkefølge — skift til stigende",
+  asc: "Stigende rækkefølge — skift til faldende",
+};
 
-/** The select is the whole state — this is the one writer. */
+const sortValue = () =>
+  Object.entries(SORTS).find(
+    ([, [field, dir]]) => field === sortEl.value && dir === sortDirEl.dataset.dir,
+  )?.[0] ?? "newest";
+
+function setSortDir(dir) {
+  sortDirEl.dataset.dir = dir === "asc" ? "asc" : "desc";
+  const label = DIR_LABEL[sortDirEl.dataset.dir];
+  sortDirEl.setAttribute("aria-label", label);
+  sortDirEl.title = label;
+}
+
+/** The two controls are the whole state — this is the one writer. */
 function setSort(value) {
-  sortEl.value = SORTS.includes(value) ? value : "newest";
+  const [field, dir] = SORTS[value] ?? SORTS.newest;
+  sortEl.value = field;
+  setSortDir(dir);
 }
 
 
@@ -2217,46 +2413,66 @@ function chipsFor() {
 
 function renderChips() {
   const row = $("#chips");
-  const chips = chipsFor();
   // Same state, same moment: the chips are the saved search's criteria, so an
-  // open naming row — and the dropdown's own selection — are re-settled here
-  // rather than in their own listeners that could miss a filter path.
+  // open naming row, the dropdown's own selection and the two action buttons
+  // standing beside the row are re-settled here rather than in their own
+  // listeners that could miss a filter path.
   syncAgentForm();
-  syncSavedSelect();
+  syncSaved();
   row.replaceChildren();
-  if (!chips.length) return;
-
-  // First, not last: the row is a one-line sideways scroller now, and the chip
-  // that undoes everything is the one that must never be the one off the right
-  // edge. renderChips() runs on every non-append load, which resets scrollLeft,
-  // so this and the Filtre chip beside it are the first two things under the
-  // thumb after any filter change.
-  if (chips.length > 1) {
-    const clear = el("button", "chip clear", "Ryd alle");
-    clear.type = "button";
-    clear.addEventListener("click", () => { clearAll(); load(); });
-    row.append(clear);
-  }
-
-  for (const chip of chips) {
+  // Nothing but the filters themselves now: "Ryd alle" and "Gem søgning" used
+  // to be the first and last children here, which put both of them inside a
+  // one-line sideways scroller — and left the row with nothing at all when no
+  // filter was set. They ship in the markup instead.
+  for (const chip of chipsFor()) {
     const button = el("button", "chip", chip.label);
     button.type = "button";
     button.setAttribute("aria-label", `Fjern filter: ${chip.label}`);
     button.addEventListener("click", () => { chip.undo(); load(); });
     row.append(button);
   }
-  // Last, after the filters it would save, where the row reads as a sentence
-  // ending in the action. The row is rebuilt on every load, so the disclosure
-  // state is read off the naming row itself rather than left on a chip that no
-  // longer exists.
-  const save = el("button", "chip save", "Gem søgning");
-  save.type = "button";
-  save.id = "agentSave";
-  save.setAttribute("aria-controls", "agentForm");
-  save.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
-  save.addEventListener("click", openSaveForm);
-  row.append(save);
 }
+
+const resetSearchEl = $("#resetSearch");
+const agentSaveEl = $("#agentSave");
+
+/**
+ * The two static action chips, settled together on every filter change.
+ *
+ * Disabled while nothing is filtering: that is the same rule syncAgentForm()
+ * and POST /api/agents already enforce, and rendering them at every moment is
+ * what keeps the bar from changing height under the finger that sets the first
+ * filter.
+ *
+ * "Gem søgning" becomes "Slet søgning" whenever the filters spell out a search
+ * the account already has — POST /api/agents has no duplicate check, so saving
+ * again simply stored the same query twice. The state is recomputed from the
+ * filter string and held nowhere, so moving any filter turns it straight back.
+ */
+function syncListheadActions() {
+  const empty = !filterParams().toString();
+  resetSearchEl.disabled = empty;
+  agentSaveEl.disabled = empty;
+  const saved = matchedSavedSearch();
+  agentSaveEl.textContent = saved ? "Slet søgning" : "Gem søgning";
+  agentSaveEl.classList.toggle("save", !saved);
+  agentSaveEl.classList.toggle("danger", Boolean(saved));
+  // aria that stays true: in the delete state the button opens no naming row.
+  if (saved) {
+    agentSaveEl.removeAttribute("aria-controls");
+    agentSaveEl.removeAttribute("aria-expanded");
+  } else {
+    agentSaveEl.setAttribute("aria-controls", "agentForm");
+    agentSaveEl.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
+  }
+}
+
+resetSearchEl.addEventListener("click", () => { clearAll(); load(); });
+agentSaveEl.addEventListener("click", () => {
+  const saved = matchedSavedSearch();
+  if (saved) deleteSavedSearch(saved);
+  else openSaveForm();
+});
 
 /* ---------- text ---------- */
 
@@ -3702,8 +3918,8 @@ function renderAccount() {
 }
 
 /**
- * The one trigger, the chip beside "Ryd alle". It used to have a twin in the
- * header, which is gone: saving is an action on the filters currently on
+ * The one trigger, the chip beside "Nulstil søgning". It used to have a twin in
+ * the header, which is gone: saving is an action on the filters currently on
  * screen, so it belongs where they are — and the header copy was a dead end
  * anyway on the one state the chip does not cover, a page with no filter set,
  * where POST /api/agents refuses the submission regardless.
@@ -3791,7 +4007,7 @@ async function loadSavedSearches() {
   } catch {
     // The row simply stays hidden — nothing on the page depends on it.
   }
-  syncSavedSelect();
+  syncSaved();
 }
 
 /** One option per saved search; the placeholder is built with the first one. */
@@ -3799,20 +4015,110 @@ function addSavedSearch(agent, select = true) {
   if (!savedSelectEl.options.length) {
     savedSelectEl.append(new Option("Vælg en gemt søgning", ""));
   }
-  savedSelectEl.append(new Option(agent.name, agent.query));
+  const option = new Option(agent.name, agent.query);
+  // The option is the only place this page still holds the agent, and its id is
+  // what POST /api/agents/:id/delete needs.
+  option.dataset.id = agent.id;
+  savedSelectEl.append(option);
   savedRowEl.hidden = false;
   if (select) savedSelectEl.value = agent.query;
 }
 
 /**
+ * The saved search the filters currently spell out, or null. Compared on the
+ * canonical query string, which is what the server stored and what
+ * filterParams() writes. Read by the dropdown below and by the toolbar's save
+ * button, which turns into a delete on a match.
+ */
+function matchedSavedSearch() {
+  if (savedRowEl.hidden) return null;
+  const now = filterParams().toString();
+  // An unfiltered page matches nothing: the placeholder option's value is the
+  // empty string too, and it names no agent.
+  if (!now) return null;
+  return [...savedSelectEl.options].find((o) => o.value === now) ?? null;
+}
+
+/**
  * The dropdown states what the panel below it is showing, so it falls back to
- * the placeholder the moment a filter is touched. Compared on the canonical
- * query string, which is what the server stored and what filterParams() writes.
+ * the placeholder the moment a filter is touched.
  */
 function syncSavedSelect() {
   if (savedRowEl.hidden) return;
-  const now = filterParams().toString();
-  savedSelectEl.value = [...savedSelectEl.options].some((o) => o.value === now) ? now : "";
+  savedSelectEl.value = matchedSavedSearch()?.value ?? "";
+}
+
+/**
+ * The dropdown and the toolbar's save button read the same match, so they are
+ * settled in one call — /api/agents answers after the first load(), and a
+ * dropdown that had found its search beside a button still offering to save it
+ * was the shape of that race.
+ */
+function syncSaved() {
+  syncSavedSelect();
+  syncListheadActions();
+}
+
+/**
+ * Deleting from the toolbar, behind the site's own confirm. Built inline rather
+ * than lifted from /konto: this page has one destructive action and no other
+ * use for a dialog helper. method="dialog" is what keeps it short — a submit
+ * button inside such a form closes the dialog and sets returnValue to its own
+ * value with no JS at all — and Annullér comes first in the DOM because
+ * showModal() focuses the first focusable element, which should be the safe one.
+ */
+async function deleteSavedSearch(option) {
+  const dialog = el("dialog", "confirm");
+  dialog.setAttribute("aria-label", `Slet den gemte søgning “${option.textContent}”?`);
+  const form = el("form");
+  form.method = "dialog";
+  const body = el("div", "confirm-body");
+  body.append(
+    el("h2", null, `Slet den gemte søgning “${option.textContent}”?`),
+    el("p", null, "Filtrene forsvinder fra listen øverst i filterpanelet, og du får ikke flere mails om nye opslag, der matcher. Opslagene bliver ikke berørt."),
+  );
+  const actions = el("div", "confirm-actions");
+  const cancel = el("button", "btn", "Annullér");
+  cancel.value = "";
+  const ok = el("button", "btn danger", "Slet søgning");
+  ok.value = "ok";
+  actions.append(cancel, ok);
+  body.append(actions);
+  form.append(body);
+  dialog.append(form);
+  // A click landing on the dialog itself is a click on the backdrop: the box
+  // has no padding of its own, so everything visible belongs to .confirm-body.
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  document.body.append(dialog);
+  dialog.showModal();
+  await new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
+  const confirmed = dialog.returnValue === "ok";
+  dialog.remove();
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch(`/api/agents/${encodeURIComponent(option.dataset.id)}/delete`, {
+      method: "POST",
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(String(res.status));
+  } catch {
+    // The same aria-live line a failed page load writes into; the next filter
+    // change replaces it with the count again.
+    $("#summary").textContent = "den gemte søgning kunne ikke slettes — prøv igen";
+    return;
+  }
+  option.remove();
+  // Only the placeholder left: the row exists to switch between saved searches,
+  // and a lone "Vælg en gemt søgning" is panel noise.
+  if (savedSelectEl.options.length === 1) {
+    savedSelectEl.replaceChildren();
+    savedRowEl.hidden = true;
+  }
+  // The filters are untouched, so nothing needs reloading — only the dropdown
+  // and the button that just stopped being a delete.
+  syncSaved();
+  agentSaveEl.focus();
 }
 
 /**
@@ -3911,6 +4217,9 @@ function agentCreated(agent) {
   // Straight into the dropdown at the top of the panel, selected: that is where
   // the search is from now on, and the confirmation is standing right above it.
   addSavedSearch(agent);
+  // The filters now spell out a search that exists, so the toolbar's button is
+  // a delete from here on — nothing reloads on this path to settle it.
+  syncSaved();
   agentFormEl.dataset.mode = "done";
   agentFormEl.replaceChildren();
   agentFormEl.append(agentNote(`Søgningen “${agent.name}” er gemt — den ligger nu øverst i filtrene og under `, "."));
@@ -4029,7 +4338,9 @@ function closeAgentForm() {
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
   delete agentFormEl.dataset.mode;
-  $("#agentSave")?.setAttribute("aria-expanded", "false");
+  // One writer for the button's label and its aria, so a close can never leave
+  // an aria-expanded on a button that has turned into "Slet søgning".
+  syncListheadActions();
   // The row opened the overlay on a narrow screen, so it takes it down again —
   // and that is what puts the frozen page offset back. No-op on a wide one.
   if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
@@ -4042,7 +4353,7 @@ function openAgentForm() {
   agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   agentFormEl.dataset.mode = "name";
   agentFormEl.hidden = false;
-  $("#agentSave")?.setAttribute("aria-expanded", "true");
+  syncListheadActions();
   agentFormEl.replaceChildren();
   const field = el("label", "field");
   field.append(el("span", null, "Navn på søgningen"));
@@ -4135,9 +4446,13 @@ $("#filters").addEventListener("input", (event) => {
   debounced();
 });
 
-/* The select lives outside #filters, so the panel's delegated listener never
-   sees it — this is the only path from a sort change to a request. */
+/* Both live outside #filters, so the panel's delegated listener never sees
+   them — this is the only path from a sort change to a request. */
 sortEl.addEventListener("change", debounced);
+sortDirEl.addEventListener("click", () => {
+  setSortDir(sortDirEl.dataset.dir === "asc" ? "desc" : "asc");
+  debounced();
+});
 
 /* Nothing to apply — every control already loaded on change. The button only
    exists while the panel is the phone's overlay, so closing it is the whole
