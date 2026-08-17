@@ -1068,15 +1068,19 @@
   .panel-range { margin: 0; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
   /* Two native date inputs and the presets on one row, wrapping before they
-     squeeze. align-items: end, not admin's center: .field stacks its label above
-     the input where admin's sits beside it, so only the caption — which has no
-     input under it — centres on the row. */
-  .chart-period { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
-  .chart-period h2 { flex: none; align-self: center; }
-  /* 150px is what a native date field needs for "28/07/2026" and its picker
-     icon, so the two share one row down to 360px; the cap is what stops them
-     stretching across a 900px results column and reading as the page's subject. */
-  .chart-period .field { flex: 1 1 150px; max-width: 220px; }
+     squeeze — the same bar as .filterbar on the admin pages, down to the label
+     sitting BESIDE its input rather than over it. Stacked (the global .field)
+     the row was two text lines tall and the caption floated alone above it. */
+  .chart-period { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .chart-period h2 { flex: none; }
+  /* margin-top too: .field + .field spaces a stacked pair in the filter panel,
+     and on a row it drops the second date half a line below the first. */
+  .chart-period .field { display: flex; align-items: center; gap: 7px; flex: none; max-width: none; margin-top: 0; }
+  /* Only as wide as a date needs: stretched across a 900px results column the
+     two boxes read as the page's subject rather than as its controls. The
+     inherited padding and its 16px type stay — smaller type is what makes iOS
+     Safari zoom the page on focus, and 44px is the smallest thing a thumb hits. */
+  .chart-period .field input { width: auto; min-height: 44px; }
   /* Same segmented control as public/admin/admin.css, restated here because this
      page loads no stylesheet but tokens.css. One shared border with hairlines
      between the buttons, so the four read as one control. */
@@ -1674,6 +1678,8 @@
  *       span: { first, last },              // the filtered set's own first and
  *                                           // last posting date, ignoring from/to
  *       points: [{ date, avg, median, n }], // date is the bucket's START
+ *       period: { avg, median, n },         // the same figures over from..to,
+ *                                           // measured on the rows, not folded
  *       total }                             // opslag behind the whole range
  *     Same filters, a different corpus than /api/listings on purpose: no
  *     freshness window and no expiry gate, so the curve reaches back past what
@@ -2939,20 +2945,21 @@ function statTile(caption, figures, note) {
 }
 
 /**
- * The figures the curve is evidence for. Level is read off the NEWEST bucket
- * rather than averaged over the period: "hvad koster et værelse nu" is the
- * question this view is opened with, and a bucket figure is exact where a
- * period median would not even be computable — medians do not aggregate, the
- * payload carries one per bucket, and a median of medians is a number nobody
- * measured.
+ * The figures the curve is evidence for. Level is the whole period, and it
+ * comes from the payload rather than from the buckets on purpose: a median does
+ * not aggregate, and an unweighted mean of the bucket means would give a day
+ * with one opslag the same say as a day with forty. `period` is measured on the
+ * rows themselves, in the same query the buckets come from.
  */
 function statsPanel(points, typical) {
   const first = points[0];
   const last = points[points.length - 1];
+  const period = series.period;
   // The distance between the two lines is the skew, and which one is on top
   // says which way the tail runs. That is the read neither line gives alone,
-  // and it is why both are drawn.
-  const gap = last.avg - last.median;
+  // and it is why both are drawn. Measured on the two figures the tile beside
+  // it prints, so the sentence can be checked against them.
+  const gap = period.avg - period.median;
   const skew = Math.abs(gap) < 100
     ? "Gennemsnit og median følges ad."
     : `Gennemsnittet ligger ${nf.format(Math.abs(gap))} kr. ${gap > 0 ? "over" : "under"} medianen`
@@ -2964,13 +2971,15 @@ function statsPanel(points, typical) {
 
   const stats = el("dl", "stats");
   stats.append(
-    statTile(`Seneste ${bucketNoun()}`, [
-      [SERIES[0], kr(last.avg), "gns."],
-      [SERIES[1], kr(last.median), "median"],
-    ], `${bucketLabel(last.date)} · ${last.n} opslag med pris`),
+    statTile("Husleje i perioden", [
+      [SERIES[0], kr(period.avg), "gns."],
+      [SERIES[1], kr(period.median), "median"],
+    ], `målt på alle ${nf.format(period.n)} opslag i perioden, ikke som et snit af punkterne`),
     // Both series, because they can disagree: gennemsnittet op mens medianen
-    // står stille er "flere dyre opslag", ikke "dyrere marked".
-    statTile("Ændring i perioden", [
+    // står stille er "flere dyre opslag", ikke "dyrere marked". First and last
+    // are the buckets that HAVE data, which a period opening on three empty
+    // days is not the same as — hence the caption and the dates under it.
+    statTile("Ændring fra første til seneste måling", [
       [SERIES[0], ...move("avg")],
       [SERIES[1], ...move("median")],
       // Both endpoint counts, because this figure is the first bucket against

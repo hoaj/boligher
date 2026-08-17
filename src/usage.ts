@@ -409,30 +409,35 @@ export async function usagePayload(period: { from: string; to: string }): Promis
   // window opens one day before the period: most providers only expose a
   // running counter, so the period's first day needs the previous reading as
   // its diff baseline.
+  //
+  // The day is the Danish one throughout — label, bound and the DISTINCT ON key
+  // that decides which reading is "the last of the day"; see ingestRuns() in
+  // src/admin.ts for the trap. All three have to name the same day or the
+  // baseline diff is taken against a reading from another bar.
   const historyRows = await sql<
     Array<{ provider: ProviderKey; day: string; total_usd: string | null }>
   >`
-    SELECT DISTINCT ON (provider, date_trunc('day', captured_at))
+    SELECT DISTINCT ON (provider, (captured_at AT TIME ZONE 'Europe/Copenhagen')::date)
       provider,
-      to_char(captured_at, 'YYYY-MM-DD') AS day,
+      to_char(captured_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day,
       data->>'totalUsd' AS total_usd
     FROM usage_snapshots
-    WHERE captured_at >= ${period.from}::date - 1
-      AND captured_at < ${period.to}::date + 1
-    ORDER BY provider, date_trunc('day', captured_at), captured_at DESC`;
+    WHERE (captured_at AT TIME ZONE 'Europe/Copenhagen')::date
+          BETWEEN ${period.from}::date - 1 AND ${period.to}::date
+    ORDER BY provider, (captured_at AT TIME ZONE 'Europe/Copenhagen')::date, captured_at DESC`;
 
   const scrapeRows = await sql<
     Array<{ day: string; runs: number; posts: number; usd: string }>
   >`
-    SELECT to_char(started_at, 'YYYY-MM-DD') AS day,
+    SELECT to_char(started_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day,
       count(*)::int AS runs, sum(posts)::int AS posts, sum(usd) AS usd
     FROM apify_runs
-    WHERE started_at >= ${period.from}::date
-      AND started_at < ${period.to}::date + 1
+    WHERE (started_at AT TIME ZONE 'Europe/Copenhagen')::date
+          BETWEEN ${period.from}::date AND ${period.to}::date
     GROUP BY 1
     ORDER BY 1`;
   const [logStart] = await sql<Array<{ since: string | null }>>`
-    SELECT to_char(min(started_at), 'YYYY-MM-DD') AS since FROM apify_runs`;
+    SELECT to_char(min(started_at) AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS since FROM apify_runs`;
 
   const latest: UsagePayload["latest"] = {};
   for (const row of latestRows) {
