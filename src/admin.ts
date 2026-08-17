@@ -92,6 +92,17 @@ export type IngestRun = {
   error: string | null;
 };
 
+/**
+ * The runs inside a period — where a day is a DANISH day, as a label and as a
+ * bound alike, here and in src/usage.ts. The session runs in UTC, so a bare
+ * `to_char(started_at, 'YYYY-MM-DD')` files the 23:00 UTC cycle — 01:00 the
+ * next morning here — under the day before, and 27 of the 294 logged runs sit
+ * in that hour. Same trap and same fix as OBSERVED_ON in src/web/query.ts.
+ *
+ * Label and bound have to move together: a Danish label inside a UTC window
+ * emits a bucket outside the requested period, and every page drops it without
+ * a word. The tables are small enough that a non-sargable bound is free.
+ */
 export async function ingestRuns(from: string, to: string): Promise<IngestRun[]> {
   // usable_posts is derived, not stored: the run's new posts joined to the
   // scope verdict their listing carries now — so it updates when a later
@@ -120,8 +131,7 @@ export async function ingestRuns(from: string, to: string): Promise<IngestRun[]>
             WHERE p.first_seen_at >= r.started_at
               AND p.first_seen_at <= COALESCE(r.finished_at, now()))::int AS usable_posts
     FROM ingest_runs r
-    WHERE r.started_at >= ${from}::date
-      AND r.started_at < ${to}::date + interval '1 day'
+    WHERE (r.started_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     ORDER BY r.started_at`;
 
   return rows.map((row) => ({
@@ -161,21 +171,19 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
     Array<{ group_url: string; day: string; stored: number; usable: number }>
   >`
     SELECT p.group_url,
-      to_char(p.first_seen_at, 'YYYY-MM-DD') AS day,
+      to_char(p.first_seen_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day,
       count(*)::int AS stored,
       count(*) FILTER (WHERE l.in_scope)::int AS usable
     FROM posts p
     LEFT JOIN listings l ON l.listing_group = p.listing_group
     WHERE p.group_url IS NOT NULL
-      AND p.first_seen_at >= ${from}::date
-      AND p.first_seen_at < ${to}::date + interval '1 day'
+      AND (p.first_seen_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     GROUP BY 1, 2`;
   const fetched = await sql<Array<{ group_url: string; day: string; fetched: number; runs: number }>>`
-    SELECT group_url, to_char(run_started_at, 'YYYY-MM-DD') AS day,
+    SELECT group_url, to_char(run_started_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day,
       sum(fetched)::int AS fetched, count(*)::int AS runs
     FROM ingest_group_runs
-    WHERE run_started_at >= ${from}::date
-      AND run_started_at < ${to}::date + interval '1 day'
+    WHERE (run_started_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     GROUP BY 1, 2`;
 
   const map = new Map<string, GroupDay>();
@@ -254,8 +262,7 @@ function funnelRows(from: string, to: string) {
     FROM posts p
     LEFT JOIN listings l ON l.listing_group = p.listing_group
     WHERE p.group_url IS NOT NULL
-      AND p.first_seen_at >= ${from}::date
-      AND p.first_seen_at < ${to}::date + interval '1 day'
+      AND (p.first_seen_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     GROUP BY p.group_url`;
 }
 
@@ -283,10 +290,9 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
     Array<{ group_url: string; fetched: number; runs: number; since: string }>
   >`
     SELECT group_url, sum(fetched)::int AS fetched, count(*)::int AS runs,
-      to_char(min(run_started_at), 'YYYY-MM-DD') AS since
+      to_char(min(run_started_at) AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS since
     FROM ingest_group_runs
-    WHERE run_started_at >= ${from}::date
-      AND run_started_at < ${to}::date + interval '1 day'
+    WHERE (run_started_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     GROUP BY group_url`;
 
   const paidFrom = paid.reduce<string | null>(

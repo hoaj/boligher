@@ -212,9 +212,12 @@ export function segControl(root, onChange) {
 /** The preset choices, whole days ending today. */
 export const PERIOD_PRESETS = [7, 14, 30, 90];
 
-// The server thinks in UTC dates (parsePeriod), so the presets must too — a
-// local date after midnight CET would light up no preset.
-const todayUtc = () => new Date().toISOString().slice(0, 10);
+// A day on these pages is a Danish day — that is what the server buckets and
+// bounds its periods by (parsePeriod), so the presets have to agree or one
+// lights up on a window the answer does not cover. en-CA is YYYY-MM-DD.
+const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" });
+export const dayKey = (date) => dayKeyFmt.format(date);
+const today = () => dayKey(new Date());
 
 /**
  * Fills a `.panel.filterbar` section with the shared period controls: the
@@ -238,7 +241,7 @@ export function periodBar(section, onChange) {
 
   for (const button of seg.querySelectorAll("button")) {
     button.addEventListener("click", () => {
-      const to = todayUtc();
+      const to = today();
       const days = Number(button.dataset.value);
       const from = new Date(Date.parse(to) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
       onChange(from, to);
@@ -256,7 +259,7 @@ export function periodBar(section, onChange) {
       toInput.value = to;
       const span = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
       for (const button of seg.querySelectorAll("button")) {
-        const on = to === todayUtc() && span === Number(button.dataset.value);
+        const on = to === today() && span === Number(button.dataset.value);
         button.classList.toggle("on", on);
         button.setAttribute("aria-pressed", String(on));
       }

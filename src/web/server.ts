@@ -692,14 +692,21 @@ async function storeUploadedImages(legacyId: string, images: DownloadedImage[]):
   );
 }
 
+const DANISH_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" });
 /**
- * The from/to query of the admin pages: whole days, inclusive. Anything
+ * The from/to query of the admin pages: whole DANISH days, inclusive. Anything
  * malformed falls back to the last `defaultDays` days rather than erroring —
  * a page always has a period.
+ *
+ * Danish and not UTC because that is what the queries bucket by: a cycle at
+ * 01:30 CEST belongs to the day the operator was asleep on, not the one before.
+ * en-CA is YYYY-MM-DD, and the presets in public/admin/admin.js count today the
+ * same way — the two have to flip together or a preset lights up on a window
+ * this function does not answer with.
  */
 function parsePeriod(url: URL, defaultDays: number): { from: string; to: string } {
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = DANISH_DAY.format(new Date());
   let from = url.searchParams.get("from") ?? "";
   let to = url.searchParams.get("to") ?? "";
   if (!DATE_RE.test(to)) to = today;

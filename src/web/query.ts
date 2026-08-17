@@ -699,6 +699,9 @@ export interface PricePoint {
   sqmN: number;
 }
 
+/** A bucket, or — where `date` is null — the total row the extra grouping set adds. */
+type SeriesRow = Omit<PricePoint, "date"> & { date: string | null };
+
 /**
  * Average and median rent over time for the same filters the list uses.
  *
@@ -717,6 +720,13 @@ export async function priceSeries(
   span: { first: string | null; last: string | null };
   points: PricePoint[];
   total: number;
+  /**
+   * Average and median over every row in from..to, measured in the same query
+   * as the buckets. Not foldable from them: a median does not aggregate, and an
+   * unweighted mean of the bucket means would let a day with one opslag count
+   * as much as a day with forty. Null where the period holds no price at all.
+   */
+  period: { avg: number | null; median: number | null; n: number };
 }> {
   const params: unknown[] = [];
   const bind = (value: unknown) => `$${params.push(value)}`;
@@ -748,7 +758,10 @@ export async function priceSeries(
   // without a size is absent from the average rather than counted as zero.
   const perSqm = `(l.rent_all_in / ${DISPLAYED_SQM})`;
   const statedSqm = `${DISPLAYED_SQM} > 0`;
-  const points = await sql.unsafe<PricePoint[]>(
+  // The second grouping set is the whole period, and it costs no round trip:
+  // the total row comes back beside the buckets with a null date. It has to be
+  // measured on the rows rather than folded from the buckets — see `period`.
+  const rows = await sql.unsafe<SeriesRow[]>(
     `SELECT to_char(date_trunc('${bucket}', ${OBSERVED_ON}), 'YYYY-MM-DD') AS date,
             round(avg(l.rent_all_in))::int AS avg,
             round(percentile_cont(0.5) WITHIN GROUP (ORDER BY l.rent_all_in))::int AS median,
@@ -760,13 +773,25 @@ export async function priceSeries(
      ${source}
        AND l.rent_all_in IS NOT NULL
        AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
-     GROUP BY 1 ORDER BY 1`,
+     GROUP BY GROUPING SETS ((1), ()) ORDER BY 1`,
     params,
   );
+  // The empty grouping set answers even when nothing matched, so the total row
+  // is always there — with a zero count and null figures.
+  const points = rows.filter((row): row is PricePoint => row.date !== null);
+  const whole = rows.find((row) => row.date === null);
 
   // A bucket nobody posted a price in is simply absent — the caller draws the
   // gap. Emitting a zero-rent point would be a lie about the market.
-  return { from, to, bucket, span, points, total: points.reduce((sum, p) => sum + p.n, 0) };
+  return {
+    from,
+    to,
+    bucket,
+    span,
+    points,
+    total: points.reduce((sum, p) => sum + p.n, 0),
+    period: { avg: whole?.avg ?? null, median: whole?.median ?? null, n: whole?.n ?? 0 },
+  };
 }
 
 /** One row as the API serves it. The detail page needs the same shape. */

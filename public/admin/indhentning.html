@@ -49,8 +49,8 @@
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, timeFmt, svgEl, topRoundedPath, tooltip, periodBar,
-  } from "/admin/admin.js?v=adm4";
+    adminPage, el, $, dayFmt, timeFmt, dayKey, svgEl, topRoundedPath, tooltip, periodBar,
+  } from "/admin/admin.js?v=adm5";
 
   // A run without finished_at was begun and never finalized. Recent enough,
   // it is still going; past any plausible runtime the process was killed —
@@ -79,7 +79,9 @@
       days.set(day, { day, okCount: 0, failCount: 0, runs: [] });
     }
     for (const run of runs) {
-      const entry = days.get(run.startedAt.slice(0, 10));
+      // Which DANISH day the run belongs to: the timestamp is UTC, so slicing
+      // its date put every run after 22:00 CEST on the day before, one bar off.
+      const entry = days.get(dayKey(new Date(run.startedAt)));
       if (!entry) continue;
       entry.runs.push(run);
       if (runState(run) === "ok") entry.okCount += 1;
