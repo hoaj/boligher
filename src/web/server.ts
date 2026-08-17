@@ -536,8 +536,10 @@ const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
   "12plus": "mere end 1 år", open: "ubegrænset", unknown: "periode ikke oplyst",
 };
-// The panel's four ticks first; the raw schema values below them are what a
-// hand-built link can still carry, and GENDER_BUCKET folds them into the four.
+// The panel's four ticks first. The raw schema values below them are the wire
+// tokens this filter took before the ticks existed: GENDER_BUCKET matches on the
+// four, so such a link now matches nothing — the labels are only here so one
+// that survives somewhere still reads in Danish rather than as a raw token.
 const GENDER_LABEL: Record<string, string> = {
   woman: "kvinde", man: "mand", other: "andet køn",
   unknown: "alle køn / ikke oplyst",

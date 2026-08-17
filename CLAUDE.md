@@ -185,9 +185,9 @@ that never busts the `/api/listings` cache.
 extraction, "the post doesn't say" is the most common value for half the fields.
 Turning it off is what made the previous version of this project unusable — a
 max-rent filter silently deleted every listing whose price the model couldn't
-read, and the author ended up hand-deleting rows. It covers numeric filters
-(NULL) *and* enum filters (sentinel strings `"unknown"` / `"any"`); both paths
-live in `oneOf`/`nullable` in `src/web/query.ts`. Five groups opt out —
+read, and the author ended up hand-deleting rows. It covers the numeric filters
+(NULL) — `nullable` in `src/web/query.ts`. It once covered enum filters too,
+through sentinel strings (`"unknown"` / `"any"`) in `oneOf`. Five groups opt out —
 Lejeperiode, Møblering, CPR-registrering, Boligform and Køn give the unknowns a
 visible tick instead; see below for why that keeps the rule rather than breaking
 it. Køn was the enum escape's last caller, so `oneOf` no longer takes an
