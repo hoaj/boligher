@@ -592,9 +592,13 @@ function listingWhere(
  * the series answers "what did this cost when it was posted" — the same split
  * isFresh() already lives on, which is why the two read differently on purpose.
  *
- * Known gap: facets() does not read it, so a hidden lejemål still counts toward
- * its own tick. Add it to the facet statements' visibility conjunction if hiding
- * ever becomes common enough for a count to be visibly off by one.
+ * facets() reads it too, and has to: a count printed beside a tick is what
+ * ticking it returns. Without it every sidebar number counted the hidden row —
+ * measured on a three-listing corpus, hiding one left "Nørrebro 1" over a grid
+ * saying "Ingen opslag matcher filtrene", "Værelse 2" over a list of one, and
+ * a totals line claiming three visible opslag under two. Same lie the Boligform
+ * escape used to tell, from the other direction.
+ * priceSeries stays the one statement that does NOT read it.
  */
 const NOT_HIDDEN =
   `NOT EXISTS (SELECT 1 FROM listing_reports lr
@@ -899,7 +903,8 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND l.neighborhood IS NOT NULL
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+        AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
     // The merged panel axis plus its shared-living refinement. Same combos the
     // forms clause in queryListings filters on, or the counts would lie.
@@ -916,7 +921,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`),
     // periodMatch verbatim, not a paraphrase: the number printed beside a tick
     // has to be the number of rows that ticking it returns. `unknown` is the
     // half of the corpus that states no length — printed as a note under the
@@ -930,7 +935,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.stay_min_months IS NULL))::int AS "unknown"
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`),
     // Møblering, same contract as the period counts: exact, not floors, because
     // the ticks partition the corpus. A GROUP BY rather than a column per value
     // so a new enum member shows up without editing this statement — the panel
@@ -938,7 +943,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ furnishing: string; n: number }>>(`
       SELECT coalesce(l.furnishing, 'unknown') AS furnishing, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
       GROUP BY 1`),
     // CPR-registrering, same shape again. The coalesce is what folds the rows
     // extracted before the field existed into 'unknown', so the tick's count is
@@ -946,7 +951,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ cpr: string; n: number }>>(`
       SELECT coalesce(l.cpr_registration, 'unknown') AS cpr, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
       GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
@@ -965,7 +970,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${PUBLIC_GATE}`),
+      WHERE ${PUBLIC_GATE} AND ${NOT_HIDDEN}`),
   ]);
 
   return {

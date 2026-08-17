@@ -1457,7 +1457,13 @@ async function handle(request: Request): Promise<Response> {
     }
     const body = await jsonBody(request);
     if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
-    const id = typeof body.id === "string" ? body.id : "";
+    // Length-bounded before it becomes a brake key. The counter is an in-process
+    // Map that only sheds entries above 5.000, so an unbounded id lets one
+    // unauthenticated sender park a megabyte of key per request: 200 requests
+    // carrying a 1 MB id took the web process from 62 to 271 MB, and the map
+    // does not start evicting until roughly 5 GB. A legacy_id is a Facebook
+    // number or a 17-character manual id, so 64 is room to spare.
+    const id = typeof body.id === "string" && body.id.length <= 64 ? body.id : "";
     const reason = typeof body.reason === "string" ? body.reason : "";
     if (!id || !REPORT_REASONS.has(reason)) {
       return json({ error: "Vælg hvad der er galt med opslaget" }, request, noStore, 422);
