@@ -534,20 +534,18 @@ const shapeModeration = (r: ModerationRow) => ({
 });
 
 /**
- * The admin queue plus the last 20 manual listings in any status — the recent
- * list exists for photo spot-checks, because the LLM only ever reads text.
+ * The admin queue: manual listings still awaiting review, oldest first. It used
+ * to carry a second list of the last 20 listings in any status, for photo
+ * spot-checks — photos never reach the spam model, so that list was the only
+ * pair of eyes on them. It was removed on request, and with it the mitigation
+ * CLAUDE.md's known-issues list used to name.
  */
-export async function moderationQueue(): Promise<{ pending: unknown[]; recent: unknown[] }> {
-  // sql.unsafe for the shared SELECT text; there is no user input in either.
-  const [pending, recent] = await Promise.all([
-    sql.unsafe<ModerationRow[]>(`${MODERATION_SELECT}
+export async function moderationQueue(): Promise<{ pending: unknown[] }> {
+  // sql.unsafe for the shared SELECT text; there is no user input in it.
+  const pending = await sql.unsafe<ModerationRow[]>(`${MODERATION_SELECT}
   WHERE ul.status = 'flagged'
-  ORDER BY ul.created_at`),
-    sql.unsafe<ModerationRow[]>(`${MODERATION_SELECT}
-  ORDER BY ul.created_at DESC
-  LIMIT 20`),
-  ]);
-  return { pending: pending.map(shapeModeration), recent: recent.map(shapeModeration) };
+  ORDER BY ul.created_at`);
+  return { pending: pending.map(shapeModeration) };
 }
 
 /**

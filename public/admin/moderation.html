@@ -19,13 +19,7 @@
       <div id="pending"></div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Seneste opslag</h2></div>
-      <div id="recent"></div>
-    </section>
-
-    <p class="foot">Spamkontrollen læser kun teksten — billederne ses kun her, så kig på dem.
-      Godkend gælder kun opslag, der afventer kontrol. Afvis er en nedtagning og er endelig.
+    <p class="foot">Godkend gælder kun opslag, der afventer kontrol. Afvis er en nedtagning og er endelig.
       Har udlejeren selv sat opslaget på pause, er det deres valg — det kan kun de selv ophæve.</p>
   </div>
 </main>
@@ -189,7 +183,6 @@
     const data = await api("/api/admin/moderation");
     if (!data) return false;
     renderList(api, $("#pending"), data.pending, "Intet afventer kontrol.");
-    renderList(api, $("#recent"), data.recent, "Ingen udlejer-opslag endnu.");
   }
 
   adminPage({ current: "moderation", onLoad: refresh });

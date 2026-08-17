@@ -1200,6 +1200,9 @@
     color: var(--muted);
   }
   .site-foot p { margin: 0; max-width: 78ch; font-size: 13px; line-height: 1.55; }
+  /* This page has no global anchor colour, so without this the one footer link
+     falls back to the UA blue — unreadable against --bg in dark mode. */
+  .site-foot a { color: var(--accent); }
 
   /* ---------- narrow ---------- */
 
@@ -1644,7 +1647,7 @@
 </main>
 
 <footer class="site-foot">
-  <p>De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. Listen opdateres én gang i døgnet.</p>
+  <p>De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. <a href="/grupper">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
 </footer>
 
 <script type="module">
@@ -2470,7 +2473,7 @@ function emptyState(suggestions = relaxable()) {
   if (!suggestions.length) {
     return notice(
       "Ingen opslag endnu",
-      "Vi har ingen boligopslag lige nu. Listen opdateres én gang i døgnet — prøv igen senere.",
+      "Vi har ingen boligopslag lige nu. Prøv igen senere.",
     );
   }
   const rest = suggestions.slice(1, 3);

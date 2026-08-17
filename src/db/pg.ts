@@ -371,5 +371,25 @@ export async function migrate(): Promise<void> {
         usd        double precision NOT NULL DEFAULT 0
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_apify_runs_started ON apify_runs(started_at DESC)`;
+
+    // Facebook groups suggested by visitors on /grupper. Deliberately NOT wired
+    // to GROUP_URLS: that array is code, a new entry needs a deploy, and it buys
+    // a ~14-day cold start of up to 300 posts against a hard $29/month Apify
+    // cap (src/config.ts). /admin/grupper only marks a row; a human adds the
+    // line. No index — the admin list is the only reader and it caps at 200.
+    await tx`
+      CREATE TABLE IF NOT EXISTS group_suggestions (
+        id         text PRIMARY KEY,
+        -- Canonicalised to https://www.facebook.com/groups/<id> at the boundary,
+        -- so counting how often one group was suggested is an equality test.
+        url        text NOT NULL,
+        note       text,
+        -- Only set when the suggester happened to be logged in; the box works
+        -- without an account, so most rows have none.
+        user_id    text REFERENCES users(id) ON DELETE SET NULL,
+        -- 'new' | 'handled' | 'rejected'
+        status     text NOT NULL DEFAULT 'new',
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`;
   });
 }

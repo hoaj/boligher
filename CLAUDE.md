@@ -490,11 +490,15 @@ the old file lacks silently falls back to the body font.
 - `contact_method` is extracted and stored but nothing reads it: the detail
   page's "Kontakt" row prints only email/phone, so a Facebook-only contact
   shows nothing. The outbound link to the post covers it, barely.
-- **Photos never pass the spam check.** The moderation LLM sees title and text
-  only, at create and at photo replace alike — an approved listing can swap in
-  any image without re-review. Mitigation: `/admin/moderation` also lists
-  recent manual listings with their photos for spot-checks, and reject is
-  terminal. LLM image moderation would be the fix.
+- **Photos never pass the spam check, and nothing else looks at them either.**
+  The moderation LLM sees title and text only, at create and at photo replace
+  alike — an approved listing can swap in any image without re-review.
+  `/admin/moderation` used to list the last 20 manual listings with their
+  photos, which was the one pair of eyes on them; that list was removed on
+  request in 2026-08, so there is now NO mitigation at all beyond reject being
+  terminal and someone happening to see the live card. The queue only shows
+  what is still `flagged`. LLM image moderation would be the fix; restoring the
+  recent list is the cheap half of it.
 - **A stranger can sign up with someone else's address, and if that person
   clicks the link in the mail, the squatter's row owns the address for good.**
   `/konto/bekraeft` treats "someone clicked" as proof of ownership by the
