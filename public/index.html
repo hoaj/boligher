@@ -12,8 +12,8 @@
      Same string in opslag.html — the two must move together. -->
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
 <style>
-  /* The results toolbar's measured height, read by the phone's filter overlay
-     and by the two anchors the skip link lands on. Local to this page, not
+  /* The results toolbar's measured height, read by the two anchors the skip
+     link lands on. Local to this page, not
      tokens.css: a token there costs a ?v= bump on every page that links it.
      This value is only the pre-JS fallback; the observer writes the real one. */
   :root { --listhead-h: 95px; }
@@ -234,6 +234,16 @@
     padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 40px;
   }
 
+  /* Beside the grid the panel is shown until it is put away — the opposite
+     default from the phone's overlay, which is why the two states are two
+     classes rather than one. Putting it away hands its 280px to the cards, so
+     the column track goes with it: left standing, the grid would keep the gap
+     and start the cards a third of the way in. */
+  @media (min-width: 861px) {
+    body.filters-hidden #filters { display: none; }
+    body.filters-hidden main { grid-template-columns: minmax(0, 1fr); }
+  }
+
   #filters {
     position: sticky;
     /* 12px below the header rather than flush against it — the stuck panel
@@ -357,8 +367,11 @@
   .field + .field { margin-top: 12px; }
   .field > span { font-size: 13px; color: var(--muted); }
 
-  /* The shared-living refinement sits under a rule: it narrows whatever is
-     ticked above it rather than being a fourth sibling. */
+  /* A rule marks a row that is not one of the group's own values: the opslag
+     that state none of them, and — in Boligform — the shared-living refinement,
+     which narrows whatever is ticked above rather than being another boligform.
+     The same rule in all four groups that have one, so a line means the same
+     thing wherever it appears: below it, the axis has stopped. */
   .check.split { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
   /* .check's display:flex outranks the UA's [hidden] rule, so the attribute
      needs its meaning restated — this is what keeps empty optional rows away. */
@@ -561,10 +574,11 @@
   .btn.primary:hover { filter: brightness(1.08); color: var(--panel); }
 
 
-  /* Both belong to the overlay: with the panel standing beside the grid, every
-     tick already redraws the cards in view, so a button promising to show them
-     is a step that leads nowhere. It comes back with the overlay below. */
-  #apply { display: none; }
+  /* The bar belongs to the overlay and to nothing else: with the panel standing
+     beside the grid, every tick already redraws the cards in view, so a button
+     promising to show them is a step that leads nowhere, and clearing has the
+     chip row above the results. It comes back with the overlay below. */
+  .filter-bar { display: none; }
 
   /* ---------- gem søgning ---------- */
 
@@ -698,13 +712,11 @@
   /* Shaped as a chip because a chip is what pressing it produces, and it takes
      the same accent as .chip.save at the other end of the row: both add rather
      than remove, so both drop the ✕. flex:none so the chip scroller beside it
-     takes all the slack instead. Two class selectors, not one: .chip's own
-     display comes later in the file and would otherwise put this on wide
-     screens, where the panel stands beside the grid with nothing to open — the
-     same trap the header band's comment used to describe. The 860px query turns
-     it on again with the same specificity. */
+     takes all the slack instead. On the row at every width: beside the grid the
+     press hides the panel rather than opening it, which is the width where a
+     280px column of controls is most often in the way of the cards it filters. */
   .chip.filter-toggle {
-    display: none;
+    display: inline-flex;
     flex: none;
     padding-right: 12px;
     border-color: var(--accent);
@@ -1212,10 +1224,6 @@
 
   @media (max-width: 860px) {
     main { grid-template-columns: minmax(0, 1fr); }
-    /* First item of the results toolbar now, not a header child, so nothing
-       has to park it on the right. */
-    .chip.filter-toggle { display: inline-flex; }
-    #apply { display: block; }
     /* One row at every phone width: the mark, the view switch, the burger. The
        two-cluster band this replaces wanted 358 of the 358px a 390px phone
        gives the row, and wrapped to a third below 376px — 141px of header. 8px
@@ -1305,23 +1313,27 @@
     #filters { display: none; }
     /* Opened, the panel used to join the flow above the cards — from anywhere
        but the top of the page the button appeared to do nothing. It overlays
-       the viewport below the header instead; the header stays visible, so the
-       button that opened the panel is also the one that closes it. inset, not
-       100vh: iOS's collapsing toolbars make vh lie about the visible height. */
+       the viewport below the header instead; the header stays visible, and the
+       bar at the foot of the overlay is the way out, together with Escape.
+       inset, not 100vh: iOS's collapsing toolbars make vh lie about the visible
+       height. */
     body.filters-open #filters {
       display: grid;
       position: fixed;
-      /* Below the toolbar, not below the header alone: the toolbar carries the
-         button that opened the panel, so it stays the one that closes it — and
-         the chips and the count now redraw above the panel, under the finger
-         that is ticking. */
-      inset: calc(var(--header-h) + var(--listhead-h)) 0 0;
-      z-index: 15;
+      /* Everything under the header, the results toolbar included: the toolbar
+         no longer carries the way out, and a panel starting under it began
+         16-24px too low at scroll offset 0 — there the bar is not yet stuck and
+         stands lower than the sticky position this used to measure from. Above
+         the toolbar's own z-index for the same reason. */
+      inset: var(--header-h) 0 0;
+      z-index: 18;
       max-height: none;
       overflow-y: auto;
       /* The desktop gutter-margin would drag the fixed overlay off-screen. */
       margin-left: 0;
-      padding: 14px clamp(16px, 3vw, 28px) 12px;
+      /* The bottom padding is the bar's own height: the last fieldset has to
+         end above it rather than under it, on a notched phone too. */
+      padding: 14px clamp(16px, 3vw, 28px) calc(70px + env(safe-area-inset-bottom));
     }
     /* The page behind the overlay must not scroll with it. hidden keeps the
        scroll offset frozen, so closing lands where the user left off. */
@@ -1334,14 +1346,27 @@
     body.filters-open::before {
       content: "";
       position: fixed;
-      /* Below the toolbar, not below the header alone: the toolbar carries the
-         button that opened the panel, so it stays the one that closes it — and
-         the chips and the count now redraw above the panel, under the finger
-         that is ticking. */
-      inset: calc(var(--header-h) + var(--listhead-h)) 0 0;
-      z-index: 14;
+      inset: var(--header-h) 0 0;
+      z-index: 17;
       background: var(--bg);
     }
+    /* Fixed, and a sibling of the panel rather than its last row, for the same
+       reason the underlay is one: the fade mask paints the whole element, so a
+       bar riding inside it would be faded out at exactly the edge it has to
+       stay readable at. Left ends the search, right ends the round. */
+    body.filters-open .filter-bar {
+      display: flex;
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 19;
+      gap: 10px;
+      padding: 10px clamp(16px, 3vw, 28px);
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+    }
+    /* Two equal halves, so neither wins the row at 320px. */
+    .filter-bar .btn { flex: 1; min-width: 0; }
   }
 
   /* The small-Android tier. The one-row header wants 311 of the 288px a 360px
@@ -1418,7 +1443,11 @@
 </header>
 
 <main>
-  <aside id="filters" aria-label="Filtre">
+  <!-- tabindex, so the overlay can hand focus to the panel itself the way a
+       dialog does: the button that opened it is behind the overlay and inert by
+       then, and a keyboard user left standing on it lands back at the top of the
+       document on the next Tab. -->
+  <aside id="filters" aria-label="Filtre" tabindex="-1">
     <!-- The panel's first line, because picking one rewrites every control
          below it. Filled from /api/agents and hidden until the account has a
          saved search — a lone "Ingen gemte søgninger" would be panel noise. -->
@@ -1451,7 +1480,7 @@
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus"><span>Hus</span><span class="count" data-form-count="hus"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks"><span>Anneks</span><span class="count" data-form-count="anneks"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus"><span>Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst"><span>Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst"><span>Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie"><span>Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
@@ -1528,10 +1557,11 @@
          two-week fremleje. A listing ticks every bucket its own range OVERLAPS,
          so that post answers both 6-12 mdr. and Mere end 1 år — see PERIODS in
          src/web/query.ts, which owns the boundaries for filter, counts and this
-         panel alike. The two ticks under the rule are not lengths: Ubegrænset is
-         a claim about the lease (an unstated upper bound is not a promise), and
-         Ikke oplyst is the half of the corpus that says nothing — a tick of its
-         own with its own count, rather than an invisible escape folded into
+         panel alike. Ubegrænset is a length like the four above it, not a rule
+         apart from them — a claim about the lease, since an unstated upper bound
+         is not a promise. Under the rule stands the one row that is no length at
+         all: Ikke oplyst, the half of the corpus that says nothing, a tick of
+         its own with its own count rather than an invisible escape folded into
          every other one. The six together partition the corpus. -->
     <fieldset>
       <legend>Lejeperiode</legend>
@@ -1539,8 +1569,8 @@
       <label class="check"><input type="checkbox" name="period" value="3to6" data-label="3-6 mdr."><span>3-6 mdr.</span><span class="count" data-period-count="3to6"></span></label>
       <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr."><span>6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
       <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år"><span>Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
-      <label class="check split"><input type="checkbox" name="period" value="open" data-label="ubegrænset"><span>Ubegrænset</span><span class="count" data-period-count="open"></span></label>
-      <label class="check"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst"><span>Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="open" data-label="ubegrænset"><span>Ubegrænset</span><span class="count" data-period-count="open"></span></label>
+      <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst"><span>Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
     <!-- Like Lejeperiode: the half of the corpus whose møblering the post never
@@ -1555,7 +1585,7 @@
       <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span><span class="count" data-furnishing-count="partly_furnished"></span></label>
       <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret"><span>Umøbleret</span><span class="count" data-furnishing-count="unfurnished"></span></label>
       <label class="check" data-optional-furnishing hidden><input type="checkbox" name="furnishing" value="tenant_choice" data-label="møblering valgfri"><span>Møblering valgfri</span><span class="count" data-furnishing-count="tenant_choice"></span></label>
-      <label class="check"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-furnishing-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-furnishing-count="unknown"></span></label>
     </fieldset>
 
     <!-- Whether the lejer may register their folkeregisteradresse — worth a
@@ -1569,7 +1599,7 @@
       <legend>CPR-registrering</legend>
       <label class="check"><input type="checkbox" name="cpr" value="allowed" data-label="cpr-registrering mulig"><span>Mulig</span><span class="count" data-cpr-count="allowed"></span></label>
       <label class="check"><input type="checkbox" name="cpr" value="not_allowed" data-label="cpr-registrering ikke mulig"><span>Ikke mulig</span><span class="count" data-cpr-count="not_allowed"></span></label>
-      <label class="check"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-cpr-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-cpr-count="unknown"></span></label>
     </fieldset>
 
     <fieldset>
@@ -1590,13 +1620,19 @@
       <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
     </fieldset>
 
-    <!-- The list already follows every tick, so this closes the round rather
-         than starting it: it shuts the overlay and puts the cards back. Hidden
-         where the panel is a sidebar — see #apply in the stylesheet. Clearing
-         lives in the chips above the results, where a single filter can be
-         dropped without throwing away the other six. -->
-    <button type="button" class="btn primary" id="apply">Vis lejemål</button>
   </aside>
+
+  <!-- The open overlay's bottom bar, and nothing else's: the panel now fills the
+       page under the header, so the toolbar's Filtre chip is covered and this is
+       the way out together with Escape. The list already follows every tick, so
+       "Vis" closes the round rather than starting it — it shuts the overlay and
+       puts the cards back — while "Nulstil søgning" is the chip row's "Ryd alle"
+       within reach of the thumb that is ticking. A sibling of the panel rather
+       than its last row; see .filter-bar in the stylesheet for why. -->
+  <div class="filter-bar">
+    <button type="button" class="btn" id="clearFilters">Nulstil søgning</button>
+    <button type="button" class="btn primary" id="apply">Vis lejemål</button>
+  </div>
 
   <section id="results" aria-label="Opslag">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
@@ -1606,8 +1642,8 @@
            header holds, it acts on the opslag on screen, which is what the rest
            of this row already is. Outside .chips, because that row scrolls
            sideways and the way to change the filters cannot be one of the
-           things that scrolls off. Hidden above 860px, where the panel stands
-           beside the grid with nothing to open. -->
+           things that scrolls off. On the row at every width: above 860px the
+           panel stands beside the grid, and the press puts it away. -->
       <button type="button" class="chip filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filters">Filtre</button>
       <div class="chips" id="chips"></div>
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
@@ -2015,6 +2051,14 @@ const sqmRange = rangeControl({
 
 /* ---------- filter state <-> URL ---------- */
 
+/* Two preferences that outlive the tab, and neither is ever truth: a locked-down
+   Safari throws on localStorage itself, not just on the write, so both ends
+   swallow and the page carries on with no memory at all. */
+const FILTERS_KEY = "filters";
+const PANEL_KEY = "filtersHidden";
+const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* privat tilstand */ } };
+const remembered = (key) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
+
 function currentParams() {
   const p = new URLSearchParams();
   for (const name of ["form", "shared", "neighborhood", "furnishing", "cpr", "period"]) {
@@ -2053,6 +2097,12 @@ function currentParams() {
 function writeUrl() {
   const qs = currentParams().toString();
   history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+  // The same canonical string is what the next visit boots from when the URL
+  // carries none — see the boot block. An emptied panel stores "" and clears the
+  // memory with it. Being the whole query string it remembers the sort and the
+  // view too, which is the point: someone who left on Prisudvikling comes back
+  // to it.
+  remember(FILTERS_KEY, qs);
 }
 
 function restore(p) {
@@ -2546,14 +2596,37 @@ function updateSummary(shown, truncated) {
       : `${nf.format(shown)} af ${nf.format(total)} opslag vist${suffix}`;
 }
 
+/* One button, two defaults: below 860px the panel is the overlay and starts
+   closed, above it the panel is the sidebar and starts open, so "is it open" is
+   a different question per width and the two states are two body classes rather
+   than one. */
+const wideFilters = matchMedia("(min-width: 861px)");
+const filtersOpen = () =>
+  wideFilters.matches
+    ? !document.body.classList.contains("filters-hidden")
+    : document.body.classList.contains("filters-open");
+
 /* The label names the panel, not the press — boligsiden's own wording, and a
    name that flipped between Vis and Skjul said twice over what aria-expanded
-   already carries. Only the count changes, so it stays one writer, called from
-   setFiltersOpen too. */
+   already carries. One writer for both, so a press, a load and a rotation
+   across the breakpoint cannot disagree about which state the button is in. */
 function updateToggle() {
   const active = activeFilters().length;
-  $("#filterToggle").textContent = `Filtre${active ? ` (${active})` : ""}`;
+  const toggle = $("#filterToggle");
+  toggle.textContent = `Filtre${active ? ` (${active})` : ""}`;
+  toggle.setAttribute("aria-expanded", String(filtersOpen()));
 }
+/* A rotation across the breakpoint with the overlay open leaves the sidebar
+   standing and the results behind an inert that has nothing over them any more.
+   The class goes with it, so rotating back does not reopen a panel nobody
+   asked for. */
+wideFilters.addEventListener("change", (event) => {
+  if (event.matches) {
+    document.body.classList.remove("filters-open");
+    $("#results").inert = false;
+  }
+  updateToggle();
+});
 
 /**
  * The button is reused rather than rebuilt: replaceChildren() removed the node
@@ -4066,6 +4139,11 @@ sortEl.addEventListener("change", debounced);
    action (setFiltersOpen puts the scroll offset back). */
 $("#apply").addEventListener("click", () => setFiltersOpen(false));
 
+/* The chip row's "Ryd alle", spelled out and within reach of the thumb that is
+   ticking — the chips are behind the overlay now. Same two calls, and the panel
+   stays open: clearing is where a search starts over, not where it ends. */
+$("#clearFilters").addEventListener("click", () => { clearAll(); load(); });
+
 for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
   $(id).addEventListener("click", () => {
     // Pressing the view already on screen is a no-op, not a re-entry: setView
@@ -4125,28 +4203,51 @@ new ResizeObserver(() => {
    user opened from is put back explicitly on close. */
 let scrollBehindFilters = 0;
 function setFiltersOpen(open) {
-  document.body.classList.toggle("filters-open", open);
-  $("#filterToggle").setAttribute("aria-expanded", String(open));
+  const overlay = !wideFilters.matches;
+  // Only the class for the width in force: the other one is inert behind its own
+  // media query, and leaving it alone is what carries a chosen state across a
+  // rotation and back.
+  document.body.classList.toggle(overlay ? "filters-open" : "filters-hidden", overlay ? open : !open);
+  if (overlay && open) {
+    scrollBehindFilters = window.scrollY;
+    // Focus into the panel the way a dialog does, and BEFORE the inert below:
+    // inert runs the focus fixup on the button that was just pressed, and the
+    // fixup drops focus to <body> — over anything moved there first if the two
+    // are the other way round. Beside the grid nothing moves and the toggle
+    // keeps focus, which is where it belongs.
+    filtersEl.focus({ preventScroll: true });
+  }
+  // The overlay covers the results whole now, and a Tab that lands on a control
+  // nobody can see is a focus the reader has lost. Cleared before the calls
+  // below, so closeAgentForm() can hand focus back to the chip that opened it.
+  $("#results").inert = overlay && open;
   updateToggle();
-  if (open) scrollBehindFilters = window.scrollY;
-  else {
+  // A view preference, deliberately not in the URL: a new query key would reach
+  // POST /api/agents through a saved search and be refused as "Ukendt filter".
+  if (!overlay) remember(PANEL_KEY, open ? "" : "1");
+  if (!open) {
     // The naming row is inside the panel, so closing the panel hides it — it
     // must not stay half-open behind a button that now reads "not expanded".
     closeAgentForm();
-    window.scrollTo(0, scrollBehindFilters);
+    // Beside the grid nothing was frozen, and scrolling the reader back to
+    // wherever they last opened the panel would be a jump out of nowhere.
+    if (overlay) window.scrollTo(0, scrollBehindFilters);
+    // The panel just left the page, taking the focused control with it. The
+    // button that closed it is the one place focus can honestly land — and on
+    // the phone that button was covered by the overlay, so it is also the one
+    // the reader has to be handed back to. preventScroll: the offset above is
+    // the last word on where the page stands.
+    $("#filterToggle").focus({ preventScroll: true });
   }
 }
 
-$("#filterToggle").addEventListener("click", () => {
-  setFiltersOpen(!document.body.classList.contains("filters-open"));
-});
+$("#filterToggle").addEventListener("click", () => setFiltersOpen(!filtersOpen()));
 
-// Escape closes like any overlay; focus returns to the button that opened it,
-// which may not hold focus when the press came from inside the panel.
+// Escape closes like any overlay — setFiltersOpen hands focus back to the button
+// that opened it, which may not hold focus when the press came from the panel.
 addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !document.body.classList.contains("filters-open")) return;
   setFiltersOpen(false);
-  $("#filterToggle").focus();
 });
 
 /* The panel clips scrolled-under rows mid-line; these classes drive the mask
@@ -4177,7 +4278,20 @@ const measure = (node, prop) => new ResizeObserver(() => {
 measure($(".site-header"), "--header-h");
 measure($(".listhead"), "--listhead-h");
 
-const boot = new URLSearchParams(location.search);
+/* A link always wins: a non-empty query string is someone's shared filters — an
+   agent mail sends people to exactly such a URL — and the last visit's own
+   filters must never overwrite it. Only when there is nothing to open on does
+   the memory answer. Two details worth knowing: /?login=fejl and /?opretagent=1
+   make the search non-empty, so an OAuth round boots without the memory (in
+   practice harmless — writeLoginHrefs carries the whole search back in `next`),
+   and restore() reads sort and view/from/to out of the same string, so the sort
+   and "I was last on Prisudvikling" are remembered too. */
+const boot = new URLSearchParams(location.search.slice(1) || remembered(FILTERS_KEY));
+
+// The panel's own visible/hidden state, which is not a filter and stays out of
+// both the URL and the string above. Before the first load(), so updateToggle()
+// reads the settled state and the sidebar never paints just to be taken away.
+if (remembered(PANEL_KEY) === "1") document.body.classList.add("filters-hidden");
 
 // The område boxes are the only filter control the markup does not ship with, so
 // the ones the URL asks for are seeded synchronously — otherwise the first
