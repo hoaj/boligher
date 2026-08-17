@@ -1217,7 +1217,9 @@
     /* The date inputs beside it are 44px for the thumb; a control in the same
        bar cannot be 29. */
     min-height: 44px;
-    padding: 7px 12px;
+    /* 10px, not 12: four presets at 12 are 284px wide beside a 246px panel, and
+       .seg cannot shrink — at 320 the last one hung off the right of the page. */
+    padding: 7px 10px;
     border: 0;
     background: var(--panel);
     color: var(--muted);
@@ -3785,7 +3787,7 @@ function renderChart() {
   // The numbers themselves, for anyone the svg is only an aria-label to. Still
   // .sr-only and still in the a11y tree: a <details> would be the nicer widget
   // but a closed one leaves the tree, which is the fallback itself.
-  const table = el("table", "sr-only");
+  const table = el("table");
   table.append(el("caption", null, `${m.label}: gennemsnit og median pr. periode`));
   const headRow = el("tr");
   for (const text of ["Periode", "Gennemsnit", "Median", "Opslag"]) {
@@ -3806,7 +3808,12 @@ function renderChart() {
   }
   table.append(thead, tbody);
 
-  panel.append(note, table);
+  // .sr-only on a wrapper, never on the table itself: a table takes its width
+  // from its caption and its cells, so the 1px box was laid out 373px wide and
+  // gave a 390px phone a sideways scroll of the whole page.
+  const offscreen = el("div", "sr-only");
+  offscreen.append(table);
+  panel.append(note, offscreen);
 }
 
 /** The period the payload chose is the one the two inputs show and are bounded by. */
