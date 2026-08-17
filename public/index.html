@@ -1631,7 +1631,12 @@
        than its last row; see .filter-bar in the stylesheet for why. -->
   <div class="filter-bar">
     <button type="button" class="btn" id="clearFilters">Nulstil søgning</button>
-    <button type="button" class="btn primary" id="apply">Vis lejemål</button>
+    <!-- aria-live, because the count in this label is the only one a screen
+         reader can still hear while the overlay is up: #summary carries the
+         page's own live region and sits inside the inert #results, which takes
+         it out of the accessibility tree. Silent where the bar is display:none,
+         so the two never announce the same tick twice. -->
+    <button type="button" class="btn primary" id="apply" aria-live="polite">Vis lejemål</button>
   </div>
 
   <section id="results" aria-label="Opslag">
@@ -4269,8 +4274,9 @@ new ResizeObserver(renderFilterFade).observe(filtersEl);
 
 // Neither band is a constant across zoom levels and widths, and the toolbar
 // hangs under the header, so whatever sticks or opens below them reads the
-// measured values. No feedback loop: --listhead-h feeds the phone overlay's top
-// edge and two scroll-margins, never the toolbar's own box.
+// measured values. No feedback loop: --listhead-h feeds the two scroll-margins
+// the skip link lands on, never the toolbar's own box. The phone overlay used to
+// read it too and now starts under the header alone.
 const measure = (node, prop) => new ResizeObserver(() => {
   const height = Math.round(node.getBoundingClientRect().height);
   if (height) document.documentElement.style.setProperty(prop, `${height}px`);
@@ -4278,15 +4284,20 @@ const measure = (node, prop) => new ResizeObserver(() => {
 measure($(".site-header"), "--header-h");
 measure($(".listhead"), "--listhead-h");
 
-/* A link always wins: a non-empty query string is someone's shared filters — an
-   agent mail sends people to exactly such a URL — and the last visit's own
-   filters must never overwrite it. Only when there is nothing to open on does
-   the memory answer. Two details worth knowing: /?login=fejl and /?opretagent=1
-   make the search non-empty, so an OAuth round boots without the memory (in
-   practice harmless — writeLoginHrefs carries the whole search back in `next`),
-   and restore() reads sort and view/from/to out of the same string, so the sort
-   and "I was last on Prisudvikling" are remembered too. */
-const boot = new URLSearchParams(location.search.slice(1) || remembered(FILTERS_KEY));
+/* A link always wins: a query string carrying filters is someone's shared search
+   — an agent mail sends people to exactly such a URL — and the last visit's own
+   filters must never overwrite it. Only when there is nothing to open on does the
+   memory answer. login and opretagent are the OAuth hand-off's own flags and not
+   filters, so a URL carrying nothing else is not a link: /?login=fejl is where a
+   cancelled consent screen lands, and counting it as one would not merely boot
+   unfiltered — load()'s writeUrl would then store that empty query and wipe the
+   memory for good. The flags are read out of `boot` further down, so they come
+   along either way. restore() also reads sort and view/from/to out of the same
+   string, so the sort and "I was last on Prisudvikling" are remembered too. */
+const search = new URLSearchParams(location.search);
+const shared = [...search.keys()].some((key) => key !== "login" && key !== "opretagent");
+const boot = shared ? search : new URLSearchParams(remembered(FILTERS_KEY));
+if (!shared) for (const [key, value] of search) boot.append(key, value);
 
 // The panel's own visible/hidden state, which is not a filter and stays out of
 // both the URL and the string above. Before the first load(), so updateToggle()
