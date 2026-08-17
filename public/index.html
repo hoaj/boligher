@@ -1734,6 +1734,25 @@
       <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-cpr-count="unknown"></span></label>
     </fieldset>
 
+    <!-- Hvem opslaget søger. Kun et værelse vælger sin lejer — et helt lejemål
+         lejes ud til den, der skriver under — så de tre første hak rammer i
+         praksis værelser. Skemaets seks værdier bliver fire hak: non-binær og
+         de to kombinationer deler "Andet", fordi ét hak pr. værdi ville stå med
+         tre permanente nuller. Sidste hak er skemaets "any", som betyder to
+         ting: et hentet opslag nævner ikke køn, mens en udlejer aktivt kan
+         vælge "Alle" i opret.html — etiketten siger begge dele frem for at
+         kalde et aktivt valg for tavshed. De fire partitionerer korpusset uden
+         overlap, så hvert tal er præcis det, hakket returnerer; se
+         GENDER_BUCKET i src/web/query.ts, som ejer opdelingen for både filter
+         og tælling. -->
+    <fieldset>
+      <legend>Køn</legend>
+      <label class="check"><input type="checkbox" name="gender" value="woman" data-label="kvinde"><span>Kvinde</span><span class="count" data-gender-count="woman"></span></label>
+      <label class="check"><input type="checkbox" name="gender" value="man" data-label="mand"><span>Mand</span><span class="count" data-gender-count="man"></span></label>
+      <label class="check"><input type="checkbox" name="gender" value="other" data-label="andet køn"><span>Andet</span><span class="count" data-gender-count="other"></span></label>
+      <label class="check split"><input type="checkbox" name="gender" value="unknown" data-label="alle køn / ikke oplyst"><span>Alle / ikke oplyst</span><span class="count" data-gender-count="unknown"></span></label>
+    </fieldset>
+
     <fieldset>
       <legend>Søg</legend>
       <label class="field">
@@ -1864,6 +1883,7 @@
  *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
  *       furnishing: { furnished, partly_furnished, unfurnished, tenant_choice, unknown },
  *       cpr: { allowed, not_allowed, unknown },
+ *       gender: { woman, man, other, unknown },   // four ticks, six schema values
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
  *
  *   GET /api/listings?<query params>
@@ -2266,7 +2286,7 @@ const remembered = (key) => { try { return localStorage.getItem(key) ?? ""; } ca
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["form", "shared", "neighborhood", "furnishing", "cpr", "period"]) {
+  for (const name of ["form", "shared", "neighborhood", "furnishing", "cpr", "gender", "period"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // Each slider's two end positions are "no floor" and "no cap", so a default
@@ -2360,6 +2380,8 @@ function activeFilters() {
   if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
   const cpr = checkedLabels("cpr");
   if (cpr.length) out.push(`fjerne CPR-registrering (${cpr.join(", ")})`);
+  const gender = checkedLabels("gender");
+  if (gender.length) out.push(`fjerne køn (${gender.join(", ")})`);
   const periods = checkedLabels("period");
   if (periods.length) out.push(`fjerne lejeperiode (${periods.join(", ")})`);
   if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
@@ -2392,7 +2414,7 @@ function chipsFor() {
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
 
-  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="period"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="period"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -3042,6 +3064,7 @@ async function loadFacets(boot) {
     renderCounts("period", data.periods);
     renderCounts("furnishing", data.furnishing);
     renderCounts("cpr", data.cpr);
+    renderCounts("gender", data.gender);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
@@ -4169,6 +4192,7 @@ function composedAgentName() {
   parts.push(...checkedValues("neighborhood"));
   parts.push(...checkedLabels("furnishing"));
   parts.push(...checkedLabels("cpr"));
+  parts.push(...checkedLabels("gender"));
   const rent = rangeLabel(...rentRange.values(), "kr.");
   if (rent) parts.push(rent);
   const sqm = rangeLabel(...sqmRange.values(), "kvm");
