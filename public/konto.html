@@ -1205,16 +1205,20 @@ function logoutSection() {
    the account would mean a migration, a field on /api/me and a round trip
    before the first paint, and would still not help a logged-out reader. The
    cost is that the choice does not follow the person from phone to laptop. */
+/* A locked-down Safari throws on localStorage itself, not just on the write —
+   the same trap index.html's remember/remembered swallow — and an uncaught
+   throw here takes the rest of renderAccount with it, including "Log ud". So
+   the root element carries the truth (the <head> script already copied the key
+   onto it), the DOM is written first, and only the remembering can fail. */
 const THEME_STORE = "boligher-theme";
-const readTheme = () => localStorage.getItem(THEME_STORE) ?? "auto";
+const readTheme = () => document.documentElement.dataset.theme ?? "auto";
 const writeTheme = (theme) => {
-  if (theme === "auto") {
-    localStorage.removeItem(THEME_STORE);
-    delete document.documentElement.dataset.theme;
-  } else {
-    localStorage.setItem(THEME_STORE, theme);
-    document.documentElement.dataset.theme = theme;
-  }
+  if (theme === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  try {
+    if (theme === "auto") localStorage.removeItem(THEME_STORE);
+    else localStorage.setItem(THEME_STORE, theme);
+  } catch { /* privat tilstand */ }
 };
 
 const THEMES = [["dark", "Mørkt"], ["light", "Lyst"], ["auto", "Følg systemet"]];
