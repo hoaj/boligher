@@ -583,6 +583,27 @@ function listingWhere(
   return where;
 }
 
+/**
+ * A lejemål an admin hid after a visitor reported it — most often "opslaget
+ * findes ikke længere". Deliberately NOT in listingWhere(): that one is shared
+ * verbatim with priceSeries, so a term added there would delete the listing
+ * from the chart as well, and what a landlord asked three weeks ago is still
+ * what the market cost that day. The list answers "what can I rent today" and
+ * the series answers "what did this cost when it was posted" — the same split
+ * isFresh() already lives on, which is why the two read differently on purpose.
+ *
+ * facets() reads it too, and has to: a count printed beside a tick is what
+ * ticking it returns. Without it every sidebar number counted the hidden row —
+ * measured on a three-listing corpus, hiding one left "Nørrebro 1" over a grid
+ * saying "Ingen opslag matcher filtrene", "Værelse 2" over a list of one, and
+ * a totals line claiming three visible opslag under two. Same lie the Boligform
+ * escape used to tell, from the other direction.
+ * priceSeries stays the one statement that does NOT read it.
+ */
+const NOT_HIDDEN =
+  `NOT EXISTS (SELECT 1 FROM listing_reports lr
+     WHERE lr.listing_group = l.listing_group AND lr.status = 'hidden')`;
+
 export async function queryListings(
   f: Filters,
   options: QueryOptions = {},
@@ -602,7 +623,7 @@ export async function queryListings(
   // its thumbnails, and one round trip per listing is the whole latency budget.
   const rows = await sql.unsafe<ListingRow[]>(
     `${LISTING_SOURCE}
-    WHERE ${where.join(" AND ")}
+    WHERE ${where.join(" AND ")} AND ${NOT_HIDDEN}
     ORDER BY ${order}, l.listing_group DESC
     LIMIT ${limit} OFFSET ${offset}`,
     params,
@@ -882,7 +903,8 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND l.neighborhood IS NOT NULL
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+        AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
     // The merged panel axis plus its shared-living refinement. Same combos the
     // forms clause in queryListings filters on, or the counts would lie.
@@ -899,7 +921,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`),
     // periodMatch verbatim, not a paraphrase: the number printed beside a tick
     // has to be the number of rows that ticking it returns. `unknown` is the
     // half of the corpus that states no length — printed as a note under the
@@ -913,7 +935,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.stay_min_months IS NULL))::int AS "unknown"
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}`),
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`),
     // Møblering, same contract as the period counts: exact, not floors, because
     // the ticks partition the corpus. A GROUP BY rather than a column per value
     // so a new enum member shows up without editing this statement — the panel
@@ -921,7 +943,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ furnishing: string; n: number }>>(`
       SELECT coalesce(l.furnishing, 'unknown') AS furnishing, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
       GROUP BY 1`),
     // CPR-registrering, same shape again. The coalesce is what folds the rows
     // extracted before the field existed into 'unknown', so the tick's count is
@@ -929,7 +951,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ cpr: string; n: number }>>(`
       SELECT coalesce(l.cpr_registration, 'unknown') AS cpr, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
       GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
@@ -948,7 +970,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${PUBLIC_GATE}`),
+      WHERE ${PUBLIC_GATE} AND ${NOT_HIDDEN}`),
   ]);
 
   return {
@@ -971,6 +993,8 @@ interface VersionRow {
   posts_n: number;
   user_listings_at: Date | string | null;
   user_listings_n: number;
+  reports_at: Date | string | null;
+  reports_n: number;
   today: string;
 }
 
@@ -998,6 +1022,11 @@ export async function dataVersion(): Promise<string> {
       -- Every UPDATE on user_listings sets updated_at = now() by hand.
       (SELECT max(updated_at)    FROM user_listings) AS user_listings_at,
       (SELECT count(*)::int      FROM user_listings) AS user_listings_n,
+      -- A hide is a visibility change like a moderation one, and it lives in
+      -- its own table: without it here the hidden listing stays in every warm
+      -- cache. Every UPDATE on listing_reports sets updated_at = now() by hand.
+      (SELECT max(updated_at)    FROM listing_reports) AS reports_at,
+      (SELECT count(*)::int      FROM listing_reports) AS reports_n,
       -- Expiry and freshness are functions of today, not of any table: without
       -- the date in the basis a cached 304 keeps serving yesterday's verdicts
       -- until the next ingest happens to move a timestamp.
@@ -1012,6 +1041,8 @@ export async function dataVersion(): Promise<string> {
     row?.posts_n ?? 0,
     iso(row?.user_listings_at) ?? "empty",
     row?.user_listings_n ?? 0,
+    iso(row?.reports_at) ?? "empty",
+    row?.reports_n ?? 0,
     row?.today ?? "",
   ].join("|");
 
