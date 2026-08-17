@@ -16,8 +16,11 @@
   --g5: #e87ba4;
   --g6: #008300;
 }
+/* Two dark blocks, same values: the media query is the OS default and steps
+   aside for an explicit light choice, [data-theme="dark"] is the explicit dark
+   one. Same shape as tokens.css, which explains it. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ok: #2f9e69;
     --bad: #e06c65;
     --g1: #3987e5;
@@ -27,6 +30,16 @@
     --g5: #d55181;
     --g6: #008300;
   }
+}
+:root[data-theme="dark"] {
+  --ok: #2f9e69;
+  --bad: #e06c65;
+  --g1: #3987e5;
+  --g2: #d95926;
+  --g3: #199e70;
+  --g4: #c98500;
+  --g5: #d55181;
+  --g6: #008300;
 }
 
 [hidden] { display: none !important; }
