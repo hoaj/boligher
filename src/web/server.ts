@@ -2,8 +2,8 @@ import { describe, sha256Hex, tooManyAttempts } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate } from "../admin";
-import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_NAMES, GROUP_URLS } from "../config";
+import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor } from "../admin";
+import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS } from "../config";
 import {
   PASSWORD_BUSY,
   authCallback,
@@ -760,9 +760,13 @@ async function handle(request: Request): Promise<Response> {
       }
       return json(await moderationQueue(), request, { "cache-control": "no-store" });
     }
-    // Visitor-suggested groups, newest first. `repeats` is a window count over
-    // the whole table, so a group suggested by five people reads as one row
-    // worth five voices rather than five rows worth one.
+    // Visitor-suggested groups, newest first — one row per suggestion, NOT per
+    // group, because each row carries its own note and its own status. Rows are
+    // deliberately not merged: `repeats` is a window count over the whole table
+    // that tells each row how many suggestions its group has in total, so five
+    // people suggesting one group is five rows all reading "foreslået 5 gange"
+    // — and marking that group handled is five clicks. Merge on url if that
+    // ever becomes the common case; the notes are what a merge has to keep.
     if (url.pathname === "/api/admin/forslag") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
@@ -1307,7 +1311,7 @@ async function handle(request: Request): Promise<Response> {
       // is the group's identity everywhere else, so a list that can drift away
       // from GROUP_URLS would be a page that lies about what the site reads.
       return json(
-        { groups: GROUP_URLS.map((groupUrl) => ({ url: groupUrl, name: GROUP_NAMES[groupUrl] ?? groupUrl })) },
+        { groups: GROUP_URLS.map((groupUrl) => ({ url: groupUrl, name: nameFor(groupUrl) })) },
         request,
         { "cache-control": "public, max-age=3600" },
       );
