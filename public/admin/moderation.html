@@ -21,6 +21,15 @@
 
     <p class="foot">Godkend gælder kun opslag, der afventer kontrol. Afvis er en nedtagning og er endelig.
       Har udlejeren selv sat opslaget på pause, er det deres valg — det kan kun de selv ophæve.</p>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Rapporterede lejemål</h2></div>
+      <div id="reports"></div>
+      <p class="foot">Skjul tager lejemålet af listen, søgningen og agent-mails med det samme — prishistorikken
+        bliver liggende, så kurven stadig kender den husleje, der blev bedt om dengang. Afvis lukker
+        rapporterne uden at ændre noget, og er også måden at vise et skjult lejemål igen. Opslaget kan ikke
+        hentes igen fra Facebook: aktøren tager kun gruppe-URL'er, ikke enkelte opslag.</p>
+    </section>
   </div>
 </main>
 
@@ -35,6 +44,13 @@
   .modtext { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; max-height: 14rem; overflow-y: auto; }
   .modactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .modactions .warntext { margin-left: 4px; }
+  /* The reported reasons, one line each with the visitor's own words under it. */
+  .reasons { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; }
+  .reasons li + li { margin-top: 4px; }
+  .reasons .modtext { margin: 2px 0 0; }
+  /* The 44px the site holds itself to. Scoped to this section rather than to
+     .modcard: the kontrol queue above is older and not mine to restyle. */
+  #reports .btn { min-height: 44px; }
 
   /* Native <dialog>: top layer, focus trap, Esc and an inert page behind it are
      the browser's job. Kept here rather than in admin.js because this is the
@@ -170,19 +186,95 @@
     ]);
   }
 
-  function renderList(api, host, rows, emptyText) {
+  /* ---------- rapporterede lejemål ---------- */
+
+  // Same values the form on /opslag/:id posts; the Danish lives in both pages.
+  const REPORT_REASON = {
+    gone: "Findes ikke længere",
+    price: "Forkert pris",
+    size: "Forkert størrelse",
+    area: "Forkert område eller boligform",
+    other: "Andet",
+  };
+
+  /* One card per lejemål, not per report: five people reporting the same gone
+     room is one decision. Visitor-authored notes go through el()'s textContent
+     — a stored XSS here would exfiltrate the admin key from localStorage. */
+  function reportCard(api, row) {
+    const error = el("span", { class: "warntext" });
+    const act = async (action) => {
+      error.textContent = "";
+      try {
+        const done = await api(`/api/admin/rapporter/${encodeURIComponent(row.id)}/${action}`, { method: "POST" });
+        if (done) await refresh(api);
+      } catch (e) {
+        error.textContent = String(e.message ?? e);
+      }
+    };
+
+    const actions = [];
+    if (row.hidden) {
+      // Afvis is the undo: it closes the reports, and with them the hide.
+      const show = el("button", { class: "btn", type: "button", text: "Vis lejemålet igen" });
+      show.addEventListener("click", () => act("afvis"));
+      actions.push(show);
+    } else {
+      const hide = el("button", { class: "btn btn-danger", type: "button", text: "Skjul lejemålet" });
+      hide.addEventListener("click", async () => {
+        const yes = await confirmDialog({
+          title: `Skjul “${row.title || row.id}”?`,
+          body: "Lejemålet forsvinder fra listen, søgningen og agent-mails med det samme. Prishistorikken bliver liggende, og du kan vise det igen herfra.",
+          confirmLabel: "Skjul lejemålet",
+        });
+        if (yes) act("skjul");
+      });
+      const dismiss = el("button", { class: "btn", type: "button", text: "Afvis rapporterne" });
+      dismiss.addEventListener("click", () => act("afvis"));
+      actions.push(hide, dismiss);
+    }
+    actions.push(el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis opslaget" }));
+    if (row.url) {
+      actions.push(el("a", { href: row.url, target: "_blank", rel: "noopener", text: "Facebook ↗" }));
+    }
+    actions.push(error);
+
+    const meta = [
+      row.reports === 1 ? "1 rapport" : `${row.reports} rapporter`,
+      row.lastAt ? `sidst ${timeFmt.format(new Date(row.lastAt))}` : "",
+    ].filter(Boolean);
+
+    const head = el("h3", { text: row.title || row.id });
+    if (row.hidden) head.append(" ", el("span", { class: "badge", text: "skjult" }));
+
+    return el("article", { class: "modcard" }, [
+      head,
+      el("p", { class: "modmeta" }, meta.map((text) => el("span", { text }))),
+      el("ul", { class: "reasons" }, (row.items ?? []).map((item) =>
+        el("li", {}, [
+          el("span", { text: REPORT_REASON[item.reason] ?? item.reason }),
+          el("span", { class: "subcell", text: item.at ? ` · ${timeFmt.format(new Date(item.at))}` : "" }),
+          ...(item.note ? [el("p", { class: "modtext", text: item.note })] : []),
+        ]))),
+      el("div", { class: "modactions" }, actions),
+    ]);
+  }
+
+  function renderList(host, rows, emptyText, build) {
     host.textContent = "";
     if (!rows.length) {
       host.append(el("p", { class: "empty", text: emptyText }));
       return;
     }
-    for (const row of rows) host.append(card(api, row));
+    for (const row of rows) host.append(build(row));
   }
 
   async function refresh(api) {
     const data = await api("/api/admin/moderation");
     if (!data) return false;
-    renderList(api, $("#pending"), data.pending, "Intet afventer kontrol.");
+    renderList($("#pending"), data.pending, "Intet afventer kontrol.", (row) => card(api, row));
+    const reported = await api("/api/admin/rapporter");
+    if (!reported) return false;
+    renderList($("#reports"), reported.reports, "Ingen rapporter.", (row) => reportCard(api, row));
   }
 
   adminPage({ current: "moderation", onLoad: refresh });

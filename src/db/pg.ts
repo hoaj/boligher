@@ -391,5 +391,34 @@ export async function migrate(): Promise<void> {
         status     text NOT NULL DEFAULT 'new',
         created_at timestamptz NOT NULL DEFAULT now()
       )`;
+
+    // Problems visitors report on a listing — "opslaget findes ikke længere"
+    // and friends. Rows are never deleted: 'hidden' is what takes the lejemål
+    // out of the grid (queryListings reads it; the price series deliberately
+    // does not), and 'dismissed' is the admin saying the report changed
+    // nothing — which is also the undo for a hide.
+    //
+    // updated_at is part of the ETag basis, exactly like user_listings: Postgres
+    // does not auto-touch it, so EVERY update here must set it by hand or a hide
+    // never busts the /api/listings cache and the listing stays in every warm one.
+    await tx`
+      CREATE TABLE IF NOT EXISTS listing_reports (
+        id            text PRIMARY KEY,
+        -- The cluster, resolved from whatever copy id the reporter was looking
+        -- at. Cascades with the canonical post, the way listings does.
+        listing_group text NOT NULL REFERENCES posts(legacy_id) ON DELETE CASCADE,
+        -- One of the allowlist in server.ts; anything free-form is the note.
+        reason        text NOT NULL,
+        note          text,
+        -- Only set when the reporter happened to be logged in; the form works
+        -- without an account, so most rows have none.
+        user_id       text REFERENCES users(id) ON DELETE SET NULL,
+        -- 'new' | 'hidden' | 'dismissed'
+        status        text NOT NULL DEFAULT 'new',
+        created_at    timestamptz NOT NULL DEFAULT now(),
+        updated_at    timestamptz NOT NULL DEFAULT now()
+      )`;
+    // Every listings request asks whether this cluster has a 'hidden' report.
+    await tx`CREATE INDEX IF NOT EXISTS idx_listing_reports ON listing_reports(listing_group, status)`;
   });
 }

@@ -583,6 +583,23 @@ function listingWhere(
   return where;
 }
 
+/**
+ * A lejemål an admin hid after a visitor reported it — most often "opslaget
+ * findes ikke længere". Deliberately NOT in listingWhere(): that one is shared
+ * verbatim with priceSeries, so a term added there would delete the listing
+ * from the chart as well, and what a landlord asked three weeks ago is still
+ * what the market cost that day. The list answers "what can I rent today" and
+ * the series answers "what did this cost when it was posted" — the same split
+ * isFresh() already lives on, which is why the two read differently on purpose.
+ *
+ * Known gap: facets() does not read it, so a hidden lejemål still counts toward
+ * its own tick. Add it to the facet statements' visibility conjunction if hiding
+ * ever becomes common enough for a count to be visibly off by one.
+ */
+const NOT_HIDDEN =
+  `NOT EXISTS (SELECT 1 FROM listing_reports lr
+     WHERE lr.listing_group = l.listing_group AND lr.status = 'hidden')`;
+
 export async function queryListings(
   f: Filters,
   options: QueryOptions = {},
@@ -602,7 +619,7 @@ export async function queryListings(
   // its thumbnails, and one round trip per listing is the whole latency budget.
   const rows = await sql.unsafe<ListingRow[]>(
     `${LISTING_SOURCE}
-    WHERE ${where.join(" AND ")}
+    WHERE ${where.join(" AND ")} AND ${NOT_HIDDEN}
     ORDER BY ${order}, l.listing_group DESC
     LIMIT ${limit} OFFSET ${offset}`,
     params,
@@ -971,6 +988,8 @@ interface VersionRow {
   posts_n: number;
   user_listings_at: Date | string | null;
   user_listings_n: number;
+  reports_at: Date | string | null;
+  reports_n: number;
   today: string;
 }
 
@@ -998,6 +1017,11 @@ export async function dataVersion(): Promise<string> {
       -- Every UPDATE on user_listings sets updated_at = now() by hand.
       (SELECT max(updated_at)    FROM user_listings) AS user_listings_at,
       (SELECT count(*)::int      FROM user_listings) AS user_listings_n,
+      -- A hide is a visibility change like a moderation one, and it lives in
+      -- its own table: without it here the hidden listing stays in every warm
+      -- cache. Every UPDATE on listing_reports sets updated_at = now() by hand.
+      (SELECT max(updated_at)    FROM listing_reports) AS reports_at,
+      (SELECT count(*)::int      FROM listing_reports) AS reports_n,
       -- Expiry and freshness are functions of today, not of any table: without
       -- the date in the basis a cached 304 keeps serving yesterday's verdicts
       -- until the next ingest happens to move a timestamp.
@@ -1012,6 +1036,8 @@ export async function dataVersion(): Promise<string> {
     row?.posts_n ?? 0,
     iso(row?.user_listings_at) ?? "empty",
     row?.user_listings_n ?? 0,
+    iso(row?.reports_at) ?? "empty",
+    row?.reports_n ?? 0,
     row?.today ?? "",
   ].join("|");
 

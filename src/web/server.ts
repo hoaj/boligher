@@ -717,6 +717,14 @@ function parsePeriod(url: URL, defaultDays: number): { from: string; to: string 
   return { from, to };
 }
 
+/**
+ * What a visitor may report about a listing. An allowlist, because the value is
+ * what the admin list groups and counts by — free text belongs in `note`, where
+ * it costs nobody an overview. Danish labels live in the two pages that print
+ * them (public/opslag.html and public/admin/moderation.html).
+ */
+const REPORT_REASONS = new Set(["gone", "price", "size", "area", "other"]);
+
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
   // TLS ends at the proxy, so absolute redirects and OAuth redirect URIs
@@ -815,6 +823,81 @@ async function handle(request: Request): Promise<Response> {
         UPDATE group_suggestions SET status = ${suggestion[2]!}
         WHERE id = ${decodeURIComponent(suggestion[1]!)}
         RETURNING id`;
+      if (!rows.length) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
+      return json({ ok: true }, request, { "cache-control": "no-store" });
+    }
+
+    // Visitor reports, grouped by the lejemål they are about rather than one row
+    // per report: the decision is about the listing, and five people reporting
+    // the same gone room is one decision, not five. 'dismissed' rows drop out
+    // entirely, so the list is bounded by what still needs a verdict plus what
+    // is currently hidden — which is what makes the hide undoable from here.
+    if (url.pathname === "/api/admin/rapporter") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "GET, HEAD" }, 405);
+      }
+      const rows = await sql<
+        Array<{
+          id: string;
+          reports: number;
+          last_at: Date;
+          hidden: boolean;
+          items: unknown;
+          url: string | null;
+          title: string | null;
+        }>
+      >`
+        SELECT r.listing_group AS id,
+               count(*)::int AS reports,
+               max(r.created_at) AS last_at,
+               bool_or(r.status = 'hidden') AS hidden,
+               jsonb_agg(jsonb_build_object('reason', r.reason, 'note', r.note, 'at', r.created_at)
+                         ORDER BY r.created_at DESC) AS items,
+               -- One row each on both sides, so max() is just "that row's value".
+               max(p.url) AS url,
+               max(l.derived->>'title') AS title
+        FROM listing_reports r
+        LEFT JOIN posts p ON p.legacy_id = r.listing_group
+        LEFT JOIN listings l ON l.listing_group = r.listing_group
+        WHERE r.status <> 'dismissed'
+        GROUP BY r.listing_group
+        ORDER BY max(r.created_at) DESC
+        LIMIT 200`;
+      return json(
+        {
+          reports: rows.map((r) => ({
+            id: r.id,
+            reports: r.reports,
+            lastAt: iso(r.last_at),
+            hidden: r.hidden,
+            items: r.items,
+            url: r.url,
+            title: r.title,
+          })),
+        },
+        request,
+        { "cache-control": "no-store" },
+      );
+    }
+    // Skjul takes the lejemål out of the grid, the search and every agent digest
+    // from the next request — its rows stay in the price series on purpose, see
+    // NOT_HIDDEN in query.ts. Afvis is both "the report was wrong" and the undo
+    // for a skjul, which is why one action pair covers three buttons.
+    const report = /^\/api\/admin\/rapporter\/([^/]+)\/(skjul|afvis)$/.exec(url.pathname);
+    if (report) {
+      if (request.method !== "POST") {
+        return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+      }
+      if (!sameOrigin(request, origin)) {
+        return json({ error: "Ugyldig anmodning" }, request, { "cache-control": "no-store" }, 403);
+      }
+      // updated_at by hand: it is the ETag basis, and a hide nobody's cache
+      // hears about is a hide that did not happen.
+      const rows = await sql<Array<{ listing_group: string }>>`
+        UPDATE listing_reports
+        SET status = ${report[2] === "skjul" ? "hidden" : "dismissed"}, updated_at = now()
+        WHERE listing_group = ${decodeURIComponent(report[1]!)} AND status <> 'dismissed'
+        RETURNING listing_group`;
       if (!rows.length) return json({ error: "Findes ikke" }, request, { "cache-control": "no-store" }, 404);
       return json({ ok: true }, request, { "cache-control": "no-store" });
     }
@@ -1357,6 +1440,51 @@ async function handle(request: Request): Promise<Response> {
     await sql`
       INSERT INTO group_suggestions (id, url, note, user_id)
       VALUES (${newId("gs")}, ${suggested}, ${note || null}, ${user?.id ?? null})`;
+    return json({ ok: true }, request, noStore);
+  }
+
+  // "Der er noget galt med det her opslag", from the bottom of /opslag/:id.
+  // Unauthenticated on purpose: the person who can see that a room is gone is
+  // rarely the person with an account. Above the global guard because it is a
+  // POST.
+  if (url.pathname === "/api/rapport") {
+    const noStore = { "cache-control": "no-store" };
+    if (request.method !== "POST") {
+      return json({ error: "Metoden er ikke understøttet" }, request, { allow: "POST" }, 405);
+    }
+    if (!sameOrigin(request, origin)) {
+      return json({ error: "Ugyldig anmodning" }, request, noStore, 403);
+    }
+    const body = await jsonBody(request);
+    if (!body) return json({ error: "Ugyldig anmodning" }, request, noStore, 400);
+    const id = typeof body.id === "string" ? body.id : "";
+    const reason = typeof body.reason === "string" ? body.reason : "";
+    if (!id || !REPORT_REASONS.has(reason)) {
+      return json({ error: "Vælg hvad der er galt med opslaget" }, request, noStore, 422);
+    }
+    const note = (typeof body.note === "string" ? body.note : "").trim().slice(0, 500);
+    // Keyed on the listing and never on the IP — Cloudflare appends to
+    // X-Forwarded-For and the Railway origin can be reached with Cloudflare out
+    // of the path entirely, so an IP key is one the sender re-picks per request
+    // (same rule as the login brake). What it buys: one opslag cannot be spammed
+    // into the admin list. What it costs: an attacker can still report many
+    // DIFFERENT opslag, one row each, and every one of them shows up as a
+    // separate card to dismiss.
+    // ponytail: no endpoint-wide fuse, unlike /api/grupper/forslag — add the same
+    // second counter if the queue is ever flooded across listings.
+    if (tooManyAttempts(`rapport:${id}`, 5, 60 * 60_000)) {
+      return json({ error: "Opslaget er lige blevet rapporteret. Tak — vi kigger på det" }, request, noStore, 429);
+    }
+    const user = await currentUser(request);
+    // The INSERT ... SELECT is the existence check: any copy's id resolves to
+    // its cluster, exactly as /api/listing/:id does, and an unknown id writes
+    // nothing rather than failing the foreign key with a 500.
+    const rows = await sql<Array<{ id: string }>>`
+      INSERT INTO listing_reports (id, listing_group, reason, note, user_id)
+      SELECT ${newId("lr")}, listing_group, ${reason}, ${note || null}, ${user?.id ?? null}
+      FROM posts WHERE legacy_id = ${id} AND listing_group IS NOT NULL
+      RETURNING id`;
+    if (!rows.length) return json({ error: "Opslaget findes ikke" }, request, noStore, 404);
     return json({ ok: true }, request, noStore);
   }
 

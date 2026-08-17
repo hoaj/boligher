@@ -236,6 +236,45 @@
 
   .provenance { font-size: 13px; line-height: 1.6; color: var(--muted); }
 
+  /* The lowest-weight control on the page — it sits under the provenance line,
+     not beside the CTA — but quiet is not the same as small: the summary is a
+     44px target with the shared focus ring, and <details> brings the open/close
+     state, the keyboard and the aria for free. */
+  .report { margin-top: 8px; }
+  .report > summary {
+    display: inline-flex; align-items: center;
+    min-height: 44px;
+    color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .report > summary:hover { color: var(--ink); }
+  .report form { display: grid; gap: 12px; max-width: 34rem; margin: 2px 0 8px; }
+  /* An author display beats the UA's [hidden] rule by origin, so the receipt
+     would otherwise print under a form that is still standing there. */
+  .report form[hidden] { display: none; }
+  .report fieldset { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
+  .report legend { padding: 0; }
+  /* A radio is 20px of hit area on its own; the row gives the label the rest. */
+  .report fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); }
+  .report input[type="radio"] { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+  .report .note-label { display: grid; gap: 4px; }
+  .report textarea {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 14px;
+    resize: vertical;
+  }
+  .report button {
+    justify-self: start;
+    min-height: 44px; padding: 0 18px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .report button:hover { border-color: var(--accent); color: var(--accent); }
+  .report button[disabled] { opacity: 0.6; cursor: default; }
+  .report-msg { margin: 0 0 8px; }
+  .report-msg.bad { color: var(--warn); }
+
   /* The owner's private preview of a hidden listing — quiet, but unmissable. */
   .owner-note {
     padding: 10px 14px; margin: 0 0 16px;
@@ -564,6 +603,96 @@ function aiFacts(l, d) {
   return dl;
 }
 
+/**
+ * The fixed things a visitor may report. The values are the server's allowlist
+ * (REPORT_REASONS in src/web/server.ts) and the Danish lives only here. Fixed
+ * choices rather than free text alone, because the admin list groups and counts
+ * by them — the textarea is where everything else goes.
+ */
+const REPORT_REASONS = [
+  ["gone", "Opslaget findes ikke længere"],
+  ["price", "Prisen er forkert"],
+  ["size", "Størrelsen er forkert"],
+  ["area", "Området eller boligformen er forkert"],
+  ["other", "Andet"],
+];
+
+/**
+ * The quiet way to say something is wrong. <details> rather than a hand-rolled
+ * panel: the open state, the keyboard and the aria are the browser's job, and
+ * the form underneath is plain HTML validation — the radio group is required,
+ * so the native message does the nagging. No login: the person who can see that
+ * a room is gone is rarely the person with an account.
+ */
+function reportBox(id) {
+  const box = el("details", "report");
+  box.append(el("summary", null, "Er der noget galt med opslaget?"));
+
+  const form = document.createElement("form");
+  const fieldset = document.createElement("fieldset");
+  fieldset.append(el("legend", null, "Hvad er der galt?"));
+  REPORT_REASONS.forEach(([value, label], i) => {
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "reason";
+    radio.value = value;
+    // One radio carrying `required` is what the browser checks for the whole
+    // group, so nothing here has to validate the choice itself.
+    if (i === 0) radio.required = true;
+    const row = el("label");
+    row.append(radio, label);
+    fieldset.append(row);
+  });
+  form.append(fieldset);
+
+  const noteLabel = el("label", "note-label");
+  noteLabel.append(el("span", null, "Uddyb hvis du vil (valgfrit)"));
+  const note = document.createElement("textarea");
+  note.rows = 3;
+  // The server trims to the same 500; saying so here saves a rejected send.
+  note.maxLength = 500;
+  noteLabel.append(note);
+  form.append(noteLabel);
+
+  const submit = el("button", null, "Send");
+  submit.type = "submit";
+  form.append(submit);
+
+  // In the DOM from the start, so a screen reader announces the receipt as a
+  // change inside a live region rather than as markup it may never revisit.
+  const msg = el("p", "report-msg");
+  msg.setAttribute("role", "status");
+  msg.tabIndex = -1;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    msg.className = "report-msg";
+    msg.textContent = "";
+    try {
+      const res = await fetch("/api/rapport", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, reason: form.reason.value, note: note.value }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || "Rapporten kunne ikke sendes. Prøv igen.");
+      form.hidden = true;
+      // No promise of an answer: nobody writes back, and saying so is kinder
+      // than leaving the reader waiting for a mail.
+      msg.textContent = "Tak. Vi kigger på opslaget. Du får ikke svar tilbage.";
+      msg.focus();
+    } catch (error) {
+      submit.disabled = false;
+      msg.className = "report-msg bad";
+      msg.textContent = String(error.message ?? error);
+    }
+  });
+
+  box.append(form, msg);
+  return box;
+}
+
 function render(l) {
   const d = l.derived ?? {};
   const main = $("#main");
@@ -649,6 +778,7 @@ function render(l) {
   prov.append(el("p", null, l.source === "manual"
     ? "Oplysningerne er indtastet af udlejeren og ikke kontrolleret af boligher."
     : "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord."));
+  prov.append(reportBox(l.id));
   main.append(prov);
 }
 
