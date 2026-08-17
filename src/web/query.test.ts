@@ -82,6 +82,15 @@ test("a one-ended range keeps its one end and gains no other", () => {
   expect(serializeFilters(f)).toBe("rentMax=9000&roomSqmMin=15");
 });
 
+// The køn ticks are the panel's own four keys, not the six schema values, so
+// the round trip is what keeps a stored søgning matching what it was ticked as.
+test("the køn ticks round-trip", () => {
+  const query = "gender=woman&gender=other&gender=unknown";
+  const f = parseFilters(new URL(`https://x/api/listings?${query}`));
+  expect(f.gender).toEqual(["woman", "other", "unknown"]);
+  expect(serializeFilters(f)).toBe(query);
+});
+
 test("a period ending before the archive begins is empty, not negative", () => {
   const { from, to, bucket } = resolvePeriod({ from: "2020-01-01", to: "2020-12-31" }, SPAN, TODAY);
   expect([from, to]).toEqual(["2020-01-01", "2020-12-31"]);

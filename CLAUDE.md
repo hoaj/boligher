@@ -187,11 +187,12 @@ Turning it off is what made the previous version of this project unusable — a
 max-rent filter silently deleted every listing whose price the model couldn't
 read, and the author ended up hand-deleting rows. It covers numeric filters
 (NULL) *and* enum filters (sentinel strings `"unknown"` / `"any"`); both paths
-live in `oneOf`/`nullable` in `src/web/query.ts`. Four groups opt out —
-Lejeperiode, Møblering, CPR-registrering and Boligform give the unknowns a
+live in `oneOf`/`nullable` in `src/web/query.ts`. Five groups opt out —
+Lejeperiode, Møblering, CPR-registrering, Boligform and Køn give the unknowns a
 visible tick instead; see below for why that keeps the rule rather than breaking
-it. `oneOf`'s enum escape is down to gender's `"any"`, so a new group with counts
-should not reach for it.
+it. Køn was the enum escape's last caller, so `oneOf` no longer takes an
+unknown token at all: `includeUnknown` is a numeric-only flag now, and a new
+group with counts has nothing to reach for.
 
 **Expiry is computed in the query, never stored.** It depends on today's date,
 so a stored verdict freezes at extraction time and stale rooms stay on the front
@@ -250,8 +251,8 @@ the "Ubegrænset" and "Ikke oplyst" ticks can never claim the same row.
 "Ubegrænset" reads `lease_term`, not a missing maximum: "mindst 6 måneder" is
 not the same offer as "ubegrænset lejeperiode".
 
-**Lejeperiode, Møblering, CPR-registrering and Boligform are the four filter
-groups that do not
+**Lejeperiode, Møblering, CPR-registrering, Boligform and Køn are the five
+filter groups that do not
 consult `includeUnknown`** — their ticks partition the corpus, so the half that
 states nothing has its own labelled tick with its own count instead of being
 folded invisibly into every other one. That is the spirit of `includeUnknown`,
@@ -274,6 +275,16 @@ deliberately does *not* do: `form=unknown` stays literal (`dwelling IS NULL OR
 reaches the visitor through the "Kun kollektiv/kollegie" refinement rather than
 being relabelled unstated; and the form chain stays an allowlist, so an
 unrecognised `?form=` is ignored exactly as before instead of narrowing to zero.
+
+Køn joined them last, and it folds six schema values into four ticks:
+non-binær and the two combinations share "Andet" rather than each standing at a
+permanent zero, and they deliberately do not also count under Kvinde or Mand —
+a row two ticks both claim is not a partition. Its last tick is `any`, which
+means two different things: a scraped post that never mentions køn, and a
+landlord who actively picked "Alle" in `opret.html`. It is labelled "Alle /
+ikke oplyst" for that reason; a bare "Ikke oplyst" would call an active choice
+silence. `GENDER_BUCKET` in `query.ts` is the one expression the filter and its
+facet count both read.
 
 **`open_ended` from the model is verified against the post text.** It hands the
 label out for the mere absence of an end date: 8 of 23 open-ended rows had no

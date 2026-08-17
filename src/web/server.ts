@@ -536,8 +536,12 @@ const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
   "12plus": "mere end 1 år", open: "ubegrænset", unknown: "periode ikke oplyst",
 };
+// The panel's four ticks first; the raw schema values below them are what a
+// hand-built link can still carry, and GENDER_BUCKET folds them into the four.
 const GENDER_LABEL: Record<string, string> = {
-  woman: "kvinde", man: "mand", nonbinary: "non-binær",
+  woman: "kvinde", man: "mand", other: "andet køn",
+  unknown: "alle køn / ikke oplyst",
+  nonbinary: "non-binær",
   woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
 };
 

@@ -35,6 +35,11 @@ export interface Filters {
    * consulted — see the clause in queryListings().
    */
   cpr: string[];
+  /**
+   * The panel's four ticks, not the six schema values: "woman", "man", "other"
+   * and "unknown" — see GENDER_BUCKET, which maps between them for the filter
+   * and its facet count alike.
+   */
   gender: string[];
   /**
    * Whether a listing with no value for an active numeric filter still shows.
@@ -236,6 +241,28 @@ const HOME_FORMS = new Set(["lejlighed", "hus", "anneks", "kolonihave"]);
 const DWELLING_UNKNOWN = "(l.dwelling IS NULL OR l.dwelling = 'unknown')";
 
 /**
+ * Six schema values, four ticks. Non-binær and the two combinations share
+ * "Andet" because a tick per value would print three permanent zeroes: the
+ * corpus holds none of them, and a searcher who is neither kvinde nor mand
+ * looks on the same shelf either way. The three combinations deliberately do
+ * NOT also count under Kvinde or Mand — a tick that claimed a row another tick
+ * claims too is a partition that isn't one.
+ *
+ * The last bucket carries `any` and the NULL of a row extracted before the
+ * generated column existed. `any` means two things: a scraped post that states
+ * no rule (seeking_gender in src/schema.ts) and a landlord who deliberately
+ * chose "Alle" in opret.html. The tick is labelled with both rather than
+ * calling an active choice silence.
+ *
+ * One expression for the filter AND its facet count, like periodMatch: a
+ * number printed beside a tick has to be what ticking it returns.
+ */
+const GENDER_BUCKET = `(CASE
+    WHEN l.gender IN ('woman', 'man') THEN l.gender
+    WHEN l.gender IS NULL OR l.gender = 'any' THEN 'unknown'
+    ELSE 'other' END)`;
+
+/**
  * Expiry is a question about today, not a fact about the row. Evaluating it in
  * the query means a listing lapses on the morning its deadline passes, with no
  * re-extraction and no cron; the alternative froze the answer at extraction
@@ -409,25 +436,17 @@ function listingWhere(
   }
 
   /**
-   * `unknownToken` is how this column spells "the post does not say" — the
-   * schema uses sentinel strings for enums where it uses NULL for numbers.
-   * Without it, `includeUnknown` only covered half the filters: ticking "Alle
-   * køn" silently dropped every listing whose preference the model could not
-   * read, which is the exact failure the flag exists to prevent.
-   *
-   * Only the groups the sidebar prints no count for still use it. A group with
-   * counts gives its unknowns a labelled tick instead — see Boligform,
-   * Møblering and Lejeperiode below — because a fold makes the number beside a
-   * tick disagree with the number of rows ticking it returns.
+   * A plain IN over an enum column. It used to take an `unknownToken` that let
+   * `includeUnknown` widen the match to the rows the model could not read —
+   * the enum half of the flag. Every group that survives here prints no count,
+   * and every group that does print one now spells its unknowns out as a
+   * labelled tick of its own instead (Boligform, Møblering, CPR and Køn below),
+   * because a fold makes the number beside a tick disagree with the number of
+   * rows ticking it returns. Køn was the escape's last caller.
    */
-  const oneOf = (column: string, values: string[], unknownToken?: string) => {
+  const oneOf = (column: string, values: string[]) => {
     if (!values.length) return;
-    const list = values.map((v) => bind(v)).join(",");
-    const escape =
-      unknownToken && f.includeUnknown
-        ? ` OR ${column} IS NULL OR ${column} = ${bind(unknownToken)}`
-        : "";
-    where.push(`(${column} IN (${list})${escape})`);
+    where.push(`(${column} IN (${values.map((v) => bind(v)).join(",")}))`);
   };
   // Neighborhood and record_type have no unknown token: a listing with no
   // neighborhood is already out of scope, and record_type is the scope gate.
@@ -496,7 +515,15 @@ function listingWhere(
     }
     if (parts.length) where.push(`(${parts.join(" OR ")})`);
   }
-  oneOf("l.gender", f.gender, "any");
+  /**
+   * Køn partitions the corpus the same way, and needed it most: 344 of the 372
+   * visible opslag carry `any`, so the escape this clause replaced made
+   * "Kvinde 22" return the whole page. GENDER_BUCKET is shared with the facet
+   * count, so the four ticks and their four numbers cannot drift.
+   */
+  if (f.gender.length) {
+    where.push(`${GENDER_BUCKET} IN (${f.gender.map((v) => bind(v)).join(",")})`);
+  }
 
   /**
    * Lejeperiode: month buckets ORed together, plus two ticks that are not
@@ -899,7 +926,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, furnishRows, cprRows, totalRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -953,6 +980,14 @@ export async function facets(): Promise<unknown> {
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
       GROUP BY 1`),
+    // Køn, folded to the panel's four ticks by GENDER_BUCKET — the same
+    // expression the filter matches on, so each number is what ticking it
+    // returns rather than a paraphrase that can drift from it.
+    sql.unsafe<Array<{ gender: string; n: number }>>(`
+      SELECT ${GENDER_BUCKET} AS gender, count(*)::int AS n FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}
+      GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
     // sidebar would count hidden manual listings and disagree with the list.
@@ -979,6 +1014,10 @@ export async function facets(): Promise<unknown> {
     periods: periodRows[0] ?? {},
     furnishing: Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])),
     cpr: Object.fromEntries(cprRows.map((r) => [r.cpr, r.n])),
+    // Seeded at zero, because a GROUP BY only emits the buckets that exist and
+    // "Andet" is empty most days: without this its tick would stand with no
+    // number at all beside three that have one, and never dim itself.
+    gender: { woman: 0, man: 0, other: 0, unknown: 0, ...Object.fromEntries(genderRows.map((r) => [r.gender, r.n])) },
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
   };
