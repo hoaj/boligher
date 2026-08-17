@@ -1401,13 +1401,19 @@ async function handle(request: Request): Promise<Response> {
     }
     const token = url.searchParams.get("token") ?? "";
     const rows = token
-      ? await sql<Array<{ id: string; name: string }>>`
-          SELECT id, name FROM agents WHERE unsubscribe_token = ${token}`
+      ? await sql<Array<{ id: string; name: string; lang: Lang | null }>>`
+          SELECT a.id, a.name, u.lang
+          FROM agents a JOIN users u ON u.id = a.user_id
+          WHERE a.unsubscribe_token = ${token}`
       : [];
+    const agent = rows[0];
+    // This page is only ever reached from a digest, and that digest was written
+    // in the owner's language — so the confirmation answers in the same one
+    // rather than in whatever the mail client's browser happens to send.
+    if (agent?.lang) lang = agent.lang;
     // The one link in the sentence, so the account page keeps its own name in
     // both languages instead of "Min konto" surviving inside an English line.
     const accountLink = `<a href="/konto">${t(lang, "myAccount")}</a>`;
-    const agent = rows[0];
     if (!agent) {
       // 200 on POST so a One-Click provider retrying a deleted agent's token
       // gets a terminal answer instead of hammering the endpoint.

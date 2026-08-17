@@ -24,7 +24,13 @@ const DIGEST_ROWS = 20;
  */
 const DIGEST_LIMIT = 200;
 
-const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+// The grouping separator follows the mail's language, not the container's:
+// "6.500 kr." is 6.5 kr. to an English reader. Same rule as buildFormats() in
+// public/konto.html.
+const NF: Record<Lang, Intl.NumberFormat> = {
+  da: new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 }),
+  en: new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }),
+};
 
 interface AgentRow {
   id: string;
@@ -64,18 +70,18 @@ const titleOf = (l: DigestListing, lang: Lang): string =>
   asString(l.derived?.title) ?? asString(l.title) ?? t(lang, "digestFallbackTitle");
 
 /** "Nørrebro · 6.500 kr. · 14 kvm" — same figures the card prints. */
-function detailsOf(l: DigestListing): string {
+function detailsOf(l: DigestListing, lang: Lang): string {
   const parts: string[] = [];
   const hood = asString(l.neighborhood);
   if (hood) parts.push(hood);
   const rent = asNumber(l.derived?.rent_all_in_dkk);
-  if (rent !== null) parts.push(`${nf.format(rent)} kr.`);
+  if (rent !== null) parts.push(`${NF[lang].format(rent)} ${t(lang, "unitKr")}`);
   // A room offer's size is its room, never the whole home — see DISPLAYED_SQM.
   const sqm =
     l.record_type === "room_offer"
       ? asNumber(l.room_sqm)
       : (asNumber(l.room_sqm) ?? asNumber(l.home_sqm));
-  if (sqm !== null) parts.push(`${nf.format(sqm)} kvm`);
+  if (sqm !== null) parts.push(`${NF[lang].format(sqm)} ${t(lang, "unitSqm")}`);
   return parts.join(" · ");
 }
 
@@ -95,7 +101,7 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
 
   const htmlRows = shown
     .map((l) => {
-      const details = detailsOf(l);
+      const details = detailsOf(l, lang);
       return (
         `<p style="margin: 0 0 0.75rem">` +
         `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`)}" style="font-weight: 600">${escapeHtml(titleOf(l, lang))}</a>` +
@@ -119,7 +125,7 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
 
   const textRows = shown
     .map((l) => {
-      const details = detailsOf(l);
+      const details = detailsOf(l, lang);
       return `${titleOf(l, lang)}${details ? `\n${details}` : ""}\n${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`;
     })
     .join("\n\n");

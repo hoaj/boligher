@@ -52,6 +52,9 @@ const DA = {
   adminKeyBad: "Adgangsnøglen mangler eller er forkert",
   toFrontPage: "Til forsiden",
   myAccount: "Min konto",
+  // The same two units public/konto.html spells out; the digest prints them.
+  unitKr: "kr.",
+  unitSqm: "kvm",
 
   // --- login, signup, reset ---
   notAnEmail: "Det ligner ikke en mailadresse",
@@ -153,6 +156,8 @@ const EN: Partial<Record<Key, string>> = {
   adminKeyBad: "The access key is missing or wrong",
   toFrontPage: "To the front page",
   myAccount: "My account",
+  unitKr: "kr.",
+  unitSqm: "sqm",
 
   notAnEmail: "That does not look like an email address",
   passwordTooShort: "The password must be at least {n} characters",

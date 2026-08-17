@@ -1087,8 +1087,12 @@ function langChoices(rerender) {
     const button = el("button", "btn choice", label);
     button.type = "button";
     button.setAttribute("aria-pressed", String(value === LANG));
+    // No "already selected, nothing to do" shortcut: LANG can be English
+    // because the BROWSER is, while users.lang is still NULL — and then the
+    // nightly digest, which has no Accept-Language to read, goes out in Danish
+    // under a tick that says English. Pressing the marked button is how that
+    // visitor writes the choice down, so the press has to reach the server.
     button.addEventListener("click", async () => {
-      if (value === LANG) return;
       err.textContent = "";
       for (const b of choices.querySelectorAll("button")) b.disabled = true;
       const { ok, data } = await postJson("/api/me/lang", { lang: value });
