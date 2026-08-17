@@ -7,10 +7,14 @@
 <meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
 <title>boligher — boligopslag i København</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+<!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
+     i OS-temaet først og skifter så. /konto skriver værdien. -->
+<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
 <!-- Bump ?v= whenever tokens.css changes: Cloudflare edge-caches CSS for
      hours regardless of origin cache headers, so only a new URL is a new file.
-     Same string in opslag.html — the two must move together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen3">
+     Ten pages link it — the five other public ones and the four under /admin —
+     and they all have to carry the same string. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
 <style>
   /* The results toolbar's measured height, read by the two anchors the skip
      link lands on. Local to this page, not
@@ -781,7 +785,8 @@
   }
   .chip.danger::after { content: none; }
   .chip.danger:hover { border-color: var(--danger); color: var(--danger); }
-  @media (prefers-color-scheme: dark) { .chip.danger { --danger: #e06c65; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.danger { --danger: #e06c65; } }
+  :root[data-theme="dark"] .chip.danger { --danger: #e06c65; }
   /* The two action chips are rendered at every moment, so with nothing filtering
      they are disabled rather than absent — appearing under the thumb the instant
      the first box is ticked is how the bar used to change height mid-tap. Last
@@ -818,7 +823,8 @@
     font-weight: 600;
   }
   .btn.danger:hover { filter: brightness(1.08); color: var(--panel); }
-  @media (prefers-color-scheme: dark) { .btn.danger { --danger: #e06c65; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { --danger: #e06c65; } }
+  :root[data-theme="dark"] .btn.danger { --danger: #e06c65; }
   /* Shaped as a chip because a chip is what pressing it produces, and it takes
      the same accent as .chip.save at the other end of the row: both add rather
      than remove, so both drop the ✕. flex:none so the chip scroller beside it
@@ -1145,8 +1151,9 @@
      tokens.css, which nine pages would have to bump a ?v= for. */
   :root { --series-avg: #0f6d45; --series-median: #3060b8; }
   @media (prefers-color-scheme: dark) {
-    :root { --series-avg: #43a072; --series-median: #5b8fdc; }
+    :root:not([data-theme="light"]) { --series-avg: #43a072; --series-median: #5b8fdc; }
   }
+  :root[data-theme="dark"] { --series-avg: #43a072; --series-median: #5b8fdc; }
 
   /* The cards stay in the DOM behind the chart, so coming back costs no request
      and keeps the offset the reader left at. display, not the hidden attribute:
@@ -1526,14 +1533,20 @@
   /* A bright white floor plan on a near-black page is the eye strain the dark
      palette exists to avoid; hover — or, where there is none, the tap — restores
      the photo so it can still be judged. Without the :active half a phone in
-     dark mode had no state left that cleared the dim at all. */
+     dark mode had no state left that cleared the dim at all.
+     The dim is a token so the three theme states swap one value instead of
+     repeating the three selectors under each; in light it is `none`, so the
+     rules below are inert rather than absent. */
+  :root { --thumb-dim: none; }
   @media (prefers-color-scheme: dark) {
-    .thumb img { filter: brightness(0.88); transition: filter 0.12s ease; }
-    @media (hover: hover) {
-      .card:hover .thumb img { filter: none; }
-    }
-    .card:active .thumb img { filter: none; }
+    :root:not([data-theme="light"]) { --thumb-dim: brightness(0.88); }
   }
+  :root[data-theme="dark"] { --thumb-dim: brightness(0.88); }
+  .thumb img { filter: var(--thumb-dim); transition: filter 0.12s ease; }
+  @media (hover: hover) {
+    .card:hover .thumb img { filter: none; }
+  }
+  .card:active .thumb img { filter: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

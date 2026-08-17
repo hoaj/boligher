@@ -1,9 +1,18 @@
 /* Shared design tokens and base styles.
-   Linked by both index.html and opslag.html so the palette has one definition;
-   an extra request is cheaper than two copies that drift. */
+   Linked by all ten pages so the palette has one definition; an extra request
+   is cheaper than ten copies that drift. Every one of them carries the same
+   ?v= string — bump it here and there together. */
 
-  /* Light is the base palette; the dark block below overrides tokens only, so
+  /* Light is the base palette; the dark blocks below override tokens only, so
      no colour has its single definition inside a media query.
+
+     Three states, two dark blocks: the media query is the OS default and steps
+     aside for an explicit light choice, [data-theme="dark"] is the explicit
+     dark one. Both carry the same palette because CSS cannot share one
+     declaration block across a media query, and both set color-scheme so the
+     browser's own scrollbars and pickers follow the forced theme rather than
+     the OS. The choice is written to the root element by the inline script in
+     every page's <head>, before this file is fetched.
 
      The accent is Københavnergrøn — the dark green Copenhagen paints its
      benches, kiosks and lampposts. This is a site about finding a home in that
@@ -40,7 +49,7 @@
     --header-h: 52px;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       color-scheme: dark;
       --bg: #1b1c1b;
       --panel: #252725;
@@ -55,6 +64,21 @@
       --warn-bg: #2c2718;
       --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
     }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1b1c1b;
+    --panel: #252725;
+    --ink: #eae9e4;
+    --muted: #a2a59d;
+    --faint: #979b91;
+    --line: #373a37;
+    --line-strong: #75796f;
+    --accent: #96c6a9;
+    --accent-soft: #263229;
+    --warn: #d7bd73;
+    --warn-bg: #2c2718;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   }
 
   *, *::before, *::after { box-sizing: border-box; }
