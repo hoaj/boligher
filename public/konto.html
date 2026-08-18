@@ -18,6 +18,29 @@
 <!-- Same version string as index.html — bump both together. -->
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
 <style>
+  /* One type scale for the page, and the only values below that may set a text
+     size. There was none: eleven sizes between 12 and 20px, half pixels among
+     them, and a section heading that weighed exactly as much as the title of
+     the card underneath it — so nothing said which of the two ranked.
+
+     --fs-card is deliberately also the inputs' step: anything under 16px makes
+     iOS Safari zoom the page on focus. --fs-meta is the floor for running
+     text; the hints sat at 12px while carrying sentences like "tryk Forny, så
+     kommer det frem igen".
+
+     The header below is the exception. It is a verbatim copy across four
+     pages, so its 13/18/20px belong to its own scale rather than this one:
+     changing them here would only make this page's header differ from the
+     others'. */
+  :root {
+    --fs-title: clamp(22px, 3.4vw, 28px);
+    --fs-section: 18px;
+    --fs-card: 16px;
+    --fs-body: 15px;
+    --fs-meta: 14px;
+    --fs-label: 13px;
+  }
+
   /* Same shell as opslag.html: the fused wordmark is the way home. */
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -155,16 +178,25 @@
   }
   main a:not(.btn) { color: var(--accent); }
 
-  h1 { margin: 0 0 4px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  h1 { margin: 0 0 6px; font-size: var(--fs-title); line-height: 1.25; letter-spacing: -0.015em; }
   /* The way out of a sub-view of the account, above its own title. */
-  .back-link { display: inline-block; margin: 0 0 12px; font-size: 13.5px; }
-  .whoami { margin: 0 0 24px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .back-link { display: inline-block; margin: 0 0 12px; font-size: var(--fs-meta); }
+  .whoami { margin: 0 0 28px; font-size: var(--fs-meta); color: var(--muted); overflow-wrap: anywhere; }
 
-  section { margin: 0 0 26px; }
-  h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+  /* One rhythm: 32px between sections, 12px from a heading to what it names —
+     so a card block ends visibly before the next heading begins. */
+  section { margin: 0 0 32px; }
+  h2 { margin: 0 0 12px; font-size: var(--fs-section); font-weight: 600; letter-spacing: -0.01em; }
+  /* Only the welcome step puts headings straight into main rather than into a
+     section, so its two questions get their air from here instead of from the
+     section rule. Every one of them, not just the first: with the rule keyed on
+     h1 the second question sat 8px under the language buttons while the first
+     sat 24px under the title, and the two peer headings then ranked
+     differently. */
+  main > * + h2 { margin-top: 24px; }
 
-  .lede { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 52ch; }
-  .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .lede { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.55; color: var(--muted); max-width: 52ch; }
+  .hint { margin: 8px 0 0; font-size: var(--fs-meta); line-height: 1.5; color: var(--muted); }
   .hint:first-child { margin-top: 0; }
   /* A section's intro hint sits directly on top of the first field label, which
      reads as one run-on block. Only the two section-level hints are followed by
@@ -175,15 +207,17 @@
   .ok-note {
     margin: 0 0 22px; padding: 12px 16px;
     border: 1px solid var(--accent); border-radius: var(--radius);
-    background: var(--accent-soft); font-size: 14px;
+    background: var(--accent-soft); font-size: var(--fs-body);
   }
 
   /* One bordered box per list, rows divided by hairlines — the .facts idiom. */
   .box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
-  .row { display: grid; gap: 10px; padding: 14px 16px; }
+  .row { display: grid; gap: 12px; padding: 16px; }
   .row + .row { border-top: 1px solid var(--line); }
   .row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .row-head strong { margin-right: auto; font-size: 15px; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+  /* The loudest thing inside a card, and only inside it: one step under the
+     section heading that names the list. */
+  .row-head strong { margin-right: auto; font-size: var(--fs-card); letter-spacing: -0.005em; overflow-wrap: anywhere; }
 
   .row.listing { display: flex; gap: 12px; align-items: flex-start; }
   .listing-thumb {
@@ -195,27 +229,33 @@
 
   .status {
     display: inline-flex; align-items: center;
-    min-height: 24px; padding: 2px 10px;
+    min-height: 26px; padding: 2px 10px;
     border: 1px solid var(--line-strong); border-radius: 999px;
-    color: var(--muted); font-size: 12px; white-space: nowrap;
+    /* Bolder than a .chip, which is the same pill in the same size two lines
+       below: on a narrow viewport the badge wraps off the title's line, and
+       weight is then the only thing saying "state", not "criterion". */
+    color: var(--muted); font-size: var(--fs-label); font-weight: 600; white-space: nowrap;
   }
   .status.ok { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .status.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
 
   /* Read-only labels, not the removable filter chips from index.html — same
-     pill shape so they read as the same vocabulary, smaller because nothing
-     here is a 36px touch target. */
+     pill shape and the same type step so they read as the same vocabulary,
+     lower because nothing here is a 36px touch target. */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
     display: inline-flex; align-items: center;
     min-height: 28px; padding: 2px 10px;
     border: 1px solid var(--line-strong); border-radius: 999px;
-    background: var(--panel); color: var(--muted); font-size: 12.5px;
+    background: var(--panel); color: var(--muted); font-size: var(--fs-label);
   }
 
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .actions .link { font-size: 13.5px; }
 
+  /* Two button sizes and nothing else: this one for a section's own action,
+     .small for the row of them inside a card. Both are 44px tall — the row's
+     buttons used to be 36, which is a thumb target the rest of the site does
+     not ask anyone to hit. Only the type step and the padding differ. */
   .btn {
     padding: 10px 14px;
     min-height: 44px;
@@ -224,13 +264,13 @@
     background: var(--panel);
     color: var(--ink);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-body);
     cursor: pointer;
   }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
   .btn:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
   a.btn { display: inline-flex; align-items: center; text-decoration: none; }
-  .btn.small { min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
+  .btn.small { padding: 8px 12px; font-size: var(--fs-meta); }
   /* Same filled button as opret.html's "Opret lejemål". An outline button sitting
      under a stack of inputs is unreadable: .btn and input share --panel,
      --line-strong and --radius-sm, and .auth-actions makes the button exactly as
@@ -247,8 +287,8 @@
 
   /* The welcome choices and the provider buttons: stacked, one decision per row. */
   .choices, .providers { display: grid; gap: 10px; max-width: 340px; }
-  .btn.choice { justify-content: flex-start; text-align: left; padding: 12px 16px; font-size: 15px; }
-  .btn.subtle { min-height: 36px; border-color: transparent; background: transparent; color: var(--muted); justify-self: start; }
+  .btn.choice { justify-content: flex-start; text-align: left; padding: 12px 16px; font-size: var(--fs-body); }
+  .btn.subtle { border-color: transparent; background: transparent; color: var(--muted); justify-self: start; }
   .btn.subtle:hover { color: var(--accent); }
   /* aria-pressed says which theme is on to a screen reader; the tick says it to
      an eye, because a border colour on its own is not a state. */
@@ -256,7 +296,7 @@
   .btn.choice[aria-pressed="true"]::before { content: "✓ "; }
 
   .field { display: grid; gap: 5px; max-width: 420px; }
-  .field > span { font-size: 13px; color: var(--muted); }
+  .field > span { font-size: var(--fs-meta); color: var(--muted); }
   .fields { display: grid; gap: 14px; }
   input[type="email"], input[type="password"] {
     width: 100%;
@@ -266,21 +306,23 @@
     background: var(--panel);
     color: var(--ink);
     font: inherit;
-    /* 16px, not 14px: anything smaller makes iOS Safari zoom the page on focus. */
-    font-size: 16px;
+    /* The scale's 16px step, not the smaller ones: anything under 16px makes
+       iOS Safari zoom the page on focus. */
+    font-size: var(--fs-card);
+    min-height: 44px;
   }
   .email-actions { margin-top: 10px; }
   .auth-actions { margin-top: 16px; max-width: 420px; display: grid; }
-  .auth-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 18px 0 0; font-size: 13.5px; }
+  .auth-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 18px 0 0; font-size: var(--fs-meta); }
   /* "eller" between the form and the provider buttons, as a ruled label. */
   .auth-or {
     display: flex; align-items: center; gap: 12px;
     max-width: 420px; margin: 24px 0 16px;
-    color: var(--muted); font-size: 12.5px;
+    color: var(--muted); font-size: var(--fs-label);
   }
   .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
-  .msg { margin: 8px 0 0; font-size: 13px; }
+  .msg { margin: 8px 0 0; font-size: var(--fs-meta); }
   .msg.error { color: var(--warn); }
   .msg.ok-text { color: var(--accent); }
   .actions .msg { margin: 0; }
@@ -303,8 +345,10 @@
   }
   dialog.confirm::backdrop { background: rgba(20, 24, 20, 0.45); }
   .confirm-body { display: grid; gap: 8px; padding: 20px; }
-  .confirm-body h2 { margin: 0; font-size: 16px; letter-spacing: -0.005em; overflow-wrap: anywhere; }
-  .confirm-body p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  /* The card step, not the section one: the title quotes a name the visitor
+     wrote, and 18px puts a long one on three lines in a 400px box. */
+  .confirm-body h2 { margin: 0; font-size: var(--fs-card); letter-spacing: -0.005em; overflow-wrap: anywhere; }
+  .confirm-body p { margin: 0; font-size: var(--fs-body); line-height: 1.55; color: var(--muted); }
   .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   /* tokens.css has no red, and adding one there costs a ?v= bump in every page
      that links it. Same two values as --bad in admin/admin.css, kept local.
@@ -1435,7 +1479,10 @@ function agentRow(agent, user, reload) {
     reload();
   };
 
-  const see = el("a", "link", t("agentSeeMatches"));
+  // A button, not a bare link: it stands in a row of two buttons and is the
+  // one thing a saved search is for, so a 21px underlined target beside two
+  // 44px boxes read as the least clickable of the three.
+  const see = el("a", "btn small", t("agentSeeMatches"));
   see.href = agent.query ? `/?${agent.query}` : "/";
   actions.append(see);
 
