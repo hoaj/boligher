@@ -1141,24 +1141,19 @@
 
   /* ---------- prisudvikling ---------- */
 
-  /* Both series carry the same weight now, so each needs a hue of its own — and
-     neither can be --accent. Københavnergrøn is chroma 0.079, under the 0.10
-     floor a 2px line needs to read as identity rather than as a grey, which is
-     the very problem the dashed median has today; and its dark step #96c6a9
-     sits at lightness 0.78, above the 0.48–0.67 band a mark on a dark surface
-     has to stay inside. So the chart owns two slots. Slot 1 is the brand green
-     stepped until it clears the floor; slot 2 is blue, because protanopia and
-     deuteranopia collapse the red-green axis and leave blue-yellow intact — an
-     amber would have landed in the same brown as the green. Dark is stepped,
-     not flipped: lightness moved, hue held. Validated on all four surfaces the
-     chart can sit on — worst pair ΔE 18.9 deutan / 20.2 normal on light,
-     16.5 / 18.5 on dark, every stroke over 3:1. Declared here and not in
-     tokens.css, which nine pages would have to bump a ?v= for. */
-  :root { --series-avg: #0f6d45; --series-median: #3060b8; }
+  /* The curve cannot be --accent: københavnergrøn is chroma 0.079, under the
+     0.10 floor a 2px line needs to read as ink rather than as a grey, and its
+     dark step #96c6a9 sits at lightness 0.78, above the 0.48–0.67 band a mark
+     on a dark surface has to stay inside. So the chart owns one slot: the brand
+     green stepped until it clears both. Dark is stepped, not flipped: lightness
+     moved, hue held. Validated on all four surfaces the chart can sit on, every
+     stroke over 3:1. Declared here and not in tokens.css, which nine pages would
+     have to bump a ?v= for. */
+  :root { --series-avg: #0f6d45; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --series-avg: #43a072; --series-median: #5b8fdc; }
+    :root:not([data-theme="light"]) { --series-avg: #43a072; }
   }
-  :root[data-theme="dark"] { --series-avg: #43a072; --series-median: #5b8fdc; }
+  :root[data-theme="dark"] { --series-avg: #43a072; }
 
   /* The cards stay in the DOM behind the chart, so coming back costs no request
      and keeps the offset the reader left at. display, not the hidden attribute:
@@ -1190,7 +1185,7 @@
     text-transform: uppercase;
     color: var(--muted);
   }
-  /* The title row when a panel carries a legend or a date range beside it. */
+  /* The title row when a panel carries a date range beside its caption. */
   .panel-head {
     display: flex;
     align-items: baseline;
@@ -1247,29 +1242,15 @@
      keyboard with a green sliver down one edge as its only "you are here". */
   .seg button:focus-visible { outline-offset: -2px; }
 
-  /* One key, drawn in three places — legend, stat tile, tooltip row. A line and
-     not a filled swatch: these are lines on the chart, and at this size a box is
-     data-weight ink doing a label's job. The colour lives on the key alone; the
-     words beside it keep their text token. */
-  .k { flex: none; align-self: center; width: 20px; border-top: 3px solid; }
-  .k-avg { border-top-color: var(--series-avg); }
-  .k-median { border-top-color: var(--series-median); }
-
   /* The numbers the curve is evidence for. auto-fit, so the tiles are one row in
      the results column and stack on a phone with no media query. */
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin: 0; }
-  /* What the pair of series says together, and the caveat on a figure that is
-     neither of them — so it sits under the grid rather than inside a tile. */
-  .stats-note { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); max-width: 74ch; }
   .stat { display: grid; gap: 6px; align-content: start; }
   .stat dt { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   /* The UA gives dd a 40px indent it has no use for here. */
   .stat dd { display: grid; gap: 4px; margin: 0; }
-  .stat-pair { display: flex; flex-wrap: wrap; gap: 2px 18px; }
-  /* tabular-nums so two kroner figures beside each other line up on the
-     thousands separator, which is what makes them comparable at a glance. The
-     figure itself stays ink: 20px of a series colour would be the loudest text
-     on the page, and identity is the key's job. */
+  /* tabular-nums so the figures line up on the thousands separator down the
+     row of tiles, which is what makes them comparable at a glance. */
   .stat-num {
     display: flex;
     align-items: baseline;
@@ -1319,9 +1300,6 @@
   .chart-tip span { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
   .chart-tip span b { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
   .chart-tip .tip-n { margin-top: 2px; font-size: 12px; color: var(--faint); }
-
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13px; color: var(--muted); }
-  .chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
 
   /* .skip is the other kind of hidden text — parked off-screen until focus
      brings it back. This one never comes back: it is the chart's numbers for a
@@ -1880,14 +1858,6 @@
            matches the period actually drawn, so a hand-typed date puts them all
            out rather than leaving one claiming a window it no longer shows. -->
       <section class="chart-period panel" aria-label="Indstillinger for grafen">
-        <!-- The måling lives out here and not in the panel renderChart builds:
-             a kr./m² period with too little behind it replaces that panel with a
-             notice, and a picker inside it would take the way back with it. -->
-        <h2 id="metricHead">Måling</h2>
-        <div class="seg" id="metricPicker" role="group" aria-labelledby="metricHead">
-          <button type="button" class="on" data-metric="rent" aria-pressed="true">Husleje</button>
-          <button type="button" data-metric="sqm" aria-pressed="false">Pris pr. m²</button>
-        </div>
         <h2 id="periodHead">Periode</h2>
         <div class="seg" id="pricePresets" role="group" aria-labelledby="periodHead">
           <button type="button" data-days="7" aria-pressed="false">7 dage</button>
@@ -1931,10 +1901,10 @@
  *     { from, to, bucket: "day" | "week" | "month",
  *       span: { first, last },              // the filtered set's own first and
  *                                           // last posting date, ignoring from/to
- *       points: [{ date, avg, median, n }], // date is the bucket's START
- *       period: { avg, median, n },         // the same figures over from..to,
- *                                           // measured on the rows, not folded
- *       total }                             // opslag behind the whole range
+ *       points: [{ date, avg, n }],  // date is the bucket's START
+ *       period: { avg, n },          // the same figures over from..to,
+ *                                    // measured on the rows, not folded
+ *       total }                      // opslag behind the whole range
  *     Same filters, a different corpus than /api/listings on purpose: no
  *     freshness window and no expiry gate, so the curve reaches back past what
  *     the list can show — which is why sort and includeExpired are stripped
@@ -3168,7 +3138,6 @@ const chartBoxEl = $("#chartBox");
 const priceFromEl = $("#priceFrom");
 const priceToEl = $("#priceTo");
 const pricePresetsEl = $("#pricePresets");
-const metricPickerEl = $("#metricPicker");
 
 /** false is the card grid, true the price curve — the same filters either way. */
 let chartView = false;
@@ -3249,70 +3218,15 @@ function gridValues(lo, hi) {
 }
 
 /**
- * Both series in one place: the strokes, the markers, the direct labels, the
- * legend, the tooltip rows and the stat tiles all read this, so no two of them
- * can drift apart on a name or a colour. Both 2px and neither dashed — a dash
- * reads as provisional, and percentile_cont measures the median on exactly the
- * rows avg() averages.
+ * What every bucket is counted on. Said in the tooltip, in the aria-label and
+ * in Datagrundlag, so a reader never takes the curve for the whole corpus: a
+ * third of the opslag never state a rent and are not in it.
  */
-const seriesFor = (avgKey, medianKey) => [
-  { key: avgKey, label: "Gennemsnit", cls: "k-avg", stroke: "var(--series-avg)" },
-  { key: medianKey, label: "Median", cls: "k-median", stroke: "var(--series-median)" },
-];
+const BASIS = "opslag med pris";
+/* 2px and not dashed — a dash reads as provisional, and this is the measurement. */
+const STROKE = "var(--series-avg)";
 
-/**
- * The two målinger the fane switches between. One payload and the same pair of
- * lines either way — only which keys they read, which count is their basis and
- * what the unit is called. Everything downstream reads this, so no label can
- * say "kr." over a curve of kr./m².
- *
- * `min` is per point, and it is why the kr./m² curve is shorter than the rent
- * one: roughly two thirds of the opslag with a price state a size and a
- * boligform too, so a bucket can be built from a single værelse — and one of
- * those reads 732 kr./m² in a week that reads 420. Below the floor the point is
- * dropped rather than drawn.
- */
-const METRICS = {
-  rent: {
-    label: "Husleje",
-    heading: "Huslejeniveau over tid",
-    unit: "kr.",
-    axisUnit: "kr.",
-    countKey: "n",
-    basis: "opslag med pris",
-    min: 1,
-    series: seriesFor("avg", "median"),
-  },
-  sqm: {
-    label: "Pris pr. m²",
-    heading: "Kvadratmeterpris over tid",
-    unit: "kr./m² pr. md.",
-    // The gutter is 68px wide, which the full unit is twice over at 11.5px.
-    axisUnit: "kr./m²",
-    countKey: "sqmN",
-    basis: "opslag med pris og kvm",
-    min: 3,
-    series: seriesFor("sqmAvg", "sqmMedian"),
-  },
-};
-
-/**
- * Which måling is on screen. Deliberately not in the URL: both curves come out
- * of the one payload already in hand, so switching costs no request, and what a
- * shared link is about is the filters and the period.
- */
-let metric = "rent";
-const metricDef = () => METRICS[metric];
-
-/** Defaults to the måling on screen, because every figure on this view is one. */
-const kr = (value, unit = metricDef().unit) => `${nf.format(value)} ${unit}`;
-
-/** A stroke in the series colour, mirroring the mark it stands for. */
-function seriesKey(s) {
-  const key = el("i", `k ${s.cls}`);
-  key.setAttribute("aria-hidden", "true");
-  return key;
-}
+const kr = (value) => `${nf.format(value)} kr.`;
 
 /* "+1.240 kr." and "-5,2 %": the sign is the whole message in a change, and
    Intl draws it — a hand-rolled "+" would pair a different minus glyph with the
@@ -3324,110 +3238,60 @@ const pctSigned = new Intl.NumberFormat("da-DK", { style: "percent", maximumFrac
 const bucketNoun = () => ({ day: "dag", week: "uge", month: "måned" })[series.bucket] ?? "periode";
 
 /**
- * One tile: a caption, one or two figures on the same baseline, and a line of
- * context under them. The key beside a figure is the only colour — the figure
- * stays ink, so it reads on both surfaces and under any colour vision.
+ * One tile: a caption, the figure, the unit beside it and a line of context
+ * under them. The figure stays ink, so it reads on both surfaces and under any
+ * colour vision.
  */
-function statTile(caption, figures, note) {
+function statTile(caption, value, unit, note) {
   const tile = el("div", "stat");
   tile.append(el("dt", null, caption));
-  const pair = el("div", "stat-pair");
-  for (const [s, value, unit] of figures) {
-    const figure = el("span", "stat-num");
-    // Null where the number belongs to neither series.
-    if (s) figure.append(seriesKey(s));
-    figure.append(value);
-    if (unit) figure.append(el("small", null, unit));
-    pair.append(figure);
-  }
+  const figure = el("span", "stat-num");
+  figure.append(value);
+  if (unit) figure.append(el("small", null, unit));
   const dd = el("dd");
-  dd.append(pair, el("p", "stat-note", note));
+  dd.append(figure, el("p", "stat-note", note));
   tile.append(dd);
   return tile;
 }
 
 /**
- * The figures the curve is evidence for. Level is the whole period, and for
- * husleje it comes from the payload rather than from the buckets on purpose: a
- * median does not aggregate, and an unweighted mean of the bucket means would
- * give a day with one opslag the same say as a day with forty. `period` is
- * measured on the rows themselves, in the same query the buckets come from.
+ * The figures the curve is evidence for. Level is the whole period, and it comes
+ * from the payload rather than from the buckets on purpose: an unweighted mean
+ * of the bucket means would give a day with one opslag the same say as a day
+ * with forty. `period` is measured on the rows themselves, in the same query the
+ * buckets come from.
  */
 function statsPanel(points, typical, basis) {
-  const m = metricDef();
-  const lines = m.series;
+  const period = series.period;
   const first = points[0];
   const last = points[points.length - 1];
-  const move = (key) => [
-    `${krSigned.format(last[key] - first[key])} ${m.unit}`,
-    first[key] ? pctSigned.format((last[key] - first[key]) / first[key]) : "",
-  ];
 
   const stats = el("dl", "stats");
-  // Under the grid, not inside a tile: what the two lines say together belongs
-  // to neither of them — and as a tile note it was what made the panel 547px
-  // tall on a phone and pushed the curve a whole screen down.
-  const note = el("p", "stats-note");
-
-  if (metric === "rent") {
-    const period = series.period;
-    // The distance between the two lines is the skew, and which one is on top
-    // says which way the tail runs. That is the read neither line gives alone,
-    // and it is why both are drawn. Measured on the two figures the tile beside
-    // it prints, so the sentence can be checked against them.
-    const gap = period.avg - period.median;
-    note.textContent = Math.abs(gap) < 100
-      ? "Gennemsnit og median følges ad."
-      : `Gennemsnittet ligger ${nf.format(Math.abs(gap))} kr. ${gap > 0 ? "over" : "under"} medianen`
-        + (gap > 0 ? " — enkelte dyre opslag trækker det op." : " — enkelte billige opslag trækker det ned.");
-    stats.append(statTile("Husleje i perioden", [
-      [lines[0], kr(period.avg), "gns."],
-      [lines[1], kr(period.median), "median"],
-    ], `målt på alle ${nf.format(period.n)} opslag i perioden, ikke som et snit af punkterne`));
-  } else {
-    // The payload measures no kr./m² total, so this one is folded from the
-    // buckets — weighted by each one's own count, because five sizes in a day
-    // swing this by a factor of two where the same five barely move a rent.
-    // Never a median of the medians: that is a number nobody measured.
-    const weighted = points.reduce((sum, point) => sum + point.sqmAvg * point.sqmN, 0) / basis;
-    note.textContent =
-      "Kun opslag der oplyser både pris, størrelse og boligform tæller med, så det er en tyndere"
-      + " stikprøve end huslejekurvens. Et værelse deler fællesarealer, så dets kvadratmeterpris er"
-      + " højere end en hel boligs — tallet kan kun sammenlignes inden for samme boligform.";
-    stats.append(statTile("Pris pr. m² i perioden", [
-      [lines[0], kr(Math.round(weighted)), "gns."],
-    ], `vægtet gennemsnit af de ${points.length} punkter — en median kan ikke lægges sammen på tværs af dem`));
-  }
-
   stats.append(
-    // Both series, because they can disagree: gennemsnittet op mens medianen
-    // står stille er "flere dyre opslag", ikke "dyrere marked". First and last
-    // are the buckets that HAVE data, which a period opening on three empty
-    // days is not the same as — hence the caption and the dates under it.
-    statTile("Ændring fra første til seneste måling", [
-      [lines[0], ...move(lines[0].key)],
-      [lines[1], ...move(lines[1].key)],
-      // Both endpoint counts, because this figure is the first bucket against
-      // the last one and nothing else on the tile says how thin either is: a
-      // period that opens on a single 4.000 kr. opslag reads "+202 %" and is
-      // not wrong, only worthless without the 1 beside it.
-    ], `fra ${bucketLabel(first.date)} (${first[m.countKey]} opslag)`
-      + ` til ${bucketLabel(last.date)} (${last[m.countKey]} opslag)`),
+    statTile("Husleje i perioden", kr(period.avg), "gns.",
+      `målt på alle ${nf.format(period.n)} opslag i perioden, ikke som et snit af punkterne`),
+    // First and last are the buckets that HAVE data, which a period opening on
+    // three empty days is not the same as — hence the caption and the dates
+    // under it. Both endpoint counts, because this figure is the first bucket
+    // against the last one and nothing else on the tile says how thin either
+    // is: a period that opens on a single 4.000 kr. opslag reads "+202 %" and
+    // is not wrong, only worthless without the 1 beside it.
+    statTile("Ændring fra første til seneste måling",
+      `${krSigned.format(last.avg - first.avg)} kr.`,
+      first.avg ? pctSigned.format((last.avg - first.avg) / first.avg) : "",
+      `fra ${bucketLabel(first.date)} (${first.n} opslag)`
+        + ` til ${bucketLabel(last.date)} (${last.n} opslag)`),
     // Where the count deleted from the summary line lands, with the period it
-    // covers beside it and the per-point thinness under it. The kr./m² fane
-    // prints the rent curve's total beside its own: the two are the same corpus
-    // read twice, and the gap between them IS how much thinner this sample is.
-    statTile("Datagrundlag", [
-      [null, nf.format(basis), m.basis],
-    ], `${points.length} punkter · typisk ${typical} opslag pr. punkt`
-      + (metric === "sqm" ? ` · huslejekurven bygger på ${nf.format(series.total)} opslag` : "")),
+    // covers beside it and the per-point thinness under it.
+    statTile("Datagrundlag", nf.format(basis), BASIS,
+      `${points.length} punkter · typisk ${typical} opslag pr. punkt`),
   );
 
   const panel = el("section", "panel");
   const head = el("div", "panel-head");
   head.append(el("h2", null, "Tal for perioden"),
     el("p", "panel-range", `${shortDate(series.from)} – ${shortDate(series.to)}`));
-  panel.append(head, stats, note);
+  panel.append(head, stats);
   return panel;
 }
 
@@ -3442,15 +3306,7 @@ function statsPanel(points, typical, basis) {
 function renderChart() {
   // Nothing to draw, or nowhere to draw it: a column that is display:none is 0.
   if (!series || !chartBoxEl.clientWidth) return;
-  const m = metricDef();
-  const lines = m.series;
-  const priced = Array.isArray(series.points) ? series.points : [];
-  // A bucket the måling has no reading for is dropped, not drawn: kr./m² is null
-  // where nobody in it stated a size, and a null in the path's d attribute is a
-  // NaN that takes the whole curve with it. Below `min` the figure exists but is
-  // one opslag pretending to be a market. Either way the gap the drop leaves is
-  // a hole in the buckets, which the line already breaks across.
-  const points = priced.filter((point) => point[lines[0].key] !== null && point[m.countKey] >= m.min);
+  const points = Array.isArray(series.points) ? series.points : [];
 
   // No span at all means the filters match no opslag whatsoever, which is the
   // grid's empty state word for word — including what to relax first.
@@ -3458,7 +3314,7 @@ function renderChart() {
     chartBoxEl.replaceChildren(emptyState(activeFilters()));
     return;
   }
-  if (!priced.length) {
+  if (!points.length) {
     // A corpus reaching further back than the chosen window is a period that
     // would answer, so offer it rather than only naming it.
     const wider = series.span.first < series.from;
@@ -3479,52 +3335,32 @@ function renderChart() {
     ));
     return;
   }
-  // Only reachable on the kr./m² fane — husleje has a figure in every bucket the
-  // payload returned. Name the condition rather than the emptiness: the reader
-  // can act on "oplyser ikke størrelse", and cannot act on a blank box.
-  if (!points.length) {
-    chartBoxEl.replaceChildren(notice(
-      "Ingen kvadratmeterpriser i perioden",
-      `Ingen ${bucketNoun()} i perioden har mindst ${m.min} opslag, der oplyser både pris,`
-        + " størrelse og boligform. Prøv en længere periode, eller skift til Husleje.",
-    ));
-    return;
-  }
   // One measurement is not a development, and two points are the least a line
   // can be drawn from — so say the figure instead of drawing a dot alone.
   if (points.length === 1) {
     const only = points[0];
     chartBoxEl.replaceChildren(notice(
       "Kun ét datapunkt",
-      `${bucketLabel(only.date)}: ${kr(only[lines[0].key])} i gennemsnit og ${kr(only[lines[1].key])} i median,`
-        + ` ud af ${only[m.countKey]} ${m.basis}. Vælg en længere periode for at se en udvikling.`,
+      `${bucketLabel(only.date)}: ${kr(only.avg)} i gennemsnit, ud af ${only.n} ${BASIS}.`
+        + " Vælg en længere periode for at se en udvikling.",
     ));
     return;
   }
 
-  const counts = points.map((point) => point[m.countKey]).sort((a, b) => a - b);
+  const counts = points.map((point) => point.n).sort((a, b) => a - b);
   const typical = counts[Math.floor(counts.length / 2)];
-  // The curve's own basis, summed over the points that survived: for kr./m² the
-  // payload's total counts every opslag with a price, size stated or not.
-  const basis = points.reduce((sum, point) => sum + point[m.countKey], 0);
+  const basis = points.reduce((sum, point) => sum + point.n, 0);
 
   const panel = el("section", "panel");
   const head = el("div", "panel-head");
-  // Above the plot, not under it: with two series the identity has to be known
-  // before the lines are read, and the panel head is the one place it cannot
-  // scroll away from them.
-  const legend = el("p", "chart-legend");
-  for (const s of lines) {
-    const item = el("span");
-    item.append(seriesKey(s), s.label);
-    legend.append(item);
-  }
-  head.append(el("h2", null, m.heading), legend);
+  // No legend beside the heading: one line needs no key to be told apart from,
+  // and a legend naming the only curve there is would be a second caption.
+  head.append(el("h2", null, "Huslejeniveau over tid"));
   const plot = el("div", "chart-plot");
   panel.append(head, plot);
   // The curve first, the figures under it: they are the numbers behind the
   // picture, not a headline it illustrates, and stacked above it on a phone the
-  // four tiles pushed the thing the visitor pressed "Prisudvikling" for a whole
+  // tiles pushed the thing the visitor pressed "Prisudvikling" for a whole
   // screen down. In the DOM before anything is measured, because the svg is
   // drawn at the PLOT's width — the panel's horizontal padding narrower than the
   // box. Measuring the box instead draws it 40px too wide and it overflows.
@@ -3534,20 +3370,16 @@ function renderChart() {
   if (!width) return;
   const height = Math.min(340, Math.max(220, Math.round(width * 0.45)));
   // 68px of left gutter is what "12.000 kr." needs at 11.5px, right-aligned.
-  // The right gutter is the two direct labels, and only when they fit: below
-  // 560px the legend in the panel head carries identity alone.
-  const named = width >= 560;
-  const pad = { top: 16, right: named ? 92 : 14, bottom: 30, left: 68 };
+  const pad = { top: 16, right: 14, bottom: 30, left: 68 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
-  const values = points.flatMap((point) => [point[lines[0].key], point[lines[1].key]]);
+  const values = points.map((point) => point.avg);
   let lo = Math.min(...values);
   let hi = Math.max(...values);
   // Deliberately not anchored at zero: this is a trend, and a floor at 0 kr.
-  // presses a 6.000-9.000 kr. corpus into one flat line. A series that really is
-  // flat gets a band to sit in the middle of instead of a division by zero —
-  // proportional, because 500 kr. of rent and 500 kr./m² are not the same air.
+  // presses a 6.000-9.000 kr. corpus into one flat line. A curve that really is
+  // flat gets a band to sit in the middle of instead of a division by zero.
   const air = hi > lo ? (hi - lo) * 0.12 : Math.max(1, hi * 0.06);
   lo -= air;
   hi += air;
@@ -3572,10 +3404,9 @@ function renderChart() {
     // not be the only way to reach it.
     tabindex: "0",
     "aria-label":
-      `${m.label} pr. ${bucketNoun()} fra ${bucketLabel(first.date)} til ${bucketLabel(last.date)}.`
-      + ` Gennemsnittet går fra ${kr(first[lines[0].key])} til ${kr(last[lines[0].key])},`
-      + ` medianen fra ${kr(first[lines[1].key])} til ${kr(last[lines[1].key])}.`
-      + ` Bygger på ${nf.format(basis)} ${m.basis}.`
+      `Husleje pr. ${bucketNoun()} fra ${bucketLabel(first.date)} til ${bucketLabel(last.date)}.`
+      + ` Gennemsnittet går fra ${kr(first.avg)} til ${kr(last.avg)}.`
+      + ` Bygger på ${nf.format(basis)} ${BASIS}.`
       + " Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
   });
 
@@ -3585,7 +3416,7 @@ function renderChart() {
     const label = svgEl("text", {
       x: pad.left - 8, y: gy + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--muted)",
     });
-    label.textContent = kr(value, m.axisUnit);
+    label.textContent = kr(value);
     svg.append(label);
   }
 
@@ -3613,81 +3444,46 @@ function renderChart() {
     svg.append(label);
   }
 
-  const line = (key, stroke) => {
-    const d = [];
-    idx.forEach((n, i) => {
-      const px = x(n).toFixed(1);
-      const py = y(points[i][key]).toFixed(1);
-      const joined = i > 0 && n - idx[i - 1] === 1;
-      // A bucket the payload left out is a real hole in the data, so the line
-      // breaks. An island with a hole on both sides would draw nothing at all;
-      // the round cap paints its zero-length segment as a dot instead.
-      const island = !joined && !(i + 1 < idx.length && idx[i + 1] - n === 1);
-      d.push(joined ? `L${px} ${py}` : island ? `M${px} ${py}L${px} ${py}` : `M${px} ${py}`);
-    });
-    return svgEl("path", {
-      d: d.join(""), fill: "none", stroke, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
-    });
-  };
-  // Median first, average second, and that is now the only thing separating
-  // them: same width, same solidity, own hue each. The corpus is skewed enough
-  // (8.356 mod 6.850 i august) that the two cross often, and something has to
-  // be on top where they do.
-  for (const s of [...lines].reverse()) svg.append(line(s.key, s.stroke));
+  const d = [];
+  idx.forEach((n, i) => {
+    const px = x(n).toFixed(1);
+    const py = y(points[i].avg).toFixed(1);
+    const joined = i > 0 && n - idx[i - 1] === 1;
+    // A bucket the payload left out is a real hole in the data, so the line
+    // breaks. An island with a hole on both sides would draw nothing at all;
+    // the round cap paints its zero-length segment as a dot instead.
+    const island = !joined && !(i + 1 < idx.length && idx[i + 1] - n === 1);
+    d.push(joined ? `L${px} ${py}` : island ? `M${px} ${py}L${px} ${py}` : `M${px} ${py}`);
+  });
+  svg.append(svgEl("path", {
+    d: d.join(""), fill: "none", stroke: STROKE,
+    "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+  }));
 
-  // Markers on both series or on neither, and only where they fit: 90 daily
-  // buckets across this column sit 7px apart, and 180 dots is a caterpillar.
-  // The 2px surface ring is what keeps the two readable where they cross —
-  // without it they merge into one blob at exactly the date that has to be seen.
+  // Markers only where they fit: 90 daily buckets across this column sit 7px
+  // apart, and one dot each is a caterpillar. The 2px surface ring is what
+  // keeps a dot readable where the line runs under it.
   const spacing = lastBucket > firstBucket ? plotW / (lastBucket - firstBucket) : plotW;
   if (spacing >= 14) {
     const dots = svgEl("g", {});
     points.forEach((point, i) => {
-      for (const s of lines) {
-        dots.append(svgEl("circle", {
-          cx: x(idx[i]).toFixed(1), cy: y(point[s.key]).toFixed(1), r: 3.5,
-          fill: s.stroke, stroke: "var(--panel)", "stroke-width": 2,
-        }));
-      }
+      dots.append(svgEl("circle", {
+        cx: x(idx[i]).toFixed(1), cy: y(point.avg).toFixed(1), r: 3.5,
+        fill: STROKE, stroke: "var(--panel)", "stroke-width": 2,
+      }));
     });
     svg.append(dots);
   }
 
-  if (named) {
-    // Named where they end, so the common read never goes back to the legend —
-    // and so the pair survives greyscale and print. The word is text and wears
-    // --ink; the key beside it carries the identity, because 11.5px of a series
-    // colour is unreadable on both surfaces.
-    const ends = lines.map((s) => ({ label: s.label, stroke: s.stroke, at: y(last[s.key]) }));
-    const [high, low] = ends[0].at <= ends[1].at ? ends : [ends[1], ends[0]];
-    // Under 15px apart the two words overlap; the pair is pushed apart around
-    // its own midpoint, so neither moves further than it has to.
-    const overlap = 15 - (low.at - high.at);
-    if (overlap > 0) {
-      high.at -= overlap / 2;
-      low.at += overlap / 2;
-    }
-    // Anchored to the line's own last point, not to the axis edge: a period
-    // that ends in silence must not have its labels floating past the curve.
-    const at = x(idx[idx.length - 1]);
-    for (const end of ends) {
-      svg.append(svgEl("circle", { cx: at + 12, cy: (end.at - 4).toFixed(1), r: 3.5, fill: end.stroke }));
-      const text = svgEl("text", { x: at + 20, y: end.at.toFixed(1), "font-size": 11.5, fill: "var(--ink)" });
-      text.textContent = end.label;
-      svg.append(text);
-    }
-  }
-
-  // One shared crosshair for both series, not a popup per point: the two are
-  // measured at the same dates and read against each other, and a per-point
-  // tooltip makes the reader hunt for the other line's value at the same x.
-  // Moved, never rebuilt. Thinner than the 2px data, so it stays recessive.
+  // A crosshair rather than a popup per point: the reader aims at a date, and
+  // the whole column answers. Moved, never rebuilt. Thinner than the 2px data,
+  // so it stays recessive.
   const cross = svgEl("line", {
     y1: pad.top, y2: pad.top + plotH, stroke: "var(--line-strong)", "stroke-width": 1, visibility: "hidden",
   });
-  const marks = lines.map((s) =>
-    svgEl("circle", { r: 5.5, fill: s.stroke, stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden" }));
-  svg.append(cross, ...marks);
+  const mark =
+    svgEl("circle", { r: 5.5, fill: STROKE, stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden" });
+  svg.append(cross, mark);
 
   const tip = el("div", "chart-tip");
   tip.hidden = true;
@@ -3695,16 +3491,11 @@ function renderChart() {
   // twice from a box that follows the pointer is noise.
   tip.setAttribute("aria-hidden", "true");
   const tipWhen = el("b");
-  const tipValues = lines.map((s) => {
-    const row = el("span");
-    const value = el("b");
-    row.append(seriesKey(s), s.label, value);
-    tip.append(row);
-    return value;
-  });
+  const tipRow = el("span");
+  const tipValue = el("b");
+  tipRow.append("Gennemsnit", tipValue);
   const tipN = el("span", "tip-n");
-  tip.prepend(tipWhen);
-  tip.append(tipN);
+  tip.append(tipWhen, tipRow, tipN);
   // Written only when the keyboard moves the crosshair. A live region on the
   // tooltip itself would make a screen reader narrate every pixel of movement.
   const live = el("p", "sr-only");
@@ -3720,41 +3511,37 @@ function renderChart() {
       cross.setAttribute("x1", px);
       cross.setAttribute("x2", px);
       cross.setAttribute("visibility", "visible");
-      lines.forEach((s, k) => {
-        marks[k].setAttribute("cx", px);
-        marks[k].setAttribute("cy", y(point[s.key]));
-        marks[k].setAttribute("visibility", "visible");
-        tipValues[k].textContent = kr(point[s.key]);
-      });
+      const py = y(point.avg);
+      mark.setAttribute("cx", px);
+      mark.setAttribute("cy", py);
+      mark.setAttribute("visibility", "visible");
+      tipValue.textContent = kr(point.avg);
       tipWhen.textContent = bucketLabel(point.date);
       // n belongs in every read-off: a point built from two opslag is noise, and
       // nothing else at that date says how thin it is.
-      tipN.textContent = `${point[m.countKey]} ${m.basis}`;
+      tipN.textContent = `${point.n} ${BASIS}`;
       tip.hidden = false;
       // The svg is drawn at the plot's pixel width, but CSS still scales it if
       // the window moved between the last redraw and this read.
       const box = svg.getBoundingClientRect();
       const scale = box.width / width || 1;
       // Clamped to the box rather than simply centred: a read-off at either end
-      // would otherwise hang outside the panel. Above the higher of the two
-      // points, flipped below the lower one when there is no room above.
+      // would otherwise hang outside the panel. Above the point, flipped below
+      // it when there is no room above.
       const left = Math.min(Math.max(px * scale - tip.offsetWidth / 2, 0), box.width - tip.offsetWidth);
-      const ys = lines.map((s) => y(point[s.key]));
-      const above = Math.min(...ys) * scale - tip.offsetHeight - 12;
-      const below = Math.max(...ys) * scale + 14;
-      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(above < 0 ? below : above)}px)`;
+      const above = py * scale - tip.offsetHeight - 12;
+      tip.style.transform =
+        `translate(${Math.round(left)}px, ${Math.round(above < 0 ? py * scale + 14 : above)}px)`;
     }
     if (speak) {
-      live.textContent =
-        `${bucketLabel(point.date)}: gennemsnit ${kr(point[lines[0].key])},`
-        + ` median ${kr(point[lines[1].key])}, ${point[m.countKey]} opslag.`;
+      live.textContent = `${bucketLabel(point.date)}: gennemsnit ${kr(point.avg)}, ${point.n} opslag.`;
     }
   };
   const hide = () => {
     shown = -1;
     tip.hidden = true;
     cross.setAttribute("visibility", "hidden");
-    for (const mark of marks) mark.setAttribute("visibility", "hidden");
+    mark.setAttribute("visibility", "hidden");
   };
   const nearest = (clientX) => {
     const box = svg.getBoundingClientRect();
@@ -3779,7 +3566,7 @@ function renderChart() {
   svg.addEventListener("pointercancel", hide);
   svg.addEventListener("blur", hide);
   // The same read-off from the keyboard, which the browser's own <title>
-  // tooltip only ever handed to a pointer — and only for the average.
+  // tooltip only ever handed to a pointer.
   svg.addEventListener("keydown", (event) => {
     if (event.key === "Escape") return hide();
     const step = { ArrowRight: 1, ArrowLeft: -1, Home: -points.length, End: points.length }[event.key];
@@ -3806,9 +3593,9 @@ function renderChart() {
   // .sr-only and still in the a11y tree: a <details> would be the nicer widget
   // but a closed one leaves the tree, which is the fallback itself.
   const table = el("table");
-  table.append(el("caption", null, `${m.label}: gennemsnit og median pr. periode`));
+  table.append(el("caption", null, "Husleje: gennemsnit pr. periode"));
   const headRow = el("tr");
-  for (const text of ["Periode", "Gennemsnit", "Median", "Opslag"]) {
+  for (const text of ["Periode", "Gennemsnit", "Opslag"]) {
     const th = el("th", null, text);
     th.scope = "col";
     headRow.append(th);
@@ -3820,8 +3607,7 @@ function renderChart() {
     const row = el("tr");
     const th = el("th", null, bucketLabel(point.date));
     th.scope = "row";
-    row.append(th, el("td", null, kr(point[lines[0].key])), el("td", null, kr(point[lines[1].key])),
-      el("td", null, String(point[m.countKey])));
+    row.append(th, el("td", null, kr(point.avg)), el("td", null, String(point.n)));
     tbody.append(row);
   }
   table.append(thead, tbody);
@@ -4628,22 +4414,6 @@ for (const input of [priceFromEl, priceToEl]) {
     writeUrl();
   });
 }
-
-/* Switching måling is a redraw of the payload already in hand, never a request:
-   husleje and kr./m² come out of the same /api/prices answer. aria-pressed and
-   not a tablist, because that is the sentence the period presets beside it
-   already speak — same control, same wiring, one less pattern on the page. */
-metricPickerEl.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-metric]");
-  if (!button || button.dataset.metric === metric) return;
-  metric = button.dataset.metric;
-  for (const other of metricPickerEl.querySelectorAll("button")) {
-    const on = other === button;
-    other.classList.toggle("on", on);
-    other.setAttribute("aria-pressed", String(on));
-  }
-  renderChart();
-});
 
 /* Whole days ending today, inclusive: 7 dage is the 9th through the 15th, the
    same arithmetic resolvePeriod() and the admin bar both count with. Pressing

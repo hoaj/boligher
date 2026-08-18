@@ -222,32 +222,18 @@ back through their digits alone, so 8500 and 8.500 are the same stop, and a
 `focusout` listener re-renders because `render()` will not write into a box that
 still has focus. `inputmode="numeric"` keeps the phone keypad.
 
-**Kr./m² is a thinner sample than the curve, and a room's figure is not a whole
-home's.** `priceSeries()` returns `sqmAvg` / `sqmMedian` / `sqmN` beside `avg` /
-`median` / `n`, from the same aggregate — one `FILTER`, not a second query. That
-filter is the gate the user asked for: a row counts only if it states **price,
-size and boligform**, where a værelse states its form by being a værelse and a
-whole home needs a `dwelling` that is neither NULL nor `'unknown'`. Two things
-follow. `sqmN` is its own count because a third of the rows that state a rent
-fail that gate, so every readout prints it rather than letting the reader assume
-the curve's `n`. And a værelse's kr./m² is systematically higher than a whole
-home's — the tenant pays for shared areas the size does not count — so the
-figure is only comparable within one boligform; the panel says so in Danish, and
-a change that drops that sentence has to replace it. The period figure is the
-mean **weighted by `sqmN`**, never a median: medians do not aggregate, and a
-median of the bucket medians is a number nobody measured.
-
-The browser shows it as the second **måling** on the chart's `.seg` picker
-(`METRICS` in `index.html`), not as a fourth stat tile. Two traps live there.
-`sqmAvg` is NULL in a bucket where `sqmN` is 0 while `n` is not, and a NULL in
-the path's `d` puts NaN in it and erases the whole curve — so `renderChart`
-filters the payload's points to the ones this måling actually has, and the
-existing hole logic draws the gap as a break. And `min: 3` per point drops the
-buckets built from one værelse, which read 732 kr./m² in a week that reads 420;
-when nothing survives, the måling says which of the three fields is missing
-instead of showing an empty box. The picker sits in the markup and not in the
-panel `renderChart` builds, or an empty kr./m² period would take the way back to
-husleje with it.
+**The chart draws one line and one måling: the average rent.** The median and
+the kr./m² fane were both built, shipped and then removed on request in
+2026-08 — with them went `percentile_cont`, `sqmAvg`/`sqmMedian`/`sqmN`, the
+`.seg` måling picker, the legend and the direct end labels, because one curve
+needs no key to be told apart from. Two things worth knowing if either is ever
+asked for again. A kr./m² figure only compares within one boligform (a værelse
+pays for shared areas its size does not count), so its gate was price, size AND
+boligform, and its own `n` had to be printed — a third of the rows that state a
+rent fail that gate. And its period figure was a mean **weighted by that n**,
+never a median: medians do not aggregate, and a median of bucket medians is a
+number nobody measured. Whatever comes back, it comes back with a fresh
+decision, not by uncommenting.
 
 **Filter, sort and the card must read the same size.** A whole home's card
 falls back from `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made

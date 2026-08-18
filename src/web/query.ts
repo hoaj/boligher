@@ -747,24 +747,14 @@ export function resolvePeriod(
 export interface PricePoint {
   date: string;
   avg: number;
-  median: number;
   n: number;
-  /**
-   * Kroner per square metre, over the subset of the same bucket that states a
-   * size and a boligform as well as a rent — null where none of them do. Its own
-   * count, because it is a different sample from `n` and a reader comparing the
-   * two figures has to know how much thinner it is.
-   */
-  sqmAvg: number | null;
-  sqmMedian: number | null;
-  sqmN: number;
 }
 
 /** A bucket, or — where `date` is null — the total row the extra grouping set adds. */
 type SeriesRow = Omit<PricePoint, "date"> & { date: string | null };
 
 /**
- * Average and median rent over time for the same filters the list uses.
+ * Average rent over time for the same filters the list uses.
  *
  * Two round trips rather than one, because the second depends on the first: the
  * bucket width is chosen from the resolved span, and date_trunc's unit cannot be
@@ -782,12 +772,12 @@ export async function priceSeries(
   points: PricePoint[];
   total: number;
   /**
-   * Average and median over every row in from..to, measured in the same query
-   * as the buckets. Not foldable from them: a median does not aggregate, and an
-   * unweighted mean of the bucket means would let a day with one opslag count
-   * as much as a day with forty. Null where the period holds no price at all.
+   * The average over every row in from..to, measured in the same query as the
+   * buckets. Not foldable from them: an unweighted mean of the bucket means
+   * would let a day with one opslag count as much as a day with forty. Null
+   * where the period holds no price at all.
    */
-  period: { avg: number | null; median: number | null; n: number };
+  period: { avg: number | null; n: number };
 }> {
   const params: unknown[] = [];
   const bind = (value: unknown) => `$${params.push(value)}`;
@@ -811,31 +801,13 @@ export async function priceSeries(
   const today = spanRow?.today ?? "";
   const { from, to, bucket } = resolvePeriod(range, span, today);
 
-  // Kroner per square metre rides along in the same aggregate rather than a
-  // third round trip: it is the same rows, filtered further. DISPLAYED_SQM is
-  // the size the card prints — filtering and sorting already read it, so a
-  // kr./m² built on anything else would disagree with the number on screen.
-  // The FILTER is what makes it "only the ones that state all three": a listing
-  // missing one of them is absent from the average rather than counted as zero.
-  // Boligform is the third because the figure is only comparable within one —
-  // a værelse states its form by being a værelse, a whole home only where
-  // dwellingFor() actually read a building out of the post, so a home nobody
-  // can place would be averaged into a number it cannot be compared against.
-  const perSqm = `(l.rent_all_in / ${DISPLAYED_SQM})`;
-  const comparable =
-    `(${DISPLAYED_SQM} > 0 AND (l.record_type = 'room_offer' OR NOT ${DWELLING_UNKNOWN}))`;
   // The second grouping set is the whole period, and it costs no round trip:
   // the total row comes back beside the buckets with a null date. It has to be
   // measured on the rows rather than folded from the buckets — see `period`.
   const rows = await sql.unsafe<SeriesRow[]>(
     `SELECT to_char(date_trunc('${bucket}', ${OBSERVED_ON}), 'YYYY-MM-DD') AS date,
             round(avg(l.rent_all_in))::int AS avg,
-            round(percentile_cont(0.5) WITHIN GROUP (ORDER BY l.rent_all_in))::int AS median,
-            count(*)::int AS n,
-            round(avg(${perSqm}) FILTER (WHERE ${comparable}))::int AS "sqmAvg",
-            round(percentile_cont(0.5) WITHIN GROUP (ORDER BY ${perSqm})
-                  FILTER (WHERE ${comparable}))::int AS "sqmMedian",
-            count(*) FILTER (WHERE ${comparable})::int AS "sqmN"
+            count(*)::int AS n
      ${source}
        AND l.rent_all_in IS NOT NULL
        AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
@@ -856,7 +828,7 @@ export async function priceSeries(
     span,
     points,
     total: points.reduce((sum, p) => sum + p.n, 0),
-    period: { avg: whole?.avg ?? null, median: whole?.median ?? null, n: whole?.n ?? 0 },
+    period: { avg: whole?.avg ?? null, n: whole?.n ?? 0 },
   };
 }
 
