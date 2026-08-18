@@ -1726,7 +1726,11 @@
       <span class="saved-label" id="savedLabel">Gemte søgninger</span>
       <div class="saved-combo" id="savedCombo">
         <button type="button" class="saved-toggle" id="savedToggle" aria-expanded="false" aria-controls="savedList" aria-labelledby="savedLabel savedToggle">Vælg en gemt søgning</button>
-        <ul class="saved-list" id="savedList" aria-labelledby="savedLabel" hidden></ul>
+        <!-- tabindex, or the list closes under the hand: a click landing on its
+             own 4px frame or in the seam between a row's two buttons hits nothing
+             focusable, so the browser hands focus to the nearest ancestor that is
+             — #filters — and the focusout rule below reads that as leaving. -->
+        <ul class="saved-list" id="savedList" tabindex="-1" aria-labelledby="savedLabel" hidden></ul>
       </div>
       <!-- Icons from Lucide (ISC), pasted rather than fetched: three shapes do
            not justify a request from a page that makes none. In templates, so
