@@ -190,45 +190,123 @@
 <header class="site-header">
   <a class="brand wordmark" href="/">boligher</a>
   <nav class="view-nav" aria-label="Visning">
-    <a href="/">Opslag</a>
-    <a href="/?view=priser">Prisudvikling</a>
+    <a href="/" data-t="navListings">Lejemål</a>
+    <a href="/?view=priser" data-t="navPrices">Prisudvikling</a>
   </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <div class="user-nav" id="userNav" popover>
-    <a href="/opret">Opret lejemål</a>
-    <a href="/konto">Konto</a>
+    <a href="/opret" data-t="navCreate">Opret lejemål</a>
+    <a href="/konto" data-t="navAccount">Konto</a>
   </div>
 </header>
 <main>
-  <h1>Facebook-grupperne bag boligher</h1>
+  <h1 data-t="pageTitle">Facebook-grupperne bag boligher</h1>
 
-  <p class="lead">Næsten alle opslag på boligher er hentet fra offentlige
-  boliggrupper på Facebook. Vi ejer ikke grupperne og administrerer dem ikke —
-  vi samler opslagene ét sted, så du kan filtrere i dem i stedet for at scrolle
-  hver gruppe igennem for sig. Her er præcis dem, vi henter fra.</p>
-  <p class="hint">Selve opslaget bliver på Facebook. Kortene her på siden er en
-  sprogmodels læsning af teksten, så det er altid det originale opslag, der
-  gælder — og det er også der, du skriver til udlejeren.</p>
+  <p class="lead" data-t="lede">Næsten alle lejemål på boligher er hentet fra
+  offentlige boliggrupper på Facebook. Vi ejer ikke grupperne og administrerer
+  dem ikke — vi samler opslagene ét sted, så du kan filtrere i dem i stedet for
+  at scrolle hver gruppe igennem for sig. Her er præcis dem, vi henter fra.</p>
+  <p class="hint" data-t="modelHint">Selve opslaget bliver på Facebook. Kortene
+  her på siden er en sprogmodels læsning af teksten, så det er altid det
+  originale opslag, der gælder — og det er også der, du skriver til udlejeren.</p>
 
-  <h2>Grupper vi henter fra</h2>
-  <ul class="grouplist" id="groups"><li class="hint">Henter listen…</li></ul>
+  <h2 data-t="groupsHeading">Grupper vi henter fra</h2>
+  <ul class="grouplist" id="groups"><li class="hint" data-t="loadingGroups">Henter listen…</li></ul>
 
-  <h2>Mangler der en gruppe?</h2>
-  <p>Foreslå den her. Vi ser den igennem manuelt, og der går noget tid, før en
-  ny gruppe er med — hver gruppe koster penge at hente fra, så vi tilføjer dem
-  én ad gangen. Du behøver ikke en konto for at foreslå en.</p>
+  <h2 data-t="suggestHeading">Mangler der en gruppe?</h2>
+  <p data-t="suggestLede">Foreslå den her. Vi ser den igennem manuelt, og der går
+  noget tid, før en ny gruppe er med — hver gruppe koster penge at hente fra, så
+  vi tilføjer dem én ad gangen. Du behøver ikke en konto for at foreslå en.</p>
   <form id="suggest">
-    <label for="groupUrl">Link til gruppen</label>
+    <label for="groupUrl" data-t="labelGroupUrl">Link til gruppen</label>
     <input id="groupUrl" name="url" type="url" inputmode="url" autocomplete="off"
            spellcheck="false" required placeholder="https://www.facebook.com/groups/…">
-    <label for="groupNote">Hvorfor er den værd at have med? (valgfrit)</label>
+    <label for="groupNote" data-t="labelGroupNote">Hvorfor er den værd at have med? (valgfrit)</label>
     <textarea id="groupNote" name="note" rows="3" maxlength="500"></textarea>
-    <button type="submit" id="suggestSend">Send forslag</button>
+    <button type="submit" id="suggestSend" data-t="suggestSend">Send forslag</button>
     <p class="msg" id="suggestMsg" role="status" aria-live="polite"></p>
   </form>
 </main>
 <script type="module">
+  /**
+   * Ordbogen. Samme form som public/konto.html, som er sidens forlæg:
+   * t("key") slår op i det valgte sprog, falder tilbage til dansk og derefter
+   * til nøglen selv — der kan aldrig stå "undefined" på skærmen. Dansk er
+   * kildesproget: en engelsk streng må mangle, en dansk må ikke.
+   *
+   * Gruppernes NAVNE står ikke her: de kommer fra /api/grupper og er navne på
+   * rigtige Facebook-grupper, altså data og ikke brugerflade.
+   *
+   * lejemål (listing…) er annoncen på boligher, opslag (post…) den Facebook-post
+   * den kom fra — to ord, aldrig én nøgle.
+   *
+   * ponytail: ordbogen står helt ud her frem for i en delt /i18n.js — samme
+   * afvejning som i konto.html, hvor den er skrevet ud.
+   */
+  const T = {
+    da: {
+      navListings: "Lejemål",
+      navPrices: "Prisudvikling",
+      navCreate: "Opret lejemål",
+      navAccount: "Konto",
+      navView: "Visning",
+      navMenu: "Menu",
+      docTitle: "Facebook-grupperne",
+      pageTitle: "Facebook-grupperne bag boligher",
+      lede: "Næsten alle lejemål på boligher er hentet fra offentlige boliggrupper på Facebook. Vi ejer ikke grupperne og administrerer dem ikke — vi samler opslagene ét sted, så du kan filtrere i dem i stedet for at scrolle hver gruppe igennem for sig. Her er præcis dem, vi henter fra.",
+      modelHint: "Selve opslaget bliver på Facebook. Kortene her på siden er en sprogmodels læsning af teksten, så det er altid det originale opslag, der gælder — og det er også der, du skriver til udlejeren.",
+      groupsHeading: "Grupper vi henter fra",
+      loadingGroups: "Henter listen…",
+      groupsLoadFailed: "Listen kunne ikke hentes lige nu. Prøv at genindlæse siden.",
+      suggestHeading: "Mangler der en gruppe?",
+      suggestLede: "Foreslå den her. Vi ser den igennem manuelt, og der går noget tid, før en ny gruppe er med — hver gruppe koster penge at hente fra, så vi tilføjer dem én ad gangen. Du behøver ikke en konto for at foreslå en.",
+      labelGroupUrl: "Link til gruppen",
+      labelGroupNote: "Hvorfor er den værd at have med? (valgfrit)",
+      suggestSend: "Send forslag",
+      suggestThanks: "Tak — vi kigger på gruppen.",
+      genericError: "Noget gik galt. Prøv igen.",
+    },
+    en: {
+      navListings: "Listings",
+      navPrices: "Price trend",
+      navCreate: "Post a listing",
+      navAccount: "Account",
+      navView: "View",
+      navMenu: "Menu",
+      docTitle: "The Facebook groups",
+      pageTitle: "The Facebook groups behind boligher",
+      lede: "Almost every listing on boligher comes from a public housing group on Facebook. We do not own the groups and we do not run them — we gather the posts in one place so you can filter them instead of scrolling through each group on its own. Here are exactly the ones we fetch from.",
+      modelHint: "The post itself stays on Facebook. The cards on this site are a language model's reading of the text, so the original post is always what counts — and it is also where you write to the landlord.",
+      groupsHeading: "Groups we fetch from",
+      loadingGroups: "Loading the list…",
+      groupsLoadFailed: "The list could not be loaded right now. Try reloading the page.",
+      suggestHeading: "Is a group missing?",
+      suggestLede: "Suggest it here. We look it over by hand, and it takes a while before a new group is in — every group costs money to fetch from, so we add them one at a time. You do not need an account to suggest one.",
+      labelGroupUrl: "Link to the group",
+      labelGroupNote: "Why is it worth having? (optional)",
+      suggestSend: "Send suggestion",
+      suggestThanks: "Thanks — we will look at the group.",
+      genericError: "Something went wrong. Try again.",
+    },
+  };
+
+  /** The <head> script already resolved it; this is only how the module reads it. */
+  const LANG = document.documentElement.lang === "en" ? "en" : "da";
+  const t = (key) => T[LANG]?.[key] ?? T.da[key] ?? key;
+
+  /* Alt det siden ikke selv bygger, males herfra. En data-t på hvert element er
+     kortere end en selektor pr. streng på en side der næsten kun er tekst.
+     Ingen sprogvælger her — den ligger på /konto, så et skifte når denne side
+     som en ny indlæsning. */
+  function paintChrome() {
+    document.title = `${t("docTitle")} — boligher`;
+    for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+    document.querySelector(".view-nav").setAttribute("aria-label", t("navView"));
+    document.getElementById("burger").setAttribute("aria-label", t("navMenu"));
+  }
+  paintChrome();
+
   // The popover does the opening, closing, Escape and focus-return; only the
   // invoker's aria-expanded is not mapped in every engine that ships it.
   const burger = document.getElementById("burger");
@@ -272,8 +350,7 @@
       return li(null, link);
     }));
   } catch {
-    list.replaceChildren(li("hint", document.createTextNode(
-      "Listen kunne ikke hentes lige nu. Prøv at genindlæse siden.")));
+    list.replaceChildren(li("hint", document.createTextNode(t("groupsLoadFailed"))));
   }
 
   document.getElementById("suggest").addEventListener("submit", async (event) => {
@@ -289,9 +366,9 @@
         body: JSON.stringify({ url: form.url.value, note: form.note.value }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? "Noget gik galt. Prøv igen.");
+      if (!response.ok) throw new Error(data.error ?? t("genericError"));
       form.reset();
-      msg.textContent = "Tak — vi kigger på gruppen.";
+      msg.textContent = t("suggestThanks");
     } catch (error) {
       msg.className = "msg error";
       msg.textContent = String(error.message ?? error);
