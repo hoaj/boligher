@@ -8,11 +8,18 @@ answer and most of the intuitions are wrong.
 
 | | |
 |---|---|
-| Cron | `0 1-23/2 * * *` UTC — 12 cycles a day, all 9 groups every cycle |
+| Cron | `0 7-22 * * *` UTC — hourly inside a 16-hour window, 16 cycles a day, all 9 groups every cycle |
+| The window in Danish time | 09–00 in summer, 08–23 in winter |
 | Window lower bound | `min(watermark + 1s, last_run_at − FLOOR_MS)`, `FLOOR_MS` = 20 min |
-| Apify | ~$325/yr, ~$27.1/mo |
-| Mean listing age at first appearance | 1.2 h |
-| Daily jobs (mail, cost, prune) | only on the hour-05 UTC cycle |
+| Apify | ~$338/yr, ~$28.2/mo |
+| Mean listing age at first appearance | 0.75 h for a post made inside the window, 1.1 h across the whole day — modelled on the real posting histogram until the window has run 48 h |
+| Daily jobs (mail, cost, prune) | only on the hour-07 UTC cycle — the window's first slot |
+
+**Railway's cron is UTC and has never heard of summer time, so the window slides
+an hour every autumn.** 07–22 UTC is 09–00 Danish from late March to late
+October and 08–23 Danish for the rest of the year; the morning agent mail
+likewise moves from 09:00 to 08:00. That is not a bug to fix in November, and
+fixing it would mean two cron strings and a date to switch them by hand.
 
 ## The cost model
 
@@ -30,28 +37,43 @@ re-bill cycles/day × 0.51 posts × $0.005 × 365          = $0.93/yr per cycle
 run fee cycles/day × 9 groups × $0.001 × 365            = $3.29/yr per cycle
 ```
 
-**One extra daily cycle across all 9 groups costs $4.20/yr.** That is the whole
+**One extra daily cycle across all 9 groups costs $4.22/yr.** That is the whole
 model. Everything below is arithmetic on that number.
 
 The re-bill term stays flat per cycle because `FLOOR_MS` is measured from
 `last_run_at`, not from the watermark. The re-bought slice is the ~6 minutes
 between the floor (20 min) and the actor's visibility horizon (12–16 min), and
 it does not care how often the cron fires. Under the old `watermark − 6h`
-overlap it was 40–66 posts a night and would have multiplied by cadence — the
-2-hourly schedule is cheaper than the old daily one for exactly this reason.
+overlap it was 40–66 posts a night and would have multiplied by cadence — a
+16-cycle schedule is cheaper than the old daily one for exactly this reason.
 
 ## What each cadence costs
 
-| Flat cadence | Cycles/day | $/yr | $/mo | Under the $29 ceiling? | Mean listing age |
+| Cadence | Cycles/day | $/yr | $/mo | Under the $29 ceiling? | Mean listing age |
 |---|---:|---:|---:|---|---:|
 | every 3 h | 8 | $305 | $25.4 | yes | 1.75 h |
-| **every 2 h — current** | **12** | **$325** | **$27.1** | **yes** | **1.21 h** |
+| every 2 h — until Aug 2026 | 12 | $325 | $27.1 | yes | 1.21 h |
 | every 90 min | 16 | $338 | $28.2 | yes, barely | 1.00 h |
-| every hour | 24 | $372 | $31.0 | **no** | 0.75 h |
+| **every hour, 07–22 UTC — current** | **16** | **$338** | **$28.2** | **yes, barely** | **0.75 h in the window, 1.1 h overall** |
+| every hour, flat | 24 | $372 | $31.0 | **no** | 0.75 h |
 | every 30 min | 48 | $473 | $39.4 | **no** | 0.50 h |
 
-Mean age is `cycle/2 + 0.25 h`; the quarter hour is the actor's visibility
-horizon and no cadence removes it.
+For a flat cadence mean age is `cycle/2 + 0.25 h`; the quarter hour is the
+actor's visibility horizon and no cadence removes it.
+
+**Only one row is not flat, and it is the one we run.** A window buys hourly
+freshness at 90-minute money: cost counts cycles, not spacing, so 16 cycles
+crammed into 07–22 UTC bill exactly what 16 evenly spread ones do, while flat
+hourly needs 24 and lands $43/yr over the ceiling. The price is paid by posts
+made at night, which wait for the 07 cycle instead of the next one. Measured
+over the last 60 days of `posts`, **7.7% of Facebook posts are stamped between
+22 and 06 UTC** and 92.3% fall inside the window — so the window covers where
+the corpus actually is, and the 1.1 h overall mean is 0.75 h for nine posts in
+ten and a night's wait for the tenth.
+
+Flat 90 min is the other way to spend the same $338: 1.00 h for everyone,
+nobody at 0.75 h. Choosing between them is a judgement about who is reading at
+03:00, not an arithmetic question — the bill is identical.
 
 ## The ceiling is the real constraint
 
@@ -62,8 +84,10 @@ so ingest goes dark for the rest of the billing cycle — silently, from our sid
 $29/mo is $348/yr. Base data alone is $271/yr ($22.6/mo), so there is only
 **$6.4/mo of headroom** to spend on cadence.
 
-**That caps a flat schedule at 90 minutes.** Anything faster needs the limit
-raised, which is real money above the subscription, not a code change.
+**That caps the day at 16 cycles** — flat 90 minutes, or hourly inside a
+16-hour window, which is the same money for the same count. Anything faster
+needs the limit raised, which is real money above the subscription, not a code
+change.
 
 ## Do not tier the groups
 
@@ -94,16 +118,22 @@ Three things must change, and the first one is silent if you forget it.
 
 `src/jobs/ingest.ts` gates mail, cost collection and photo pruning on
 `runStarted.getUTCHours() === DAILY_JOBS_UTC_HOUR`. That is exactly one slot a
-day only while the cron fires at most hourly. `*/30` hits **both 05:00 and
-05:30**, so every agent subscriber gets two digests every morning.
+day only while the cron fires at most hourly. `*/30` hits **both 07:00 and
+07:30**, so every agent subscriber gets two digests every morning.
 
-Fix: test the minute too, or keep the cron on odd hours and add a separate
-sub-hourly cron for the fetch alone.
+Fix: test the minute too, or keep the cron hourly and add a separate sub-hourly
+cron for the fetch alone.
 
-Whatever the cron becomes, it must still contain hour 05 — `0 */2 * * *` fires
-on **even** hours only and would mean the gate never opens at all, silently
-stopping every digest, the cost snapshot and the image prune. This is why the
-cron is `0 1-23/2`, not `0 */2`.
+Whatever the cron becomes, it must still contain the gate hour, today **07** —
+the constant moved from 05 when the schedule became a window, because 05 is
+outside 07–22 and a gate the cron never reaches never opens: no digests, no cost
+snapshot, no image prune, and no error anywhere to notice it by. Trimming the
+window's front (`0 9-22`) breaks it exactly as `0 */2` would have broken hour 05.
+Move the window, move `DAILY_JOBS_UTC_HOUR` with it — the first slot of the new
+window, so the mail stays a morning mail. Every cycle logs `[daily] running` or
+`[daily] skipped — hour 13 UTC, gate at 7`, which is what a broken binding looks
+like in the worker log — the process cannot read its own cron, so a printed
+expectation is all the detection there is.
 
 ### 2. Raise `maxMonthlyUsageUsd` first
 
@@ -111,7 +141,7 @@ Do it before the cron, not after. Order matters: an over-limit account fails
 runs, and a failed run leaves the watermark alone but does not tell anyone.
 
 30-minute cadence needs roughly $40/mo of headroom. Budget ~$480/yr, up from
-$325 — a 48% increase for 0.7 h of freshness on listings that stay visible for
+$338 — a 42% increase for 0.6 h of freshness on listings that stay visible for
 14 days. Decide whether that trade is worth it before spending an evening on
 the code.
 
@@ -130,8 +160,14 @@ FROM ingest_runs ORDER BY started_at DESC LIMIT 20;
 ```
 
 Rule of thumb: a cycle must never take more than a third of its own interval.
-At 30 minutes that means 10 minutes, and `FETCH_CONCURRENCY` is 4 against 9
-groups, so three waves of Apify calls already eat several of them.
+At one hour that means 20 minutes, at 30 minutes 10, and `FETCH_CONCURRENCY` is
+4 against 9 groups, so three waves of Apify calls already eat several of them.
+
+The baseline the hourly window starts from: over the 14 days to 18 Aug 2026, 38
+completed runs averaged 2.2 min, p90 5.7 min, worst 12.5 min. The worst case
+fits inside 20 minutes with 1.6× to spare — and Railway skips a cron slot
+outright while the previous container is still Active, so a cycle that overruns
+does not overlap, it silently costs the next hour.
 
 ## Do not touch
 
@@ -145,7 +181,8 @@ groups, so three waves of Apify calls already eat several of them.
   raise it is the canary below failing.
 - **The date filter.** Dropping `onlyPostsNewerThan` bills $0.0039/post instead
   of $0.005, but then every cycle pays `resultsLimit` whether or not anything is
-  new: $821/yr against $325.
+  new: $821/yr at 12 cycles, and unlike the base term it multiplies with
+  cadence — against $338 today.
 
 ## The canary
 
@@ -156,12 +193,18 @@ queue and stamps them at submission rather than at approval.
 ```sql
 SELECT group_url,
        count(*) AS n,
-       count(*) FILTER (WHERE first_seen_at - posted_at > interval '150 minutes') AS late,
+       count(*) FILTER (WHERE first_seen_at - posted_at > interval '120 minutes') AS late,
        round(extract(epoch FROM min(first_seen_at - posted_at)) / 60) AS freshest_min
 FROM posts
 WHERE source = 'facebook' AND first_seen_at > now() - interval '48 hours'
+  AND extract(hour FROM posted_at AT TIME ZONE 'UTC') BETWEEN 6 AND 21
 GROUP BY 1 ORDER BY 2 DESC;
 ```
+
+The hour clause is not optional under a window: a post stamped at 23 UTC is not
+seen until 07 and is late by construction, so without it 7.7% of the corpus
+drowns the signal the query exists to find. Posts from 06 to 21 UTC are the ones
+the cron can actually catch within its own hour.
 
 **Pass:** `late` is 0, or under 1% of `n`, on every group, and `freshest_min` is
 at most 30 on every group with `n >= 20`.
@@ -171,8 +214,8 @@ at 5–25. That group is approval-gated with submit-time stamps. Raise `FLOOR_MS
 (global, ~$1.86/yr per minute) or give that one group a wider window. No other
 group needs to change.
 
-Adjust the `150 minutes` threshold to roughly the cycle length plus an hour when
-the cadence changes.
+Adjust the `120 minutes` threshold to roughly the cycle length plus an hour, and
+the hour clause to the window itself, when the cadence changes.
 
 ## Evidence behind the 20-minute floor
 
