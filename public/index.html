@@ -667,7 +667,11 @@
   .saved-row { display: grid; gap: 6px; }
   .saved-row[hidden] { display: none; }
   .saved-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .saved-combo { position: relative; }
+  /* min-width, because a grid item's automatic minimum is its content and a
+     button does not shrink below its own text: a 70-character name grew the
+     trigger to 574px inside a 308px panel, and the first focus inside it
+     scrolled #filters sideways and clipped every control in the sidebar. */
+  .saved-combo { position: relative; min-width: 0; }
   /* Still reads as the select it replaces: #sort's box, #sort's hand-drawn
      caret, and 9px rather than 8 top and bottom so the row lands on the page's
      44px touch floor. A saved search may be named with 120 characters, so the
