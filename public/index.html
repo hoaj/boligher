@@ -2754,6 +2754,15 @@ function buildFormats() {
 }
 buildFormats();
 
+/* Et element, som JS bygger og lader stå over et sprogskift, skal bære sin
+   nøgle ligesom markup'en: paintChrome() nedenfor maler alt med data-t igen.
+   Kortene og chippene behøver den ikke — de bygges forfra ved hvert svar. */
+const tEl = (tag, cls, key) => {
+  const node = el(tag, cls, t(key));
+  node.dataset.t = key;
+  return node;
+};
+
 /* Headeren, filterpanelet og fodnoten er den tekst siden ikke selv bygger med
    el(): markup'en bærer nøglen i data-t (og -aria, -ph, -label), så den males
    ét sted — ved opstart, ved hvert visningsskift og ved hvert sprogskift.
@@ -2766,6 +2775,13 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
   for (const button of document.querySelectorAll("#pricePresets button[data-days]")) {
     button.textContent = t("nDays", { n: button.dataset.days });
+  }
+  // Områdefolden er tegnet én gang af loadFacets() og overlever et sprogskift:
+  // boksene er stednavne, men foldens egen linje er en sætning med et tal i,
+  // som data-t ikke kan bære. Tallet er rækkerne bag folden.
+  const hoodsMore = $("#hoods details > summary");
+  if (hoodsMore) {
+    hoodsMore.textContent = t("hoodsMore", { n: hoodsMore.parentElement.querySelectorAll(".check").length });
   }
   document.title = t("docTitle");
   // De tre navngiver den visning, der er på skærmen: springlinkets mål er
@@ -3377,7 +3393,7 @@ const FB_F =
   "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
 
 // The listing's provenance beside the dwelling badge: the grey Facebook mark
-// for a scraped post, the gold "boligher-opslag" — lowercase, like the
+// for a scraped post, the gold "boligher-lejemål" — lowercase, like the
 // wordmark — for one its landlord typed in here. The mark carries no text at
 // all, so the label is the only thing a screen reader gets.
 function sourcePill(source) {
@@ -3587,7 +3603,7 @@ function notice(headline, body, buttonLabel, onClick) {
 
 /**
  * The chart passes activeFilters() instead of the default: relaxable()'s last
- * suggestion is "slå Vis udløbne opslag til", and the price series has no expiry
+ * suggestion is "slå Vis udløbne lejemål til", and the price series has no expiry
  * gate to relax — the tick would fire no request and change nothing on screen.
  */
 function emptyState(suggestions = relaxable()) {
@@ -3608,7 +3624,7 @@ function emptyState(suggestions = relaxable()) {
 /**
  * Fallback denominator for a server that sends no matchCount: the corpus the
  * current visning can reach, not the filtered count. `visible` already leaves
- * out the expired and the stale rows; `in_scope` is what "Vis udløbne opslag"
+ * out the expired and the stale rows; `in_scope` is what "Vis udløbne lejemål"
  * adds back. That overcounts — the stale rows stay hidden either way — but it
  * is a fallback, and an upper bound beats a denominator smaller than the list
  * under it.
@@ -3904,7 +3920,7 @@ async function loadFacets(boot) {
 
     box.replaceChildren();
     if (!names.length) {
-      box.append(el("p", "hint", t("hoodsEmpty")));
+      box.append(tEl("p", "hint", "hoodsEmpty"));
       return;
     }
 
@@ -3927,7 +3943,7 @@ async function loadFacets(boot) {
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
-    box.replaceChildren(el("p", "hint", t("hoodsLoadFailed")));
+    box.replaceChildren(tEl("p", "hint", "hoodsLoadFailed"));
     for (const name of wanted) box.append(hoodBox(name, null, true));
     // The form rows are static, so the filter itself survives the outage —
     // only the counts go quiet.
@@ -5511,9 +5527,9 @@ if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium"))
 if (boot.get("login") === "fejl") {
   const failed = el("div", "notice");
   failed.setAttribute("role", "alert");
-  failed.append(el("strong", null, t("loginFailedTitle")));
-  failed.append(el("p", null, t("loginFailedBody")));
-  const dismiss = el("button", "btn", t("ok"));
+  failed.append(tEl("strong", null, "loginFailedTitle"));
+  failed.append(tEl("p", null, "loginFailedBody"));
+  const dismiss = tEl("button", "btn", "ok");
   dismiss.addEventListener("click", () => failed.remove());
   failed.append(dismiss);
   $("#cards").before(failed);
