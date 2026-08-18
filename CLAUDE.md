@@ -168,6 +168,38 @@ own structured data, clustering re-keys their post into a Facebook cluster and
 orphans its `user_listings` row, or rederive clobbers their explicit boligtype
 with text regexes.
 
+**The filter surface is pills and sheets, and the panel is a hidden host.**
+`<aside id="filters">` is `display: none` at every width now: it is where the
+eleven `<fieldset data-group="…">` live, and `openSheet(key)` **moves** the one
+the reader asked for into `#sheetBody`, then moves it back on close. Moved, never
+cloned — every reader in `index.html` live-queries `input[name=…]`, so a second
+checkbox with the same name and value would be counted twice by
+`currentParams()` and drop a duplicate parameter into every stored søgning. Three
+consequences worth knowing: the delegated `input` listener is on `document` with
+an explicit guard (a listener bound to `#filters` stops seeing its own controls
+the moment they are the ones on screen); `#apply` is one node moved into the
+sheet's footer, so the sheet's count and the toolbar's cannot disagree
+mid-request; and `closeSheet()` rebuilds the pill rail BEFORE handing focus back,
+because `replaceChildren()` on the rail would otherwise remove the node the
+keyboard is standing on and drop focus to `<body>`.
+
+**Three projections of the filter state, and they are not interchangeable.**
+`groupDefs()` is one entry per group with its label and its `clear()` — the pills
+and the gear's list read it. `chipsFor()` is one entry per VALUE — the badge
+counts it, because three ticks in one group are three filters. `activeFilters()`
+is whole sentences — the empty state reads it. Merging any two makes all three
+worse; this has been tried.
+
+**The empty state's "uden dette filter: N" is a promise the button must keep.**
+`relaxCounts()` in `query.ts` counts each active group with that group cleared,
+and only when the list came back empty. The panel and the server must agree on
+what a group IS: `forms`, `dwellings` and the legacy `types` are ONE fieldset
+here, so they are one `RELAX_GROUPS` entry — split, the state offered the same
+relaxation twice with two different numbers and one control that cleared both.
+For the same reason the `view` group carries a separate `relax()`: the server
+counts the quality relaxation with `includeExpired` untouched, so the row that
+prints that number may only clear the one tick it was counted for.
+
 **Agents store the wire-format query string.** `agents.query` is the canonical
 `/api/listings` querystring, produced by parse → `serializeFilters()` at
 creation and re-parsed with `parseFilters()` every night by the digest job.
@@ -436,6 +468,25 @@ bun run rederive    # recompute derived from stored extractions, no API calls
 bun run notify      # agent digests + stale warnings — sends real mail via Resend
 bun run dev         # http://localhost:4173
 ```
+
+**Work against a throwaway local Postgres, not Railway.** The deadlock trap
+above is only half the reason; the other is that the frontend needs listings in
+every state — priced and priceless, roomy and unstated, fresh and expiring,
+facebook and manual — and production has whatever it has today.
+
+```sh
+brew services start postgresql@14   # or pg_ctl -D /opt/homebrew/var/postgresql@14 start
+createdb boligher_dev
+export DATABASE_URL="postgresql://$USER@localhost:5432/boligher_dev"
+bun run seed                        # schema + the purchased posts in data/
+bun run scripts/fixtures.ts         # ~39 synthetic listings, zero model calls
+bun run scripts/devuser.ts          # prints a session cookie to paste in
+SESSION_SECRET=devsecret… bun --hot src/web/server.ts
+```
+
+`scripts/fixtures.ts` writes extraction objects through the REAL `derive()`, so
+`derived` and every generated column are exactly what production would hold. Both
+scripts refuse to run unless `DATABASE_URL` contains `localhost`.
 
 ## Where things are
 

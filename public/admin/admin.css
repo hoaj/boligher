@@ -58,28 +58,23 @@
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
+/* Mark and name in one link, as on the public pages. Here .wordmark is the
+   anchor itself, so the flex box sits on it rather than on an inner <a>. */
 .wordmark {
-  position: relative;
-  padding: 5px 13px;
-  border: 1px solid var(--accent);
-  border-radius: 3px;
-  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 2px;
+  font-size: 19px;
   line-height: 1;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
   color: inherit;
   text-decoration: none;
 }
-.wordmark::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: -2px;
-  width: 3px;
-  height: 6px;
-  transform: translateY(-50%);
-  background: var(--panel);
-}
+.wordmark .mark { flex: none; width: 24px; height: 24px; }
+/* <i> carries no emphasis here, only the accent, which is why it is reset. */
+.wordmark i { color: var(--accent); font-style: normal; }
 /* The page h1 is spoken, not shown — a visible title here would push the nav
    a different distance on each page and make the tabs jump underfoot. */
 .sr-only {

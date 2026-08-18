@@ -42,6 +42,7 @@ import {
   parseFilters,
   priceSeries,
   queryListings,
+  relaxCounts,
   serializeFilters,
   type Filters,
 } from "./query";
@@ -1106,6 +1107,24 @@ async function handle(request: Request): Promise<Response> {
         const rows = await sql<AgentRow[]>`
           SELECT id, name, query, active, created_at, last_run_at
           FROM agents WHERE user_id = ${user.id} ORDER BY created_at`;
+        // ?counts=1 adds "hvor mange nye" per search — one extra scan per agent,
+        // capped at AGENT_CAP. Off by default because the front page fetches this
+        // list on first paint and only needs the names; the saved-search surface
+        // asks for the numbers when it opens.
+        if (url.searchParams.get("counts") === "1") {
+          const withCounts = await Promise.all(rows.map(async (row) => {
+            // Only for a search that mails: newCount means "not yet mailed", and a
+            // paused search never mails, so its badge would climb forever.
+            if (!row.active) return { ...agentPayload(row), newCount: 0 };
+            const filters = parseFilters(new URL(`http://x/?${row.query}`));
+            const { matchCount } = await queryListings(
+              { ...filters, includeExpired: false, sort: "newest", offset: 0, limit: 1 },
+              { excludeNotifiedFor: row.id },
+            );
+            return { ...agentPayload(row), newCount: matchCount };
+          }));
+          return json({ agents: withCounts }, request, noStore);
+        }
         return json({ agents: rows.map(agentPayload) }, request, noStore);
       }
 
@@ -1180,7 +1199,7 @@ async function handle(request: Request): Promise<Response> {
       return json({ agent: agentPayload(agent) }, request, noStore, 201);
     }
 
-    const action = /^\/api\/agents\/([^/]+)\/(toggle|delete)$/.exec(url.pathname);
+    const action = /^\/api\/agents\/([^/]+)\/(toggle|delete|update)$/.exec(url.pathname);
     if (action) {
       if (request.method !== "POST") {
         return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
@@ -1195,9 +1214,72 @@ async function handle(request: Request): Promise<Response> {
       // The one ownership lookup every branch shares. A foreign id gets the
       // same 404 as a missing one — a 403 would leak that it exists.
       const id = decodeURIComponent(action[1]!);
-      const [owned] = await sql<Array<{ id: string }>>`
-        SELECT id FROM agents WHERE id = ${id} AND user_id = ${user.id}`;
+      const [owned] = await sql<Array<{ id: string; name: string; query: string }>>`
+        SELECT id, name, query FROM agents WHERE id = ${id} AND user_id = ${user.id}`;
       if (!owned) return json({ error: t(lang, "notFound") }, request, noStore, 404);
+
+      /**
+       * Rename, re-filter, or both. Deliberately NOT capped: AGENT_CAP counts how
+       * many searches exist, and re-checking it here would refuse the fifth
+       * search its own edit. Every other rule the create path enforces is
+       * enforced here too, in the same order and by the same helpers, so a
+       * stored query can never mean one thing when created and another when
+       * edited.
+       */
+      if (action[2] === "update") {
+        const body = await jsonBody(request);
+        if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
+
+        let query = owned.query;
+        // An absent query means "only the name/mail changed" — the stored
+        // criteria stay exactly as they were, seed and all.
+        const requery = typeof body.query === "string";
+        if (requery) {
+          const submitted = new URLSearchParams(body.query as string);
+          for (const key of submitted.keys()) {
+            if (!AGENT_QUERY_KEYS.has(key)) {
+              return json({ error: t(lang, "unknownFilter", { key }) }, request, noStore, 422);
+            }
+          }
+          query = serializeFilters(parseFilters(new URL(`http://x/?${submitted}`)));
+          if (!query) return json({ error: t(lang, "agentNeedsFilter") }, request, noStore, 422);
+        }
+
+        const givenName = typeof body.name === "string" ? body.name.trim() : "";
+        const name = (givenName || owned.name).slice(0, 120);
+        const active = typeof body.notify === "boolean" ? body.notify : undefined;
+
+        // A widened query matches listings the agent has never mailed, and the
+        // next digest would post the whole backlog as "nye boliger". Everything
+        // matching the NEW query today is therefore marked seen — the same seed
+        // the create path lays down, for the same reason. Read outside the
+        // transaction, exactly as creation does.
+        const groups = requery && query !== owned.query
+          ? ((await queryListings({
+              ...parseFilters(new URL(`http://x/?${query}`)),
+              includeExpired: false, sort: "newest", offset: 0, limit: 10_000,
+            })).listings as Array<{ id: string }>).map((l) => ({ grp: l.id }))
+          : [];
+
+        const agent = await sql.begin(async (tx) => {
+          const [row] = await tx<AgentRow[]>`
+            UPDATE agents SET name = ${name}, query = ${query},
+                              active = ${active ?? sql`active`}
+            WHERE id = ${id}
+            RETURNING id, name, query, active, created_at, last_run_at`;
+          if (groups.length) {
+            // Raw array to ::jsonb — Bun encodes it, and JSON.stringify would
+            // double-encode it into a jsonb string. See src/store.ts.
+            await tx`
+              INSERT INTO agent_notified (agent_id, listing_group)
+              SELECT ${id}, v.grp
+              FROM jsonb_to_recordset(${groups}::jsonb) AS v(grp text)
+              ON CONFLICT DO NOTHING`;
+          }
+          return row!;
+        });
+        return json({ agent: agentPayload(agent) }, request, noStore);
+      }
 
       if (action[2] === "toggle") {
         const [agent] = await sql<AgentRow[]>`
@@ -1628,7 +1710,12 @@ async function handle(request: Request): Promise<Response> {
       return new Response(null, { status: 304, headers });
     }
     const { listings, matchCount } = await queryListings(filters);
-    return json({ filters, listings, matchCount }, request, headers);
+    // A way out, but only when there is nothing on screen: the empty state
+    // offers "uden dette filter: N lejemål" as a fact rather than a guess, and
+    // the ordinary path pays for none of it. Rides the same ETag, because it is
+    // a function of the same filters over the same data.
+    const relax = matchCount === 0 ? await relaxCounts(filters) : [];
+    return json({ filters, listings, matchCount, relax }, request, headers);
   }
 
   // Rent over time for the same filters the list is showing.
