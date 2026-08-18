@@ -105,7 +105,6 @@ test("a period ending before the archive begins is empty, not negative", () => {
 test("every relax group clears exactly the fields that made it active", () => {
   const set = {
     forms: { forms: ["vaerelse"] },
-    dwellings: { dwellings: ["kollektiv"] },
     neighborhoods: { neighborhoods: ["Nørrebro"] },
     rent: { rentMin: 4000, rentMax: 9000 },
     sqm: { roomSqmMin: 12, roomSqmMax: 40 },
@@ -127,12 +126,17 @@ test("every relax group clears exactly the fields that made it active", () => {
   expect(RELAX_GROUPS.map((g) => g.key).sort()).toEqual(Object.keys(set).sort());
 });
 
-// types is the legacy wire spelling of the same axis; the panel writes forms
-// now, but an old stored link still carries type=. Both must relax together or
-// the offer is a lie for exactly those visitors.
-test("the legacy type= parameter relaxes with the boligform group", () => {
-  const legacy = { ...DEFAULT_FILTERS, types: ["room_offer"] };
-  expect(isActive(legacy, "forms")).toBe(true);
-  const group = RELAX_GROUPS.find((g) => g.key === "forms")!;
-  expect(isActive({ ...legacy, ...group.clear(legacy) }, "forms")).toBe(false);
+// Three wire spellings, one fieldset: the panel's Boligform group writes form=
+// (record_type × dwelling), shared=1 (which parses to two dwellings) and, from
+// an old stored link, type=. They must relax as ONE group — split, the empty
+// state offered the same relaxation twice with two different counts, and the
+// single control that clears them could deliver at most one of the two.
+test("every spelling of the boligform axis relaxes as one group", () => {
+  for (const set of [{ forms: ["vaerelse"] }, { dwellings: ["kollektiv", "kollegium"] }, { types: ["room_offer"] }]) {
+    const active = { ...DEFAULT_FILTERS, ...set };
+    expect(isActive(active, "forms")).toBe(true);
+    const group = RELAX_GROUPS.find((g) => g.key === "forms")!;
+    expect(isActive({ ...active, ...group.clear(active) }, "forms")).toBe(false);
+  }
+  expect(RELAX_GROUPS.some((g) => g.key === "dwellings")).toBe(false);
 });

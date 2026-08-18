@@ -1033,8 +1033,12 @@ const RENT_BUCKET_MAX = 20_000;
  * and leaving rentMin would answer a question nobody asked.
  */
 export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<Filters> }> = [
-  { key: "forms", clear: () => ({ forms: [], types: [] }) },
-  { key: "dwellings", clear: () => ({ dwellings: [] }) },
+  // One entry, because the panel presents these as one axis: the Boligform
+  // fieldset writes both `form=` (record_type × dwelling) and `shared=1`
+  // (dwellings). Split in two, the empty state offered the same relaxation
+  // twice with two different numbers, and neither could be delivered by the one
+  // control that clears them together.
+  { key: "forms", clear: () => ({ forms: [], types: [], dwellings: [] }) },
   { key: "neighborhoods", clear: () => ({ neighborhoods: [] }) },
   { key: "rent", clear: () => ({ rentMin: null, rentMax: null }) },
   { key: "sqm", clear: () => ({ roomSqmMin: null, roomSqmMax: null }) },
@@ -1049,8 +1053,7 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
 
 export const isActive = (f: Filters, key: string): boolean => {
   switch (key) {
-    case "forms": return f.forms.length > 0 || f.types.length > 0;
-    case "dwellings": return f.dwellings.length > 0;
+    case "forms": return f.forms.length > 0 || f.types.length > 0 || f.dwellings.length > 0;
     case "neighborhoods": return f.neighborhoods.length > 0;
     case "rent": return f.rentMin !== null || f.rentMax !== null;
     case "sqm": return f.roomSqmMin !== null || f.roomSqmMax !== null;

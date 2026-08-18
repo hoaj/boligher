@@ -1020,6 +1020,36 @@
      the frame. It kept a border and a background while it lived in the panel. */
   .sheet-body #agentForm { margin: 0; padding: 0 0 10px; border: 0; background: none; }
 
+  /* The city sheet. Rows, not buttons: only one of them is real, and a control
+     that cannot be pressed should not look pressable. */
+  .city-lede { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .city-list { display: flex; flex-direction: column; gap: 8px; }
+  .city-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--faint);
+  }
+  .city-row.on {
+    border: 2px solid var(--accent);
+    padding: 12px 13px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .city-name { flex: none; font-size: 15px; font-weight: 600; }
+  .city-row.on .city-name { color: var(--accent); }
+  .city-note { flex: 1 1 auto; font-size: 12px; }
+  .city-row svg { flex: none; width: 18px; height: 18px; }
+  .city-link {
+    display: inline-block;
+    margin: 14px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
   /* ---------- the pills ---------- */
 
   /* A group, not a value. Unset it names itself and carries a chevron; set it
@@ -2422,8 +2452,8 @@
          is set — a set pill IS the chip, so nothing scrolls off that the row
          needed to keep. -->
     <div class="filterbar" id="filterBar">
-      <button type="button" class="fb-circle" id="searchBtn"
-              aria-label="Søg i lejemålene" data-t-aria="searchAria" aria-expanded="false">
+      <button type="button" class="fb-circle" id="searchBtn" aria-haspopup="dialog"
+              aria-label="Søg i lejemålene" data-t-aria="searchAria">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" aria-hidden="true" focusable="false">
           <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
@@ -2750,6 +2780,7 @@ const T = {
     renamePrompt: "Nyt navn til søgningen",
     copyOf: "{name} (kopi)",
     editedSearch: "Ændret",
+    chipAll: "Alle lejemål",
     relaxLede: "Slip ét filter, så er der noget at se med det samme.",
     relaxWithout: "Uden {what}",
     relaxCount: "{n} lejemål",
@@ -3066,6 +3097,7 @@ const T = {
     renamePrompt: "New name for the search",
     copyOf: "{name} (copy)",
     editedSearch: "Edited",
+    chipAll: "All homes",
     relaxLede: "Drop one filter and there is something to see straight away.",
     relaxWithout: "Without {what}",
     relaxCount: "{n} homes",
@@ -3996,7 +4028,11 @@ function groupDefs() {
     { key: "view", title: t("navView"),
       value: [$("#qualityOnly").checked ? t("chipQuality") : "", $("#includeExpired").checked ? t("chipInclExpired") : ""]
         .filter(Boolean).join(", "),
-      clear: () => { $("#qualityOnly").checked = false; $("#includeExpired").checked = false; } },
+      clear: () => { $("#qualityOnly").checked = false; $("#includeExpired").checked = false; },
+      // The server counts the quality relaxation with includeExpired left as
+      // the visitor set it, so the row that prints that number may only clear
+      // the one tick it was counted for.
+      relax: () => { $("#qualityOnly").checked = false; } },
   ];
 
   return defs;
@@ -4056,6 +4092,9 @@ function renderChips() {
         group.clear();
         if (sheetKey === group.key) closeSheet();
         load();
+        // load() rebuilds every pill, so the ✕ that was just pressed is gone.
+        // The group's own pill — now unset — is where the keyboard belongs.
+        $(`#chips [data-group="${group.key}"]`)?.focus({ preventScroll: true });
       });
       row.append(wrapPill(pill, drop));
     } else {
@@ -4108,6 +4147,7 @@ function openSheet(key) {
   if (sheetKey) closeSheet({ silent: true });
 
   if (key === ALL) return openAll();
+  if (key === CITY) return openCitySheet();
 
   const field = filtersEl.querySelector(`fieldset[data-group="${key}"]`);
   if (!field) return;
@@ -4131,17 +4171,33 @@ function openSheet(key) {
   scrimEl.hidden = false;
   document.body.classList.add("sheet-open");
   placeSheet();
-  // Same discipline as the filter overlay: focus moves into the dialog before
-  // the page behind it goes inert, or the browser drops focus to <body>.
+  // Focus moves into the dialog BEFORE the page behind it goes inert: inert
+  // runs a focus fixup on whatever it swallows, and that fixup drops focus to
+  // <body> if it gets there first.
   (sheetBodyEl.querySelector("input, select, button") ?? $("#sheetClose")).focus({ preventScroll: true });
-  $("#results").inert = true;
+  setBehindInert(true);
   renderChips();
+}
+
+/**
+ * aria-modal is a promise, and only #results used to be kept. The header and
+ * the footer stayed in the tab order behind the scrim, so Tab walked out of a
+ * dialog that said nothing outside it was reachable. #filters is display:none
+ * while it holds nothing, but its fieldsets come back to it on close.
+ */
+function setBehindInert(on) {
+  for (const sel of ["#results", ".site-header", ".site-foot"]) {
+    const node = $(sel);
+    if (node) node.inert = on;
+  }
 }
 
 function closeSheet(options = {}) {
   if (!sheetKey) return;
   if (sheetKey === SAVE) { closeAgentForm(); return; }
-  const field = sheetBodyEl.firstElementChild;
+  // Only a moved-in fieldset goes home; the gear's list and the city sheet
+  // build their own contents and have nowhere to put them back.
+  const field = sheetHome ? sheetBodyEl.firstElementChild : null;
   if (field && sheetHome) sheetHome.replaceWith(field);
   sheetHome = null;
   // The apply button belongs to the phone overlay's own bar when no sheet holds
@@ -4150,17 +4206,22 @@ function closeSheet(options = {}) {
   sheetEl.hidden = true;
   scrimEl.hidden = true;
   document.body.classList.remove("sheet-open");
-  $("#results").inert = false;
+  setBehindInert(false);
   const key = sheetKey;
   sheetKey = null;
+  // Rebuild BEFORE handing focus back: renderChips() replaces every pill node,
+  // so focusing first would put the keyboard on an element removed one line
+  // later and drop it to <body> — the same trap renderMore() and render()
+  // carry their own comments about.
+  renderChips();
+  updateToggle();
   if (!options.silent) {
-    // Back to the pill that opened it, or to the rail if that pill has since
-    // changed shape — a set pill becomes a pair and the old node is gone.
+    // The pill that opened it, looked up fresh: a set pill is a different node
+    // from the unset one it replaced, so the old reference is already stale.
     const back = $(`#chips [data-group="${key}"]`) ?? sheetOpener;
     if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
   }
   sheetOpener = null;
-  renderChips();
 }
 
 /**
@@ -4171,19 +4232,24 @@ function closeSheet(options = {}) {
 function placeSheet() {
   if (!sheetKey) return;
   if (!wideFilters.matches) {
-    sheetEl.style.left = sheetEl.style.top = "";
+    sheetEl.style.left = sheetEl.style.top = sheetEl.style.maxHeight = "";
     return;
   }
   const pill = $(`#chips [data-group="${sheetKey}"]`) ?? $("#filterToggle");
   const box = pill.getBoundingClientRect();
   const width = 360;
   const left = Math.max(12, Math.min(box.left, window.innerWidth - width - 12));
+  const top = box.bottom + 8;
   sheetEl.style.left = `${left}px`;
-  sheetEl.style.top = `${box.bottom + 8}px`;
+  sheetEl.style.top = `${top}px`;
+  // The CSS cap assumes the sheet starts under the header; here it starts under
+  // whichever pill was pressed, which on a short window is most of the way down.
+  sheetEl.style.maxHeight = `${Math.max(220, window.innerHeight - top - 16)}px`;
 }
 
 function openAll() {
   sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  sheetHome = null;
   sheetKey = ALL;
   $("#sheetTitle").textContent = t("allFilters");
   $("#sheetIcon").replaceChildren(svgIcon("view"));
@@ -4194,7 +4260,8 @@ function openAll() {
   document.body.classList.add("sheet-open");
   placeSheet();
   (sheetBodyEl.querySelector("button") ?? $("#sheetClose")).focus({ preventScroll: true });
-  $("#results").inert = true;
+  setBehindInert(true);
+  updateToggle();
 }
 
 /**
@@ -4233,7 +4300,10 @@ function renderAllRows() {
 $("#sheetClose").addEventListener("click", () => closeSheet());
 scrimEl.addEventListener("click", () => closeSheet());
 $("#sheetReset").addEventListener("click", () => {
-  if (sheetKey === ALL) { clearAll(); load(); return; }
+  // Clearing every filter is leaving the saved søgning, exactly as the toolbar's
+  // own reset is: without this the bar stays up offering to store nothing, which
+  // POST /api/agents/:id/update refuses.
+  if (sheetKey === ALL) { openSaved = null; clearAll(); load(); return; }
   const group = groupsForAll().find((g) => g.key === sheetKey);
   if (!group) return;
   group.clear();
@@ -4263,9 +4333,31 @@ function wrapPill(pill, drop) {
  * canonical spelling: filterParams() writes the same order, and the two must
  * keep doing so or this bar reports phantom changes on every page.
  */
+/**
+ * Two wire strings meaning the same search. Compared key by key with each key's
+ * values sorted, because the order a multi-value key comes out in is DOM order
+ * — and loadFacets() rewrites #hoods, putting the områder with matches first
+ * and folding the rest into a <details>. Raw string equality read that as an
+ * edit the visitor never made.
+ */
+function sameQuery(a, b) {
+  const norm = (q) => {
+    const out = new Map();
+    for (const [key, value] of new URLSearchParams(q)) {
+      if (!out.has(key)) out.set(key, []);
+      out.get(key).push(value);
+    }
+    return [...out.entries()]
+      .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+      .map(([key, values]) => `${key}=${values.slice().sort().join("|")}`)
+      .join("&");
+  };
+  return norm(a) === norm(b);
+}
+
 function syncEditBar() {
   const bar = $("#editBar");
-  const dirty = Boolean(openSaved) && filterParams().toString() !== openSaved.query;
+  const dirty = Boolean(openSaved) && !sameQuery(filterParams().toString(), openSaved.query);
   bar.hidden = !dirty;
   if (dirty) $("#editBarName").textContent = openSaved.name;
 }
@@ -4603,7 +4695,7 @@ let relaxOffers = [];
  * data-group attributes every sheet is keyed on.
  */
 const RELAX_TO_GROUP = {
-  forms: "form", dwellings: "form", neighborhoods: "neighborhood", rent: "rent",
+  forms: "form", neighborhoods: "neighborhood", rent: "rent",
   sqm: "sqm", availableFrom: "availableFrom", periods: "period",
   furnishing: "furnishing", cpr: "cpr", gender: "gender", search: "q", quality: "view",
 };
@@ -4619,9 +4711,17 @@ function emptyState(suggestions = relaxable()) {
   if (relaxOffers.length) {
     box.append(el("p", null, t("relaxLede")));
     const list = el("div", "relax-list");
-    for (const offer of relaxOffers.slice(0, 3)) {
-      const group = groupsForAll().find((g) => g.key === RELAX_TO_GROUP[offer.key]);
+    // Two server groups can land on one panel group — forms and dwellings are
+    // one fieldset here — and pressing either row runs the same clear(). Only
+    // the first survives, so the number printed is the one that row returns.
+    const seen = new Set();
+    for (const offer of relaxOffers.slice(0, 4)) {
+      const key = RELAX_TO_GROUP[offer.key];
+      if (!key || seen.has(key)) continue;
+      const group = groupsForAll().find((g) => g.key === key);
       if (!group) continue;
+      seen.add(key);
+      if (seen.size > 3) break;
       const row = el("button", "relax-row");
       row.type = "button";
       const x = document.createElementNS(SVG_NS, "svg");
@@ -4634,7 +4734,7 @@ function emptyState(suggestions = relaxable()) {
       x.innerHTML = '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>';
       row.append(x, el("span", "relax-what", t("relaxWithout", { what: group.value || group.title })));
       row.append(el("span", "relax-n", t("relaxCount", { n: offer.n })));
-      row.addEventListener("click", () => { group.clear(); load(); });
+      row.addEventListener("click", () => { (group.relax ?? group.clear)(); load(); });
       list.append(row);
     }
     box.append(list);
@@ -4776,7 +4876,9 @@ function renderMore(label) {
     top.type = "button";
     top.addEventListener("click", () => {
       window.scrollTo(0, 0);
-      $("#q").focus();
+      // The search field lives in the hidden host now, so the control that
+      // opens it is where the keyboard lands.
+      $("#searchBtn").focus();
     });
     row.append(top);
   }
@@ -4926,8 +5028,7 @@ function renderCounts(key, counts) {
 function renderRentHist(rent) {
   const box = $("#rentHist");
   if (!rent || !Array.isArray(rent.counts)) { box.replaceChildren(); return; }
-  const top = Math.max(...rent.counts);
-  if (!top) { box.replaceChildren(); return; }
+  if (!rent.counts.some(Boolean)) { box.replaceChildren(); return; }
   const last = RENT_STOPS.length - 1;
   // Where a kroner figure sits along the ladder, 0..1. Between two stops it is
   // interpolated, so a bucket edge that is not itself a stop still lands right.
@@ -4938,15 +5039,27 @@ function renderRentHist(rent) {
     const span = RENT_STOPS[i] - RENT_STOPS[i - 1];
     return ((i - 1) + (kr - RENT_STOPS[i - 1]) / span) / last;
   };
-  box.replaceChildren(...rent.counts.map((n, i) => {
+  // The ladder starts at 3.000 kr., so every bucket below it maps to position 0
+  // and would draw as nothing. They are folded into the first bar the ladder
+  // can hold instead — the cheapest rooms are exactly the ones a reader setting
+  // a cap wants to see.
+  const first = Math.floor(RENT_STOPS[0] / rent.width);
+  const folded = rent.counts.map((n, i) =>
+    i < first ? 0 : i === first ? rent.counts.slice(0, first + 1).reduce((a, b) => a + b, 0) : n);
+  const peak = Math.max(...folded);
+  const overflow = folded.length - 1;
+  box.replaceChildren(...folded.map((n, i) => {
     const from = i * rent.width;
     const to = i * rent.width + rent.width;
-    const left = posOfKr(from);
-    const right = i === rent.counts.length - 1 ? 1 : posOfKr(to);
+    // The overflow bar is everything above the ladder's last stop, and the
+    // ladder ends there — so it is given the final segment rather than the zero
+    // width posOfKr would hand it twice over.
+    const left = i === overflow ? posOfKr(RENT_STOPS[RENT_STOPS.length - 2]) : posOfKr(from);
+    const right = i === overflow ? 1 : posOfKr(to);
     const bar = el("span", "hist-bar");
     bar.style.left = `${left * 100}%`;
     bar.style.width = `${Math.max(right - left, 0) * 100}%`;
-    bar.style.height = `${Math.max((n / top) * 100, n ? 6 : 0)}%`;
+    bar.style.height = `${Math.max((n / peak) * 100, n ? 6 : 0)}%`;
     return bar;
   }));
 }
@@ -5819,7 +5932,10 @@ const savedSearches = [];
 /** Fetched once. Everything that changes it afterwards happens on this page. */
 async function loadSavedSearches() {
   try {
-    const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
+    // counts=1, because the rows print "N nye": without it the server omits
+    // newCount and the badge can never appear. One extra scan per søgning,
+    // capped at five by AGENT_CAP.
+    const res = await fetch("/api/agents?counts=1", { headers: { accept: "application/json" } });
     if (!res.ok) return;
     for (const agent of (await res.json()).agents ?? []) addSavedSearch(agent);
   } catch {
@@ -5958,6 +6074,10 @@ function toggleSavedMenu(row, agent, trigger) {
       event.stopPropagation();
       menu.remove();
       trigger.setAttribute("aria-expanded", "false");
+      // The menu just took the focused element with it; the ⋯ that opened it is
+      // the one place focus can honestly land. Before run(), because a delete
+      // moves it again on purpose.
+      if (trigger.isConnected) trigger.focus({ preventScroll: true });
       run();
     });
     return button;
@@ -6084,7 +6204,11 @@ async function deleteSavedSearch(agent) {
     return;
   }
   savedSearches.splice(savedSearches.indexOf(agent), 1);
+  // The bar names the open søgning and its Gem writes to that id: leaving the
+  // pointer behind would keep a deleted name on screen and POST to a 404.
+  if (openSaved === agent) openSaved = null;
   renderSavedSearches();
+  syncEditBar();
   // The filters are untouched, so nothing needs reloading — only the list and
   // the chip that just stopped being a delete. The row the press came from is
   // gone, and a delete must not drop focus on the body: the button that opens
@@ -6251,6 +6375,10 @@ function agentNote(before, after) {
 
 /** The confirm state, including the two degraded-mail states. */
 function agentCreated(agent) {
+  // The new søgning is the one the filters now spell out, so it becomes the
+  // open one. Left pointing at the previous search, the Ændret bar would offer
+  // to overwrite it with criteria the visitor had just saved somewhere else.
+  openSaved = agent;
   // Straight into the list at the top of the panel: that is where the search is
   // from now on, and the confirmation is standing right above it.
   addSavedSearch(agent);
@@ -6381,7 +6509,7 @@ function closeAgentForm() {
     sheetEl.hidden = true;
     scrimEl.hidden = true;
     document.body.classList.remove("sheet-open");
-    $("#results").inert = false;
+    setBehindInert(false);
     $("#sheetReset").hidden = false;
     sheetKey = null;
   }
@@ -6390,6 +6518,63 @@ function closeAgentForm() {
   syncListheadActions();
   agentOpener?.focus();
   agentOpener = null;
+}
+
+const CITY = "__city";
+
+/**
+ * The city sheet. One city today, so it offers nothing to choose and says so —
+ * the honest answer to "kommer I til min by?", which is the only question the
+ * control can be pressed with. It carries NO query parameter: a city key
+ * reaching currentParams() would be refused by AGENT_QUERY_KEYS on every stored
+ * søgning.
+ */
+function openCitySheet() {
+  if (sheetKey) closeSheet({ silent: true });
+  sheetOpener = $("#cityBtn");
+  sheetKey = CITY;
+  $("#sheetTitle").textContent = t("cityHead");
+  $("#sheetIcon").replaceChildren(svgIcon("neighborhood"));
+  $("#sheetApply").replaceChildren();
+  $("#sheetReset").hidden = true;
+
+  const list = el("div", "city-list");
+  const total = reachableTotal();
+  const here = el("div", "city-row on");
+  here.append(
+    el("span", "city-name", t("cityCurrent")),
+    el("span", "city-note", total == null ? "" : t("cityCurrentNote", { n: nf.format(total) })),
+  );
+  const mark = document.createElementNS(SVG_NS, "svg");
+  mark.setAttribute("viewBox", "0 0 24 24");
+  mark.setAttribute("fill", "none");
+  mark.setAttribute("stroke", "currentColor");
+  mark.setAttribute("stroke-width", "3");
+  mark.setAttribute("stroke-linecap", "round");
+  mark.setAttribute("stroke-linejoin", "round");
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
+  here.append(mark);
+  list.append(here);
+
+  // Named, not invented: these are the three the group suggestions keep asking
+  // for. They are labels, not choices — nothing behind them exists yet.
+  for (const name of ["Aarhus", "Odense", "Aalborg"]) {
+    const row = el("div", "city-row");
+    row.append(el("span", "city-name", name), el("span", "city-note", t("citySoon")));
+    list.append(row);
+  }
+
+  const link = el("a", "city-link", t("cityGroupsLink"));
+  link.href = "/grupper";
+
+  sheetBodyEl.replaceChildren(el("p", "city-lede", t("cityLede")), list, link);
+  sheetEl.hidden = false;
+  scrimEl.hidden = false;
+  document.body.classList.add("sheet-open");
+  placeSheet();
+  $("#sheetClose").focus({ preventScroll: true });
+  setBehindInert(true);
 }
 
 const SAVE = "__save";
@@ -6410,7 +6595,7 @@ function openAgentSheet() {
   scrimEl.hidden = false;
   document.body.classList.add("sheet-open");
   placeSheet();
-  $("#results").inert = true;
+  setBehindInert(true);
 }
 
 function openAgentForm() {
@@ -6534,6 +6719,18 @@ for (const id of ["#clearFilters", "#clearFiltersWide"]) {
 // The search circle opens the fritekst fieldset — the same node, in the same
 // sheet, as any other group. There is no second search surface to keep in step.
 $("#searchBtn").addEventListener("click", () => openSheet("q"));
+/* The popover API does not mirror its own open state onto the trigger, so both
+   triggers get the writer #userNav already has. */
+savedNavEl.addEventListener("toggle", (event) => {
+  $("#savedBtn").setAttribute("aria-expanded", String(event.newState === "open"));
+});
+
+$("#cityBtn").addEventListener("click", () => openSheet(CITY));
+
+$("#savedAdd").addEventListener("click", () => {
+  savedNavEl.hidePopover();
+  openSaveForm();
+});
 
 $("#editDiscard").addEventListener("click", () => {
   if (openSaved) applySavedSearch(openSaved.query, openSaved);
