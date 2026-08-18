@@ -116,7 +116,7 @@ test("every relax group clears exactly the fields that made it active", () => {
     gender: { gender: ["woman"] },
     search: { search: "altan" },
     quality: { qualityOnly: true },
-  } as const;
+  };
 
   for (const group of RELAX_GROUPS) {
     const active = { ...DEFAULT_FILTERS, ...set[group.key as keyof typeof set] };
