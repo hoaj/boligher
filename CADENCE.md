@@ -64,7 +64,7 @@ actor's visibility horizon and no cadence removes it.
 **Only one row is not flat, and it is the one we run.** A window buys hourly
 freshness at 90-minute money: cost counts cycles, not spacing, so 16 cycles
 crammed into 07–22 UTC bill exactly what 16 evenly spread ones do, while flat
-hourly needs 24 and lands $43/yr over the ceiling. The price is paid by posts
+hourly needs 24 and lands $24/yr over the ceiling. The price is paid by posts
 made at night, which wait for the 07 cycle instead of the next one. Measured
 over the last 60 days of `posts`, **7.7% of Facebook posts are stamped between
 22 and 06 UTC** and 92.3% fall inside the window — so the window covers where
