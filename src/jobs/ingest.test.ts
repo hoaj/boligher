@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 // sinceFor touches neither the database nor Apify, so a dummy URL keeps this a
 // unit test.
 process.env.DATABASE_URL ??= "postgresql://unused/unused";
-const { sinceFor } = await import("./ingest");
+const { sinceFor, limitFor } = await import("./ingest");
 
 /**
  * Every minute this function moves the window back is money, and every minute
@@ -35,4 +35,14 @@ test("a missing last run falls back to a floor under the watermark", () => {
   // Rows written before last_run_at existed must not produce an Invalid Date.
   const lastPostAt = new Date("2026-08-15T11:55:00Z");
   expect(sinceFor({ lastPostAt, lastRunAt: null })).toBe("2026-08-15T11:35:00.000Z");
+});
+
+/**
+ * The cap is the whole cost story of adding a group: uncapped, a busy group's
+ * first run is 300 posts at $1.50 before anyone has read one.
+ */
+test("a cold start buys ten posts, a watermarked group the full limit", () => {
+  expect(limitFor({ lastPostAt: null, lastRunAt: run })).toBe(10);
+  expect(limitFor({ lastPostAt: null, lastRunAt: null })).toBe(10);
+  expect(limitFor({ lastPostAt: new Date("2026-08-15T11:55:00Z"), lastRunAt: run })).toBe(300);
 });
