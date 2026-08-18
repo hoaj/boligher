@@ -1088,6 +1088,58 @@
   .allrow-value.set { color: var(--accent); font-weight: 600; }
   .allrow-chev { width: 16px; height: 16px; color: var(--line-strong); }
 
+  /* Boligform is the one group whose values have shapes, so in the sheet it is a
+     grid of tiles rather than a column of ticks: six names read as a list, six
+     pictures read at a glance. Only in the sheet — in the gear's list the group
+     is one row like every other. The checkbox stays in the DOM and stays the
+     thing that is checked; :has() draws the state from it, so every reader that
+     live-queries input[name="form"] is untouched. */
+  .sheet-body fieldset[data-group="form"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .sheet-body fieldset[data-group="form"] .check {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-height: 0;
+    padding: 12px 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  /* Not a boligform but a refinement of them, so it keeps its tick and its row. */
+  .sheet-body fieldset[data-group="form"] .check.split {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    text-align: left;
+  }
+  .sheet-body fieldset[data-group="form"] .check:not(.split) input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sheet-body fieldset[data-group="form"] .tile-icon { width: 26px; height: 26px; color: var(--ink); }
+  .sheet-body fieldset[data-group="form"] .check span:not(.count) { font-size: 13px; font-weight: 600; }
+  .sheet-body fieldset[data-group="form"] .check:not(.split) .count { margin: 0; min-width: 0; }
+  .sheet-body fieldset[data-group="form"] .check:not(.split):has(:checked) {
+    border: 2px solid var(--accent);
+    padding: 11px 5px 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .sheet-body fieldset[data-group="form"] .check:has(:checked) .tile-icon,
+  .sheet-body fieldset[data-group="form"] .check:not(.split):has(:checked) .count { color: var(--accent); }
+  /* The ring belongs to the tile: the box it would otherwise draw on is the one
+     made invisible above. */
+  .sheet-body fieldset[data-group="form"] .check:not(.split):has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   /* ---------- one filter at a time ---------- */
 
   /* The scrim and the sheet are siblings of the results rather than children of
@@ -2169,12 +2221,12 @@
          through the refinement below the rule and belong to no tick above it. -->
     <fieldset data-group="form">
       <legend data-t="legendForm">Boligform</legend>
-      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse" data-t-label="chipRoom"><span data-t="tickRoom">Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
-      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed" data-t-label="chipFlat"><span data-t="tickFlat">Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse" data-t-label="chipRoom"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 17v2.5"/><path d="M21 17v2.5"/></svg><span data-t="tickRoom">Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
+      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed" data-t-label="chipFlat"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21V8l8-5 8 5v13"/><path d="M4 13h16"/><path d="M12 3v18"/></svg><span data-t="tickFlat">Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
