@@ -1070,7 +1070,6 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-cap]")) node.textContent = cap(t(node.dataset.tCap));
   for (const node of document.querySelectorAll("[data-t-placeholder]")) node.placeholder = t(node.dataset.tPlaceholder);
-  for (const node of document.querySelectorAll("[data-t-aria]")) node.setAttribute("aria-label", t(node.dataset.tAria));
 }
 
 /* Sproget ligger på KONTOEN, ikke i localStorage som temaet; localStorage er
