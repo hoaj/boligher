@@ -666,12 +666,15 @@
      that has one, so an empty row never takes the panel's first line. */
   .saved-row { display: grid; gap: 6px; }
   .saved-row[hidden] { display: none; }
-  .saved-row span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .saved-row select {
+  .saved-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .saved-combo { position: relative; }
+  /* Still reads as the select it replaces: #sort's box, #sort's hand-drawn
+     caret, and 9px rather than 8 top and bottom so the row lands on the page's
+     44px touch floor. A saved search may be named with 120 characters, so the
+     trigger cuts one rather than wrapping itself to a second line. */
+  .saved-toggle {
+    display: block;
     width: 100%;
-    /* Right side padded for the caret drawn below, the way #sort's box is; 9px
-       rather than 8 top and bottom because appearance:none drops the UA's own
-       metrics, and 9 lands the row on the page's 44px touch floor. */
     padding: 9px 28px 9px 10px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
@@ -679,21 +682,83 @@
     color: var(--ink);
     font: inherit;
     font-size: 16px;
-    /* The same hand-drawn caret as #sort, for the same reason: the UA arrow is
-       the platform's own colour and sat beside a control that is otherwise
-       entirely ours. Longhands after the background shorthand, which would
-       reset the image to none. */
-    -webkit-appearance: none;
-    appearance: none;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    /* Longhands after the background shorthand, which would reset the image. */
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
                       linear-gradient(135deg, currentColor 50%, transparent 50%);
     background-size: 5px 5px, 5px 5px;
     background-position: right 14px center, right 10px center;
     background-repeat: no-repeat;
   }
-  /* Painted by the platform, which does not inherit the page's colours — the
-     same white-on-white in dark mode #sort's options had. */
-  .saved-row select option { background: var(--panel); color: var(--ink); }
+  .saved-toggle:hover { border-color: var(--accent); }
+  /* Same frame as the header's account menu, the page's other popup. Absolutely
+     positioned rather than in the top layer: the filter panel scrolls, and a
+     list left standing where its trigger used to be points at nothing. */
+  .saved-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 2;
+    max-height: 60vh;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .saved-list li { display: flex; gap: 4px; }
+  .saved-pick, .saved-del {
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* The ring's usual 2px offset clips against the list's own 4px scrollport. */
+  .saved-pick:focus-visible, .saved-del:focus-visible { outline-offset: -2px; }
+  .saved-pick {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    color: var(--ink);
+    font-size: 14px;
+    text-align: left;
+  }
+  .saved-pick svg { flex: none; }
+  .saved-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The mail state, and only the state — the tick that changes it is on /konto.
+     The two icons differ in shape as well as in colour, so the row still says
+     which one it is to an eye that cannot tell the green from the grey. */
+  .saved-pick svg.on { color: var(--accent); }
+  .saved-pick svg.off { color: var(--faint); }
+  /* The row the filters currently spell out; weight carries it as well. */
+  .saved-pick[aria-current] { color: var(--accent); font-weight: 600; }
+  .saved-del {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    /* Same two values as .chip.danger and .btn.danger below: tokens.css has no
+       red, and putting one there costs a ?v= bump on its ten pages. */
+    --danger: #b3383d;
+    color: var(--muted);
+  }
+  .saved-pick:hover, .saved-del:hover { background: var(--accent-soft); }
+  .saved-del:hover { color: var(--danger); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .saved-del { --danger: #e06c65; } }
+  :root[data-theme="dark"] .saved-del { --danger: #e06c65; }
 
   /* ---------- active filters ---------- */
 
@@ -1640,10 +1705,31 @@
   <aside id="filters" aria-label="Filtre" tabindex="-1">
     <!-- The panel's first line, because picking one rewrites every control
          below it. Filled from /api/agents and hidden until the account has a
-         saved search — a lone "Ingen gemte søgninger" would be panel noise. -->
+         saved search — a lone "Ingen gemte søgninger" would be panel noise.
+
+         Hand-built, on a page whose other pickers are deliberately native. The
+         one thing buying it is the row: an <option> carries text and nothing
+         else, and every saved search here shows two more things — whether it
+         also mails, and the way to delete it. If the rows ever lose the delete
+         button, this goes back to being a <select> like #sort.
+
+         Not role="listbox" with role="option" either: an option may not contain
+         an interactive element, and the delete button is one. The rows are a
+         plain list of real buttons under a disclosure trigger — the same shape
+         as the header's account menu — so Tab, Enter, Space and every
+         accessible name are the platform's own. Only the arrow keys are ours. -->
     <div class="saved-row" id="savedRow" hidden>
-      <label for="savedSearch"><span>Gemte søgninger</span></label>
-      <select id="savedSearch"></select>
+      <span class="saved-label" id="savedLabel">Gemte søgninger</span>
+      <div class="saved-combo" id="savedCombo">
+        <button type="button" class="saved-toggle" id="savedToggle" aria-expanded="false" aria-controls="savedList" aria-labelledby="savedLabel savedToggle">Vælg en gemt søgning</button>
+        <ul class="saved-list" id="savedList" aria-labelledby="savedLabel" hidden></ul>
+      </div>
+      <!-- Icons from Lucide (ISC), pasted rather than fetched: three shapes do
+           not justify a request from a page that makes none. In templates, so
+           the paths are written once and a row clones what it needs. -->
+      <template id="iconMailOn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></template>
+      <template id="iconMailOff"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="m17 17 4 4"/><path d="m21 17-4 4"/></svg></template>
+      <template id="iconTrash"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></template>
     </div>
     <!-- Above the filters it stores, and inside the panel that is the overlay
          on a phone, so they can still be changed while the search is named. Its
@@ -1983,7 +2069,7 @@
  *       counts: { agents, listings } } } — the header cluster and the
  *       gem-søgning row key on it.
  *   GET  /api/agents  ->  { agents: [{ id, name, query, active, … }] } — the
- *     dropdown at the top of the filter panel.
+ *     list at the top of the filter panel.
  *   POST /api/agents { name?, query, notify? }  ->  201 { agent } — query is the
  *     wire format below minus view preferences: the server refuses sort and
  *     includeExpired as saved criteria. notify=false stores the search without
@@ -2508,9 +2594,9 @@ function chipsFor() {
 function renderChips() {
   const row = $("#chips");
   // Same state, same moment: the chips are the saved search's criteria, so an
-  // open naming row, the dropdown's own selection and the two action buttons
-  // standing beside the row are re-settled here rather than in their own
-  // listeners that could miss a filter path.
+  // open naming row, the saved-search list's own marked row and the two action
+  // buttons standing beside the row are re-settled here rather than in their
+  // own listeners that could miss a filter path.
   syncAgentForm();
   syncSaved();
   row.replaceChildren();
@@ -3817,7 +3903,7 @@ const mePromise = (async () => {
   }
   renderAccount();
   // Only a logged-in visitor can have any, and the row stays hidden until the
-  // answer is in — the panel must not flash an empty dropdown at everyone else.
+  // answer is in — the panel must not flash an empty control at everyone else.
   if (me) loadSavedSearches();
   return me;
 })();
@@ -3966,36 +4052,72 @@ addEventListener("keydown", (event) => {
 /* ---------- gemte søgninger ---------- */
 
 const savedRowEl = $("#savedRow");
-const savedSelectEl = $("#savedSearch");
+const savedComboEl = $("#savedCombo");
+const savedToggleEl = $("#savedToggle");
+const savedListEl = $("#savedList");
 
 /**
  * The account's saved searches, newest last — the order /api/agents returns.
- * Fetched once, then kept in step by addSavedSearch(): a delete happens on
- * /konto, which is a full page load away.
+ * The array, not the DOM, is where the page holds an agent: the rows below are
+ * drawn from it, and it is what still carries each id once they are.
  */
+const savedSearches = [];
+
+/** Fetched once. Everything that changes it afterwards happens on this page. */
 async function loadSavedSearches() {
   try {
     const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
     if (!res.ok) return;
-    for (const agent of (await res.json()).agents ?? []) addSavedSearch(agent, false);
+    for (const agent of (await res.json()).agents ?? []) addSavedSearch(agent);
   } catch {
     // The row simply stays hidden — nothing on the page depends on it.
   }
   syncSaved();
 }
 
-/** One option per saved search; the placeholder is built with the first one. */
-function addSavedSearch(agent, select = true) {
-  if (!savedSelectEl.options.length) {
-    savedSelectEl.append(new Option("Vælg en gemt søgning", ""));
-  }
-  const option = new Option(agent.name, agent.query);
-  // The option is the only place this page still holds the agent, and its id is
-  // what POST /api/agents/:id/delete needs.
-  option.dataset.id = agent.id;
-  savedSelectEl.append(option);
-  savedRowEl.hidden = false;
-  if (select) savedSelectEl.value = agent.query;
+function addSavedSearch(agent) {
+  savedSearches.push(agent);
+  renderSavedSearches();
+}
+
+/** One Lucide shape, cloned out of the templates beside the control. */
+const savedIcon = (id) => $(id).content.firstElementChild.cloneNode(true);
+
+/**
+ * The rows, rebuilt whole on every change: the server caps an account at five
+ * saved searches, so there is nothing here worth diffing.
+ */
+function renderSavedSearches() {
+  savedRowEl.hidden = savedSearches.length === 0;
+  if (savedRowEl.hidden) closeSavedList();
+  savedListEl.replaceChildren(...savedSearches.map((agent) => {
+    const row = el("li");
+    const pick = el("button", "saved-pick");
+    pick.type = "button";
+    const mail = savedIcon(agent.active ? "#iconMailOn" : "#iconMailOff");
+    mail.classList.add(agent.active ? "on" : "off");
+    // An icon is not a label: the state has to sit in the name a screen reader
+    // reads, or the row says nothing about mail at all.
+    pick.append(
+      mail,
+      el("span", "saved-name", agent.name),
+      el("span", "sr-only", agent.active ? " — mail slået til" : " — mail slået fra"),
+    );
+    pick.addEventListener("click", () => {
+      closeSavedList();
+      savedToggleEl.focus();
+      applySavedSearch(agent.query);
+    });
+    const del = el("button", "saved-del");
+    del.type = "button";
+    // Which search, not just "Slet": out of context the row's own name is gone.
+    del.setAttribute("aria-label", `Slet søgningen ${agent.name}`);
+    del.append(savedIcon("#iconTrash"));
+    del.addEventListener("click", () => deleteSavedSearch(agent));
+    row.append(pick, del);
+    return row;
+  }));
+  syncSavedSelect();
 }
 
 /**
@@ -4008,20 +4130,98 @@ function addSavedSearch(agent, select = true) {
 function matchedSavedSearch() {
   if (savedRowEl.hidden) return null;
   const now = filterParams().toString();
-  // An unfiltered page matches nothing: the placeholder option's value is the
-  // empty string too, and it names no agent.
+  // An unfiltered page matches nothing, and it names no agent.
   if (!now) return null;
-  return [...savedSelectEl.options].find((o) => o.value === now) ?? null;
+  return savedSearches.find((agent) => agent.query === now) ?? null;
 }
 
 /**
- * The dropdown states what the panel below it is showing, so it falls back to
- * the placeholder the moment a filter is touched.
+ * The trigger states what the panel below it is showing, so it falls back to
+ * the placeholder the moment a filter is touched — and aria-current follows it,
+ * because the marked row is the one the trigger is naming.
  */
 function syncSavedSelect() {
   if (savedRowEl.hidden) return;
-  savedSelectEl.value = matchedSavedSearch()?.value ?? "";
+  const match = matchedSavedSearch();
+  savedToggleEl.textContent = match ? match.name : "Vælg en gemt søgning";
+  savedSearches.forEach((agent, i) => {
+    const pick = savedListEl.children[i].firstElementChild;
+    // Set, never toggled on: aria-current="" is read as false.
+    if (agent === match) pick.setAttribute("aria-current", "true");
+    else pick.removeAttribute("aria-current");
+  });
 }
+
+function openSavedList() {
+  savedListEl.hidden = false;
+  savedToggleEl.setAttribute("aria-expanded", "true");
+}
+
+function closeSavedList() {
+  if (savedListEl.hidden) return false;
+  savedListEl.hidden = true;
+  savedToggleEl.setAttribute("aria-expanded", "false");
+  return true;
+}
+
+savedToggleEl.addEventListener("click", () => {
+  if (closeSavedList()) return;
+  openSavedList();
+  savedListEl.querySelector("button")?.focus();
+});
+
+savedToggleEl.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  // Or the page scrolls out from under the list that just opened.
+  event.preventDefault();
+  openSavedList();
+  const picks = savedListEl.querySelectorAll(".saved-pick");
+  (event.key === "ArrowUp" ? picks[picks.length - 1] : picks[0])?.focus();
+});
+
+/**
+ * Two buttons per row, so the flat list of them is already a grid: the index's
+ * parity is the column. Up and down change row and stay in the column the hand
+ * is in, left and right swap the two within one row, Home and End go to the
+ * ends of the column. Tab is left alone — every control here is a real button
+ * in document order, and the focusout rule below closes what it steps out of.
+ */
+savedListEl.addEventListener("keydown", (event) => {
+  const buttons = [...savedListEl.querySelectorAll("button")];
+  const i = buttons.indexOf(document.activeElement);
+  if (i < 0) return;
+  const col = i % 2;
+  const target = event.key === "ArrowDown" ? buttons[i + 2]
+    : event.key === "ArrowUp" ? buttons[i - 2]
+    : event.key === "ArrowRight" ? (col === 0 ? buttons[i + 1] : null)
+    : event.key === "ArrowLeft" ? (col === 1 ? buttons[i - 1] : null)
+    : event.key === "Home" ? buttons[col]
+    : event.key === "End" ? buttons[buttons.length - 2 + col]
+    : null;
+  if (!target) return;
+  event.preventDefault();
+  target.focus();
+});
+
+// The ways out. The click and the capturing Escape are the account menu's own,
+// and the capture is for its reason: the filter overlay reads a loose Escape as
+// "close the panel", and an open list has to swallow the press first. focusout
+// is this control's alone, because this one is a stop on the Tab route — a list
+// left floating over the filters nobody is looking at any more is worse than
+// one press to reopen. Both, not one: a click on a Mac does not always focus
+// what it hits, so focusout cannot be trusted to catch every dismissal.
+addEventListener("click", (event) => {
+  if (!savedComboEl.contains(event.target)) closeSavedList();
+});
+savedComboEl.addEventListener("focusout", (event) => {
+  if (!savedComboEl.contains(event.relatedTarget)) closeSavedList();
+});
+addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (!closeSavedList()) return;
+  event.stopPropagation();
+  savedToggleEl.focus();
+}, { capture: true });
 
 /**
  * The dropdown's selection and the toolbar's save chip both follow the filters,
@@ -4035,21 +4235,27 @@ function syncSaved() {
 }
 
 /**
- * Deleting from the toolbar, behind the site's own confirm. Built inline rather
- * than lifted from /konto: this page has one destructive action and no other
- * use for a dialog helper. method="dialog" is what keeps it short — a submit
- * button inside such a form closes the dialog and sets returnValue to its own
- * value with no JS at all — and Annullér comes first in the DOM because
- * showModal() focuses the first focusable element, which should be the safe one.
+ * Behind the site's own confirm. Built inline rather than lifted from /konto:
+ * this page has one destructive action and no other use for a dialog helper.
+ * method="dialog" is what keeps it short — a submit button inside such a form
+ * closes the dialog and sets returnValue to its own value with no JS at all —
+ * and Annullér comes first in the DOM because showModal() focuses the first
+ * focusable element, which should be the safe one.
+ *
+ * The list closes before the dialog opens: left standing under the backdrop it
+ * would take the modal's own Escape as its own, and the click that dismisses
+ * the dialog lands outside the control, which closes it anyway.
  */
-async function deleteSavedSearch(option) {
+async function deleteSavedSearch(agent) {
+  closeSavedList();
+  savedToggleEl.focus();
   const dialog = el("dialog", "confirm");
-  dialog.setAttribute("aria-label", `Slet den gemte søgning “${option.textContent}”?`);
+  dialog.setAttribute("aria-label", `Slet den gemte søgning “${agent.name}”?`);
   const form = el("form");
   form.method = "dialog";
   const body = el("div", "confirm-body");
   body.append(
-    el("h2", null, `Slet den gemte søgning “${option.textContent}”?`),
+    el("h2", null, `Slet den gemte søgning “${agent.name}”?`),
     el("p", null, "Filtrene forsvinder fra listen øverst i filterpanelet, og du får ikke flere mails om nye opslag, der matcher. Opslagene bliver ikke berørt."),
   );
   const actions = el("div", "confirm-actions");
@@ -4072,7 +4278,7 @@ async function deleteSavedSearch(option) {
   if (!confirmed) return;
 
   try {
-    const res = await fetch(`/api/agents/${encodeURIComponent(option.dataset.id)}/delete`, {
+    const res = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/delete`, {
       method: "POST",
       headers: { accept: "application/json" },
     });
@@ -4083,17 +4289,16 @@ async function deleteSavedSearch(option) {
     $("#summary").textContent = "den gemte søgning kunne ikke slettes — prøv igen";
     return;
   }
-  option.remove();
-  // Only the placeholder left: the row exists to switch between saved searches,
-  // and a lone "Vælg en gemt søgning" is panel noise.
-  if (savedSelectEl.options.length === 1) {
-    savedSelectEl.replaceChildren();
-    savedRowEl.hidden = true;
-  }
-  // The filters are untouched, so nothing needs reloading — only the dropdown
-  // and the button that just stopped being a delete.
+  savedSearches.splice(savedSearches.indexOf(agent), 1);
+  // Which hides the whole row once the last one goes: it exists to switch
+  // between saved searches, and an empty control is panel noise.
+  renderSavedSearches();
+  // The filters are untouched, so nothing needs reloading — only the control
+  // and the button that just stopped being a delete. The trigger the press came
+  // from may have gone with the row, and a delete must not drop focus on the
+  // body; the panel takes it then, the way the overlay hands it over.
   syncSaved();
-  agentSaveEl.focus();
+  (savedRowEl.hidden ? $("#filters") : savedToggleEl).focus();
 }
 
 /**
@@ -4117,10 +4322,6 @@ function applySavedSearch(query) {
   }
   load();
 }
-
-savedSelectEl.addEventListener("change", () => {
-  if (savedSelectEl.value) applySavedSearch(savedSelectEl.value);
-});
 
 /* ---------- gem søgning ---------- */
 
@@ -4190,8 +4391,8 @@ function agentNote(before, after) {
 
 /** The confirm state, including the two degraded-mail states. */
 function agentCreated(agent) {
-  // Straight into the dropdown at the top of the panel, selected: that is where
-  // the search is from now on, and the confirmation is standing right above it.
+  // Straight into the list at the top of the panel: that is where the search is
+  // from now on, and the confirmation is standing right above it.
   addSavedSearch(agent);
   // The filters now spell out a search that exists, so the dropdown has to
   // select it — nothing reloads on this path to settle it.
