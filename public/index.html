@@ -1996,6 +1996,11 @@
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
     .city { font-size: 13px; padding-inline: 7px 8px; }
+    /* The one tier where row B may take two lines. Held to one, the count
+       ellipsised to "3 listi…" — the noun is the half that says what the number
+       counts, and losing it costs more than the 22px a second line takes. */
+    .listhead { flex-wrap: wrap; row-gap: 6px; }
+    .summary { flex-basis: 100%; }
     /* Same tier, same problem one row down: the count and the sorting want more
        of a 360px screen than it has, and the sort group dropped to a line of its
        own. 8px is what holds them together this far down. Below ~332px they wrap
