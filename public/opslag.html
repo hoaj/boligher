@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Opslag — boligher</title>
+<title>Lejemål — boligher</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -299,7 +299,7 @@
 <header class="site-header">
   <a class="brand wordmark" href="/">boligher</a>
   <nav class="view-nav" aria-label="Visning">
-    <a href="/" id="allListings">Opslag</a>
+    <a href="/" id="allListings">Lejemål</a>
     <a href="/?view=priser">Prisudvikling</a>
   </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
@@ -311,13 +311,13 @@
 </header>
 
 <main id="main">
-  <p class="state" id="state">Henter opslaget…</p>
+  <p class="state" id="state">Henter lejemålet…</p>
 </main>
 
 <script type="module">
 const $ = (s) => document.querySelector(s);
 
-/* "Opslag" in the nav is also the way back, and going back is what it means
+/* "Lejemål" in the nav is also the way back, and going back is what it means
    when the list is where the reader came from: the plain href is a forward
    navigation, so it dropped their filters and their place in the list. The
    dedicated "← Alle opslag" link this replaces said the same thing twice.
@@ -337,15 +337,383 @@ const el = (tag, cls, text) => {
   return node;
 };
 
-const nf = new Intl.NumberFormat("da-DK");
-const kr = (n) => (n == null ? null : `${nf.format(Math.round(n))} kr.`);
+/**
+ * Ordbogen. Samme form som public/konto.html, som er sidens forlæg:
+ *   T[lang][key] er en streng. {navn} i strengen erstattes af vars.navn.
+ *   t("key") slår op i det valgte sprog, falder tilbage til dansk og derefter
+ *   til nøglen selv — der kan aldrig stå "undefined" på skærmen.
+ *   Dansk er kildesproget: en engelsk streng må mangle, en dansk må ikke.
+ *
+ * Det er den her side, hvor de to ord støder direkte op til hinanden, så de har
+ * hver sin nøgle og deler aldrig en:
+ *   lejemål (listing…) — annoncen på boligher: nøgletal, fakta, regler, rapport
+ *   opslag  (post…)    — den oprindelige Facebook-post: teksten, linket, kilden
+ * "Åbn opslaget på Facebook" må aldrig blive "Åbn lejemålet på Facebook".
+ *
+ * ponytail: ordbogen står helt ud her frem for i en delt /i18n.js — samme
+ * afvejning som i konto.html, hvor den er skrevet ud.
+ */
+const T = {
+  da: {
+    /* --- header og fælles --- */
+    navView: "Visning",
+    navListings: "Lejemål",
+    navPrices: "Prisudvikling",
+    navCreate: "Opret lejemål",
+    navAccount: "Konto",
+    navMenu: "Menu",
+    unitKr: "kr.",
+    unitSqm: "kvm",
+    notStated: "Ikke oplyst",
 
-const MONTHS = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+    /* --- sidens tilstande --- */
+    loadingListing: "Henter lejemålet…",
+    listingLoadFailed: "Lejemålet kunne ikke hentes. Prøv igen.",
+    missingId: "Mangler et lejemåls-id.",
+    listingGone: "Lejemålet findes ikke længere.",
+    listingInactive: "Lejemålet er ikke længere aktivt — boligen er sandsynligvis udlejet.",
+    untitledListing: "Lejemål",
+    ownerOnly: "Kun du kan se det her lejemål lige nu ({status}).",
+    statusFlagged: "Afventer kontrol",
+    statusRejected: "Afvist",
+    statusDeactivated: "Deaktiveret",
+
+    /* --- alderen på opslaget: samme trin og samme ord som kortet i index.html --- */
+    ageNow: "lige nu",
+    ageMinutes: "{n} min. siden",
+    ageHour: "1 time siden",
+    ageHours: "{n} timer siden",
+    ageYesterday: "i går",
+    ageDays: "{n} dage siden",
+    ageMonth: "1 måned siden",
+    ageMonths: "{n} mdr. siden",
+    ageOverYear: "over et år siden",
+
+    /* --- skemaets værdier: samme stavemåder som filterpanelet og kontosidens
+           chips, med lille begyndelsesbogstav som dem — cap() sætter det stort,
+           fordi en værdi i en faktatabel står alene og en chip gør ikke --- */
+    chipRoom: "værelse",
+    chipFlat: "lejlighed",
+    chipHouse: "hus",
+    chipAnnex: "anneks",
+    chipAllotment: "kolonihavehus",
+    chipWholeHome: "helt lejemål",
+    chipFurnished: "møbleret",
+    chipPartlyFurnished: "delvist møbleret",
+    chipUnfurnished: "umøbleret",
+    chipTenantChoice: "møblering valgfri",
+    chipWoman: "kvinde",
+    chipMan: "mand",
+    chipNonbinary: "non-binær",
+    chipWomanOrNonbinary: "kvinde eller non-binær",
+    chipManOrNonbinary: "mand eller non-binær",
+    dwellingShared: "kollektiv",
+    dwellingHall: "kollegium",
+    roomInFlat: "værelse i lejlighed",
+    roomInShared: "værelse i kollektiv",
+    roomInHouse: "værelse i hus",
+    roomInAnnex: "værelse i anneks",
+    roomInHall: "kollegieværelse",
+    roomInAllotment: "værelse i kolonihavehus",
+    typeWanted: "søger bolig",
+    typeNotAListing: "ikke et boligopslag",
+    typeNotHousing: "ikke en bolig",
+    cprPossible: "mulig",
+    cprNot: "ikke mulig",
+    termOpen: "ubegrænset",
+    termFixed: "tidsbegrænset",
+    ruleNoChildren: "ingen børn",
+    ruleNoPets: "ingen kæledyr",
+    ruleNoSmoking: "rygning forbudt indendørs",
+    ruleNoCouples: "ikke til par",
+    ruleCouplesWelcome: "par er velkomne",
+    ruleChildrenWelcome: "børn er velkomne",
+    rulePetsWelcome: "kæledyr er velkomne",
+
+    /* --- lejeperioden --- */
+    leaseMonth: "1 måned",
+    leaseMonths: "{n} måneder",
+    leaseOpenMin: "Ubegrænset, mindst {span}",
+    leaseAtLeast: "Mindst {span}",
+    leaseRange: "{min}-{max} måneder",
+    leaseExtension: "{lease} med evt. forlængelse",
+
+    /* --- nøgletal og faktarækker --- */
+    labelRentalUnit: "Lejemål",
+    labelArea: "Område",
+    labelRent: "Husleje",
+    labelSize: "Størrelse",
+    labelMoveIn: "Indflytning",
+    labelLeasePeriod: "Lejeperiode",
+    labelAtMoveIn: "Ved indflytning",
+    labelPosted: "Slået op",
+    labelAddressInPost: "Adresse i opslaget",
+    labelMunicipality: "Kommune",
+    labelCouplePrice: "Pris for par",
+    labelFixedCosts: "Faste udgifter",
+    labelTotalRent: "Husleje i alt",
+    labelPricePerSqm: "Pris pr. kvm",
+    labelDeposit: "Depositum",
+    labelPrepaidRent: "Forudbetalt leje",
+    labelWholeFlat: "Hele lejligheden",
+    labelWholeHouse: "Hele huset",
+    labelWholeAnnex: "Hele annekset",
+    labelWholeAllotment: "Hele kolonihavehuset",
+    labelWholeHome: "Hele lejemålet",
+    labelMoveOut: "Fraflytning",
+    labelDeadline: "Ansøgningsfrist",
+    labelSharedDinners: "Fællesspisning",
+    labelFurnishing: "Møblering",
+    labelCpr: "CPR-registrering",
+    labelSeeking: "Søger",
+    labelAge: "Alder",
+    labelRules: "Regler",
+    labelContact: "Kontakt",
+    priceUnknown: "(pris ikke oplyst)",
+    depositMonth: "1 måneds husleje",
+    depositMonths: "{n} måneders husleje",
+    dinnerOnce: "1 gang om ugen",
+    dinnersPerWeek: "{n} gange om ugen",
+    ageBetween: "{min}–{max} år",
+    ageFrom: "fra {min} år",
+    ageUpTo: "op til {max} år",
+    ageSoft: "{span} (fleksibelt)",
+
+    /* --- billeder --- */
+    photoNofM: "Billede {n} af {total}",
+
+    /* --- vejen videre --- */
+    ctaManualLede: "Lejemålet er oprettet af udlejeren her på boligher.",
+    ctaEmailLandlord: "Skriv til udlejeren",
+    ctaCallLandlord: "Ring til udlejeren",
+    ctaNoContact: "Lejemålet har ingen kontaktoplysninger.",
+    ctaFacebookLede: "Du ansøger på Facebook — boligher viser kun opslaget.",
+    ctaOpenPost: "Åbn opslaget på Facebook ↗",
+    ctaNoPostLink: "Der er ikke noget link til det oprindelige opslag.",
+
+    /* --- afsnit og kilde --- */
+    sectionPost: "Opslaget",
+    postNoText: "Opslaget har ingen tekst.",
+    sectionDetails: "Detaljer",
+    sectionAiRead: "Læst af AI",
+    sectionAiCheck: "— tjek altid mod opslaget",
+    provCreatedBy: "Oprettet af {author}",
+    provPostedBy: "Slået op af {author}",
+    provCopies: "slået op {n} gange",
+    provManual: "Oplysningerne er indtastet af udlejeren og ikke kontrolleret af boligher.",
+    provFacebook: "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord.",
+
+    /* --- rapportér --- */
+    reportSummary: "Er der noget galt med lejemålet?",
+    reportLegend: "Hvad er der galt?",
+    reasonGone: "Lejemålet findes ikke længere",
+    reasonPrice: "Prisen er forkert",
+    reasonSize: "Størrelsen er forkert",
+    reasonArea: "Området eller boligformen er forkert",
+    reasonOther: "Andet",
+    reportNoteLabel: "Uddyb hvis du vil (valgfrit)",
+    reportSend: "Send",
+    reportFailed: "Rapporten kunne ikke sendes. Prøv igen.",
+    reportThanks: "Tak. Vi kigger på lejemålet. Du får ikke svar tilbage.",
+  },
+  en: {
+    navView: "View",
+    navListings: "Listings",
+    navPrices: "Price trend",
+    navCreate: "Post a listing",
+    navAccount: "Account",
+    navMenu: "Menu",
+    unitKr: "kr.",
+    unitSqm: "sqm",
+    notStated: "Not stated",
+
+    loadingListing: "Loading the listing…",
+    listingLoadFailed: "The listing could not be loaded. Try again.",
+    missingId: "The link is missing a listing id.",
+    listingGone: "The listing no longer exists.",
+    listingInactive: "The listing is no longer active — the home has probably been let.",
+    untitledListing: "Listing",
+    ownerOnly: "Only you can see this listing right now ({status}).",
+    statusFlagged: "Awaiting review",
+    statusRejected: "Rejected",
+    statusDeactivated: "Deactivated",
+
+    ageNow: "just now",
+    ageMinutes: "{n} min ago",
+    ageHour: "1 hour ago",
+    ageHours: "{n} hours ago",
+    ageYesterday: "yesterday",
+    ageDays: "{n} days ago",
+    ageMonth: "1 month ago",
+    ageMonths: "{n} months ago",
+    ageOverYear: "over a year ago",
+
+    chipRoom: "room",
+    chipFlat: "flat",
+    chipHouse: "house",
+    chipAnnex: "annex",
+    chipAllotment: "allotment house",
+    chipWholeHome: "whole home",
+    chipFurnished: "furnished",
+    chipPartlyFurnished: "partly furnished",
+    chipUnfurnished: "unfurnished",
+    chipTenantChoice: "furnishing optional",
+    chipWoman: "woman",
+    chipMan: "man",
+    chipNonbinary: "non-binary",
+    chipWomanOrNonbinary: "woman or non-binary",
+    chipManOrNonbinary: "man or non-binary",
+    dwellingShared: "shared flat",
+    dwellingHall: "hall of residence",
+    roomInFlat: "room in a flat",
+    roomInShared: "room in a shared flat",
+    roomInHouse: "room in a house",
+    roomInAnnex: "room in an annex",
+    roomInHall: "room in a hall of residence",
+    roomInAllotment: "room in an allotment house",
+    typeWanted: "looking for a home",
+    typeNotAListing: "not a housing post",
+    typeNotHousing: "not a home",
+    cprPossible: "possible",
+    cprNot: "not possible",
+    termOpen: "open-ended",
+    termFixed: "fixed term",
+    ruleNoChildren: "no children",
+    ruleNoPets: "no pets",
+    ruleNoSmoking: "no smoking indoors",
+    ruleNoCouples: "not for couples",
+    ruleCouplesWelcome: "couples welcome",
+    ruleChildrenWelcome: "children welcome",
+    rulePetsWelcome: "pets welcome",
+
+    leaseMonth: "1 month",
+    leaseMonths: "{n} months",
+    leaseOpenMin: "Open-ended, at least {span}",
+    leaseAtLeast: "At least {span}",
+    leaseRange: "{min}-{max} months",
+    leaseExtension: "{lease}, extension possible",
+
+    labelRentalUnit: "Type of home",
+    labelArea: "Area",
+    labelRent: "Rent",
+    labelSize: "Size",
+    labelMoveIn: "Move-in",
+    labelLeasePeriod: "Rental period",
+    labelAtMoveIn: "Due at move-in",
+    labelPosted: "Posted",
+    labelAddressInPost: "Address in the post",
+    labelMunicipality: "Municipality",
+    labelCouplePrice: "Price for a couple",
+    labelFixedCosts: "Fixed costs",
+    labelTotalRent: "Total rent",
+    labelPricePerSqm: "Price per sqm",
+    labelDeposit: "Deposit",
+    labelPrepaidRent: "Prepaid rent",
+    labelWholeFlat: "The whole flat",
+    labelWholeHouse: "The whole house",
+    labelWholeAnnex: "The whole annex",
+    labelWholeAllotment: "The whole allotment house",
+    labelWholeHome: "The whole home",
+    labelMoveOut: "Move-out",
+    labelDeadline: "Application deadline",
+    labelSharedDinners: "Shared dinners",
+    labelFurnishing: "Furnishing",
+    labelCpr: "CPR registration",
+    labelSeeking: "Looking for",
+    labelAge: "Age",
+    labelRules: "Rules",
+    labelContact: "Contact",
+    priceUnknown: "(price not stated)",
+    depositMonth: "1 month's rent",
+    depositMonths: "{n} months' rent",
+    dinnerOnce: "once a week",
+    dinnersPerWeek: "{n} times a week",
+    ageBetween: "{min}–{max} years",
+    ageFrom: "from {min} years",
+    ageUpTo: "up to {max} years",
+    ageSoft: "{span} (flexible)",
+
+    photoNofM: "Photo {n} of {total}",
+
+    ctaManualLede: "The listing was posted by the landlord here on boligher.",
+    ctaEmailLandlord: "Email the landlord",
+    ctaCallLandlord: "Call the landlord",
+    ctaNoContact: "The listing has no contact details.",
+    ctaFacebookLede: "You apply on Facebook — boligher only shows the post.",
+    ctaOpenPost: "Open the post on Facebook ↗",
+    ctaNoPostLink: "There is no link to the original post.",
+
+    sectionPost: "The post",
+    postNoText: "The post has no text.",
+    sectionDetails: "Details",
+    sectionAiRead: "Read by AI",
+    sectionAiCheck: "— always check against the post",
+    provCreatedBy: "Created by {author}",
+    provPostedBy: "Posted by {author}",
+    provCopies: "posted {n} times",
+    provManual: "The details were entered by the landlord and have not been checked by boligher.",
+    provFacebook: "The post was fetched automatically from a public housing group on Facebook and read by a language model that can get things wrong. The figures above are the model's reading — not the landlord's own words.",
+
+    reportSummary: "Is something wrong with this listing?",
+    reportLegend: "What is wrong?",
+    reasonGone: "The listing is no longer there",
+    reasonPrice: "The price is wrong",
+    reasonSize: "The size is wrong",
+    reasonArea: "The area or type of home is wrong",
+    reasonOther: "Something else",
+    reportNoteLabel: "Tell us more (optional)",
+    reportSend: "Send",
+    reportFailed: "The report could not be sent. Try again.",
+    reportThanks: "Thanks. We will look at the listing. You will not get a reply.",
+  },
+};
+
+/** The <head> script already resolved it; this is only how the module reads it. */
+const LANG = document.documentElement.lang === "en" ? "en" : "da";
+
+const t = (key, vars) => {
+  const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+};
+
+/* Tal og datoer følger sproget og ikke maskinen: "8.500" læses som 8,5 af en
+   engelsk læser, og "1. sep." er ikke engelsk. Ingen setLang her — sprogvælgeren
+   ligger på /konto, så et skifte når denne side som en ny indlæsning. */
+let nf, longFmt;
+function buildFormats() {
+  const locale = LANG === "en" ? "en-GB" : "da-DK";
+  nf = new Intl.NumberFormat(locale);
+  longFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
+}
+buildFormats();
+
+/* Headeren og ventelinjen er det, siden ikke selv bygger med el(), så de males
+   herfra ved opstart. */
+function paintChrome() {
+  $(".view-nav").setAttribute("aria-label", t("navView"));
+  $("#allListings").textContent = t("navListings");
+  $('.view-nav a[href="/?view=priser"]').textContent = t("navPrices");
+  $("#burger").setAttribute("aria-label", t("navMenu"));
+  $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#userNav a[href="/konto"]').textContent = t("navAccount");
+  $("#state").textContent = t("loadingListing");
+}
+paintChrome();
+
+/** Sætnings-stort: chip-stavemåderne står med lille begyndelsesbogstav, fordi
+    en chip står inde i en sætning; en værdi i faktatabellen står alene. */
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Et skema-token som etiket, eller null når kortet ikke kender det — row() og
+    rentalUnitText() dropper begge en uaflæst værdi. */
+const labelOf = (map, value) => (map[value] ? cap(t(map[value])) : null);
+
+const kr = (n) => (n == null ? null : `${nf.format(Math.round(n))} ${t("unitKr")}`);
+
+/** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
 function longDate(iso) {
-  if (!iso) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
-  if (!m) return null;
-  return `${Number(m[3])}. ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
+  return m ? longFmt.format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
 }
 
 /** Local midnight, so the day count below is calendar days and not 24h periods. */
@@ -362,60 +730,66 @@ function ageText(iso, now = Date.now()) {
   const at = Date.parse(iso ?? "");
   if (Number.isNaN(at)) return null;
   const ms = Math.max(0, now - at);
-  if (ms < 60_000) return "lige nu";
-  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)} min. siden`;
+  if (ms < 60_000) return t("ageNow");
+  if (ms < 3_600_000) return t("ageMinutes", { n: Math.floor(ms / 60_000) });
   if (ms < 86_400_000) {
     const hours = Math.floor(ms / 3_600_000);
-    return hours === 1 ? "1 time siden" : `${hours} timer siden`;
+    return hours === 1 ? t("ageHour") : t("ageHours", { n: hours });
   }
   const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
-  if (days <= 1) return "i går";
-  if (days <= 30) return `${days} dage siden`;
-  if (days >= 365) return "over et år siden";
+  if (days <= 1) return t("ageYesterday");
+  if (days <= 30) return t("ageDays", { n: days });
+  if (days >= 365) return t("ageOverYear");
   const months = Math.min(11, Math.max(1, Math.round(days / 30.44)));
-  return months === 1 ? "1 måned siden" : `${months} mdr. siden`;
+  return months === 1 ? t("ageMonth") : t("ageMonths", { n: months });
 }
 
-// Danish labels for the schema's enums. The site is Danish; the schema is not.
+// The schema's enums as dictionary KEYS, not as text: a wire token has no
+// language, so the table is built once and the language sits under it.
 const FURNISH = {
-  furnished: "Møbleret", partly_furnished: "Delvist møbleret",
-  unfurnished: "Umøbleret", tenant_choice: "Møblering valgfri",
+  furnished: "chipFurnished", partly_furnished: "chipPartlyFurnished",
+  unfurnished: "chipUnfurnished", tenant_choice: "chipTenantChoice",
 };
-// No key for "unknown": row() drops an undefined value, and the whole page
-// omits what the opslag never said rather than printing "Ikke oplyst" rows.
-const CPR = { allowed: "Mulig", not_allowed: "Ikke mulig" };
+// No key for "unknown": row() drops a null value, and the whole page omits
+// what the opslag never said rather than printing "Ikke oplyst" rows.
+const CPR = { allowed: "cprPossible", not_allowed: "cprNot" };
 const GENDER = {
-  woman: "Kvinde", man: "Mand", nonbinary: "Non-binær",
-  woman_or_nonbinary: "Kvinde eller non-binær", man_or_nonbinary: "Mand eller non-binær",
+  woman: "chipWoman", man: "chipMan", nonbinary: "chipNonbinary",
+  woman_or_nonbinary: "chipWomanOrNonbinary", man_or_nonbinary: "chipManOrNonbinary",
 };
 const TYPE = {
   // "lejemål", not "bolig": bolig covers a room, a flat and everything else,
   // so as a type label it says nothing.
-  room_offer: "Værelse", home_offer: "Helt lejemål",
-  wanted: "Søger bolig", not_a_listing: "Ikke et boligopslag", not_housing: "Ikke en bolig",
+  room_offer: "chipRoom", home_offer: "chipWholeHome",
+  wanted: "typeWanted", not_a_listing: "typeNotAListing", not_housing: "typeNotHousing",
 };
 // Same vocabulary as the card badge in index.html — the card and this page
 // must not name the same dwelling differently.
 const DWELLING = {
-  lejlighed: "Lejlighed", kollektiv: "Kollektiv", hus: "Hus", anneks: "Anneks",
-  kollegium: "Kollegium", kolonihave: "Kolonihavehus",
+  lejlighed: "chipFlat", kollektiv: "dwellingShared", hus: "chipHouse", anneks: "chipAnnex",
+  kollegium: "dwellingHall", kolonihave: "chipAllotment",
 };
 // A room offer, phrased with the building it sits in. Unlike the card badge,
 // which shortens "Værelse i lejlighed" to "Værelse" to avoid repeating the
 // title, a facts table is the place to be explicit.
 const ROOM_IN_DWELLING = {
-  lejlighed: "Værelse i lejlighed", kollektiv: "Værelse i kollektiv",
-  hus: "Værelse i hus", anneks: "Værelse i anneks", kollegium: "Kollegieværelse",
-  kolonihave: "Værelse i kolonihavehus",
+  lejlighed: "roomInFlat", kollektiv: "roomInShared",
+  hus: "roomInHouse", anneks: "roomInAnnex", kollegium: "roomInHall",
+  kolonihave: "roomInAllotment",
 };
 // What home_sqm covers, named by the building; "Hele lejemålet" when unread.
+// A row LABEL rather than a value, so these keys are written in sentence case
+// and read with t() directly instead of through labelOf().
 const HOME_SQM_LABEL = {
-  lejlighed: "Hele lejligheden", hus: "Hele huset", anneks: "Hele annekset",
-  kolonihave: "Hele kolonihavehuset",
+  lejlighed: "labelWholeFlat", hus: "labelWholeHouse", anneks: "labelWholeAnnex",
+  kolonihave: "labelWholeAllotment",
 };
 // "Tidsubegrænset" reads as "Tidsbegrænset" at a glance — one letter apart, opposite meaning.
-const TERM = { open_ended: "Ubegrænset", fixed_term: "Tidsbegrænset" };
-const maaneder = (n) => (n === 1 ? "1 måned" : `${n} måneder`);
+const TERM = { open_ended: "termOpen", fixed_term: "termFixed" };
+const maaneder = (n) => (n === 1 ? t("leaseMonth") : t("leaseMonths", { n }));
+/** Deposits are stated in months as often as in kroner. Its own pair of keys
+    because "1 måneders husleje" is as wrong as "1 months' rent". */
+const depositMonths = (n) => (n === 1 ? t("depositMonth") : t("depositMonths", { n }));
 /**
  * How long you can stay, in the post's own terms. "Tidsbegrænset" is the last
  * resort, not the headline: a post saying "en periode på 6-12 måneder" was
@@ -430,24 +804,24 @@ function leaseText(d) {
   const min = d.stay_min_months, max = d.stay_max_months;
   let lease;
   if (d.lease_term_resolved === "open_ended") {
-    lease = min > 0 ? `Ubegrænset, mindst ${maaneder(min)}` : TERM.open_ended;
+    lease = min > 0 ? t("leaseOpenMin", { span: maaneder(min) }) : labelOf(TERM, "open_ended");
   } else if (min == null) {
-    lease = TERM[d.lease_term_resolved] ?? null;
+    lease = labelOf(TERM, d.lease_term_resolved);
   } else if (max == null) {
-    lease = `Mindst ${maaneder(min)}`;
+    lease = t("leaseAtLeast", { span: maaneder(min) });
   } else {
-    lease = max === min ? maaneder(min) : `${min}-${max} måneder`;
+    lease = max === min ? maaneder(min) : t("leaseRange", { min, max });
   }
-  return lease && d.extension_possible ? `${lease} med evt. forlængelse` : lease;
+  return lease && d.extension_possible ? t("leaseExtension", { lease }) : lease;
 }
 // Only the owner-preview response (/api/mine/:id) carries `status`; a status in
 // this map is what flips the page into preview mode. 'live' is absent on
 // purpose — a live listing is served by the public route and needs no banner.
-const OWN_STATUS = { flagged: "Afventer kontrol", rejected: "Afvist", deactivated: "Deaktiveret" };
+const OWN_STATUS = { flagged: "statusFlagged", rejected: "statusRejected", deactivated: "statusDeactivated" };
 const RESTRICTION = {
-  no_children: "Ingen børn", no_pets: "Ingen kæledyr", no_smoking_indoors: "Rygning forbudt indendørs",
-  no_couples: "Ikke til par", couples_welcome: "Par er velkomne",
-  children_welcome: "Børn er velkomne", pets_welcome: "Kæledyr er velkomne",
+  no_children: "ruleNoChildren", no_pets: "ruleNoPets", no_smoking_indoors: "ruleNoSmoking",
+  no_couples: "ruleNoCouples", couples_welcome: "ruleCouplesWelcome",
+  children_welcome: "ruleChildrenWelcome", pets_welcome: "rulePetsWelcome",
 };
 /**
  * Posters write markdown-ish markers Facebook never renders: **headers** and
@@ -498,15 +872,16 @@ function gallery(images) {
     images.forEach((image, i) => {
       const button = el("button");
       button.type = "button";
-      button.setAttribute("aria-label", `Billede ${i + 1} af ${images.length}`);
+      button.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
       if (i === 0) button.setAttribute("aria-current", "true");
-      const t = document.createElement("img");
+      // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
+      const thumb = document.createElement("img");
       // The strip shows the card rendition; the lead always gets the original.
-      t.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
-      t.alt = "";
-      t.loading = "lazy";
-      t.decoding = "async";
-      button.append(t);
+      thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      thumb.decoding = "async";
+      button.append(thumb);
       button.addEventListener("click", () => {
         setLead(image.hash);
         for (const other of strip.children) other.removeAttribute("aria-current");
@@ -525,9 +900,9 @@ function gallery(images) {
 // is shared by the key figures and the facts table so the two never disagree.
 function rentalUnitText(l, d) {
   const specific =
-    l.record_type === "room_offer" ? ROOM_IN_DWELLING[d.dwelling] :
-    l.record_type === "home_offer" ? DWELLING[d.dwelling] : null;
-  return specific ?? TYPE[l.record_type] ?? null;
+    l.record_type === "room_offer" ? labelOf(ROOM_IN_DWELLING, d.dwelling) :
+    l.record_type === "home_offer" ? labelOf(DWELLING, d.dwelling) : null;
+  return specific ?? labelOf(TYPE, l.record_type);
 }
 
 /** The facts a card could not carry, in full: what, where, price, and the move-in terms. */
@@ -536,29 +911,29 @@ function keyFigures(l, d) {
   const add = (label, value) => {
     const cell = el("div");
     cell.append(el("dt", null, label));
-    cell.append(el("dd", value ? null : "none", value ?? "Ikke oplyst"));
+    cell.append(el("dd", value ? null : "none", value ?? t("notStated")));
     dl.append(cell);
   };
   // Most important first: what it is, where it is, what it costs — the rest after.
-  add("Lejemål", rentalUnitText(l, d));
-  add("Område", l.neighborhood ?? d.kommune);
-  add("Husleje", kr(d.rent_all_in_dkk ?? l.rent?.dkk));
+  add(t("labelRentalUnit"), rentalUnitText(l, d));
+  add(t("labelArea"), l.neighborhood ?? d.kommune);
+  add(t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
   // room. The facts table below still carries that figure as "Hele lejemålet".
   const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
-  add("Størrelse", sqm != null ? `${nf.format(sqm)} kvm` : null);
+  add(t("labelSize"), sqm != null ? `${nf.format(sqm)} ${t("unitSqm")}` : null);
   // An asap row's available_from is the model echoing the post's own date, so
   // it must not print; null renders the tile's usual "Ikke oplyst".
-  add("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
-  add("Lejeperiode", leaseText(d));
-  add("Ved indflytning", kr(d.move_in_cost_dkk));
+  add(t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
+  add(t("labelLeasePeriod"), leaseText(d));
+  add(t("labelAtMoveIn"), kr(d.move_in_cost_dkk));
   // Same stamp as the card and the provenance line below: the latest repost.
-  add("Slået op", ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt));
+  add(t("labelPosted"), ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt));
   return dl;
 }
 
-/** Everything the model read, labelled in Danish. Omits what it could not read. */
+/** Everything the model read, labelled. Omits what it could not read. */
 function aiFacts(l, d) {
   const dl = el("dl", "facts");
   const row = (label, value) => {
@@ -569,60 +944,64 @@ function aiFacts(l, d) {
     dl.append(div);
   };
 
-  row("Lejemål", rentalUnitText(l, d));
-  row("Område", l.neighborhood);
-  row("Adresse i opslaget", l.neighborhood_raw);
-  row("Kommune", d.kommune);
-  row("Husleje", kr(l.rent?.dkk));
-  row("Pris for par", kr(l.rent?.couple_dkk));
+  row(t("labelRentalUnit"), rentalUnitText(l, d));
+  row(t("labelArea"), l.neighborhood);
+  row(t("labelAddressInPost"), l.neighborhood_raw);
+  row(t("labelMunicipality"), d.kommune);
+  row(t("labelRent"), kr(l.rent?.dkk));
+  row(t("labelCouplePrice"), kr(l.rent?.couple_dkk));
   if (Array.isArray(l.monthly_extras) && l.monthly_extras.length) {
-    row("Faste udgifter", l.monthly_extras.map((e) => (e.dkk != null ? `${e.label} ${kr(e.dkk)}` : `${e.label} (pris ikke oplyst)`)).join(" · "));
+    row(t("labelFixedCosts"), l.monthly_extras.map((e) => (e.dkk != null ? `${e.label} ${kr(e.dkk)}` : `${e.label} ${t("priceUnknown")}`)).join(" · "));
   }
-  row("Husleje i alt", kr(d.rent_all_in_dkk));
-  row("Pris pr. kvm", d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} kr.` : null);
-  row("Depositum", kr(d.deposit_dkk) ?? (l.deposit?.months != null ? `${l.deposit.months} måneders husleje` : null));
-  row("Forudbetalt leje", kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? `${l.prepaid_rent_months} måneder` : null));
-  row("Størrelse", l.room_sqm != null ? `${nf.format(l.room_sqm)} kvm` : null);
+  row(t("labelTotalRent"), kr(d.rent_all_in_dkk));
+  row(t("labelPricePerSqm"), d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} ${t("unitKr")}` : null);
+  row(t("labelDeposit"), kr(d.deposit_dkk) ?? (l.deposit?.months != null ? depositMonths(l.deposit.months) : null));
+  row(t("labelPrepaidRent"), kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? maaneder(l.prepaid_rent_months) : null));
+  row(t("labelSize"), l.room_sqm != null ? `${nf.format(l.room_sqm)} ${t("unitSqm")}` : null);
   row(
-    HOME_SQM_LABEL[d.dwelling] ?? "Hele lejemålet",
-    l.home_sqm != null ? `${nf.format(l.home_sqm)} kvm` : null,
+    t(HOME_SQM_LABEL[d.dwelling] ?? "labelWholeHome"),
+    l.home_sqm != null ? `${nf.format(l.home_sqm)} ${t("unitSqm")}` : null,
   );
-  row("Indflytning", d.move_in_asap ? null : longDate(l.available_from));
-  row("Fraflytning", longDate(l.tenancy?.end_date));
+  row(t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
+  row(t("labelMoveOut"), longDate(l.tenancy?.end_date));
   // No separate "Mindste lejetid" row: leaseText already prints the minimum as
   // "Mindst 6 måneder" when that is all the post gives, and the two rows
   // disagreed in the one case that mattered — the row above said
   // "Tidsbegrænset" while this one held the actual number.
-  row("Lejeperiode", leaseText(d));
-  row("Ansøgningsfrist", longDate(l.application_deadline));
-  row("Fællesspisning", l.shared_dinners_per_week != null ? `${l.shared_dinners_per_week} gange om ugen` : null);
-  row("Møblering", FURNISH[l.furnishing]);
-  row("CPR-registrering", CPR[l.cpr_registration]);
-  row("Søger", GENDER[l.seeking_gender]);
+  row(t("labelLeasePeriod"), leaseText(d));
+  row(t("labelDeadline"), longDate(l.application_deadline));
+  row(t("labelSharedDinners"), l.shared_dinners_per_week == null ? null
+    : l.shared_dinners_per_week === 1 ? t("dinnerOnce") : t("dinnersPerWeek", { n: l.shared_dinners_per_week }));
+  row(t("labelFurnishing"), labelOf(FURNISH, l.furnishing));
+  row(t("labelCpr"), labelOf(CPR, l.cpr_registration));
+  row(t("labelSeeking"), labelOf(GENDER, l.seeking_gender));
   if (l.age_range && (l.age_range.min != null || l.age_range.max != null)) {
     const { min, max, is_soft } = l.age_range;
-    const span = min != null && max != null ? `${min}–${max} år` : min != null ? `fra ${min} år` : `op til ${max} år`;
-    row("Alder", is_soft ? `${span} (fleksibelt)` : span);
+    const span = min != null && max != null ? t("ageBetween", { min, max })
+      : min != null ? t("ageFrom", { min }) : t("ageUpTo", { max });
+    row(t("labelAge"), is_soft ? t("ageSoft", { span }) : span);
   }
   if (Array.isArray(l.restrictions) && l.restrictions.length) {
-    row("Regler", l.restrictions.map((r) => RESTRICTION[r] ?? r).filter(Boolean).join(" · "));
+    row(t("labelRules"), l.restrictions.map((r) => labelOf(RESTRICTION, r) ?? r).filter(Boolean).join(" · "));
   }
-  row("Kontakt", l.contact_email ?? l.contact_phone);
+  row(t("labelContact"), l.contact_email ?? l.contact_phone);
   return dl;
 }
 
 /**
  * The fixed things a visitor may report. The values are the server's allowlist
- * (REPORT_REASONS in src/web/server.ts) and the Danish lives only here. Fixed
- * choices rather than free text alone, because the admin list groups and counts
- * by them — the textarea is where everything else goes.
+ * (REPORT_REASONS in src/web/server.ts) and the wording lives only in the
+ * dictionary. Fixed choices rather than free text alone, because the admin list
+ * groups and counts by them — the textarea is where everything else goes.
+ * "gone" is about the LEJEMÅL, not the Facebook post: the visitor reports that
+ * the home is no longer on offer, whether it was scraped or posted here.
  */
 const REPORT_REASONS = [
-  ["gone", "Opslaget findes ikke længere"],
-  ["price", "Prisen er forkert"],
-  ["size", "Størrelsen er forkert"],
-  ["area", "Området eller boligformen er forkert"],
-  ["other", "Andet"],
+  ["gone", "reasonGone"],
+  ["price", "reasonPrice"],
+  ["size", "reasonSize"],
+  ["area", "reasonArea"],
+  ["other", "reasonOther"],
 ];
 
 /**
@@ -634,11 +1013,11 @@ const REPORT_REASONS = [
  */
 function reportBox(id) {
   const box = el("details", "report");
-  box.append(el("summary", null, "Er der noget galt med opslaget?"));
+  box.append(el("summary", null, t("reportSummary")));
 
   const form = document.createElement("form");
   const fieldset = document.createElement("fieldset");
-  fieldset.append(el("legend", null, "Hvad er der galt?"));
+  fieldset.append(el("legend", null, t("reportLegend")));
   REPORT_REASONS.forEach(([value, label], i) => {
     const radio = document.createElement("input");
     radio.type = "radio";
@@ -648,13 +1027,13 @@ function reportBox(id) {
     // group, so nothing here has to validate the choice itself.
     if (i === 0) radio.required = true;
     const row = el("label");
-    row.append(radio, label);
+    row.append(radio, t(label));
     fieldset.append(row);
   });
   form.append(fieldset);
 
   const noteLabel = el("label", "note-label");
-  noteLabel.append(el("span", null, "Uddyb hvis du vil (valgfrit)"));
+  noteLabel.append(el("span", null, t("reportNoteLabel")));
   const note = document.createElement("textarea");
   note.rows = 3;
   // The server trims to the same 500; saying so here saves a rejected send.
@@ -662,7 +1041,7 @@ function reportBox(id) {
   noteLabel.append(note);
   form.append(noteLabel);
 
-  const submit = el("button", null, "Send");
+  const submit = el("button", null, t("reportSend"));
   submit.type = "submit";
   form.append(submit);
 
@@ -684,11 +1063,11 @@ function reportBox(id) {
         body: JSON.stringify({ id, reason: form.reason.value, note: note.value }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "Rapporten kunne ikke sendes. Prøv igen.");
+      if (!res.ok) throw new Error(body.error || t("reportFailed"));
       form.hidden = true;
       // No promise of an answer: nobody writes back, and saying so is kinder
       // than leaving the reader waiting for a mail.
-      msg.textContent = "Tak. Vi kigger på opslaget. Du får ikke svar tilbage.";
+      msg.textContent = t("reportThanks");
       msg.focus();
     } catch (error) {
       submit.disabled = false;
@@ -706,16 +1085,16 @@ function render(l) {
   const main = $("#main");
   main.replaceChildren();
 
-  document.title = `${d.title ?? "Opslag"} — boligher`;
+  document.title = `${d.title ?? t("untitledListing")} — boligher`;
 
   const ownStatus = OWN_STATUS[l.status];
   if (ownStatus) {
-    main.append(el("p", "owner-note", `Kun du kan se det her opslag lige nu (${ownStatus}).`));
+    main.append(el("p", "owner-note", t("ownerOnly", { status: t(ownStatus) })));
   }
 
   // No place line under the title: Område lives in the key figures, where the
   // reader can see it next to what it is and what it costs.
-  main.append(el("h1", null, d.title || l.title || "Boligopslag"));
+  main.append(el("h1", null, d.title || l.title || t("untitledListing")));
 
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
   if (images.length) main.append(gallery(images));
@@ -726,50 +1105,50 @@ function render(l) {
   if (l.source === "manual") {
     // The landlord posted here, not on Facebook — so the contact details ARE
     // the way to apply, and there is no outbound link to defer to.
-    cta.append(el("p", null, "Opslaget er oprettet af udlejeren her på boligher."));
+    cta.append(el("p", null, t("ctaManualLede")));
     const email = typeof l.contact_email === "string" && l.contact_email ? l.contact_email : null;
     const phone = typeof l.contact_phone === "string" && l.contact_phone ? l.contact_phone : null;
     if (email) {
-      const a = el("a", null, "Skriv til udlejeren");
+      const a = el("a", null, t("ctaEmailLandlord"));
       a.href = `mailto:${email}`;
       cta.append(a);
     }
     if (phone) {
-      const a = el("a", null, "Ring til udlejeren");
+      const a = el("a", null, t("ctaCallLandlord"));
       // tel: wants digits and + only — spaces and dashes are for humans.
       a.href = `tel:${phone.replace(/[^\d+]/g, "")}`;
       cta.append(a);
     }
     if (!email && !phone) {
-      cta.append(el("p", null, "Opslaget har ingen kontaktoplysninger."));
+      cta.append(el("p", null, t("ctaNoContact")));
     }
   } else {
-    cta.append(el("p", null, "Du ansøger på Facebook — boligher viser kun opslaget."));
+    cta.append(el("p", null, t("ctaFacebookLede")));
     if (/^https?:\/\//i.test(String(l.url ?? ""))) {
-      const a = el("a", null, "Åbn opslaget på Facebook ↗");
+      const a = el("a", null, t("ctaOpenPost"));
       a.href = l.url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       cta.append(a);
     } else {
-      cta.append(el("p", null, "Der er ikke noget link til det oprindelige opslag."));
+      cta.append(el("p", null, t("ctaNoPostLink")));
     }
   }
   main.append(cta);
 
   const postSection = el("section");
-  postSection.append(el("h2", null, "Opslaget"));
-  postSection.append(postBody(l.text || l.excerpt || "Opslaget har ingen tekst."));
+  postSection.append(el("h2", null, t("sectionPost")));
+  postSection.append(postBody(l.text || l.excerpt || t("postNoText")));
   main.append(postSection);
 
   const aiSection = el("section");
   if (l.source === "manual") {
     // The landlord typed these fields into a form — no model read anything, so
     // neither the AI label nor its "tjek mod opslaget" caveat applies.
-    aiSection.append(el("h2", null, "Detaljer"));
+    aiSection.append(el("h2", null, t("sectionDetails")));
   } else {
-    const h2 = el("h2", null, "Læst af AI");
-    h2.append(el("span", "count", "— tjek altid mod opslaget"));
+    const h2 = el("h2", null, t("sectionAiRead"));
+    h2.append(el("span", "count", t("sectionAiCheck")));
     aiSection.append(h2);
   }
   aiSection.append(aiFacts(l, d));
@@ -777,15 +1156,13 @@ function render(l) {
 
   const prov = el("section", "provenance");
   const bits = [];
-  if (l.author) bits.push(l.source === "manual" ? `Oprettet af ${l.author}` : `Slået op af ${l.author}`);
+  if (l.author) bits.push(t(l.source === "manual" ? "provCreatedBy" : "provPostedBy", { author: l.author }));
   // Same stamp as the card: the latest repost, not the first outing.
   const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
   if (age) bits.push(age);
-  if (l.copies > 1) bits.push(`slået op ${l.copies} gange`);
+  if (l.copies > 1) bits.push(t("provCopies", { n: l.copies }));
   prov.append(el("p", null, `${bits.join(" · ")}.`));
-  prov.append(el("p", null, l.source === "manual"
-    ? "Oplysningerne er indtastet af udlejeren og ikke kontrolleret af boligher."
-    : "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord."));
+  prov.append(el("p", null, t(l.source === "manual" ? "provManual" : "provFacebook")));
   prov.append(reportBox(l.id));
   main.append(prov);
 }
@@ -793,7 +1170,7 @@ function render(l) {
 async function load() {
   const id = decodeURIComponent(location.pathname.replace(/^\/opslag\//, "").replace(/\/$/, ""));
   if (!id) {
-    $("#state").textContent = "Mangler et opslags-id.";
+    $("#state").textContent = t("missingId");
     return;
   }
   try {
@@ -811,15 +1188,13 @@ async function load() {
         render(await mine.json());
         return;
       }
-      $("#state").textContent = body && body.inactive
-        ? "Opslaget er ikke længere aktivt — boligen er sandsynligvis udlejet."
-        : "Opslaget findes ikke længere.";
+      $("#state").textContent = t(body && body.inactive ? "listingInactive" : "listingGone");
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
     render(await res.json());
   } catch {
-    $("#state").textContent = "Kunne ikke hente opslaget. Prøv igen.";
+    $("#state").textContent = t("listingLoadFailed");
   }
 }
 
