@@ -20,30 +20,32 @@ import {
 import type { FacebookGroupPost } from "../types";
 
 /**
- * How far before the last run the fetch window opens.
+ * How far before the last run the fetch window opens. Zero: the window starts
+ * at the watermark itself, and nothing is re-bought.
  *
- * The watermark is a post timestamp, not a clock reading, so a uniform
- * indexing delay needs no overlap at all: a post written after the newest
- * visible one carries a later timestamp and is caught anyway. Only an
- * inversion loses a post — A written before B but made visible after it — and
- * an inversion can never exceed the spread of the delay itself. Measured, the
- * actor's visibility horizon trails real time by 8.8-16 minutes, so twenty
- * covers the whole observed spread.
+ * Set to zero deliberately, 2026-08-18, knowing what it gives up. The watermark
+ * is a post timestamp, not a clock reading, so a UNIFORM indexing delay needs no
+ * overlap: a post written after the newest visible one carries a later timestamp
+ * and is caught anyway. The delay is not uniform. Measured, the actor's
+ * visibility horizon trails real time by 8.8-16 minutes, and an INVERSION inside
+ * that ~7-minute spread — A written before B but made visible after it — now
+ * lands before a watermark that has already moved past it. That post is never
+ * fetched, and nothing anywhere records that it was missed.
  *
- * Anchored to the last run's clock, NOT to the watermark. A watermark can be
- * days old on a quiet group, so subtracting hours from it re-buys that group's
- * busiest hours on every single run — that is what the old six-hour overlap
- * did, at 40-66 already-known posts a night. Measured against the clock the
- * re-bought slice is the same whether the cron fires once or sixteen times a
- * day, which is what makes a frequent cadence cheaper than the old daily one.
+ * What it buys: the re-bill term. The old floor re-bought the slice between
+ * itself and the horizon at ~$1.86/yr per minute, about $0.93/yr per daily
+ * cycle. At zero that term is gone.
  *
- * Costs ~$1.86/yr per minute beyond the horizon. Deliberately NOT sized for
- * approval queues: those run hours to days, and this actor's post.time is
- * stamped when a post becomes visible rather than when it was written — the
- * one provably approval-gated group in GROUP_URLS has never produced an
- * inversion.
+ * Raise it again by setting minutes here — 8 covers the measured spread, 20 was
+ * the old belt-and-braces value. If listings start going missing with no trace,
+ * this is the first thing to suspect, and CADENCE.md holds the measurements.
+ *
+ * Still anchored to the last run's clock rather than the watermark, so that a
+ * future non-zero value cannot re-buy a quiet group's busiest hours: a watermark
+ * can be days old, and subtracting from it is what the old six-hour overlap did,
+ * at 40-66 already-known posts a night.
  */
-const FLOOR_MS = 20 * 60_000;
+const FLOOR_MS = 0;
 
 /** First run for a group has no watermark — how far back to reach. */
 const COLD_START = "14 days";
