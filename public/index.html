@@ -369,12 +369,26 @@
     cursor: pointer;
   }
   .check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-  .check .count { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  /* min-width, because the number arrives with /api/facets and every label in
+     every group grew sideways when it did — three characters of air against a
+     whole fieldset changing width. Right-aligned so the digits line up as they
+     fill. */
+  .check .count {
+    margin-left: auto;
+    min-width: 2.5ch;
+    text-align: right;
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
   /* An område with no current matches is still reachable with "Vis udløbne
      opslag" on, so it stays selectable. It used to be opacity 0.5, which put the
      label at 3.3:1 — the count alone now carries the state, in text. */
   .check.is-empty > span:not(.count) { color: var(--muted); }
-  #hoods { display: grid; gap: 2px; }
+  /* The list is empty until /api/facets answers and then fills to its cap, so
+     the room is reserved rather than found: without it the price control, the
+     size control and everything below them jumped 208px on first paint. */
+  #hoods { display: grid; gap: 2px; min-height: 208px; align-content: start; }
   #hoods details { margin-top: 4px; }
   #hoods summary {
     padding: 9px 0;
@@ -965,6 +979,45 @@
   .editbar-what strong { color: var(--warn); }
   .editbar-save { min-height: 40px; padding: 0 18px; }
 
+  /* The way out of an empty page: one row per filter that is set, each carrying
+     the number of lejemål dropping it would return. A fact, not advice — and
+     pressing it does the thing it names. */
+  .relax-list { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
+  .relax-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .relax-row:hover { border-color: var(--accent); }
+  .relax-row svg { flex: none; width: 17px; height: 17px; color: var(--accent); }
+  .relax-what { flex: 1 1 auto; }
+  .relax-n { flex: none; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  /* Bars above the track, not behind it: the track is 4px and reads --from/--to
+     to paint the chosen span, and a bar crossing it would fight that. Fixed
+     height, so the control's own box never moves when the numbers land. */
+  .hist {
+    position: relative;
+    height: 44px;
+    margin-bottom: -4px;
+  }
+  .hist-bar {
+    position: absolute;
+    bottom: 0;
+    border-radius: 2px 2px 0 0;
+    background: var(--accent);
+    opacity: 0.28;
+  }
+
   /* ---------- the pills ---------- */
 
   /* A group, not a value. Unset it names itself and carries a chevron; set it
@@ -1549,7 +1602,11 @@
   /* ---------- skeleton ---------- */
 
   .skel .thumb { background: var(--line); }
-  .skel .bar { height: 11px; border-radius: 999px; background: var(--line); }
+  /* Blocks, so a bar can sit inside the real card's own boxes and take their
+     heights: the title's two clamped lines, the figures row, the timing row. */
+  .skel .bar { display: block; height: 11px; margin: 3px 0; border-radius: 999px; background: var(--line); }
+  .skel .card-title { display: flex; flex-direction: column; justify-content: center; }
+  .skel .figures { align-items: center; }
   .skel .bar.short { width: 45%; }
   .skel .bar.medium { width: 70%; }
   .cards.is-skeleton .card { animation: skel-pulse 1.4s ease-in-out infinite; }
@@ -2139,6 +2196,14 @@
           <input type="text" class="slider-value range-num" id="rentMaxNum" inputmode="numeric" autocomplete="off"
                  placeholder="Til" data-t-ph="rangeTo" aria-label="Højeste husleje i kroner" data-t-aria="ariaRentMaxKr">
         </div>
+        <!-- The corpus's own price distribution, drawn above the track the two
+             thumbs run along, so the reader picks a cap against the shape of
+             what is actually offered rather than against an empty rail. Bars
+             are positioned on the LADDER, not on kroner: the stops are dense
+             below 8.000 and sparse above 13.000, so a linear bar would not line
+             up with the thumb it sits under. aria-hidden — it is the same fact
+             the ticks' own counts carry, and 21 bars read aloud is noise. -->
+        <div class="hist" id="rentHist" aria-hidden="true"></div>
         <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
              thumbs cannot drift apart. -->
         <div class="range">
@@ -2623,6 +2688,9 @@ const T = {
     renamePrompt: "Nyt navn til søgningen",
     copyOf: "{name} (kopi)",
     editedSearch: "Ændret",
+    relaxLede: "Slip ét filter, så er der noget at se med det samme.",
+    relaxWithout: "Uden {what}",
+    relaxCount: "{n} lejemål",
     saveChanges: "Gem",
     discardChanges: "Fortryd",
     confirmDeleteAgentTitle: "Slet den gemte søgning “{name}”?",
@@ -2936,6 +3004,9 @@ const T = {
     renamePrompt: "New name for the search",
     copyOf: "{name} (copy)",
     editedSearch: "Edited",
+    relaxLede: "Drop one filter and there is something to see straight away.",
+    relaxWithout: "Without {what}",
+    relaxCount: "{n} homes",
     saveChanges: "Save",
     discardChanges: "Discard",
     confirmDeleteAgentTitle: "Delete the saved search “{name}”?",
@@ -4410,12 +4481,24 @@ function card(listing) {
   return article;
 }
 
+/**
+ * The card's own shape, not a suggestion of it: the thumb's 3:2 box, a title
+ * that reserves its two clamped lines, the figures row at its pinned height and
+ * the timing row. A skeleton shorter than the card it stands in for is the
+ * layout shift it was put there to prevent, one step later.
+ */
 function skeletonCard() {
   const article = el("article", "card skel");
   article.setAttribute("aria-hidden", "true");
   article.append(el("div", "thumb"));
   const body = el("div", "card-body");
-  body.append(el("div", "bar medium"), el("div", "bar short"), el("div", "bar"));
+  const title = el("h2", "card-title");
+  title.append(el("span", "bar"), el("span", "bar short"));
+  const figures = el("div", "figures");
+  figures.append(el("span", "bar medium"));
+  const timing = el("div", "timing");
+  timing.append(el("span", "bar short"));
+  body.append(title, figures, timing);
   article.append(body);
   return article;
 }
@@ -4441,19 +4524,69 @@ function notice(headline, body, buttonLabel, onClick) {
  * suggestion is "slå Vis udløbne lejemål til", and the price series has no expiry
  * gate to relax — the tick would fire no request and change nothing on screen.
  */
+/**
+ * What the server answered "uden dette filter: N lejemål" with, for the filters
+ * currently set. Kept from the last load so the empty state can offer facts
+ * instead of advice: each row is a real count, and pressing it drops exactly the
+ * filter it names.
+ */
+let relaxOffers = [];
+
+/**
+ * The server names a relaxable group after the Filters FIELD it clears
+ * (`forms`, `periods`, `search`); the panel names it after the fieldset the
+ * reader sees (`form`, `period`, `q`). One map, here, rather than renaming
+ * either: the server's names are its own type's, and the panel's are the
+ * data-group attributes every sheet is keyed on.
+ */
+const RELAX_TO_GROUP = {
+  forms: "form", dwellings: "form", neighborhoods: "neighborhood", rent: "rent",
+  sqm: "sqm", availableFrom: "availableFrom", periods: "period",
+  furnishing: "furnishing", cpr: "cpr", gender: "gender", search: "q", quality: "view",
+};
+
 function emptyState(suggestions = relaxable()) {
-  if (!suggestions.length) {
+  if (!suggestions.length && !relaxOffers.length) {
     return notice(t("emptyNoneTitle"), t("emptyNoneBody"));
   }
-  const rest = suggestions.slice(1, 3);
-  const body =
-    t("relaxTry", { what: suggestions[0] })
-    + (rest.length ? ` ${t("relaxElse", { what: rest.join(t("relaxOr")) })}` : "");
-  return notice(t("emptyFilteredTitle"), body, t("clearFilters"), () => {
-    clearAll();
-    updateToggle();
-    load();
-  });
+  const box = el("div", "notice");
+  box.setAttribute("role", "status");
+  box.append(el("strong", null, t("emptyFilteredTitle")));
+
+  if (relaxOffers.length) {
+    box.append(el("p", null, t("relaxLede")));
+    const list = el("div", "relax-list");
+    for (const offer of relaxOffers.slice(0, 3)) {
+      const group = groupsForAll().find((g) => g.key === RELAX_TO_GROUP[offer.key]);
+      if (!group) continue;
+      const row = el("button", "relax-row");
+      row.type = "button";
+      const x = document.createElementNS(SVG_NS, "svg");
+      x.setAttribute("viewBox", "0 0 24 24");
+      x.setAttribute("fill", "none");
+      x.setAttribute("stroke", "currentColor");
+      x.setAttribute("stroke-width", "2.2");
+      x.setAttribute("stroke-linecap", "round");
+      x.setAttribute("aria-hidden", "true");
+      x.innerHTML = '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>';
+      row.append(x, el("span", "relax-what", t("relaxWithout", { what: group.value || group.title })));
+      row.append(el("span", "relax-n", t("relaxCount", { n: offer.n })));
+      row.addEventListener("click", () => { group.clear(); load(); });
+      list.append(row);
+    }
+    box.append(list);
+  } else {
+    const rest = suggestions.slice(1, 3);
+    box.append(el("p", null,
+      t("relaxTry", { what: suggestions[0] })
+      + (rest.length ? ` ${t("relaxElse", { what: rest.join(t("relaxOr")) })}` : "")));
+  }
+
+  const reset = el("button", "btn", t("clearFilters"));
+  reset.type = "button";
+  reset.addEventListener("click", () => { openSaved = null; clearAll(); updateToggle(); load(); });
+  box.append(reset);
+  return box;
 }
 
 /**
@@ -4653,6 +4786,8 @@ async function load({ append = false } = {}) {
     const data = await res.json();
     const listings = Array.isArray(data.listings) ? data.listings : [];
     matchCount = Number.isFinite(data.matchCount) ? data.matchCount : null;
+    // Only sent when the list came back empty, so an ordinary load clears it.
+    relaxOffers = Array.isArray(data.relax) ? data.relax : [];
     offset += listings.length;
     render(listings, append);
   } catch (err) {
@@ -4719,6 +4854,40 @@ function renderCounts(key, counts) {
   }
 }
 
+/**
+ * The rent histogram. The server counts in flat 1.000 kr. buckets — that is the
+ * honest shape of the data — and the ladder is what the control is indexed by,
+ * so each bar is placed and sized by where its own two edges fall on the ladder.
+ * A bucket entirely above the last stop is the overflow and takes the tail.
+ */
+function renderRentHist(rent) {
+  const box = $("#rentHist");
+  if (!rent || !Array.isArray(rent.counts)) { box.replaceChildren(); return; }
+  const top = Math.max(...rent.counts);
+  if (!top) { box.replaceChildren(); return; }
+  const last = RENT_STOPS.length - 1;
+  // Where a kroner figure sits along the ladder, 0..1. Between two stops it is
+  // interpolated, so a bucket edge that is not itself a stop still lands right.
+  const posOfKr = (kr) => {
+    if (kr <= RENT_STOPS[0]) return 0;
+    if (kr >= RENT_STOPS[last]) return 1;
+    const i = RENT_STOPS.findIndex((stop) => stop > kr);
+    const span = RENT_STOPS[i] - RENT_STOPS[i - 1];
+    return ((i - 1) + (kr - RENT_STOPS[i - 1]) / span) / last;
+  };
+  box.replaceChildren(...rent.counts.map((n, i) => {
+    const from = i * rent.width;
+    const to = i * rent.width + rent.width;
+    const left = posOfKr(from);
+    const right = i === rent.counts.length - 1 ? 1 : posOfKr(to);
+    const bar = el("span", "hist-bar");
+    bar.style.left = `${left * 100}%`;
+    bar.style.width = `${Math.max(right - left, 0) * 100}%`;
+    bar.style.height = `${Math.max((n / top) * 100, n ? 6 : 0)}%`;
+    return bar;
+  }));
+}
+
 async function loadFacets(boot) {
   const box = $("#hoods");
   const wanted = boot.getAll("neighborhood").filter(Boolean);
@@ -4732,6 +4901,7 @@ async function loadFacets(boot) {
     renderCounts("furnishing", data.furnishing);
     renderCounts("cpr", data.cpr);
     renderCounts("gender", data.gender);
+    renderRentHist(data.rent);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
