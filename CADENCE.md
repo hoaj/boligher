@@ -8,10 +8,10 @@ answer and most of the intuitions are wrong.
 
 | | |
 |---|---|
-| Cron | `0 7-22 * * *` UTC — hourly inside a 16-hour window, 16 cycles a day, all 9 groups every cycle |
+| Cron | `0 7-22 * * *` UTC — hourly inside a 16-hour window, 16 cycles a day, all 10 groups every cycle |
 | The window in Danish time | 09–00 in summer, 08–23 in winter |
 | Window lower bound | `min(watermark + 1s, last_run_at − FLOOR_MS)`, `FLOOR_MS` = 20 min |
-| Apify | ~$338/yr, ~$28.2/mo |
+| Apify | ~$344/yr, ~$28.7/mo |
 | Mean listing age at first appearance | 0.75 h for a post made inside the window, 1.1 h across the whole day — modelled on the real posting histogram until the window has run 48 h |
 | Daily jobs (mail, cost, prune) | only on the hour-07 UTC cycle — the window's first slot |
 
@@ -34,10 +34,10 @@ Three terms, and only one of them grows with cadence:
 ```
 base    148.5 billed posts/day × $0.005 × 365           = $271/yr   fixed
 re-bill cycles/day × 0.51 posts × $0.005 × 365          = $0.93/yr per cycle
-run fee cycles/day × 9 groups × $0.001 × 365            = $3.29/yr per cycle
+run fee cycles/day × 10 groups × $0.001 × 365           = $3.65/yr per cycle
 ```
 
-**One extra daily cycle across all 9 groups costs $4.22/yr.** That is the whole
+**One extra daily cycle across all 10 groups costs $4.58/yr.** That is the whole
 model. Everything below is arithmetic on that number.
 
 The re-bill term stays flat per cycle because `FLOOR_MS` is measured from
@@ -51,12 +51,12 @@ overlap it was 40–66 posts a night and would have multiplied by cadence — a
 
 | Cadence | Cycles/day | $/yr | $/mo | Under the $29 ceiling? | Mean listing age |
 |---|---:|---:|---:|---|---:|
-| every 3 h | 8 | $305 | $25.4 | yes | 1.75 h |
-| every 2 h — until Aug 2026 | 12 | $325 | $27.1 | yes | 1.21 h |
-| every 90 min | 16 | $338 | $28.2 | yes, barely | 1.00 h |
-| **every hour, 07–22 UTC — current** | **16** | **$338** | **$28.2** | **yes, barely** | **0.75 h in the window, 1.1 h overall** |
-| every hour, flat | 24 | $372 | $31.0 | **no** | 0.75 h |
-| every 30 min | 48 | $473 | $39.4 | **no** | 0.50 h |
+| every 3 h | 8 | $308 | $25.6 | yes | 1.75 h |
+| every 2 h — until Aug 2026 | 12 | $326 | $27.2 | yes | 1.21 h |
+| every 90 min | 16 | $344 | $28.7 | yes, barely | 1.00 h |
+| **every hour, 07–22 UTC — current** | **16** | **$344** | **$28.7** | **yes, barely** | **0.75 h in the window, 1.1 h overall** |
+| every hour, flat | 24 | $381 | $31.7 | **no** | 0.75 h |
+| every 30 min | 48 | $491 | $40.9 | **no** | 0.50 h |
 
 For a flat cadence mean age is `cycle/2 + 0.25 h`; the quarter hour is the
 actor's visibility horizon and no cadence removes it.
@@ -64,14 +64,14 @@ actor's visibility horizon and no cadence removes it.
 **Only one row is not flat, and it is the one we run.** A window buys hourly
 freshness at 90-minute money: cost counts cycles, not spacing, so 16 cycles
 crammed into 07–22 UTC bill exactly what 16 evenly spread ones do, while flat
-hourly needs 24 and lands $24/yr over the ceiling. The price is paid by posts
+hourly needs 24 and lands $33/yr over the ceiling. The price is paid by posts
 made at night, which wait for the 07 cycle instead of the next one. Measured
 over the last 60 days of `posts`, **7.7% of Facebook posts are stamped between
 22 and 06 UTC** and 92.3% fall inside the window — so the window covers where
 the corpus actually is, and the 1.1 h overall mean is 0.75 h for nine posts in
 ten and a night's wait for the tenth.
 
-Flat 90 min is the other way to spend the same $338: 1.00 h for everyone,
+Flat 90 min is the other way to spend the same $344: 1.00 h for everyone,
 nobody at 0.75 h. Choosing between them is a judgement about who is reading at
 03:00, not an arithmetic question — the bill is identical.
 
@@ -97,12 +97,15 @@ boliger.koebenhavn 36/day carry 71% of the corpus; the four quiet groups carry
 18/day between them), but the cost is dominated by the base term, which tiering
 cannot touch. Tiering only saves run fees, and run fees are $0.001.
 
-Worked example, 30 min on the top two, 2 h on the middle three, 6 h on the tail:
+Worked example, 30 min on the top two, 2 h on the middle three, 6 h on the tail.
+The tiered column was measured at nine groups and is left as measured; the tenth
+group only widens the gap in the same direction, because tiering saves run fees
+and a tenth group makes run fees larger for the flat schedule too:
 
 | | Tiered 30 min | Flat 90 min |
 |---|---:|---:|
-| $/yr | $362 | **$338** |
-| $/mo | $30.1 | **$28.2** |
+| $/yr | $362 | **$344** |
+| $/mo | $30.1 | **$28.7** |
 | Mean listing age | 1.05 h | **1.00 h** |
 | Config surface | a per-group interval table + a modulo test in `fetchGroup` | one cron string |
 
@@ -140,8 +143,8 @@ expectation is all the detection there is.
 Do it before the cron, not after. Order matters: an over-limit account fails
 runs, and a failed run leaves the watermark alone but does not tell anyone.
 
-30-minute cadence needs roughly $40/mo of headroom. Budget ~$480/yr, up from
-$338 — a 42% increase for 0.6 h of freshness on listings that stay visible for
+30-minute cadence needs roughly $40/mo of headroom. Budget ~$490/yr, up from
+$344 — a 42% increase for 0.6 h of freshness on listings that stay visible for
 14 days. Decide whether that trade is worth it before spending an evening on
 the code.
 
@@ -161,7 +164,7 @@ FROM ingest_runs ORDER BY started_at DESC LIMIT 20;
 
 Rule of thumb: a cycle must never take more than a third of its own interval.
 At one hour that means 20 minutes, at 30 minutes 10, and `FETCH_CONCURRENCY` is
-4 against 9 groups, so three waves of Apify calls already eat several of them.
+4 against 10 groups, so three waves of Apify calls already eat several of them.
 
 The baseline the hourly window starts from: over the 14 days to 18 Aug 2026, 38
 completed runs averaged 2.2 min, p90 5.7 min, worst 12.5 min. The worst case
@@ -182,7 +185,7 @@ does not overlap, it silently costs the next hour.
 - **The date filter.** Dropping `onlyPostsNewerThan` bills $0.0039/post instead
   of $0.005, but then every cycle pays `resultsLimit` whether or not anything is
   new: $821/yr at 12 cycles, and unlike the base term it multiplies with
-  cadence — against $338 today.
+  cadence — against $344 today.
 
 ## The canary
 
