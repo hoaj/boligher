@@ -689,8 +689,12 @@ function buildFormats() {
 buildFormats();
 
 /* Headeren og ventelinjen er det, siden ikke selv bygger med el(), så de males
-   herfra ved opstart. */
+   herfra ved opstart. Titlen er med, fordi render() er den eneste anden, der
+   sætter den: uden den her linje står der "Lejemål — boligher" i en engelsk
+   fanebladstitel hele vejen gennem de fire tilstande, hvor render() aldrig
+   kører — manglende id, findes ikke, ikke aktiv og hentefejl. */
 function paintChrome() {
+  document.title = `${t("untitledListing")} — boligher`;
   $(".view-nav").setAttribute("aria-label", t("navView"));
   $("#allListings").textContent = t("navListings");
   $('.view-nav a[href="/?view=priser"]').textContent = t("navPrices");
