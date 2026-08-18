@@ -20,6 +20,16 @@ PGPASS=$(railway variable list --service Postgres --json \
 export DATABASE_URL="postgresql://postgres:${PGPASS}@reseau.proxy.rlwy.net:47287/railway"
 ```
 
+**`bun run dev` against that URL runs `migrate()` against production, and it
+can deadlock.** Every migration statement is idempotent, but `ALTER TABLE …
+ADD COLUMN IF NOT EXISTS` still takes an AccessExclusiveLock even when there is
+nothing to add — and the live web service and the worker's ingest hold
+AccessShareLock on the same tables. Starting a local server while a cycle is
+running loses the race and exits with `deadlock detected` (40P01). It is a race,
+not a wall: retry, and prefer a moment outside the worker's schedule. If you are
+only checking a visual change, that is the whole cost; if you need writes, point
+at a throwaway local Postgres instead of production.
+
 S3 credentials come the same way, from `railway bucket credentials --bucket
 boligher-images --json` — but the JSON keys are camelCase (`endpoint`,
 `accessKeyId`, `secretAccessKey`, `bucketName`), not the `S3_*` names the app
@@ -436,7 +446,7 @@ bun run dev         # http://localhost:4173
 | Repo | https://github.com/hoaj/boligher (private) |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
-| Worker cron | `0 1-23/2 * * *` UTC (12 cyklusser), restart policy `NEVER` |
+| Worker cron | `0 7-22 * * *` UTC (16 cyklusser, 09-00 dansk sommertid), restart policy `NEVER` |
 | DNS | one.com registers, Cloudflare serves, proxied to Railway |
 
 Deploy with `railway up --service web|worker --detach`, then poll
