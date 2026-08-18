@@ -76,17 +76,22 @@
     background: var(--panel);
   }
   /* Two clusters, and the header holds nothing else: what the site shows
-     (.view-nav, left, beside the mark) and what the visitor owns (.user-nav,
-     right). Four items in all — Opslag, Prisudvikling, Opret lejemål, Konto —
-     because those are the four destinations that exist on every page. Anything
-     that acts on the opslag currently on screen (Filtre, Gem søgning) belongs
-     to the page, not to the chrome, and lives in the panel and the chip row.
-     The hairline is what makes the right pair read as one group without a
-     second row or a frame around it. Below 860px .user-nav is not on the row
-     at all — it is the burger's popover — so the wrapper that existed only to
-     force the two clusters onto a second band is gone with the band. */
+     (.view-nav) and what the visitor owns (.user-nav). Above 860px the auto
+     margin sits on the first of them, so all the slack gathers ahead of the
+     pair and the two land together at the right end with the hairline between
+     them. Below 860px .view-nav keeps its place beside the mark: there the
+     burger owns the auto margin, and .user-nav is not on the row at all — it is
+     the burger's popover — so the wrapper that existed only to force the two
+     clusters onto a second band is gone with the band. Four items in all —
+     Opslag, Prisudvikling, Opret lejemål, Konto — because those are the four
+     destinations that exist on every page. Anything that acts on the opslag
+     currently on screen (Filtre, Gem søgning) belongs to the page, not to the
+     chrome, and lives in the panel and the chip row. The hairline is what makes
+     the right pair read as one group without a second row or a frame around
+     it. */
   .view-nav,
   .user-nav { display: flex; gap: 8px; }
+  @media (min-width: 861px) { .view-nav { margin-left: auto; } }
   /* The cluster carries the popover attribute at every width, because the
      attribute is markup and cannot be media-queried — but above 860px it is
      just a box in the header, so every one of the UA's [popover] declarations
@@ -103,7 +108,7 @@
     inset: auto;
     width: auto;
     height: auto;
-    margin: 0 0 0 auto;
+    margin: 0;
     padding: 0 0 0 12px;
     border: 0;
     border-left: 1px solid var(--line);
@@ -169,10 +174,12 @@
     padding-bottom: 0;
   }
   /* Its own rule rather than a seat in the list above, which sets
-     display:inline-flex and would outrank the hide. 44 wide against the band's
-     32 tall, because this is the one header control a thumb has to find rather
-     than an eye; both dimensions clear WCAG 2.2 AA's 24px. The glyph is text in
-     the page's own font, not an icon set and not a background image — a
+     display:inline-flex and would outrank the hide. A full 44x44 thumb target,
+     because this is the one header control a thumb has to find rather than an
+     eye — but the negative block margins hand the 12px it would have added back
+     to the row, so the target overflows into the header's own padding instead
+     of making the band 44 tall on every phone. The glyph is text in the page's
+     own font, not an icon set and not a background image — a
      background would vanish under forced-colors, and this is the only mark in a
      chrome otherwise made entirely of words, so it should at least be made of
      the same material. */
@@ -181,13 +188,14 @@
     align-items: center;
     justify-content: center;
     min-width: 44px;
-    height: 32px;
+    height: 44px;
+    margin-block: -6px;
     padding: 0;
     border: 0;
     background: none;
     color: var(--muted);
     font: inherit;
-    font-size: 18px;
+    font-size: 22px;
     line-height: 1;
     cursor: pointer;
   }
@@ -1616,11 +1624,13 @@
   /* The small-Android tier. The one-row header wants 311 of the 288px a 360px
      screen gives it, so it wrapped and the burger sat alone on a second row —
      42px of viewport for one button. Nothing is dropped or renamed to fix it:
-     the mark comes down one step and the row tightens, which buys 40px and
-     holds the row down to 320. Above 374 none of this applies and the mark is
-     its full size. */
+     the mark comes down one step and the row tightens, which buys 44px and
+     holds the row down to 320. The last 4px of that is the column gap at 6
+     rather than 8: at 8 the row still wanted 322 and wrapped at exactly 320,
+     the one width this tier exists to hold. Above 374 none of this applies and
+     the mark is its full size. */
   @media (max-width: 374px) {
-    .site-header { gap: 10px 8px; padding-inline: 12px; }
+    .site-header { gap: 10px 6px; padding-inline: 12px; }
     .wordmark { font-size: 17px; }
     .wordmark a { padding: 4px 10px; }
     .view-nav button { padding-inline: 6px; }
@@ -1929,8 +1939,8 @@
        page under the header, so the toolbar's Filtre chip is covered and this is
        the way out together with Escape. The list already follows every tick, so
        "Vis" closes the round rather than starting it — it shuts the overlay and
-       puts the cards back — while "Nulstil søgning" is the chip row's "Ryd alle"
-       within reach of the thumb that is ticking. A sibling of the panel rather
+       puts the cards, or the curve, back — while "Nulstil søgning" is the chip
+       row's "Ryd alle" within reach of the thumb that is ticking. A sibling of the panel rather
        than its last row; see .filter-bar in the stylesheet for why. -->
   <div class="filter-bar">
     <button type="button" class="btn" id="clearFilters">Nulstil søgning</button>
@@ -2948,10 +2958,13 @@ function reachableTotal() {
    same matches the summary states — matchCount, not the page in the grid. The
    number is unknown before the first answer and after a failed one, and the
    button promises none rather than repeating a count it can no longer stand
-   behind. */
+   behind. On the curve it leads somewhere else and carries no count at all: the
+   filters reshape the graph rather than a list, and the graph counts rows this
+   number does not — udløbne opslag among them, as the note under it says. */
 function renderApply() {
   $("#apply").textContent =
-    matchCount == null ? "Vis lejemål"
+    chartView ? "Vis prisudvikling"
+      : matchCount == null ? "Vis lejemål"
       : matchCount ? `Vis ${nf.format(matchCount)} lejemål`
       : "Ingen lejemål";
 }
@@ -3838,6 +3851,9 @@ function setView(chart) {
   if (next && !chartView) scrollInGrid = window.scrollY;
   chartView = next;
   document.body.classList.toggle("view-priser", chartView);
+  // The header stands above the filter overlay, so the view can be switched
+  // while the panel is open — and the bar's button names the view it returns to.
+  renderApply();
   $("#viewList").setAttribute("aria-pressed", String(!chartView));
   $("#viewChart").setAttribute("aria-pressed", String(chartView));
   // Both of these name what is actually on screen: the skip link's target is
