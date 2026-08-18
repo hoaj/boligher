@@ -698,19 +698,21 @@
   /* ---------- active filters ---------- */
 
   /* The one row that says what is on screen — what is filtering it, how many
-     that leaves, and in what order — so it stays on screen, stuck under the
-     header at every width. Nothing between here and the viewport clips
-     overflow, so the sticky container is the viewport and the bar releases at
-     the end of #more, which is where the row stops being true. top is flush at
-     --header-h rather than 12px below it like #filters: a stuck panel welding
-     itself to the header's border looked wrong, a bar is meant to weld. --bg,
-     not --panel: this is the page's own floor, and .chip is already the only
-     --panel in the row, so the pills stay legible and the cards visibly pass
-     under the bar rather than through it. z-index 16 clears the phone's filter
-     overlay (15) and its underlay (14) and stays under the header (20) — at
-     scroll offset 0 the bar sits below its stuck position and the overlay's top
-     edge lands inside it, so without this the panel would paint over the button
-     that has to close it. */
+     that leaves, and in what order — so it stays on screen at every width:
+     stuck under the header beside the grid, and fixed to the bottom edge on a
+     phone, where the thumb already is (see the narrow block below). Nothing
+     between here and the viewport clips overflow, so the sticky container is
+     the viewport and the bar releases at the end of #more, which is where the
+     row stops being true. top is flush at --header-h rather than 12px below it
+     like #filters: a stuck panel welding itself to the header's border looked
+     wrong, a bar is meant to weld. --bg, not --panel: this is the page's own
+     floor, and .chip is already the only --panel in the row, so the pills stay
+     legible and the cards visibly pass under the bar rather than through it.
+     z-index 16 stays under the header (20) and under every layer of the phone's
+     filter overlay — underlay 17, panel 18, its own bottom bar 19 — which is
+     what keeps the two bottom bars from meeting; the narrow block folds this one
+     away entirely while the overlay is up, so the order alone is never load-
+     bearing. */
   .listhead {
     position: sticky;
     top: var(--header-h);
@@ -738,6 +740,9 @@
     min-width: 0;
     flex-wrap: nowrap;
     gap: 6px;
+    /* The first of the row's two dividers — see .summary below for both. */
+    border-left: 1px solid var(--line);
+    padding-left: 16px;
     overflow: auto hidden;
     /* Or the swipe past the last chip becomes iOS's own back gesture. */
     overscroll-behavior-x: contain;
@@ -750,8 +755,26 @@
   /* Flex items shrink by default, and a sliver of a chip is unreadable. */
   .chips > .chip { flex: none; }
   /* 9px top and bottom makes the single line as tall as a 36px chip, so the
-     count shares the first chip row's centerline. */
-  .summary { margin: 0 0 0 auto; padding: 9px 0; font-size: 13px; color: var(--muted); }
+     count shares the first chip row's centerline.
+
+     It also carries the second of the row's two dividers. The bar holds three
+     kinds of thing — what you can DO to the search (Filtre, Gem søgning), what
+     is filtering it right now (the chips), and what came out of it (the count
+     and the order) — and a hairline stands at each of those two seams, not
+     between every item: five rules in a 36px row is a fence, not information.
+     Same 1px var(--line) as this bar's own border and the header's #userNav, so
+     a divider means the same thing wherever it is drawn. Neither can be left
+     hanging beside an empty neighbour: .chips is display:none while it holds
+     nothing, and .summary opens the right-hand cluster, which the price view
+     hides whole. Below 861px the cluster owns its own row and this one comes
+     off — see the narrow block. */
+  .summary {
+    margin: 0 0 0 auto;
+    padding: 9px 0 9px 16px;
+    border-left: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
   .chip {
     display: inline-flex;
     align-items: center;
@@ -769,35 +792,14 @@
   .chip::after { content: "✕"; font-size: 11px; color: var(--muted); }
   .chip:hover { border-color: var(--accent); color: var(--accent); }
   .chip:hover::after { color: var(--accent); }
-  .chip.clear { padding-right: 12px; color: var(--muted); }
-  .chip.clear::after { content: none; }
   /* Neither a filter nor an undo: it adds rather than removes, so it drops the
      ✕ and takes the accent that marks an action in this panel. */
   .chip.save { padding-right: 12px; border-color: var(--accent); color: var(--accent); }
   .chip.save::after { content: none; }
-  /* The save chip once the filters spell out a search that is already saved:
-     pressing it deletes rather than adds, so it cannot keep the accent that
-     means "adds" everywhere else in this row. Outlined, not filled — it is one
-     chip among chips, and the filled red belongs to the dialog's own confirm.
-     Same two values as .btn.danger on /konto and --bad in admin/admin.css:
-     tokens.css has no red, and putting one there costs a ?v= bump on the nine
-     pages that link it. 5.9:1 light, 4.5:1 dark. */
-  .chip.danger {
-    --danger: #b3383d;
-    padding-right: 12px;
-    border-color: var(--danger);
-    color: var(--danger);
-  }
-  .chip.danger::after { content: none; }
-  .chip.danger:hover { border-color: var(--danger); color: var(--danger); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.danger { --danger: #e06c65; } }
-  :root[data-theme="dark"] .chip.danger { --danger: #e06c65; }
-  /* The two action chips are rendered at every moment, so with nothing filtering
-     they are disabled rather than absent — appearing under the thumb the instant
-     the first box is ticked is how the bar used to change height mid-tap. Last
-     of the three, so it outranks their colours at equal specificity. */
-  .chip:disabled,
-  .chip:disabled:hover { border-color: var(--line); color: var(--faint); cursor: default; }
+  /* .chip's display:inline-flex outranks the UA's [hidden] rule — the same trap
+     .check[hidden] and .popover[hidden] document above. This is what takes "Gem
+     søgning" off the row while there is nothing to save. */
+  .chip[hidden] { display: none; }
 
   /* Native <dialog>: the top layer, the focus trap, Esc and the inert page
      behind it are the browser's, so only the paint is ours. window.confirm
@@ -831,7 +833,7 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { --danger: #e06c65; } }
   :root[data-theme="dark"] .btn.danger { --danger: #e06c65; }
   /* Shaped as a chip because a chip is what pressing it produces, and it takes
-     the same accent as .chip.save at the other end of the row: both add rather
+     the same accent as the .chip.save standing next to it: both add rather
      than remove, so both drop the ✕. flex:none so the chip scroller beside it
      takes all the slack instead. On the row at every width: beside the grid the
      press hides the panel rather than opening it, which is the width where a
@@ -849,7 +851,8 @@
 
   /* The skip link lands on one of these two — setView() rewrites it between
      them — and the stuck toolbar would otherwise cover the top of whichever is
-     on screen. */
+     on screen. Below 861px the toolbar is at the foot of the screen instead, so
+     only the header is in the way; the narrow block drops it out of this sum. */
   #cards,
   #chart { scroll-margin-top: calc(var(--header-h) + var(--listhead-h) + 8px); }
 
@@ -1418,6 +1421,46 @@
     .site-header #userNav a:hover,
     .site-header #userNav button:hover { background: var(--accent-soft); color: var(--accent); }
 
+    /* At the foot of the screen rather than under the header: on a phone the
+       toolbar is a thumb's control — Filtre, Gem søgning, the order — and the
+       thumb lives at the bottom edge. Fixed, not "last in the flow": the row
+       says what is on screen, so it has to be on screen the whole way down the
+       list, which is exactly what it did stuck under the header. Its own side
+       padding, because out of flow it no longer sits inside main's. The
+       hairline moves to the top edge for the same reason it was ever at the
+       bottom: it separates the bar from the cards passing under it. */
+    .listhead {
+      position: fixed;
+      inset: auto 0 0;
+      margin: 0;
+      padding: 8px clamp(16px, 3vw, 28px) calc(8px + env(safe-area-inset-bottom));
+      border-bottom: 0;
+      border-top: 1px solid var(--line);
+    }
+    /* The overlay has a bottom bar of its own and the two must not stack. The
+       toolbar's z-index already puts it under every layer of the overlay, but
+       "invisible because something opaque is in front of it" is a promise about
+       another agent's numbers; folding it away is one the toolbar can keep on
+       its own. #results is inert while the overlay is up, so nothing is taken
+       away that could be reached. The --listhead-h observer ignores a zero
+       height, so the room reserved below stays what it was. */
+    body.filters-open .listhead { display: none; }
+    /* Grid, "Hent flere" and footer all end above the bar rather than behind
+       it — on the body, so the footer clears it too. The measured height, not a
+       number that would have to be kept in step by hand; the safe-area inset is
+       already inside it, from the padding above. */
+    body { padding-bottom: calc(var(--listhead-h) + 12px); }
+    /* Room in the flow is not room on the screen: the browser scrolls a newly
+       focused element only just inside the viewport, and the foot of the
+       viewport is now the bar. Tabbing down the list put every card title
+       behind it — the card's outline showed above the bar while the title it
+       named was hidden. scroll-padding on the scroll container is the one place
+       that band is declared taken, so it covers the presses this page never
+       sees: focus, the skip link, an #id in the address bar. */
+    :root { scroll-padding-bottom: calc(var(--listhead-h) + 12px); }
+    /* Only the header is overhead now. */
+    #cards,
+    #chart { scroll-margin-top: calc(var(--header-h) + 8px); }
     /* Two rows in the toolbar, and the split is hard: left to fit, the count
        joined row one whenever the chip row was short, so the bar's height moved
        with the summary's own wording. ::before is the first child box, so the
@@ -1427,10 +1470,17 @@
     .listhead::before { content: ""; order: 1; flex-basis: 100%; height: 6px; }
     .summary,
     .sort-group { order: 1; }
-    .summary { margin: 0 auto 0 0; }
-    /* The chip row goes, and the three buttons it used to hide take its place.
+    /* Row two is the result cluster on its own, so the divider that stood in
+       front of it above 861px would now be a line at the start of a row. The
+       seam that survives the split is the one inside the cluster — the count
+       against the order it is in, which is the pair a phone reads together —
+       and it is drawn like the header's own right-hand cluster: hairline first,
+       then the control, with the row's own gap as the air on the other side. */
+    .summary { margin: 0 auto 0 0; border-left: 0; padding-left: 0; }
+    .sort-group { border-left: 1px solid var(--line); padding-left: 16px; }
+    /* The chip row goes, and the buttons it used to hide take its place.
        A sideways scroller is a poor place for the names of the active filters
-       and a worse one for the two actions that were stuck at its far end; the
+       and a worse one for the actions that were stuck at its far end; the
        Filtre chip counts them ("Filtre (3)") and the panel a tap away spells
        them out. Row one is what you can DO to the search, row two what it
        found and in what order. */
@@ -1505,12 +1555,15 @@
     .wordmark { font-size: 17px; }
     .wordmark a { padding: 4px 10px; }
     .view-nav button { padding-inline: 6px; }
-    /* Same tier, same problem one row down: Filtre, Nulstil søgning and Gem
-       søgning want 331px of the 328 a 360px screen leaves them, and the third
-       chip dropped to a line of its own. 8px is what holds all three from 336px
-       up. Below that they wrap, which costs a third line and nothing else — the
-       air comes off the row, never off a target. */
+    /* Same tier, same problem one row down: the count and the sorting want more
+       of a 360px screen than it has, and the sort group dropped to a line of its
+       own. 8px is what holds them together this far down. Below ~332px they wrap
+       whatever the gap is, which costs a third line and nothing else — the air
+       comes off the row, never off a target. The divider comes off with it: a
+       hairline in front of the first item on a row divides nothing, and its own
+       17px is 17px more of the squeeze that put it there. */
     .listhead { column-gap: 8px; }
+    .sort-group { border-left: 0; padding-left: 0; }
   }
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
@@ -1810,13 +1863,22 @@
            act on the search rather than parts of it, and inside .chips they
            scrolled off sideways — measured on a 390px phone with three filters
            up, "Gem søgning" stood at x=527 in a 264px scrollport, which is to
-           say nowhere. Rendered at every moment and disabled while nothing is
-           filtering, so the bar cannot change height under the finger that sets
-           the first filter. "Gem søgning" becomes "Slet søgning" when the
-           filters spell out a search that is already saved — see
-           syncListheadActions(). -->
-      <button type="button" class="chip clear" id="resetSearch">Nulstil søgning</button>
-      <button type="button" class="chip save" id="agentSave" aria-controls="agentForm" aria-expanded="false">Gem søgning</button>
+           say nowhere. Absent, not disabled, while nothing is filtering: there
+           is nothing to save, and a permanently greyed control is a promise
+           the row keeps having to explain. It can leave and return without
+           moving anything under the thumb, because on a phone the row it
+           shares is the Filtre chip's 36px and the second row is the count's:
+           measured unchanged at 320, 360, 375, 390 and 430px as the first
+           filter goes on and comes off again. Between 861 and ~945px the row
+           does gain a line on the first filter, but that is the chips box and
+           the badge's own "(1)": reserving this chip's box leaves 900-920px
+           wrapping just the same, and there is no thumb on a bar that sits
+           under the header. See
+           syncListheadActions(). "Nulstil søgning" used to stand here and does
+           not any more: a filter is dropped by pressing its own chip, and the
+           overlay keeps the spelled-out reset within reach of the thumb that is
+           ticking. -->
+      <button type="button" class="chip save" id="agentSave" aria-controls="agentForm" aria-expanded="false" hidden>Gem søgning</button>
       <div class="chips" id="chips"></div>
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
       <!-- Two controls, one order: the field on a native select, the direction
@@ -2396,7 +2458,8 @@ function activeFilters() {
 /**
  * The suggestions for the empty state. Hidden expired opslag is a cause of
  * emptiness the user never switched on, so that hint comes last — and it stays
- * out of activeFilters(), or an untouched page would badge itself "Filtre (1)".
+ * out of activeFilters(), which is the list of things the visitor themselves
+ * narrowed with.
  */
 function relaxable() {
   const out = activeFilters();
@@ -2464,46 +2527,25 @@ function renderChips() {
   }
 }
 
-const resetSearchEl = $("#resetSearch");
 const agentSaveEl = $("#agentSave");
 
 /**
- * The two static action chips, settled together on every filter change.
+ * The one static action chip, settled on every filter change.
  *
- * Disabled while nothing is filtering: that is the same rule syncAgentForm()
- * and POST /api/agents already enforce, and rendering them at every moment is
- * what keeps the bar from changing height under the finger that sets the first
- * filter.
- *
- * "Gem søgning" becomes "Slet søgning" whenever the filters spell out a search
- * the account already has — POST /api/agents has no duplicate check, so saving
- * again simply stored the same query twice. The state is recomputed from the
- * filter string and held nowhere, so moving any filter turns it straight back.
+ * Off the row entirely while nothing is filtering — the same rule
+ * syncAgentForm() and POST /api/agents already enforce, said by absence rather
+ * than by a chip that is permanently there and permanently dead. It costs no
+ * layout on a phone, which is where the bar is under the thumb: the Filtre chip
+ * shares its row, is 36px tall and never leaves, so the bar measures the same
+ * with the save chip and without it. See the markup for the one band where the
+ * row does gain a line — and why reserving this chip's box does not close it.
  */
 function syncListheadActions() {
-  const empty = !filterParams().toString();
-  resetSearchEl.disabled = empty;
-  agentSaveEl.disabled = empty;
-  const saved = matchedSavedSearch();
-  agentSaveEl.textContent = saved ? "Slet søgning" : "Gem søgning";
-  agentSaveEl.classList.toggle("save", !saved);
-  agentSaveEl.classList.toggle("danger", Boolean(saved));
-  // aria that stays true: in the delete state the button opens no naming row.
-  if (saved) {
-    agentSaveEl.removeAttribute("aria-controls");
-    agentSaveEl.removeAttribute("aria-expanded");
-  } else {
-    agentSaveEl.setAttribute("aria-controls", "agentForm");
-    agentSaveEl.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
-  }
+  agentSaveEl.hidden = !filterParams().toString();
+  agentSaveEl.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
 }
 
-resetSearchEl.addEventListener("click", () => { clearAll(); load(); });
-agentSaveEl.addEventListener("click", () => {
-  const saved = matchedSavedSearch();
-  if (saved) deleteSavedSearch(saved);
-  else openSaveForm();
-});
+agentSaveEl.addEventListener("click", openSaveForm);
 
 /* ---------- text ---------- */
 
@@ -2863,7 +2905,12 @@ const filtersOpen = () =>
    already carries. One writer for both, so a press, a load and a rotation
    across the breakpoint cannot disagree about which state the button is in. */
 function updateToggle() {
-  const active = activeFilters().length;
+  // chipsFor(), not activeFilters(): the badge counts VALUES, and activeFilters
+  // groups them — "fjerne boligform (hus, værelse)" is one string for two ticks,
+  // which is right for the empty state's advice and wrong for a count. The chips
+  // are one per chosen value and this row draws them, so the number and the
+  // chips beside it cannot disagree.
+  const active = chipsFor().length;
   const toggle = $("#filterToggle");
   toggle.textContent = `Filtre${active ? ` (${active})` : ""}`;
   toggle.setAttribute("aria-expanded", String(filtersOpen()));
@@ -3844,11 +3891,12 @@ function renderAccount() {
 }
 
 /**
- * The one trigger, the chip beside "Nulstil søgning". It used to have a twin in
- * the header, which is gone: saving is an action on the filters currently on
- * screen, so it belongs where they are — and the header copy was a dead end
- * anyway on the one state the chip does not cover, a page with no filter set,
- * where POST /api/agents refuses the submission regardless.
+ * The one trigger, the "Gem søgning" chip in the toolbar. It used to have a
+ * twin in the header, which is gone: saving is an action on the filters
+ * currently on screen, so it belongs where they are — and the header copy was a
+ * dead end anyway on the one state the chip does not cover, a page with no
+ * filter set, where the chip is off the row and POST /api/agents refuses the
+ * submission regardless.
  */
 function openSaveForm() {
   // The chip is only pressed on a page that has already rendered it, which is
@@ -3953,8 +4001,9 @@ function addSavedSearch(agent, select = true) {
 /**
  * The saved search the filters currently spell out, or null. Compared on the
  * canonical query string, which is what the server stored and what
- * filterParams() writes. Read by the dropdown below and by the toolbar's save
- * button, which turns into a delete on a match.
+ * filterParams() writes. Read by the dropdown below; the toolbar's save chip
+ * used to read it too and turn into a delete, which the dropdown's own rows
+ * take over.
  */
 function matchedSavedSearch() {
   if (savedRowEl.hidden) return null;
@@ -3975,10 +4024,10 @@ function syncSavedSelect() {
 }
 
 /**
- * The dropdown and the toolbar's save button read the same match, so they are
- * settled in one call — /api/agents answers after the first load(), and a
- * dropdown that had found its search beside a button still offering to save it
- * was the shape of that race.
+ * The dropdown's selection and the toolbar's save chip both follow the filters,
+ * so they are settled in one call — /api/agents answers after the first load(),
+ * and a dropdown that had found its search while the toolbar still showed the
+ * page unfiltered was the shape of that race.
  */
 function syncSaved() {
   syncSavedSelect();
@@ -4144,8 +4193,8 @@ function agentCreated(agent) {
   // Straight into the dropdown at the top of the panel, selected: that is where
   // the search is from now on, and the confirmation is standing right above it.
   addSavedSearch(agent);
-  // The filters now spell out a search that exists, so the toolbar's button is
-  // a delete from here on — nothing reloads on this path to settle it.
+  // The filters now spell out a search that exists, so the dropdown has to
+  // select it — nothing reloads on this path to settle it.
   syncSaved();
   agentFormEl.dataset.mode = "done";
   agentFormEl.replaceChildren();
@@ -4265,8 +4314,8 @@ function closeAgentForm() {
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
   delete agentFormEl.dataset.mode;
-  // One writer for the button's label and its aria, so a close can never leave
-  // an aria-expanded on a button that has turned into "Slet søgning".
+  // One writer for the chip's presence and its aria, so a close can never leave
+  // an aria-expanded="true" behind on the button that opened the row.
   syncListheadActions();
   // The row opened the overlay on a narrow screen, so it takes it down again —
   // and that is what puts the frozen page offset back. No-op on a wide one.
@@ -4514,11 +4563,14 @@ filtersEl.addEventListener("scroll", renderFilterFade, { passive: true });
 // (viewport resize, the mobile overlay opening) re-run it from here.
 new ResizeObserver(renderFilterFade).observe(filtersEl);
 
-// Neither band is a constant across zoom levels and widths, and the toolbar
-// hangs under the header, so whatever sticks or opens below them reads the
-// measured values. No feedback loop: --listhead-h feeds the two scroll-margins
-// the skip link lands on, never the toolbar's own box. The phone overlay used to
-// read it too and now starts under the header alone.
+// Neither band is a constant across zoom levels and widths, so whatever sticks,
+// opens or ends beside them reads the measured values. No feedback loop:
+// --listhead-h feeds the two scroll-margins the skip link lands on and, below
+// 861px where the toolbar is fixed to the bottom edge, the room the body leaves
+// under the list — a fixed bar is out of flow, so neither can move the box being
+// measured. A zero height is ignored, which is what lets the phone overlay fold
+// the toolbar away without the reserved room collapsing with it. The overlay
+// used to read this too and now starts under the header alone.
 const measure = (node, prop) => new ResizeObserver(() => {
   const height = Math.round(node.getBoundingClientRect().height);
   if (height) document.documentElement.style.setProperty(prop, `${height}px`);
