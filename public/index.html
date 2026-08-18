@@ -319,101 +319,26 @@
 
   /* ---------- layout ---------- */
 
+  /* One column at every width. The 280px rail is gone: the pills carry what is
+     set, and a pill opens the one group it names — so a permanent column of
+     every filter at once was 280px the grid could have. #filters stays in the
+     DOM as the fieldsets' home and is never painted. */
   main {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: clamp(18px, 2.4vw, 30px);
-    align-items: start;
+    display: block;
     max-width: 1460px;
     margin: 0 auto;
     padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 40px;
   }
 
-  /* Beside the grid the panel is shown until it is put away — the opposite
-     default from the phone's overlay, which is why the two states are two
-     classes rather than one. Putting it away hands its 280px to the cards, so
-     the column track goes with it: left standing, the grid would keep the gap
-     and start the cards a third of the way in. */
-  @media (min-width: 861px) {
-    body.filters-hidden #filters { display: none; }
-    body.filters-hidden main { grid-template-columns: minmax(0, 1fr); }
-  }
 
-  #filters {
-    position: sticky;
-    /* 12px below the header rather than flush against it — the stuck panel
-       used to weld its first row to the header's border. */
-    top: calc(var(--header-h) + 12px);
-    max-height: calc(100vh - var(--header-h) - 12px - 16px);
-    overflow-y: auto;
-    /* overflow-y alone computes the other axis to auto, which let a trackpad
-       pan shove the panel sideways; the panel scrolls vertically only. */
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    /* A wheel in the page gutter left of the panel used to scroll the grid.
-       Stretch the panel's box to the viewport edge — main's padding-left plus
-       the centering slack of its 1460px max-width — and give the width back as
-       padding, so the gutter feeds the panel's own scroll and nothing moves
-       visually. Windows-style scrollbars make 100vw overshoot a little; that
-       only pushes the edge past x=0, the content position never depends on it. */
-    margin-left: calc(-1 * clamp(16px, 3vw, 28px) - max(0px, (100vw - 1460px) / 2));
-    padding-left: calc(clamp(16px, 3vw, 28px) + max(0px, (100vw - 1460px) / 2));
-    display: grid;
-    gap: 12px;
-    /* 14px, not 6: the scrollbar paints in the rightmost ~8px, so anything
-       closer sat visually glued to the thumb. */
-    padding-right: 14px;
-    /* Content clips at the padding box, so this transparent border is bottom
-       air that survives internal scrolling — the button at the end no longer
-       sits on the clip edge. */
-    border-bottom: var(--bottom-air) solid transparent;
-    /* Rows scrolled under an edge dissolve into the page background instead of
-       clipping mid-line. The scroll listener raises each length only while
-       that edge actually hides more content, so nothing fades at rest.
-       --bottom-air ends the ramp at the padding box, where content actually
-       clips — measured from the border box the transparent border would eat
-       the ramp's tail and the bottom edge would ease faster than the top. */
-    --bottom-air: 12px;
-    --fade-len: 32px;
-    --fade-top: 0px;
-    --fade-bottom: 0px;
-    --fade-mask: linear-gradient(to bottom,
-      transparent 0, #000 var(--fade-top),
-      #000 calc(100% - var(--fade-bottom) - var(--bottom-air)),
-      transparent calc(100% - var(--bottom-air)));
-    -webkit-mask-image: var(--fade-mask);
-    mask-image: var(--fade-mask);
-    transition: --fade-top 0.18s ease, --fade-bottom 0.18s ease;
-    /* Focus-driven scrolling must park the focused row past the fade band,
-       not under it, in engines that scroll the minimal distance. */
-    scroll-padding-block: calc(var(--fade-len) + 4px);
-  }
-  #filters.can-scroll-up { --fade-top: var(--fade-len); }
-  #filters.can-scroll-down { --fade-bottom: var(--fade-len); }
-  /* Forced colors exist to guarantee contrast and do not neutralize masks, so
-     the alpha ramp would undo the guarantee; the crisp clip returns instead. */
-  @media (forced-colors: active) {
-    #filters { -webkit-mask-image: none; mask-image: none; }
-  }
-  /* Registered, the lengths interpolate and the fade eases in; unregistered
-     they snap, which is the same state a hair less gently. */
-  @property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
-
-  /* macOS overlay scrollbars drew a wide grey bar across the fieldsets'
-     rounded corners. Styled, the bar becomes a thin gutter of its own: the
-     standard properties where they exist, the WebKit pseudo-elements where
-     only those do (setting scrollbar-color disables the pseudos in Chrome). */
-  #filters, #hoods {
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
-  }
-  #filters::-webkit-scrollbar, #hoods::-webkit-scrollbar { width: 8px; }
-  #filters::-webkit-scrollbar-thumb, #hoods::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: var(--line-strong);
-  }
-  #filters::-webkit-scrollbar-track, #hoods::-webkit-scrollbar-track { background: transparent; }
+  /* The fieldsets live here and are never seen here: openSheet() moves the one
+     the reader asked for into the sheet and puts it back on close. Not
+     display:none on a wrapper the sheet then has to fight — the panel itself is
+     out of flow and out of the a11y tree, and the fieldset becomes visible by
+     being somewhere else. */
+  #filters { display: none; }
+  /* Parked, not painted: it is where #apply waits between sheets. */
+  .filter-bar { display: none; }
 
   /* ---------- filter controls ---------- */
 
@@ -996,6 +921,40 @@
   }
   .pill-x svg { width: 13px; height: 13px; }
   .pill-x:hover { filter: brightness(1.08); }
+
+  /* One row per group in the gear's list: the name, what it currently holds,
+     and the way in. A button and not a link — it opens a sheet, it does not
+     navigate. */
+  .allrow {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 13px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .allrow:last-child { border-bottom: 0; }
+  .allrow:hover { color: var(--accent); }
+  .allrow svg { flex: none; width: 19px; height: 19px; color: var(--muted); }
+  .allrow:hover svg { color: var(--accent); }
+  .allrow-name { flex: 1 1 auto; font-size: 15px; }
+  .allrow-value {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--faint);
+  }
+  .allrow-value.set { color: var(--accent); font-weight: 600; }
+  .allrow-chev { width: 16px; height: 16px; color: var(--line-strong); }
 
   /* ---------- one filter at a time ---------- */
 
@@ -1854,14 +1813,10 @@
        overlay carries the same reset within reach of the same thumb. Scoped to
        the bar: the sheet's own reset sits in a footer with room for it. */
     .filterbar .fb-reset { display: none; }
-    /* The overlay has a bottom bar of its own and the two must not stack. The
-       toolbar's z-index already puts it under every layer of the overlay, but
-       "invisible because something opaque is in front of it" is a promise about
-       another agent's numbers; folding it away is one the toolbar can keep on
-       its own. #results is inert while the overlay is up, so nothing is taken
-       away that could be reached. The --listhead-h observer ignores a zero
-       height, so the room reserved below stays what it was. */
-    body.filters-open .filterbar { display: none; }
+    /* The bar goes under the open sheet rather than beside it: the sheet is
+       modal, and a rail of pills peeping out below it would be a second way in
+       to a filter the reader is already inside. */
+    body.sheet-open .filterbar { display: none; }
     /* Grid, "Hent flere" and footer all end above the bar rather than behind
        it — on the body, so the footer clears it too. The measured height, not a
        number that would have to be kept in step by hand; the safe-area inset is
@@ -1889,62 +1844,9 @@
        set one carries its own value, so nothing scrolls off that the reader
        needed. #filters is the sheet host and only paints while one is open. */
     #filters { display: none; }
-    /* Opened, the panel used to join the flow above the cards — from anywhere
-       but the top of the page the button appeared to do nothing. It overlays
-       the viewport below the header instead; the header stays visible, and the
-       bar at the foot of the overlay is the way out, together with Escape.
-       inset, not 100vh: iOS's collapsing toolbars make vh lie about the visible
-       height. */
-    body.filters-open #filters {
-      display: grid;
-      position: fixed;
-      /* Everything under the header, the results toolbar included: the toolbar
-         no longer carries the way out, and a panel starting under it began
-         16-24px too low at scroll offset 0 — there the bar is not yet stuck and
-         stands lower than the sticky position this used to measure from. Above
-         the toolbar's own z-index for the same reason. */
-      inset: var(--header-h) 0 0;
-      z-index: 18;
-      max-height: none;
-      overflow-y: auto;
-      /* The desktop gutter-margin would drag the fixed overlay off-screen. */
-      margin-left: 0;
-      /* The bottom padding is the bar's own height: the last fieldset has to
-         end above it rather than under it, on a notched phone too. */
-      padding: 14px clamp(16px, 3vw, 28px) calc(70px + env(safe-area-inset-bottom));
-    }
-    /* The page behind the overlay must not scroll with it. hidden keeps the
-       scroll offset frozen, so closing lands where the user left off. */
-    body.filters-open { overflow: hidden; }
-    /* The panel itself paints no ground: the fade mask erases the element's
-       entire paint, background included, and here the panel floats over the
-       card list — a background of its own turned the fade bands into windows
-       onto the cards behind. This fixed underlay, safely outside the masked
-       element, is the overlay's single opaque ground. */
-    body.filters-open::before {
-      content: "";
-      position: fixed;
-      inset: var(--header-h) 0 0;
-      z-index: 17;
-      background: var(--bg);
-    }
-    /* Fixed, and a sibling of the panel rather than its last row, for the same
-       reason the underlay is one: the fade mask paints the whole element, so a
-       bar riding inside it would be faded out at exactly the edge it has to
-       stay readable at. Left ends the search, right ends the round. */
-    body.filters-open .filter-bar {
-      display: flex;
-      position: fixed;
-      inset: auto 0 0;
-      z-index: 19;
-      gap: 10px;
-      padding: 10px clamp(16px, 3vw, 28px);
-      padding-bottom: calc(10px + env(safe-area-inset-bottom));
-      background: var(--bg);
-      border-top: 1px solid var(--line);
-    }
-    /* Two equal halves, so neither wins the row at 320px. */
-    .filter-bar .btn { flex: 1; min-width: 0; }
+    /* The page behind the sheet must not scroll with it. hidden keeps the
+       offset frozen, so closing lands where the reader left off. */
+    body.sheet-open { overflow: hidden; }
   }
 
   /* The small-Android tier. The one-row header wants 311 of the 288px a 360px
@@ -2326,9 +2228,10 @@
           <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
         </svg>
       </button>
-      <!-- The way into every filter. Was a word ("Filtre") in a chip; it is the
-           same control, the same id and the same setFiltersOpen() — only its
-           shape and the badge are new. -->
+      <!-- The way into every filter: opens the sheet in its "all groups" mode,
+           where each row names a group and what it currently holds. Was a word
+           ("Filtre") in a chip that opened a 280px column; the column is gone
+           and the badge carries the count the word used to. -->
       <button type="button" class="fb-circle" id="filterToggle" aria-expanded="false" aria-controls="filters"
               aria-label="Alle filtre" data-t-aria="allFiltersAria">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -2600,6 +2503,8 @@ const T = {
     reset: "Nulstil",
     searchAria: "Søg i lejemålene",
     allFiltersAria: "Alle filtre",
+    allFilters: "Alle filtre",
+    allAny: "Alle",
 
     navCreate: "Opret lejemål",
     navAccount: "Konto",
@@ -2896,6 +2801,8 @@ const T = {
     reset: "Reset",
     searchAria: "Search the homes",
     allFiltersAria: "All filters",
+    allFilters: "All filters",
+    allAny: "Any",
 
     navCreate: "Post a listing",
     navAccount: "Account",
@@ -3582,7 +3489,6 @@ const sqmRange = rangeControl({
    Safari throws on localStorage itself, not just on the write, so both ends
    swallow and the page carries on with no memory at all. */
 const FILTERS_KEY = "filters";
-const PANEL_KEY = "filtersHidden";
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* privat tilstand */ } };
 const remembered = (key) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
 
@@ -3803,7 +3709,7 @@ const summarise = (labels) => {
   return labels.length > 1 ? `${head} +${labels.length - 1}` : head;
 };
 
-function groupsFor() {
+function groupDefs() {
   const boxes = (name, clear) => ({
     labels: checkedLabels(name),
     clear: clear ?? (() => { for (const box of checked(name)) box.checked = false; }),
@@ -3841,13 +3747,23 @@ function groupsFor() {
       clear: () => { $("#qualityOnly").checked = false; $("#includeExpired").checked = false; } },
   ];
 
-  // Set first, in the order they were declared; then the quick five that are
-  // not. A pill that is set may never drop out of the row, which is why the
-  // ordering is done here and not by CSS.
+  return defs;
+}
+
+/**
+ * What the rail shows: set first, in the order they were declared, then the
+ * quick five that are not. A pill that is set may never drop out of the row,
+ * which is why the ordering is done here and not by CSS.
+ */
+function groupsFor() {
+  const defs = groupDefs();
   const on = defs.filter((d) => d.value);
   const off = defs.filter((d) => !d.value && QUICK_GROUPS.includes(d.key));
   return [...on, ...off];
 }
+
+/** What the gear's list shows: every group, in the panel's own order. */
+const groupsForAll = groupDefs;
 
 function renderChips() {
   const row = $("#chips");
@@ -3905,6 +3821,7 @@ function renderChips() {
     }
   }
   syncFilterBadge();
+  renderAllRows();
 }
 
 /* ---------- the sheet ---------- */
@@ -3925,9 +3842,19 @@ const GROUP_TITLE = {
   cpr: "legendCpr", gender: "legendGender", q: "legendSearch", view: "navView",
 };
 
+/**
+ * Every group in one list, each row showing what it currently holds. The gear's
+ * surface — and the only place the groups outside the quick five can be reached
+ * on a phone, which is why it lists all eleven and not just the ones that are
+ * set.
+ */
+const ALL = "__all";
+
 function openSheet(key) {
   if (sheetKey === key) { closeSheet(); return; }
   if (sheetKey) closeSheet({ silent: true });
+
+  if (key === ALL) return openAll();
 
   const field = filtersEl.querySelector(`fieldset[data-group="${key}"]`);
   if (!field) return;
@@ -4001,10 +3928,59 @@ function placeSheet() {
   sheetEl.style.top = `${box.bottom + 8}px`;
 }
 
+function openAll() {
+  sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  sheetKey = ALL;
+  $("#sheetTitle").textContent = t("allFilters");
+  $("#sheetIcon").replaceChildren(svgIcon("view"));
+  $("#sheetApply").replaceChildren($("#apply"));
+  renderAllRows();
+  sheetEl.hidden = false;
+  scrimEl.hidden = false;
+  document.body.classList.add("sheet-open");
+  placeSheet();
+  (sheetBodyEl.querySelector("button") ?? $("#sheetClose")).focus({ preventScroll: true });
+  $("#results").inert = true;
+}
+
+/**
+ * The rows are rebuilt on every filter change rather than mutated, because the
+ * value each one prints is the same projection the pills read — one source, so
+ * a row and a pill can never say different things about the same group.
+ */
+const ALL_ORDER = ["form", "neighborhood", "rent", "sqm", "availableFrom", "period",
+                   "furnishing", "cpr", "gender", "q", "view"];
+
+function renderAllRows() {
+  if (sheetKey !== ALL) return;
+  const groups = new Map(groupsForAll().map((g) => [g.key, g]));
+  if (groups.size !== ALL_ORDER.length) return;
+  sheetBodyEl.replaceChildren(...ALL_ORDER.map((key) => {
+    const group = groups.get(key);
+    const row = el("button", "allrow");
+    row.type = "button";
+    row.append(svgIcon(key), el("span", "allrow-name", group.title));
+    row.append(el("span", `allrow-value${group.value ? " set" : ""}`, group.value || t("allAny")));
+    const chev = document.createElementNS(SVG_NS, "svg");
+    chev.setAttribute("viewBox", "0 0 24 24");
+    chev.setAttribute("fill", "none");
+    chev.setAttribute("stroke", "currentColor");
+    chev.setAttribute("stroke-width", "2.2");
+    chev.setAttribute("stroke-linecap", "round");
+    chev.setAttribute("aria-hidden", "true");
+    chev.innerHTML = '<path d="m9 6 6 6-6 6"/>';
+    chev.classList.add("allrow-chev");
+    row.append(chev);
+    row.addEventListener("click", () => openSheet(key));
+    return row;
+  }));
+}
+
 $("#sheetClose").addEventListener("click", () => closeSheet());
 scrimEl.addEventListener("click", () => closeSheet());
 $("#sheetReset").addEventListener("click", () => {
-  const group = groupsFor().find((g) => g.key === sheetKey);
+  if (sheetKey === ALL) { clearAll(); load(); return; }
+  const group = groupsForAll().find((g) => g.key === sheetKey);
   if (!group) return;
   group.clear();
   load();
@@ -4403,15 +4379,9 @@ function updateSummary(shown, truncated) {
       : t("summaryOfTotal", { count: nListings(shown), total: nf.format(total) });
 }
 
-/* One button, two defaults: below 860px the panel is the overlay and starts
-   closed, above it the panel is the sidebar and starts open, so "is it open" is
-   a different question per width and the two states are two body classes rather
-   than one. */
+/* Which side of the breakpoint the sheet is on: a popover under its pill above
+   861px, a bottom sheet below it. */
 const wideFilters = matchMedia("(min-width: 861px)");
-const filtersOpen = () =>
-  wideFilters.matches
-    ? !document.body.classList.contains("filters-hidden")
-    : document.body.classList.contains("filters-open");
 
 /* The label names the panel, not the press — boligsiden's own wording, and a
    name that flipped between Vis and Skjul said twice over what aria-expanded
@@ -4428,18 +4398,14 @@ function updateToggle() {
   // The count moved onto the badge, which is a child of this button: writing
   // textContent here would replace the glyph and the badge with a word. The
   // name is on aria-label, written by paintChrome().
-  toggle.setAttribute("aria-expanded", String(filtersOpen()));
+  toggle.setAttribute("aria-expanded", String(sheetKey === ALL));
   syncFilterBadge();
 }
-/* A rotation across the breakpoint with the overlay open leaves the sidebar
-   standing and the results behind an inert that has nothing over them any more.
-   The class goes with it, so rotating back does not reopen a panel nobody
-   asked for. */
-wideFilters.addEventListener("change", (event) => {
-  if (event.matches) {
-    document.body.classList.remove("filters-open");
-    $("#results").inert = false;
-  }
+/* A rotation across the breakpoint moves the sheet between a popover and a
+   bottom sheet. Closing it is the honest answer: the two are positioned by
+   different mechanisms and a half-migrated dialog is worse than none. */
+wideFilters.addEventListener("change", () => {
+  closeSheet();
   updateToggle();
 });
 
@@ -4666,7 +4632,6 @@ async function loadFacets(boot) {
       // Opening the fold can grow the panel's content while its box stays
       // put — the one growth neither the scroll listener nor the
       // ResizeObserver sees, so the fade state is recomputed here.
-      more.addEventListener("toggle", renderFilterFade);
       box.append(more);
     }
   } catch {
@@ -5934,7 +5899,6 @@ async function submitAgent(nameEl, notifyEl, submit, status) {
 let agentOpener = null;
 
 function closeAgentForm() {
-  // setFiltersOpen(false) calls back in here; the row is already down by then.
   if (agentFormEl.hidden) return;
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
@@ -5942,12 +5906,8 @@ function closeAgentForm() {
   // One writer for the chip's presence and its aria, so a close can never leave
   // an aria-expanded="true" behind on the button that opened the row.
   syncListheadActions();
-  // The row opened the overlay on a narrow screen, so it takes it down again —
-  // and that is what puts the frozen page offset back. No-op on a wide one.
-  if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
   agentOpener?.focus();
   agentOpener = null;
-  renderFilterFade();
 }
 
 function openAgentForm() {
@@ -5995,12 +5955,6 @@ function openAgentForm() {
   // Fills the note, the prefill and the submit's state in one place, so the
   // freshly built row and a row watching the filters change agree.
   syncAgentForm();
-  // The row lives in the panel, and on a narrow screen the panel is display:none
-  // until the overlay is up — so open it, or the button appears to do nothing.
-  // The overlay also freezes the page offset, which is what restores the scroll
-  // position when the row closes.
-  if (getComputedStyle(filtersEl).display === "none") setFiltersOpen(true);
-  renderFilterFade();
   // Not the name field: the prefilled name is what nearly everyone keeps, so
   // focusing it only raises the phone keyboard over the row. Focus still has to
   // land inside the row — it is what makes Escape and Enter reach it — so it
@@ -6062,10 +6016,10 @@ sortDirEl.addEventListener("click", () => {
   debounced();
 });
 
-/* Nothing to apply — every control already loaded on change. The button only
-   exists while the panel is the phone's overlay, so closing it is the whole
-   action (setFiltersOpen puts the scroll offset back). */
-$("#apply").addEventListener("click", () => setFiltersOpen(false));
+/* Nothing to apply — every control already loaded on change. The button closes
+   the sheet it sits in, which is the whole action: it is the way out, and the
+   number on it is what the reader pressed it for. */
+$("#apply").addEventListener("click", () => closeSheet());
 
 /* The chip row's "Ryd alle", spelled out and within reach of the thumb that is
    ticking — the chips are behind the overlay now. Same two calls, and the panel
@@ -6131,74 +6085,9 @@ new ResizeObserver(() => {
   renderChart();
 }).observe(chartBoxEl);
 
-/* The scroll-lock CSS freezes the offset while the overlay is open, but iOS
-   can still drift it (toolbar collapse, rubber-banding), so the offset the
-   user opened from is put back explicitly on close. */
-let scrollBehindFilters = 0;
-function setFiltersOpen(open) {
-  const overlay = !wideFilters.matches;
-  // Only the class for the width in force: the other one is inert behind its own
-  // media query, and leaving it alone is what carries a chosen state across a
-  // rotation and back.
-  document.body.classList.toggle(overlay ? "filters-open" : "filters-hidden", overlay ? open : !open);
-  if (overlay && open) {
-    scrollBehindFilters = window.scrollY;
-    // Focus into the panel the way a dialog does, and BEFORE the inert below:
-    // inert runs the focus fixup on the button that was just pressed, and the
-    // fixup drops focus to <body> — over anything moved there first if the two
-    // are the other way round. Beside the grid nothing moves and the toggle
-    // keeps focus, which is where it belongs.
-    filtersEl.focus({ preventScroll: true });
-  }
-  // The overlay covers the results whole now, and a Tab that lands on a control
-  // nobody can see is a focus the reader has lost. Cleared before the calls
-  // below, so closeAgentForm() can hand focus back to the chip that opened it.
-  $("#results").inert = overlay && open;
-  updateToggle();
-  // A view preference, deliberately not in the URL: a new query key would reach
-  // POST /api/agents through a saved search and be refused as "Ukendt filter".
-  if (!overlay) remember(PANEL_KEY, open ? "" : "1");
-  if (!open) {
-    // The naming row is inside the panel, so closing the panel hides it — it
-    // must not stay half-open behind a button that now reads "not expanded".
-    closeAgentForm();
-    // Beside the grid nothing was frozen, and scrolling the reader back to
-    // wherever they last opened the panel would be a jump out of nowhere.
-    if (overlay) window.scrollTo(0, scrollBehindFilters);
-    // The panel just left the page, taking the focused control with it. The
-    // button that closed it is the one place focus can honestly land — and on
-    // the phone that button was covered by the overlay, so it is also the one
-    // the reader has to be handed back to. preventScroll: the offset above is
-    // the last word on where the page stands.
-    $("#filterToggle").focus({ preventScroll: true });
-  }
-}
+$("#filterToggle").addEventListener("click", () => openSheet(ALL));
 
-$("#filterToggle").addEventListener("click", () => setFiltersOpen(!filtersOpen()));
-
-// Escape closes like any overlay — setFiltersOpen hands focus back to the button
-// that opened it, which may not hold focus when the press came from the panel.
-addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !document.body.classList.contains("filters-open")) return;
-  setFiltersOpen(false);
-});
-
-/* The panel clips scrolled-under rows mid-line; these classes drive the mask
-   that fades them out instead. Each edge fades only while it hides more
-   content, so a panel at rest keeps its crisp border. */
 const filtersEl = $("#filters");
-function renderFilterFade() {
-  const room = filtersEl.scrollHeight - filtersEl.clientHeight;
-  // 2px, not 1: at fractional zoom the two heights round independently of the
-  // fractional scrollTop, and a 1px slack left the bottom fade stuck on with
-  // the panel scrolled fully to the end.
-  filtersEl.classList.toggle("can-scroll-up", filtersEl.scrollTop > 1);
-  filtersEl.classList.toggle("can-scroll-down", room - filtersEl.scrollTop > 2);
-}
-filtersEl.addEventListener("scroll", renderFilterFade, { passive: true });
-// Fires once on observe, which is also the initial render; box-size changes
-// (viewport resize, the mobile overlay opening) re-run it from here.
-new ResizeObserver(renderFilterFade).observe(filtersEl);
 
 // Neither band is a constant across zoom levels and widths, so whatever sticks,
 // opens or ends beside them reads the measured values. No feedback loop:
@@ -6233,7 +6122,6 @@ if (!shared) for (const [key, value] of search) boot.append(key, value);
 // The panel's own visible/hidden state, which is not a filter and stays out of
 // both the URL and the string above. Before the first load(), so updateToggle()
 // reads the settled state and the sidebar never paints just to be taken away.
-if (remembered(PANEL_KEY) === "1") document.body.classList.add("filters-hidden");
 
 // The område boxes are the only filter control the markup does not ship with, so
 // the ones the URL asks for are seeded synchronously — otherwise the first
@@ -6296,7 +6184,6 @@ $("#cards").replaceChildren(...Array.from({ length: 8 }, skeletonCard));
 await Promise.all([loadFacets(boot), load()]);
 // The facets grew the panel's content without resizing its box, which is the
 // one change the ResizeObserver above cannot see.
-renderFilterFade();
 
 // Only on a return to this page: a fresh visit or a shared link opens at the
 // top. An offset deeper than the first 200 cards clamps to their end — the

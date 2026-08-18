@@ -56,6 +56,21 @@ export function setCurrencyPreference(currency) {
 
 /* ---------- page shell ---------- */
 
+/* The mark and the name, one link, same markup as the public pages carry: a
+   house whose dot is the "her" in the name, in the same green the two
+   syllables take. Static markup, so innerHTML — el() cannot build SVG, whose
+   className is read-only. */
+function wordmark() {
+  const link = el("a", { class: "wordmark", href: "/" });
+  link.innerHTML =
+    '<svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">' +
+    '<path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"' +
+    ' stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>' +
+    '<circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>' +
+    '</svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>';
+  return link;
+}
+
 /**
  * Builds the header and the key gate, resolves the admin key (a ?key= in the
  * URL is stored and scrubbed), and calls onLoad(api) once the key is present —
@@ -79,7 +94,7 @@ export function adminPage({ current, onLoad }) {
   // page identity.
   document.body.prepend(
     el("header", { class: "site-header" }, [
-      el("a", { class: "wordmark", href: "/", text: "boligher" }),
+      wordmark(),
       el("h1", { class: "sr-only", text: PAGES.find(([p]) => p === current)?.[1] ?? current }),
       el("nav", { class: "adminnav", "aria-label": "Admin" },
         PAGES.map(([page, label]) =>

@@ -23,29 +23,24 @@
     padding: 12px clamp(16px, 3vw, 28px);
     background: var(--panel); border-bottom: 1px solid var(--line);
   }
-  /* Same fused mark as index.html, at the same size; here it is the way home. */
+  /* Same mark and name as index.html, at the same size; here the whole cluster
+     is the way home, so the link itself is the flex row rather than an inner
+     <a> — index.html needs one because its wordmark is the page's h1. */
   .brand { color: inherit; text-decoration: none; }
   .wordmark {
-    position: relative;
-    display: inline-block;
-    padding: 5px 13px;
-    border: 1px solid var(--accent);
-    border-radius: 3px;
-    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 2px;
+    font-size: 19px;
     line-height: 1;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.025em;
   }
-  .wordmark::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: -2px;
-    width: 3px;
-    height: 6px;
-    transform: translateY(-50%);
-    background: var(--panel);
-  }
+  .wordmark .mark { flex: none; width: 24px; height: 24px; }
+  /* <i> for brevity in a string repeated on six pages; the element carries no
+     emphasis, only the colour, which is why it is reset. */
+  .wordmark i { color: var(--accent); font-style: normal; }
   /* The same four destinations as index.html, in the same two clusters: what
      the site shows, left of the rule; what the visitor owns, right of it. They
      are the whole header on every page, so the visitor never has to learn where
@@ -297,7 +292,17 @@
 <body>
 
 <header class="site-header">
-  <a class="brand wordmark" href="/">boligher</a>
+  <!-- The mark and the name, in that order and inside one link, as index.html
+       carries it: a house whose dot is the "her" in the name, in the same green
+       the two syllables take. Currentcolor is not used — the mark is accent in
+       both schemes and the letters are ink, which is the whole two-colour idea. -->
+  <a class="brand wordmark" href="/">
+    <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+            stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
+    </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
+  </a>
   <nav class="view-nav" aria-label="Visning">
     <a href="/" id="allListings">Lejemål</a>
     <a href="/?view=priser">Prisudvikling</a>
