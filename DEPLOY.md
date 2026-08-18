@@ -83,15 +83,16 @@ Worker — every two hours, on the odd UTC hours. Railway cron expressions are
 five-field and always UTC; there is no timezone setting, so the local firing
 times shift with DST by design.
 
-**Odd hours, not `0 */2`.** `*/2` fires on the *even* hours, and hour 05 is
-where `ingest.ts` gates mail, the cost snapshot and the photo prune
-(`DAILY_JOBS_UTC_HOUR`). Under `0 */2` that slot never comes round and all three
-stop, silently. Any future schedule must still contain hour 05 — and if the
-cadence ever drops below hourly, the gate needs the minute too, because `*/30`
-hits both 05:00 and 05:30 and would mail twice. `CADENCE.md` has the rest.
+**The schedule must contain `DAILY_JOBS_UTC_HOUR`.** `ingest.ts` gates mail,
+the cost snapshot and the photo prune on one hour, today 07. A schedule that does
+not fire in that hour stops all three, silently — which is what `0 */2` would do
+to the old value 05, and what `0 7-22` would have done had the constant not moved
+with it. Change the window and the constant together, in that commit. If the
+cadence ever drops below hourly the gate needs the minute too, because `*/30`
+hits both 07:00 and 07:30 and would mail twice. `CADENCE.md` has the rest.
 
 ```sh
-railway environment edit --service-config worker deploy.cronSchedule "0 1-23/2 * * *"
+railway environment edit --service-config worker deploy.cronSchedule "0 7-22 * * *"
 railway environment edit --service-config worker deploy.restartPolicyType "NEVER"
 ```
 
@@ -544,7 +545,7 @@ curl -s https://backboard.railway.com/graphql/v2 \
 Note the credential is `user.accessToken` in `~/.railway/config.json`; the
 `user.token` field the docs reference is empty under an OAuth login.
 
-Current live values: worker `0 1-23/2 * * *` / `NEVER`, web healthcheck
+Current live values: worker `0 7-22 * * *` / `NEVER`, web healthcheck
 `/health`. The worker moved off `0 5 * * *` on 2026-08-15, when the fetch window
 stopped overlapping by six hours — see `CADENCE.md` for why more cycles came out
 cheaper than one.
