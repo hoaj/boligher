@@ -659,13 +659,11 @@
 
   /* ---------- gem søgning ---------- */
 
-  /* The naming row sits at the top of the filter panel, not in the results
-     column: the criteria an agent stores are the filters standing right below
-     it, and out of the flow above the grid it opens and closes without moving
-     a single card — the scroll position survives the whole round. On a narrow
-     screen the panel is the overlay, so the row rides in with it and the
-     filters stay editable while the agent is being named. The accent box is
-     what marks it as a transient action among the permanent filter cards. */
+  /* The naming row opens in the sheet, like every other surface on this page:
+     the panel it used to sit at the top of is a hidden host now, and a form
+     rendered inside display:none is a button that appears to do nothing. It
+     carries its own Gem and Annullér rather than the sheet's count button — one
+     decision, one pair of answers. */
   #agentForm {
     display: grid;
     gap: 10px;
@@ -1017,6 +1015,10 @@
     background: var(--accent);
     opacity: 0.28;
   }
+
+  /* The naming row inside the sheet: no frame of its own, because the sheet is
+     the frame. It kept a border and a background while it lived in the panel. */
+  .sheet-body #agentForm { margin: 0; padding: 0 0 10px; border: 0; background: none; }
 
   /* ---------- the pills ---------- */
 
@@ -2570,7 +2572,10 @@
  *       counts: { agents, listings } } } — the header cluster and the
  *       gem-søgning row key on it.
  *   GET  /api/agents  ->  { agents: [{ id, name, query, active, … }] } — the
- *     list at the top of the filter panel.
+ *     list behind the header's bookmark. ?counts=1 adds newCount per row.
+ *   POST /api/agents/:id/update { name?, query?, notify? } -> { agent } — rename
+ *     and re-filter. A changed query re-seeds agent_notified server-side, so a
+ *     widened search does not mail its whole backlog that night.
  *   POST /api/agents { name?, query, notify? }  ->  201 { agent } — query is the
  *     wire format below minus view preferences: the server refuses sort and
  *     includeExpired as saved criteria. notify=false stores the search without
@@ -2935,9 +2940,9 @@ const T = {
     savedMailOn: "Daglig mail",
     savedMailOff: "Ingen mail",
     deleteSearchNamed: "Slet søgningen {name}",
-    confirmDeleteAgentBody: "Filtrene forsvinder fra listen øverst i filterpanelet, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
+    confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket i toppen, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
     deleteSearchFailed: "den gemte søgning kunne ikke slettes — prøv igen",
-    agentScopeNote: "Søgningen gemmer filtrene herunder, så du kan hente dem frem igen fra listen øverst i panelet.",
+    agentScopeNote: "Søgningen gemmer de filtre, du står med, så du kan hente dem frem igen fra bogmærket i toppen.",
     agentEmptyBefore: "Vælg ",
     agentEmptyStrong: "mindst ét filter",
     agentEmptyAfter: ", før du kan gemme søgningen.",
@@ -2947,7 +2952,7 @@ const T = {
     save: "Gem",
     saving: "Gemmer…",
     agentSaveFailed: "Søgningen kunne ikke gemmes lige nu. Prøv igen.",
-    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu øverst i filtrene og under ",
+    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu under bogmærket i toppen og på ",
     agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet — tilføj den under ",
     agentMailPending: "Mailen sender, når din adresse er bekræftet.",
     close: "Luk",
@@ -3245,9 +3250,9 @@ const T = {
     savedMailOn: "Daily email",
     savedMailOff: "No email",
     deleteSearchNamed: "Delete the search {name}",
-    confirmDeleteAgentBody: "The filters disappear from the list at the top of the filter panel, and you get no more mail about new listings that match. The listings themselves are untouched.",
+    confirmDeleteAgentBody: "The search disappears from the bookmark at the top, and you get no more mail about new listings that match. The listings themselves are untouched.",
     deleteSearchFailed: "the saved search could not be deleted — try again",
-    agentScopeNote: "The search stores the filters below, so you can bring them back from the list at the top of the panel.",
+    agentScopeNote: "The search stores the filters you are holding, so you can bring them back from the bookmark at the top.",
     agentEmptyBefore: "Choose ",
     agentEmptyStrong: "at least one filter",
     agentEmptyAfter: " before you can save the search.",
@@ -3257,7 +3262,7 @@ const T = {
     save: "Save",
     saving: "Saving…",
     agentSaveFailed: "The search could not be saved right now. Try again.",
-    agentSavedNote: "The search “{name}” is saved — it now sits at the top of the filters and under ",
+    agentSavedNote: "The search “{name}” is saved — it now sits under the bookmark at the top and on ",
     agentMailPendingAdd: "The mail sends once your address is confirmed — add it under ",
     agentMailPending: "The mail sends once your address is confirmed.",
     close: "Close",
@@ -4078,6 +4083,7 @@ function openSheet(key) {
 
 function closeSheet(options = {}) {
   if (!sheetKey) return;
+  if (sheetKey === SAVE) { closeAgentForm(); return; }
   const field = sheetBodyEl.firstElementChild;
   if (field && sheetHome) sheetHome.replaceWith(field);
   sheetHome = null;
@@ -6312,6 +6318,16 @@ function closeAgentForm() {
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
   delete agentFormEl.dataset.mode;
+  // The row is the sheet's only content, so the sheet goes with it.
+  if (sheetKey === SAVE) {
+    filtersEl.append(agentFormEl);
+    sheetEl.hidden = true;
+    scrimEl.hidden = true;
+    document.body.classList.remove("sheet-open");
+    $("#results").inert = false;
+    $("#sheetReset").hidden = false;
+    sheetKey = null;
+  }
   // One writer for the chip's presence and its aria, so a close can never leave
   // an aria-expanded="true" behind on the button that opened the row.
   syncListheadActions();
@@ -6319,10 +6335,32 @@ function closeAgentForm() {
   agentOpener = null;
 }
 
+const SAVE = "__save";
+
+/** The naming row, in the sheet: the panel it used to live in is a hidden host now. */
+function openAgentSheet() {
+  if (sheetKey && sheetKey !== SAVE) closeSheet({ silent: true });
+  sheetKey = SAVE;
+  $("#sheetTitle").textContent = t("saveSearch");
+  $("#sheetIcon").replaceChildren(svgIcon("q"));
+  sheetBodyEl.replaceChildren(agentFormEl);
+  agentFormEl.hidden = false;
+  // No footer: the row carries its own Gem and Annullér, and a second button
+  // saying a count would be a third thing to press for one decision.
+  $("#sheetApply").replaceChildren();
+  $("#sheetReset").hidden = true;
+  sheetEl.hidden = false;
+  scrimEl.hidden = false;
+  document.body.classList.add("sheet-open");
+  placeSheet();
+  $("#results").inert = true;
+}
+
 function openAgentForm() {
   agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   agentFormEl.dataset.mode = "name";
   agentFormEl.hidden = false;
+  openAgentSheet();
   syncListheadActions();
   agentFormEl.replaceChildren();
   const field = el("label", "field");
