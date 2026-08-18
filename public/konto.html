@@ -187,9 +187,13 @@
      so a card block ends visibly before the next heading begins. */
   section { margin: 0 0 32px; }
   h2 { margin: 0 0 12px; font-size: var(--fs-section); font-weight: 600; letter-spacing: -0.01em; }
-  /* Only the welcome step puts a heading straight under the title, with no
-     whoami line between them to hold the two apart. */
-  h1 + h2 { margin-top: 24px; }
+  /* Only the welcome step puts headings straight into main rather than into a
+     section, so its two questions get their air from here instead of from the
+     section rule. Every one of them, not just the first: with the rule keyed on
+     h1 the second question sat 8px under the language buttons while the first
+     sat 24px under the title, and the two peer headings then ranked
+     differently. */
+  main > * + h2 { margin-top: 24px; }
 
   .lede { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.55; color: var(--muted); max-width: 52ch; }
   .hint { margin: 8px 0 0; font-size: var(--fs-meta); line-height: 1.5; color: var(--muted); }
