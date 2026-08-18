@@ -4,7 +4,8 @@ import { expect, test } from "bun:test";
 // set. resolvePeriod never opens a connection, so any string will do — and
 // setting it here keeps the test independent of whatever the shell exports.
 process.env.DATABASE_URL ??= "postgresql://unused";
-const { resolvePeriod, parseFilters, serializeFilters } = await import("./query");
+const { resolvePeriod, parseFilters, serializeFilters, RELAX_GROUPS, isActive, DEFAULT_FILTERS } =
+  await import("./query");
 
 const SPAN = { first: "2026-07-27", last: "2026-08-15" };
 const TODAY = "2026-08-15";
@@ -95,4 +96,43 @@ test("a period ending before the archive begins is empty, not negative", () => {
   const { from, to, bucket } = resolvePeriod({ from: "2020-01-01", to: "2020-12-31" }, SPAN, TODAY);
   expect([from, to]).toEqual(["2020-01-01", "2020-12-31"]);
   expect(bucket).toBe("day");
+});
+
+// The empty state offers "uden dette filter: N lejemål" per group, which needs
+// two halves to agree: the one that decides a group is set, and the one that
+// clears it. Drift between them means a relaxation that changes nothing gets
+// offered as a way out — the visitor presses it and the page stays empty.
+test("every relax group clears exactly the fields that made it active", () => {
+  const set = {
+    forms: { forms: ["vaerelse"] },
+    dwellings: { dwellings: ["kollektiv"] },
+    neighborhoods: { neighborhoods: ["Nørrebro"] },
+    rent: { rentMin: 4000, rentMax: 9000 },
+    sqm: { roomSqmMin: 12, roomSqmMax: 40 },
+    availableFrom: { availableFrom: "2026-09-01" },
+    periods: { periods: ["6to12"] },
+    furnishing: { furnishing: ["furnished"] },
+    cpr: { cpr: ["allowed"] },
+    gender: { gender: ["woman"] },
+    search: { search: "altan" },
+    quality: { qualityOnly: true },
+  } as const;
+
+  for (const group of RELAX_GROUPS) {
+    const active = { ...DEFAULT_FILTERS, ...set[group.key as keyof typeof set] };
+    expect(isActive(active, group.key)).toBe(true);
+    expect(isActive({ ...active, ...group.clear(active) }, group.key)).toBe(false);
+  }
+  // Every group the panel can set has an entry, and every entry has a fixture.
+  expect(RELAX_GROUPS.map((g) => g.key).sort()).toEqual(Object.keys(set).sort());
+});
+
+// types is the legacy wire spelling of the same axis; the panel writes forms
+// now, but an old stored link still carries type=. Both must relax together or
+// the offer is a lie for exactly those visitors.
+test("the legacy type= parameter relaxes with the boligform group", () => {
+  const legacy = { ...DEFAULT_FILTERS, types: ["room_offer"] };
+  expect(isActive(legacy, "forms")).toBe(true);
+  const group = RELAX_GROUPS.find((g) => g.key === "forms")!;
+  expect(isActive({ ...legacy, ...group.clear(legacy) }, "forms")).toBe(false);
 });

@@ -903,7 +903,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows, rentRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -983,6 +983,17 @@ export async function facets(): Promise<unknown> {
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${PUBLIC_GATE} AND ${NOT_HIDDEN}`),
+    // The rent histogram. width_bucket answers 0 below the floor and N+1 above
+    // the ceiling, so the overflow bar comes for free and nothing is dropped
+    // off the right-hand end the way a plain division would drop it.
+    sql.unsafe<Array<{ b: number; n: number }>>(`
+      SELECT width_bucket(l.rent_all_in, 0, ${RENT_BUCKET_MAX}, ${RENT_BUCKET_MAX / RENT_BUCKET_WIDTH}) AS b,
+             count(*)::int AS n
+      FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+        AND l.rent_all_in IS NOT NULL
+      GROUP BY 1 ORDER BY 1`),
   ]);
 
   return {
@@ -997,7 +1008,97 @@ export async function facets(): Promise<unknown> {
     gender: { woman: 0, man: 0, other: 0, unknown: 0, ...Object.fromEntries(genderRows.map((r) => [r.gender, r.n])) },
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
+    // The distribution the rent slider is drawn on top of. Same gate as every
+    // other facet — global, not narrowed by the visitor's own rent choice,
+    // which is the point: the shape is what you are choosing *within*.
+    rent: {
+      width: RENT_BUCKET_WIDTH,
+      max: RENT_BUCKET_MAX,
+      // Index i covers [i×width, (i+1)×width). The last entry is the overflow
+      // above max, which is why the array is one longer than the bucket count.
+      counts: Array.from({ length: RENT_BUCKET_MAX / RENT_BUCKET_WIDTH + 1 }, (_, i) =>
+        rentRows.find((r) => r.b === i + 1)?.n ?? 0),
+    },
   };
+}
+
+/** The rent histogram's resolution. 1.000 kr. steps to 20.000, then one overflow bar. */
+const RENT_BUCKET_WIDTH = 1000;
+const RENT_BUCKET_MAX = 20_000;
+
+/**
+ * The filter groups the empty state may offer to drop, in the order it offers
+ * them. Each entry names the Filters fields it clears together, because a group
+ * the panel presents as one control has to relax as one: dropping only rentMax
+ * and leaving rentMin would answer a question nobody asked.
+ */
+export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<Filters> }> = [
+  { key: "forms", clear: () => ({ forms: [], types: [] }) },
+  { key: "dwellings", clear: () => ({ dwellings: [] }) },
+  { key: "neighborhoods", clear: () => ({ neighborhoods: [] }) },
+  { key: "rent", clear: () => ({ rentMin: null, rentMax: null }) },
+  { key: "sqm", clear: () => ({ roomSqmMin: null, roomSqmMax: null }) },
+  { key: "availableFrom", clear: () => ({ availableFrom: null }) },
+  { key: "periods", clear: () => ({ periods: [] }) },
+  { key: "furnishing", clear: () => ({ furnishing: [] }) },
+  { key: "cpr", clear: () => ({ cpr: [] }) },
+  { key: "gender", clear: () => ({ gender: [] }) },
+  { key: "search", clear: () => ({ search: null }) },
+  { key: "quality", clear: () => ({ qualityOnly: false }) },
+];
+
+export const isActive = (f: Filters, key: string): boolean => {
+  switch (key) {
+    case "forms": return f.forms.length > 0 || f.types.length > 0;
+    case "dwellings": return f.dwellings.length > 0;
+    case "neighborhoods": return f.neighborhoods.length > 0;
+    case "rent": return f.rentMin !== null || f.rentMax !== null;
+    case "sqm": return f.roomSqmMin !== null || f.roomSqmMax !== null;
+    case "availableFrom": return f.availableFrom !== null;
+    case "periods": return f.periods.length > 0;
+    case "furnishing": return f.furnishing.length > 0;
+    case "cpr": return f.cpr.length > 0;
+    case "gender": return f.gender.length > 0;
+    case "search": return Boolean(f.search);
+    case "quality": return f.qualityOnly;
+    default: return false;
+  }
+};
+
+/**
+ * "Uden dette filter: N lejemål", for every filter currently set. The empty
+ * state offers the visitor a way out that is a fact rather than a guess — and
+ * because it only runs when the list came back empty, the ordinary path pays
+ * nothing for it.
+ *
+ * Counted over SERIES_SOURCE rather than LISTING_SOURCE: a count needs no
+ * images, no copy count and no window function, and listingWhere() is shared
+ * verbatim so a relaxed count can never disagree with the list it promises.
+ */
+export async function relaxCounts(
+  f: Filters,
+  options: QueryOptions = {},
+): Promise<Array<{ key: string; n: number }>> {
+  const active = RELAX_GROUPS.filter((g) => isActive(f, g.key));
+  // One filter set is not a choice: dropping it is "nulstil", which the panel
+  // already offers in words.
+  if (active.length < 2) return [];
+
+  const counted = await Promise.all(active.map(async (group) => {
+    const params: unknown[] = [];
+    const bind = (value: unknown) => `$${params.push(value)}`;
+    const where = listingWhere({ ...f, ...group.clear(f) }, bind, options);
+    const rows = await sql.unsafe<Array<{ n: number }>>(
+      `SELECT count(*)::int AS n ${SERIES_SOURCE}
+       WHERE ${where.join(" AND ")} AND ${NOT_HIDDEN}`,
+      params,
+    );
+    return { key: group.key, n: rows[0]?.n ?? 0 };
+  }));
+
+  // Only the ones that would actually help, best first. A relaxation that still
+  // returns nothing is not a way out.
+  return counted.filter((c) => c.n > 0).sort((a, b) => b.n - a.n);
 }
 
 interface VersionRow {
