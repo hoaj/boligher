@@ -34,8 +34,8 @@ import type { FacebookGroupPost } from "../types";
  * days old on a quiet group, so subtracting hours from it re-buys that group's
  * busiest hours on every single run — that is what the old six-hour overlap
  * did, at 40-66 already-known posts a night. Measured against the clock the
- * re-bought slice is the same whether the cron fires once or twelve times a
- * day, which is what makes a two-hourly cadence cheaper than a daily one.
+ * re-bought slice is the same whether the cron fires once or sixteen times a
+ * day, which is what makes a frequent cadence cheaper than the old daily one.
  *
  * Costs ~$1.86/yr per minute beyond the horizon. Deliberately NOT sized for
  * approval queues: those run hours to days, and this actor's post.time is
@@ -67,8 +67,17 @@ export function limitFor(state: IngestState): number {
   return state.lastPostAt ? RESULTS_LIMIT : COLD_START_LIMIT;
 }
 
-/** The one cycle a day that also mails, reads cost and prunes photos. */
-const DAILY_JOBS_UTC_HOUR = 5;
+/**
+ * The one cycle a day that also mails, reads cost and prunes photos.
+ *
+ * Bound to the worker cron, today `0 7-22 * * *` UTC: this hour MUST be one the
+ * cron actually fires in, and 07 is that window's first slot — the morning mail
+ * goes out at 09:00 Danish in summer, 08:00 in winter, because Railway's cron is
+ * UTC and does not follow summer time. Move the window without moving this
+ * number and the gate never opens: no agent digests, no cost snapshot, no image
+ * prune, and not one error anywhere. See CADENCE.md.
+ */
+const DAILY_JOBS_UTC_HOUR = 7;
 
 /**
  * Concurrent Apify runs. The account allows 16384 MB of actor memory and each
@@ -238,16 +247,23 @@ async function main(runStarted: Date): Promise<void> {
   const { ok, failed } = await extractPending();
 
   // Housekeeping that belongs to the day, not to the cycle. The cron fires
-  // twelve times a day and exactly one of those slots is hour 05 UTC — the
-  // hour this job ran on before the cadence went up — so mail, the cost
-  // reading and the photo prune keep their old once-a-day rhythm.
+  // sixteen times a day and exactly one of those slots is hour 07 UTC, so mail,
+  // the cost reading and the photo prune keep their once-a-day rhythm.
   //
   // Ungated, digests would not duplicate content (agent_notified is keyed per
-  // listing) but a broad agent would get eight dribbles instead of one morning
-  // mail, and collectUsage would re-read three days of Apify runs every two
-  // hours. Drop below hourly and this test needs the minute too: `*/30` hits
-  // both 05:00 and 05:30 and would mail twice.
-  if (runStarted.getUTCHours() === DAILY_JOBS_UTC_HOUR) {
+  // listing) but a broad agent would get sixteen dribbles instead of one
+  // morning mail, and collectUsage would re-read three days of Apify runs every
+  // hour. Drop below hourly and this test needs the minute too: `*/30` hits
+  // both 07:00 and 07:30 and would mail twice.
+  //
+  // Logged on every cycle, open or shut: a cron that no longer contains
+  // DAILY_JOBS_UTC_HOUR fails by doing nothing at all, and one line naming the
+  // hour it is waiting for is the only thing that turns that silence into
+  // evidence. The process cannot see its own cron string, so it cannot check.
+  const hour = runStarted.getUTCHours();
+  const dailyJobs = hour === DAILY_JOBS_UTC_HOUR;
+  console.log(`[daily] ${dailyJobs ? "running" : "skipped"} — hour ${hour} UTC, gate at ${DAILY_JOBS_UTC_HOUR}`);
+  if (dailyJobs) {
     // Agent digests and stale-listing warnings, right after extraction so the
     // night's new listings go out while they are hours old. Isolated like the
     // usage block below: Resend being down is not a reason to fail an ingest
