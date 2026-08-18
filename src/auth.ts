@@ -447,6 +447,8 @@ export interface AuthUser {
   role: "lejer" | "udlejer" | null;
   /** Drives /konto's "sæt" versus "skift adgangskode"; the hash itself never leaves the row. */
   hasPassword: boolean;
+  /** null = the welcome step was skipped; the server falls back to Accept-Language. */
+  lang: "da" | "en" | null;
 }
 
 interface SessionRow {
@@ -456,6 +458,7 @@ interface SessionRow {
   name: string | null;
   role: AuthUser["role"];
   has_password: boolean;
+  lang: AuthUser["lang"];
   expires_at: Date | string;
 }
 
@@ -466,7 +469,7 @@ export async function currentUser(request: Request): Promise<AuthUser | null> {
   const hash = sha256Hex(raw);
 
   const rows = await sql<SessionRow[]>`
-    SELECT u.id, u.email, u.email_verified, u.name, u.role,
+    SELECT u.id, u.email, u.email_verified, u.name, u.role, u.lang,
            u.password_hash IS NOT NULL AS has_password, s.expires_at
     FROM sessions s
     JOIN users u ON u.id = s.user_id
@@ -488,5 +491,6 @@ export async function currentUser(request: Request): Promise<AuthUser | null> {
     name: row.name,
     role: row.role,
     hasPassword: row.has_password,
+    lang: row.lang,
   };
 }

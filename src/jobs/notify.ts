@@ -1,6 +1,9 @@
 import { migrate, sql } from "../db/pg";
 import { describe } from "../runner";
 import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
+// src/i18n.ts and not src/web/server.ts: importing the server here would start
+// Bun.serve inside the cron container and the run would never exit.
+import { t, type Lang } from "../i18n";
 import { parseFilters, queryListings, type Filters } from "../web/query";
 import { FRESH_DAYS } from "../config";
 
@@ -21,7 +24,13 @@ const DIGEST_ROWS = 20;
  */
 const DIGEST_LIMIT = 200;
 
-const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+// The grouping separator follows the mail's language, not the container's:
+// "6.500 kr." is 6.5 kr. to an English reader. Same rule as buildFormats() in
+// public/konto.html.
+const NF: Record<Lang, Intl.NumberFormat> = {
+  da: new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 }),
+  en: new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }),
+};
 
 interface AgentRow {
   id: string;
@@ -29,6 +38,8 @@ interface AgentRow {
   query: string;
   unsubscribe_token: string;
   email: string;
+  /** The owner's own choice; null means the welcome step was skipped. */
+  lang: Lang | null;
 }
 
 /** The fields a digest row prints, out of the full shape() payload. */
@@ -47,32 +58,40 @@ const asString = (value: unknown): string | null =>
 const asNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
+/**
+ * The language a digest is written in. Unlike the signup and reset mails, this
+ * one CAN read the stored choice: the agent belongs to an account that has had
+ * the welcome step, and there is no request to take an Accept-Language from.
+ */
+const langOf = (agent: AgentRow): Lang => agent.lang ?? "da";
+
 /** derived.title is the server-side repaired headline; raw data.title is the fallback. */
-const titleOf = (l: DigestListing): string =>
-  asString(l.derived?.title) ?? asString(l.title) ?? "Boligopslag";
+const titleOf = (l: DigestListing, lang: Lang): string =>
+  asString(l.derived?.title) ?? asString(l.title) ?? t(lang, "digestFallbackTitle");
 
 /** "Nørrebro · 6.500 kr. · 14 kvm" — same figures the card prints. */
-function detailsOf(l: DigestListing): string {
+function detailsOf(l: DigestListing, lang: Lang): string {
   const parts: string[] = [];
   const hood = asString(l.neighborhood);
   if (hood) parts.push(hood);
   const rent = asNumber(l.derived?.rent_all_in_dkk);
-  if (rent !== null) parts.push(`${nf.format(rent)} kr.`);
+  if (rent !== null) parts.push(`${NF[lang].format(rent)} ${t(lang, "unitKr")}`);
   // A room offer's size is its room, never the whole home — see DISPLAYED_SQM.
   const sqm =
     l.record_type === "room_offer"
       ? asNumber(l.room_sqm)
       : (asNumber(l.room_sqm) ?? asNumber(l.home_sqm));
-  if (sqm !== null) parts.push(`${nf.format(sqm)} kvm`);
+  if (sqm !== null) parts.push(`${NF[lang].format(sqm)} ${t(lang, "unitSqm")}`);
   return parts.join(" · ");
 }
 
 async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<void> {
+  const lang = langOf(agent);
   const n = listings.length;
   const subject =
     n === 1
-      ? `1 ny bolig i din gemte søgning “${agent.name}”`
-      : `${n} nye boliger i din gemte søgning “${agent.name}”`;
+      ? t(lang, "digestSubjectOne", { name: agent.name })
+      : t(lang, "digestSubjectMany", { n, name: agent.name });
 
   const shown = listings.slice(0, DIGEST_ROWS);
   const unsubscribeUrl = `${PUBLIC_ORIGIN}/agent/afmeld?token=${encodeURIComponent(agent.unsubscribe_token)}`;
@@ -82,10 +101,10 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
 
   const htmlRows = shown
     .map((l) => {
-      const details = detailsOf(l);
+      const details = detailsOf(l, lang);
       return (
         `<p style="margin: 0 0 0.75rem">` +
-        `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`)}" style="font-weight: 600">${escapeHtml(titleOf(l))}</a>` +
+        `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`)}" style="font-weight: 600">${escapeHtml(titleOf(l, lang))}</a>` +
         (details ? `<br>${escapeHtml(details)}` : "") +
         `</p>`
       );
@@ -93,7 +112,7 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
     .join("");
   const htmlMore =
     n > DIGEST_ROWS
-      ? `<p><a href="${escapeHtml(matchUrl)}">…og ${n - DIGEST_ROWS} mere</a></p>`
+      ? `<p><a href="${escapeHtml(matchUrl)}">${escapeHtml(t(lang, "digestMore", { n: n - DIGEST_ROWS }))}</a></p>`
       : "";
   const html =
     `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
@@ -101,20 +120,20 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
     htmlRows +
     htmlMore +
     `<p style="margin-top: 2rem; font-size: 0.875rem; color: #666">` +
-    `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto`)}">Administrér dine gemte søgninger</a> · ` +
-    `<a href="${escapeHtml(unsubscribeUrl)}">Slå mailen fra for denne søgning</a></p></div>`;
+    `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto`)}">${t(lang, "digestManage")}</a> · ` +
+    `<a href="${escapeHtml(unsubscribeUrl)}">${t(lang, "digestUnsubscribe")}</a></p></div>`;
 
   const textRows = shown
     .map((l) => {
-      const details = detailsOf(l);
-      return `${titleOf(l)}${details ? `\n${details}` : ""}\n${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`;
+      const details = detailsOf(l, lang);
+      return `${titleOf(l, lang)}${details ? `\n${details}` : ""}\n${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`;
     })
     .join("\n\n");
-  const textMore = n > DIGEST_ROWS ? `\n\n…og ${n - DIGEST_ROWS} mere: ${matchUrl}` : "";
+  const textMore = n > DIGEST_ROWS ? `\n\n${t(lang, "digestMore", { n: n - DIGEST_ROWS })}: ${matchUrl}` : "";
   const text =
     `${subject}:\n\n${textRows}${textMore}\n\n` +
-    `Administrér dine gemte søgninger: ${PUBLIC_ORIGIN}/konto\n` +
-    `Slå mailen fra for denne søgning: ${unsubscribeUrl}\n`;
+    `${t(lang, "digestManage")}: ${PUBLIC_ORIGIN}/konto\n` +
+    `${t(lang, "digestUnsubscribe")}: ${unsubscribeUrl}\n`;
 
   await sendMail({
     to: agent.email,
@@ -132,7 +151,7 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
   // Unverified users are simply skipped, not errors: an agent created before
   // the mail was confirmed starts sending the night the confirmation lands.
   const agents = await sql<AgentRow[]>`
-    SELECT a.id, a.name, a.query, a.unsubscribe_token, u.email
+    SELECT a.id, a.name, a.query, a.unsubscribe_token, u.email, u.lang
     FROM agents a
     JOIN users u ON u.id = a.user_id
     WHERE a.active AND u.email_verified AND u.email IS NOT NULL
@@ -187,6 +206,7 @@ interface StaleRow {
   id: string;
   title: string | null;
   email: string;
+  lang: Lang | null;
 }
 
 /**
@@ -197,7 +217,7 @@ interface StaleRow {
  */
 async function runStaleWarnings(): Promise<{ sent: number; failed: number }> {
   const rows = await sql<StaleRow[]>`
-    SELECT ul.listing_group AS id, l.derived->>'title' AS title, u.email
+    SELECT ul.listing_group AS id, l.derived->>'title' AS title, u.email, u.lang
     FROM user_listings ul
     JOIN posts p ON p.legacy_id = ul.listing_group
     JOIN users u ON u.id = ul.user_id
@@ -215,18 +235,20 @@ async function runStaleWarnings(): Promise<{ sent: number; failed: number }> {
   let failed = 0;
   for (const row of rows) {
     try {
-      const title = row.title ?? "dit opslag";
+      const lang = row.lang ?? "da";
+      const title = row.title ?? t(lang, "staleMailTitleFallback");
       const kontoUrl = `${PUBLIC_ORIGIN}/konto`;
+      const account = t(lang, "myAccount");
       await sendMail({
         to: row.email,
-        subject: `Dit opslag “${title}” vises ikke længere på boligher`,
+        subject: t(lang, "staleMailSubject", { title }),
         html:
           `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
-          `<p>Dit opslag “${escapeHtml(title)}” vises ikke længere på boligher. ` +
-          `Tryk Forny under <a href="${escapeHtml(kontoUrl)}">Min konto</a>, så kommer det frem igen.</p></div>`,
+          `<p>${t(lang, "staleMailLine", { title: escapeHtml(title) })} ` +
+          `${t(lang, "staleMailFix", { account: `<a href="${escapeHtml(kontoUrl)}">${account}</a>` })}</p></div>`,
         text:
-          `Dit opslag “${title}” vises ikke længere på boligher. ` +
-          `Tryk Forny under Min konto, så kommer det frem igen: ${kontoUrl}\n`,
+          `${t(lang, "staleMailLine", { title })} ` +
+          `${t(lang, "staleMailFix", { account })}: ${kontoUrl}\n`,
       });
       // updated_at rides along: dataVersion() reads max(updated_at) and
       // Postgres does not auto-touch it.
