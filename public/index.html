@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
-<title>boligher — boligopslag i København</title>
+<title>boligher — lejemål i København</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -1674,7 +1674,7 @@
 </head>
 <body>
 
-<a class="skip" href="#cards">Spring til opslagene</a>
+<a class="skip" href="#cards">Spring til lejemålene</a>
 
 <header class="site-header">
   <h1 class="wordmark"><a href="/">boligher</a></h1>
@@ -1686,8 +1686,8 @@
        not wait for /api/me to appear — and they stay on the row at every width,
        because they are the switch between the two things this page is, not an
        errand behind a menu. -->
-  <nav class="view-nav" aria-label="Visning">
-    <button type="button" id="viewList" aria-pressed="true">Opslag</button>
+  <nav class="view-nav" aria-label="Visning" data-t-aria="navView">
+    <button type="button" id="viewList" aria-pressed="true">Lejemål</button>
     <button type="button" id="viewChart" aria-pressed="false">Prisudvikling</button>
   </nav>
   <!-- The one glyph in a chrome made of words, because no word fits: the mark,
@@ -1695,7 +1695,7 @@
        phone gives this row. Its name is on aria-label. It sits before the
        cluster it opens, so the menu's rows are the next tab stops. -->
   <button type="button" class="burger" id="burger" popovertarget="userNav"
-          aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
+          aria-controls="userNav" aria-expanded="false" aria-label="Menu" data-t-aria="navMenu">☰</button>
   <!-- Opret lejemål and the account, as one cluster and one render: they arrive
        only once /api/me answers, because painting them before it would flash the
        wrong state at every logged-in visitor. "Gem søgning" used to sit here and
@@ -1716,7 +1716,7 @@
        dialog does: the button that opened it is behind the overlay and inert by
        then, and a keyboard user left standing on it lands back at the top of the
        document on the next Tab. -->
-  <aside id="filters" aria-label="Filtre" tabindex="-1">
+  <aside id="filters" aria-label="Filtre" data-t-aria="filters" tabindex="-1">
     <!-- The panel's first line, because picking one rewrites every control
          below it. Filled from /api/agents and hidden until the account has a
          saved search — a lone "Ingen gemte søgninger" would be panel noise.
@@ -1733,7 +1733,7 @@
          as the header's account menu — so Tab, Enter, Space and every
          accessible name are the platform's own. Only the arrow keys are ours. -->
     <div class="saved-row" id="savedRow" hidden>
-      <span class="saved-label" id="savedLabel">Gemte søgninger</span>
+      <span class="saved-label" id="savedLabel" data-t="savedSearches">Gemte søgninger</span>
       <div class="saved-combo" id="savedCombo">
         <button type="button" class="saved-toggle" id="savedToggle" aria-expanded="false" aria-controls="savedList" aria-labelledby="savedLabel savedToggle">Vælg en gemt søgning</button>
         <!-- tabindex, or the list closes under the hand: a click landing on its
@@ -1752,7 +1752,7 @@
     <!-- Above the filters it stores, and inside the panel that is the overlay
          on a phone, so they can still be changed while the search is named. Its
          states are built in JS — they depend on /api/me. -->
-    <div id="agentForm" role="group" aria-label="Gem søgning" hidden></div>
+    <div id="agentForm" role="group" aria-label="Gem søgning" data-t-aria="saveSearch" hidden></div>
     <!-- Sorting used to open the panel: it is not a filter, and it sat in the
          filter panel anyway, which below 860px meant it could not be reached at
          all without opening the overlay. It now sits beside the count it
@@ -1768,25 +1768,25 @@
          a known boligform, not an unstated one, so those let themselves out
          through the refinement below the rule and belong to no tick above it. -->
     <fieldset>
-      <legend>Boligform</legend>
-      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse"><span>Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
-      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed"><span>Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus"><span>Hus</span><span class="count" data-form-count="hus"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks"><span>Anneks</span><span class="count" data-form-count="anneks"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus"><span>Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst"><span>Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
-      <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie"><span>Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
+      <legend data-t="legendForm">Boligform</legend>
+      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse" data-t-label="chipRoom"><span data-t="tickRoom">Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
+      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed" data-t-label="chipFlat"><span data-t="tickFlat">Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
     <fieldset>
-      <legend>Område</legend>
+      <legend data-t="legendArea">Område</legend>
       <div id="hoods"></div>
     </fieldset>
 
     <fieldset>
-      <legend>Pris</legend>
+      <legend data-t="legendPrice">Pris</legend>
       <div class="field">
-        <span class="range-label">Husleje inkl. faste udgifter</span>
+        <span class="range-label" data-t="rentRangeLabel">Husleje inkl. faste udgifter</span>
         <!-- Real inputs, not <output>s: a finger on a 280px track lands within
              ±2 stops of where it aimed, so the precise path is typing. Each one
              writes its own end of the range; the ladder snaps a typed value.
@@ -1798,48 +1798,48 @@
              type 8500 or 8.500. -->
         <div class="range-head">
           <input type="text" class="slider-value range-num" id="rentMinNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Fra" aria-label="Laveste husleje i kroner">
+                 placeholder="Fra" data-t-ph="rangeFrom" aria-label="Laveste husleje i kroner" data-t-aria="ariaRentMinKr">
           <span aria-hidden="true">–</span>
           <input type="text" class="slider-value range-num" id="rentMaxNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Til" aria-label="Højeste husleje i kroner">
+                 placeholder="Til" data-t-ph="rangeTo" aria-label="Højeste husleje i kroner" data-t-aria="ariaRentMaxKr">
         </div>
         <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
              thumbs cannot drift apart. -->
         <div class="range">
-          <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje">
-          <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje">
+          <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje" data-t-aria="ariaRentMin">
+          <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje" data-t-aria="ariaRentMax">
         </div>
-        <div class="slider-scale" aria-hidden="true"><span>0 kr.</span><span>20.000+ kr.</span></div>
+        <div class="slider-scale" aria-hidden="true"><span data-t="scaleRentLo">0 kr.</span><span data-t="scaleRentHi">20.000+ kr.</span></div>
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>Størrelse</legend>
+      <legend data-t="legendSize">Størrelse</legend>
       <div class="field">
         <!-- The server filters on the figure the card prints — the room for
              a room offer, otherwise the whole home — so the label cannot
              say "værelse". -->
-        <span class="range-label">Størrelse (kvm)</span>
+        <span class="range-label" data-t="sqmRangeLabel">Størrelse (kvm)</span>
         <div class="range-head">
           <input type="text" class="slider-value range-num" id="sqmMinNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Fra" aria-label="Mindste størrelse i kvm">
+                 placeholder="Fra" data-t-ph="rangeFrom" aria-label="Mindste størrelse i kvm" data-t-aria="ariaSqmMinUnit">
           <span aria-hidden="true">–</span>
           <input type="text" class="slider-value range-num" id="sqmMaxNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Til" aria-label="Største størrelse i kvm">
+                 placeholder="Til" data-t-ph="rangeTo" aria-label="Største størrelse i kvm" data-t-aria="ariaSqmMaxUnit">
         </div>
         <!-- Same regime as the price range above, from SQM_STOPS. -->
         <div class="range">
-          <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse">
-          <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse">
+          <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse" data-t-aria="ariaSqmMin">
+          <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse" data-t-aria="ariaSqmMax">
         </div>
-        <div class="slider-scale" aria-hidden="true"><span>0 kvm</span><span>200+ kvm</span></div>
+        <div class="slider-scale" aria-hidden="true"><span data-t="scaleSqmLo">0 kvm</span><span data-t="scaleSqmHi">200+ kvm</span></div>
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>Indflytning</legend>
+      <legend data-t="legendMoveIn">Indflytning</legend>
       <label class="field">
-        <span>Indflytning senest</span>
+        <span data-t="moveInBy">Indflytning senest</span>
         <input type="date" id="availableFrom">
       </label>
     </fieldset>
@@ -1858,13 +1858,13 @@
          its own with its own count rather than an invisible escape folded into
          every other one. The six together partition the corpus. -->
     <fieldset>
-      <legend>Lejeperiode</legend>
-      <label class="check"><input type="checkbox" name="period" value="lt3" data-label="under 3 mdr."><span>Under 3 mdr.</span><span class="count" data-period-count="lt3"></span></label>
-      <label class="check"><input type="checkbox" name="period" value="3to6" data-label="3-6 mdr."><span>3-6 mdr.</span><span class="count" data-period-count="3to6"></span></label>
-      <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr."><span>6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
-      <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år"><span>Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
-      <label class="check"><input type="checkbox" name="period" value="open" data-label="ubegrænset"><span>Ubegrænset</span><span class="count" data-period-count="open"></span></label>
-      <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst"><span>Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
+      <legend data-t="legendPeriod">Lejeperiode</legend>
+      <label class="check"><input type="checkbox" name="period" value="lt3" data-label="under 3 mdr." data-t-label="chipPeriodLt3"><span data-t="tickPeriodLt3">Under 3 mdr.</span><span class="count" data-period-count="lt3"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="3to6" data-label="3-6 mdr." data-t-label="chipPeriod3to6"><span data-t="tickPeriod3to6">3-6 mdr.</span><span class="count" data-period-count="3to6"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr." data-t-label="chipPeriod6to12"><span data-t="tickPeriod6to12">6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år" data-t-label="chipPeriod12plus"><span data-t="tickPeriod12plus">Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="open" data-label="ubegrænset" data-t-label="chipPeriodOpen"><span data-t="tickPeriodOpen">Ubegrænset</span><span class="count" data-period-count="open"></span></label>
+      <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst" data-t-label="chipPeriodUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
     <!-- Like Lejeperiode: the half of the corpus whose møblering the post never
@@ -1874,12 +1874,12 @@
          returns. "Møblering valgfri" only exists on landlord-created opslag, so
          its row waits until one does. -->
     <fieldset>
-      <legend>Møblering</legend>
-      <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret"><span>Møbleret</span><span class="count" data-furnishing-count="furnished"></span></label>
-      <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret"><span>Delvist møbleret</span><span class="count" data-furnishing-count="partly_furnished"></span></label>
-      <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret"><span>Umøbleret</span><span class="count" data-furnishing-count="unfurnished"></span></label>
-      <label class="check" data-optional-furnishing hidden><input type="checkbox" name="furnishing" value="tenant_choice" data-label="møblering valgfri"><span>Møblering valgfri</span><span class="count" data-furnishing-count="tenant_choice"></span></label>
-      <label class="check split"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-furnishing-count="unknown"></span></label>
+      <legend data-t="legendFurnishing">Møblering</legend>
+      <label class="check"><input type="checkbox" name="furnishing" value="furnished" data-label="møbleret" data-t-label="chipFurnished"><span data-t="tickFurnished">Møbleret</span><span class="count" data-furnishing-count="furnished"></span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret" data-t-label="chipPartlyFurnished"><span data-t="tickPartlyFurnished">Delvist møbleret</span><span class="count" data-furnishing-count="partly_furnished"></span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret" data-t-label="chipUnfurnished"><span data-t="tickUnfurnished">Umøbleret</span><span class="count" data-furnishing-count="unfurnished"></span></label>
+      <label class="check" data-optional-furnishing hidden><input type="checkbox" name="furnishing" value="tenant_choice" data-label="møblering valgfri" data-t-label="chipTenantChoice"><span data-t="tickTenantChoice">Møblering valgfri</span><span class="count" data-furnishing-count="tenant_choice"></span></label>
+      <label class="check split"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst" data-t-label="chipFurnishingUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-furnishing-count="unknown"></span></label>
     </fieldset>
 
     <!-- Whether the lejer may register their folkeregisteradresse — worth a
@@ -1890,10 +1890,10 @@
          opslag land there, and so does every row extracted before the field
          existed — see cpr_registration in src/schema.ts. -->
     <fieldset>
-      <legend>CPR-registrering</legend>
-      <label class="check"><input type="checkbox" name="cpr" value="allowed" data-label="cpr-registrering mulig"><span>Mulig</span><span class="count" data-cpr-count="allowed"></span></label>
-      <label class="check"><input type="checkbox" name="cpr" value="not_allowed" data-label="cpr-registrering ikke mulig"><span>Ikke mulig</span><span class="count" data-cpr-count="not_allowed"></span></label>
-      <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst"><span>Ikke oplyst</span><span class="count" data-cpr-count="unknown"></span></label>
+      <legend data-t="legendCpr">CPR-registrering</legend>
+      <label class="check"><input type="checkbox" name="cpr" value="allowed" data-label="cpr-registrering mulig" data-t-label="chipCprAllowed"><span data-t="tickCprAllowed">Mulig</span><span class="count" data-cpr-count="allowed"></span></label>
+      <label class="check"><input type="checkbox" name="cpr" value="not_allowed" data-label="cpr-registrering ikke mulig" data-t-label="chipCprNot"><span data-t="tickCprNot">Ikke mulig</span><span class="count" data-cpr-count="not_allowed"></span></label>
+      <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst" data-t-label="chipCprUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-cpr-count="unknown"></span></label>
     </fieldset>
 
     <!-- Hvem opslaget søger. Kun et værelse vælger sin lejer — et helt lejemål
@@ -1908,29 +1908,29 @@
          GENDER_BUCKET i src/web/query.ts, som ejer opdelingen for både filter
          og tælling. -->
     <fieldset>
-      <legend>Køn</legend>
-      <label class="check"><input type="checkbox" name="gender" value="woman" data-label="kvinde"><span>Kvinde</span><span class="count" data-gender-count="woman"></span></label>
-      <label class="check"><input type="checkbox" name="gender" value="man" data-label="mand"><span>Mand</span><span class="count" data-gender-count="man"></span></label>
-      <label class="check"><input type="checkbox" name="gender" value="other" data-label="andet køn"><span>Andet</span><span class="count" data-gender-count="other"></span></label>
-      <label class="check split"><input type="checkbox" name="gender" value="unknown" data-label="alle køn / ikke oplyst"><span>Alle / ikke oplyst</span><span class="count" data-gender-count="unknown"></span></label>
+      <legend data-t="legendGender">Køn</legend>
+      <label class="check"><input type="checkbox" name="gender" value="woman" data-label="kvinde" data-t-label="chipWoman"><span data-t="tickWoman">Kvinde</span><span class="count" data-gender-count="woman"></span></label>
+      <label class="check"><input type="checkbox" name="gender" value="man" data-label="mand" data-t-label="chipMan"><span data-t="tickMan">Mand</span><span class="count" data-gender-count="man"></span></label>
+      <label class="check"><input type="checkbox" name="gender" value="other" data-label="andet køn" data-t-label="chipOtherGender"><span data-t="tickOtherGender">Andet</span><span class="count" data-gender-count="other"></span></label>
+      <label class="check split"><input type="checkbox" name="gender" value="unknown" data-label="alle køn / ikke oplyst" data-t-label="chipAnyGender"><span data-t="tickAnyNotStated">Alle / ikke oplyst</span><span class="count" data-gender-count="unknown"></span></label>
     </fieldset>
 
     <fieldset>
-      <legend>Søg</legend>
+      <legend data-t="legendSearch">Søg</legend>
       <label class="field">
-        <span>Fritekst i opslag og område</span>
-        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej">
+        <span data-t="freeTextLabel">Fritekst i lejemål og område</span>
+        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej" data-t-ph="freeTextPlaceholder">
       </label>
     </fieldset>
 
     <fieldset>
-      <legend>Visning</legend>
+      <legend data-t="navView">Visning</legend>
       <!-- There is deliberately no off-switch for opslag with missing numbers:
            includeUnknown is always on (see src/web/query.ts — hiding every
            "the post doesn't say" row is what made the previous version of this
            project unusable). The quality tick below is the one opt-in cut. -->
-      <label class="check"><input type="checkbox" id="qualityOnly"><span>Skjul opslag uden pris, boligform eller område</span></label>
-      <label class="check"><input type="checkbox" id="includeExpired"><span>Vis udløbne opslag</span></label>
+      <label class="check"><input type="checkbox" id="qualityOnly"><span data-t="tickQuality">Skjul lejemål uden pris, boligform eller område</span></label>
+      <label class="check"><input type="checkbox" id="includeExpired"><span data-t="tickExpired">Vis udløbne lejemål</span></label>
     </fieldset>
 
   </aside>
@@ -1943,7 +1943,7 @@
        row's "Ryd alle" within reach of the thumb that is ticking. A sibling of the panel rather
        than its last row; see .filter-bar in the stylesheet for why. -->
   <div class="filter-bar">
-    <button type="button" class="btn" id="clearFilters">Nulstil søgning</button>
+    <button type="button" class="btn" id="clearFilters" data-t="resetSearch">Nulstil søgning</button>
     <!-- aria-live, because the count in this label is the only one a screen
          reader can still hear while the overlay is up: #summary carries the
          page's own live region and sits inside the inert #results, which takes
@@ -1952,7 +1952,7 @@
     <button type="button" class="btn primary" id="apply" aria-live="polite">Vis lejemål</button>
   </div>
 
-  <section id="results" aria-label="Opslag">
+  <section id="results" aria-label="Lejemål">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
     <div class="listhead">
       <!-- The way into the panel, at the head of the row that lists what the
@@ -1982,7 +1982,7 @@
            not any more: a filter is dropped by pressing its own chip, and the
            overlay keeps the spelled-out reset within reach of the thumb that is
            ticking. -->
-      <button type="button" class="chip save" id="agentSave" aria-controls="agentForm" aria-expanded="false" hidden>Gem søgning</button>
+      <button type="button" class="chip save" id="agentSave" aria-controls="agentForm" aria-expanded="false" data-t="saveSearch" hidden>Gem søgning</button>
       <div class="chips" id="chips"></div>
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
       <!-- Two controls, one order: the field on a native select, the direction
@@ -1997,10 +1997,10 @@
            order. The button's name is written by setSortDir() and ships here
            for the default, so it is never an unlabelled glyph. -->
       <div class="sort-group">
-        <select id="sort" aria-label="Sortér opslagene efter">
-          <option value="date">Dato</option>
-          <option value="rent">Husleje</option>
-          <option value="sqm">Størrelse</option>
+        <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
+          <option value="date" data-t="sortDate">Dato</option>
+          <option value="rent" data-t="sortRent">Husleje</option>
+          <option value="sqm" data-t="sortSqm">Størrelse</option>
         </select>
         <button type="button" id="sortDir" data-dir="desc"
                 aria-label="Faldende rækkefølge — skift til stigende"
@@ -2023,16 +2023,16 @@
            with the free dates beside them. A preset stays lit only while it
            matches the period actually drawn, so a hand-typed date puts them all
            out rather than leaving one claiming a window it no longer shows. -->
-      <section class="chart-period panel" aria-label="Indstillinger for grafen">
-        <h2 id="periodHead">Periode</h2>
+      <section class="chart-period panel" aria-label="Indstillinger for grafen" data-t-aria="chartSettings">
+        <h2 id="periodHead" data-t="period">Periode</h2>
         <div class="seg" id="pricePresets" role="group" aria-labelledby="periodHead">
           <button type="button" data-days="7" aria-pressed="false">7 dage</button>
           <button type="button" data-days="14" aria-pressed="false">14 dage</button>
           <button type="button" data-days="30" aria-pressed="false">30 dage</button>
           <button type="button" data-days="90" aria-pressed="false">90 dage</button>
         </div>
-        <label class="field"><span>Fra</span><input type="date" id="priceFrom"></label>
-        <label class="field"><span>Til</span><input type="date" id="priceTo"></label>
+        <label class="field"><span data-t="rangeFrom">Fra</span><input type="date" id="priceFrom"></label>
+        <label class="field"><span data-t="rangeTo">Til</span><input type="date" id="priceTo"></label>
       </section>
       <div class="chart-box" id="chartBox"></div>
     </div>
@@ -2040,7 +2040,7 @@
 </main>
 
 <footer class="site-foot">
-  <p>De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. <a href="/grupper">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
+  <p><span data-t="footerNote">De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.</span> <a href="/grupper" data-t="footerGroups">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
 </footer>
 
 <script type="module">
@@ -2137,8 +2137,686 @@ const el = (tag, cls, text) => {
   return node;
 };
 
-const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
-const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
+/* ---------- sprog ----------
+ *
+ * Formen er public/konto.html's — referencesiden — kopieret hertil med
+ * forsidens egne nøgler under de fælles:
+ *   T[lang][key] er en streng. {navn} i strengen erstattes af vars.navn.
+ *   t("key") slår op i det valgte sprog, falder tilbage til dansk og derefter
+ *   til nøglen selv — der kan aldrig stå "undefined" på skærmen.
+ *   Dansk er kildesproget: en engelsk streng må mangle, en dansk må ikke.
+ *
+ * To ord der IKKE er synonymer, og som har hver sin nøgle:
+ *   lejemål (listing…) — annoncen på boligher, det kortene viser
+ *   opslag  (post…)    — den oprindelige Facebook-post, som fodnoten taler om
+ * "lejemål" er ens i ental og flertal, så {n} lejemål behøver ingen bøjning;
+ * engelsk gør, så nListings() vælger mellem to nøgler.
+ *
+ * ponytail: ordbogen er skrevet HELT UD her i stedet for i en delt /i18n.js,
+ * som konto.html forklarer i sin egen — samme afvejning, samme opgraderingsvej.
+ */
+const T = {
+  da: {
+    /* --- header og fælles (ordret fra konto.html) --- */
+    navView: "Visning",
+    navListings: "Lejemål",
+    navPrices: "Prisudvikling",
+    navCreate: "Opret lejemål",
+    navAccount: "Konto",
+    navMenu: "Menu",
+    retry: "Prøv igen",
+    cancel: "Annuller",
+    myAccount: "Min konto",
+    unitKr: "kr.",
+    unitSqm: "kvm",
+    emailLabel: "Mailadresse",
+    sending: "Sender…",
+    sendVerifyMail: "Send bekræftelsesmail",
+    mailSendFailed: "Mailen kunne ikke sendes. Prøv igen senere.",
+    verifyMailSentTo: "Bekræftelsesmailen er sendt til {email} — tjek din indbakke. Linket virker i 24 timer.",
+    continueWithGoogle: "Fortsæt med Google",
+    savedSearches: "Gemte søgninger",
+    confirmDeleteAgentTitle: "Slet den gemte søgning “{name}”?",
+    confirmDeleteAgentButton: "Slet søgning",
+    rangeExact: "{from} {unit}",
+    rangeBetween: "{from}-{to} {unit}",
+    rangeAtLeast: "mindst {from} {unit}",
+    rangeAtMost: "maks. {to} {unit}",
+
+    /* --- kriterie-chips: teksten i chippen over grid'et og i navnet på en
+           gemt søgning (data-label i markup'en) --- */
+    chipRoom: "værelse",
+    chipFlat: "lejlighed",
+    chipHouse: "hus",
+    chipAnnex: "anneks",
+    chipAllotment: "kolonihavehus",
+    chipFormUnknown: "boligform ikke oplyst",
+    chipShared: "kollektiv/kollegie",
+    chipFurnished: "møbleret",
+    chipPartlyFurnished: "delvist møbleret",
+    chipUnfurnished: "umøbleret",
+    chipTenantChoice: "møblering valgfri",
+    chipFurnishingUnknown: "møblering ikke oplyst",
+    chipCprAllowed: "cpr-registrering mulig",
+    chipCprNot: "cpr-registrering ikke mulig",
+    chipCprUnknown: "cpr-registrering ikke oplyst",
+    chipWoman: "kvinde",
+    chipMan: "mand",
+    chipOtherGender: "andet køn",
+    chipAnyGender: "alle køn / ikke oplyst",
+    chipPeriodLt3: "under 3 mdr.",
+    chipPeriod3to6: "3-6 mdr.",
+    chipPeriod6to12: "6-12 mdr.",
+    chipPeriod12plus: "mere end 1 år",
+    chipPeriodOpen: "ubegrænset",
+    chipPeriodUnknown: "periode ikke oplyst",
+    chipMoveIn: "indflytning senest {date}",
+    chipQuality: "kun lejemål med pris, boligform og område",
+    chipInclExpired: "inkl. udløbne",
+    removeFilter: "Fjern filter: {label}",
+
+    /* --- siden og filterpanelet --- */
+    docTitle: "boligher — lejemål i København",
+    skipToListings: "Spring til lejemålene",
+    skipToChart: "Spring til grafen",
+    filters: "Filtre",
+    saveSearch: "Gem søgning",
+    savedPick: "Vælg en gemt søgning",
+    legendForm: "Boligform",
+    legendArea: "Område",
+    legendPrice: "Pris",
+    legendSize: "Størrelse",
+    legendMoveIn: "Indflytning",
+    legendPeriod: "Lejeperiode",
+    legendFurnishing: "Møblering",
+    legendCpr: "CPR-registrering",
+    legendGender: "Køn",
+    legendSearch: "Søg",
+    tickRoom: "Værelse",
+    tickFlat: "Lejlighed",
+    tickHouse: "Hus",
+    tickAnnex: "Anneks",
+    tickAllotment: "Kolonihavehus",
+    tickNotStated: "Ikke oplyst",
+    tickSharedOnly: "Kun kollektiv/kollegie",
+    tickPeriodLt3: "Under 3 mdr.",
+    tickPeriod3to6: "3-6 mdr.",
+    tickPeriod6to12: "6-12 mdr.",
+    tickPeriod12plus: "Mere end 1 år",
+    tickPeriodOpen: "Ubegrænset",
+    tickFurnished: "Møbleret",
+    tickPartlyFurnished: "Delvist møbleret",
+    tickUnfurnished: "Umøbleret",
+    tickTenantChoice: "Møblering valgfri",
+    tickCprAllowed: "Mulig",
+    tickCprNot: "Ikke mulig",
+    tickWoman: "Kvinde",
+    tickMan: "Mand",
+    tickOtherGender: "Andet",
+    tickAnyNotStated: "Alle / ikke oplyst",
+    tickQuality: "Skjul lejemål uden pris, boligform eller område",
+    tickExpired: "Vis udløbne lejemål",
+    rentRangeLabel: "Husleje inkl. faste udgifter",
+    sqmRangeLabel: "Størrelse (kvm)",
+    rangeFrom: "Fra",
+    rangeTo: "Til",
+    ariaRentMinKr: "Laveste husleje i kroner",
+    ariaRentMaxKr: "Højeste husleje i kroner",
+    ariaRentMin: "Laveste husleje",
+    ariaRentMax: "Højeste husleje",
+    ariaSqmMinUnit: "Mindste størrelse i kvm",
+    ariaSqmMaxUnit: "Største størrelse i kvm",
+    ariaSqmMin: "Mindste størrelse",
+    ariaSqmMax: "Største størrelse",
+    scaleRentLo: "0 kr.",
+    scaleRentHi: "20.000+ kr.",
+    scaleSqmLo: "0 kvm",
+    scaleSqmHi: "200+ kvm",
+    moveInBy: "Indflytning senest",
+    freeTextLabel: "Fritekst i lejemål og område",
+    freeTextPlaceholder: "fx altan, kollektiv, Jagtvej",
+    noRentFloor: "Ingen mindstepris",
+    noRentCap: "Alle priser, intet loft",
+    rentPerMonth: "{kr} kr. om måneden",
+    noSqmFloor: "Ingen mindste størrelse",
+    noSqmCap: "Ingen største størrelse",
+    sqmAtLeast: "Mindst {n} kvm",
+    sqmAtMost: "Højst {n} kvm",
+    resetSearch: "Nulstil søgning",
+    hoodsEmpty: "Ingen områder endnu.",
+    hoodsMore: "Vis {n} områder uden lejemål lige nu",
+    hoodsLoadFailed: "Områder kunne ikke hentes.",
+
+    /* --- sortering og listens hoved --- */
+    sortBy: "Sortér lejemålene efter",
+    sortDate: "Dato",
+    sortRent: "Husleje",
+    sortSqm: "Størrelse",
+    sortDesc: "Faldende rækkefølge — skift til stigende",
+    sortAsc: "Stigende rækkefølge — skift til faldende",
+    listingOne: "{n} lejemål",
+    listingMany: "{n} lejemål",
+    summaryLoading: "indlæser…",
+    summaryMatch: "{count} de sidste 2 uger",
+    summaryFirst: "viser de første {n} lejemål de sidste 2 uger",
+    summaryShown: "{count} vist de sidste 2 uger",
+    summaryOfTotal: "{count} af {total} vist de sidste 2 uger",
+    summaryMoreFailed: "kunne ikke hente flere lejemål",
+    summaryLoadFailed: "kunne ikke hente lejemål",
+    applyChart: "Vis prisudvikling",
+    applyListings: "Vis lejemål",
+    applyCount: "Vis {count}",
+    applyNone: "Ingen lejemål",
+    loadMore: "Hent flere",
+    loadMoreLeft: "Hent flere ({n} tilbage)",
+    loadingMore: "Henter…",
+    toTop: "Til toppen",
+
+    /* --- kortene --- */
+    badgeRoom: "Værelse",
+    badgeFlat: "Lejlighed",
+    badgeRoomShared: "Værelse i kollektiv",
+    badgeShared: "Kollektiv",
+    badgeRoomHouse: "Værelse i hus",
+    badgeHouse: "Hus",
+    badgeRoomAnnex: "Værelse i anneks",
+    badgeAnnex: "Anneks",
+    badgeDormRoom: "Kollegieværelse",
+    badgeDorm: "Kollegium",
+    badgeRoomAllotment: "Værelse i kolonihavehus",
+    badgeAllotment: "Kolonihavehus",
+    srcBoligher: "boligher-lejemål",
+    srcFacebook: "Fra Facebook",
+    noPhotoNoText: "Lejemålet har hverken billede eller tekst.",
+    noPrice: "Ingen pris fundet",
+    titleInHood: "Lejemål i {hood}",
+    titleFallback: "Lejemål",
+    nounRoom: "værelse",
+    nounFlat: "lejlighed",
+    nounHouse: "hus",
+    nounAnnex: "anneks",
+    nounAllotment: "kolonihavehus",
+    nounTotal: "i alt",
+    areaUnknown: "Område ukendt",
+    cardAvailable: "klar {date}",
+    ageNow: "lige nu",
+    ageMinutes: "{n} min. siden",
+    ageHour: "1 time siden",
+    ageHours: "{n} timer siden",
+    ageYesterday: "i går",
+    ageDays: "{n} dage siden",
+    ageMonth: "1 måned siden",
+    ageMonths: "{n} mdr. siden",
+    ageOverYear: "over et år siden",
+
+    /* --- tomme og fejlede tilstande --- */
+    emptyNoneTitle: "Ingen lejemål endnu",
+    emptyNoneBody: "Vi har ingen lejemål lige nu. Prøv igen senere.",
+    emptyFilteredTitle: "Ingen lejemål matcher filtrene",
+    relaxTry: "Prøv at {what}.",
+    relaxElse: "Ellers kan du {what}.",
+    relaxOr: ", eller ",
+    clearFilters: "Ryd filtre",
+    relaxQuality: "slå “Skjul lejemål uden pris, boligform eller område” fra",
+    relaxRent: "udvide huslejen ({range})",
+    relaxSqm: "udvide størrelsen ({range})",
+    relaxMoveIn: "rykke “indflytning senest” ({date})",
+    relaxHood: "fjerne område ({list})",
+    relaxForm: "fjerne boligform ({list})",
+    relaxFurnishing: "fjerne møblering ({list})",
+    relaxCpr: "fjerne CPR-registrering ({list})",
+    relaxGender: "fjerne køn ({list})",
+    relaxPeriod: "fjerne lejeperiode ({list})",
+    relaxSearch: "søge bredere end “{q}”",
+    relaxExpired: "slå “Vis udløbne lejemål” til",
+    somethingWrong: "Noget gik galt",
+    listingsLoadFailed: "Lejemålene kunne ikke hentes lige nu.",
+    pricesLoadFailed: "Prisudviklingen kunne ikke hentes lige nu.",
+
+    /* --- prisudvikling --- */
+    chartSettings: "Indstillinger for grafen",
+    period: "Periode",
+    nDays: "{n} dage",
+    bucketWeek: "ugen fra {date}",
+    nounDay: "dag",
+    nounWeek: "uge",
+    nounMonth: "måned",
+    nounPeriod: "periode",
+    basisOne: "{n} lejemål med pris",
+    basisMany: "{n} lejemål med pris",
+    basisUnit: "lejemål med pris",
+    chartHead: "Huslejeniveau over tid",
+    chartAria: "Husleje pr. {bucket} fra {first} til {last}. Gennemsnittet går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
+    statsHead: "Tal for perioden",
+    statLevel: "Husleje i perioden",
+    unitAvg: "gns.",
+    statLevelNote: "målt på alle {count} i perioden, ikke som et snit af punkterne",
+    statChange: "Ændring fra første til seneste måling",
+    statChangeNote: "fra {first} ({firstCount}) til {last} ({lastCount})",
+    statBasis: "Datagrundlag",
+    statBasisNote: "{points} punkter · typisk {count} pr. punkt",
+    noPricesTitle: "Ingen priser i perioden",
+    noPricesBody: "Ingen af de lejemål, filtrene rammer, oplyser en pris mellem de to datoer.",
+    tryLongerPeriod: "Prøv en længere periode.",
+    showWholePeriod: "Vis hele perioden",
+    onePointTitle: "Kun ét datapunkt",
+    onePointBody: "{when}: {avg} i gennemsnit, ud af {basis}. Vælg en længere periode for at se en udvikling.",
+    tipAverage: "Gennemsnit",
+    chartRead: "{when}: gennemsnit {avg}, {count}.",
+    noteBeyondList: "Kurven ser længere tilbage end listen: den tæller også lejemål, der er udløbet eller faldet ud af de sidste 2 uger.",
+    noteExpired: "Kurven tæller også lejemål, der er udløbet, og som listen derfor ikke viser.",
+    noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
+    tableCaption: "Husleje: gennemsnit pr. periode",
+    thAverage: "Gennemsnit",
+
+    /* --- konto og gemte søgninger --- */
+    login: "Log ind",
+    loginWithMail: "Log ind med mail",
+    loginFailedTitle: "Login mislykkedes eller blev afbrudt",
+    loginFailedBody: "Der blev ikke logget ind. Prøv igen med knappen øverst.",
+    ok: "OK",
+    savedMailOn: " — mail slået til",
+    savedMailOff: " — mail slået fra",
+    deleteSearchNamed: "Slet søgningen {name}",
+    confirmDeleteAgentBody: "Filtrene forsvinder fra listen øverst i filterpanelet, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
+    deleteSearchFailed: "den gemte søgning kunne ikke slettes — prøv igen",
+    agentScopeNote: "Søgningen gemmer filtrene herunder, så du kan hente dem frem igen fra listen øverst i panelet.",
+    agentEmptyBefore: "Vælg ",
+    agentEmptyStrong: "mindst ét filter",
+    agentEmptyAfter: ", før du kan gemme søgningen.",
+    agentNameLabel: "Navn på søgningen",
+    agentNotify: "Send mig en mail, når nye lejemål matcher",
+    agentNameAll: "Alle lejemål",
+    save: "Gem",
+    saving: "Gemmer…",
+    agentSaveFailed: "Søgningen kunne ikke gemmes lige nu. Prøv igen.",
+    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu øverst i filtrene og under ",
+    agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet — tilføj den under ",
+    agentMailPending: "Mailen sender, når din adresse er bekræftet.",
+    close: "Luk",
+
+    /* --- fodnoten: her er det POSTEN på Facebook, ikke lejemålet --- */
+    footerNote: "De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.",
+    footerGroups: "Se hvilke Facebook-grupper opslagene kommer fra",
+  },
+  en: {
+    navView: "View",
+    navListings: "Listings",
+    navPrices: "Price trend",
+    navCreate: "Post a listing",
+    navAccount: "Account",
+    navMenu: "Menu",
+    retry: "Try again",
+    cancel: "Cancel",
+    myAccount: "My account",
+    unitKr: "kr.",
+    unitSqm: "sqm",
+    emailLabel: "Email address",
+    sending: "Sending…",
+    sendVerifyMail: "Send confirmation mail",
+    mailSendFailed: "The mail could not be sent. Try again later.",
+    verifyMailSentTo: "The confirmation mail has been sent to {email} — check your inbox. The link works for 24 hours.",
+    continueWithGoogle: "Continue with Google",
+    savedSearches: "Saved searches",
+    confirmDeleteAgentTitle: "Delete the saved search “{name}”?",
+    confirmDeleteAgentButton: "Delete search",
+    rangeExact: "{from} {unit}",
+    rangeBetween: "{from}-{to} {unit}",
+    rangeAtLeast: "at least {from} {unit}",
+    rangeAtMost: "at most {to} {unit}",
+
+    chipRoom: "room",
+    chipFlat: "flat",
+    chipHouse: "house",
+    chipAnnex: "annex",
+    chipAllotment: "allotment house",
+    chipFormUnknown: "type of home not stated",
+    chipShared: "shared flat/hall of residence",
+    chipFurnished: "furnished",
+    chipPartlyFurnished: "partly furnished",
+    chipUnfurnished: "unfurnished",
+    chipTenantChoice: "furnishing optional",
+    chipFurnishingUnknown: "furnishing not stated",
+    chipCprAllowed: "CPR registration possible",
+    chipCprNot: "CPR registration not possible",
+    chipCprUnknown: "CPR registration not stated",
+    chipWoman: "woman",
+    chipMan: "man",
+    chipOtherGender: "another gender",
+    chipAnyGender: "any gender / not stated",
+    chipPeriodLt3: "under 3 months",
+    chipPeriod3to6: "3-6 months",
+    chipPeriod6to12: "6-12 months",
+    chipPeriod12plus: "more than 1 year",
+    chipPeriodOpen: "open-ended",
+    chipPeriodUnknown: "lease period not stated",
+    chipMoveIn: "move in by {date}",
+    chipQuality: "only listings with price, type of home and area",
+    chipInclExpired: "incl. expired",
+    removeFilter: "Remove filter: {label}",
+
+    docTitle: "boligher — homes to rent in Copenhagen",
+    skipToListings: "Skip to the listings",
+    skipToChart: "Skip to the chart",
+    filters: "Filters",
+    saveSearch: "Save search",
+    savedPick: "Choose a saved search",
+    legendForm: "Type of home",
+    legendArea: "Area",
+    legendPrice: "Price",
+    legendSize: "Size",
+    legendMoveIn: "Move-in",
+    legendPeriod: "Lease period",
+    legendFurnishing: "Furnishing",
+    legendCpr: "CPR registration (address registration)",
+    legendGender: "Gender",
+    legendSearch: "Search",
+    tickRoom: "Room",
+    tickFlat: "Flat",
+    tickHouse: "House",
+    tickAnnex: "Annex",
+    tickAllotment: "Allotment house",
+    tickNotStated: "Not stated",
+    tickSharedOnly: "Shared flat/hall of residence only",
+    tickPeriodLt3: "Under 3 months",
+    tickPeriod3to6: "3-6 months",
+    tickPeriod6to12: "6-12 months",
+    tickPeriod12plus: "More than 1 year",
+    tickPeriodOpen: "Open-ended",
+    tickFurnished: "Furnished",
+    tickPartlyFurnished: "Partly furnished",
+    tickUnfurnished: "Unfurnished",
+    tickTenantChoice: "Furnishing optional",
+    tickCprAllowed: "Possible",
+    tickCprNot: "Not possible",
+    tickWoman: "Woman",
+    tickMan: "Man",
+    tickOtherGender: "Other",
+    tickAnyNotStated: "Any / not stated",
+    tickQuality: "Hide listings without price, type of home or area",
+    tickExpired: "Show expired listings",
+    rentRangeLabel: "Rent incl. fixed costs",
+    sqmRangeLabel: "Size (sqm)",
+    rangeFrom: "From",
+    rangeTo: "To",
+    ariaRentMinKr: "Lowest rent in kroner",
+    ariaRentMaxKr: "Highest rent in kroner",
+    ariaRentMin: "Lowest rent",
+    ariaRentMax: "Highest rent",
+    ariaSqmMinUnit: "Smallest size in sqm",
+    ariaSqmMaxUnit: "Largest size in sqm",
+    ariaSqmMin: "Smallest size",
+    ariaSqmMax: "Largest size",
+    scaleRentLo: "0 kr.",
+    scaleRentHi: "20,000+ kr.",
+    scaleSqmLo: "0 sqm",
+    scaleSqmHi: "200+ sqm",
+    moveInBy: "Move in by",
+    freeTextLabel: "Free text in listing and area",
+    // De danske ord bliver stående: opslagene er skrevet på dansk, så det er
+    // dem, en søgning rammer.
+    freeTextPlaceholder: "e.g. altan, kollektiv, Jagtvej",
+    noRentFloor: "No minimum price",
+    noRentCap: "All prices, no cap",
+    rentPerMonth: "{kr} kr. per month",
+    noSqmFloor: "No minimum size",
+    noSqmCap: "No maximum size",
+    sqmAtLeast: "At least {n} sqm",
+    sqmAtMost: "At most {n} sqm",
+    resetSearch: "Reset search",
+    hoodsEmpty: "No areas yet.",
+    hoodsMore: "Show {n} areas with no listings right now",
+    hoodsLoadFailed: "The areas could not be loaded.",
+
+    sortBy: "Sort the listings by",
+    sortDate: "Date",
+    sortRent: "Rent",
+    sortSqm: "Size",
+    sortDesc: "Descending order — switch to ascending",
+    sortAsc: "Ascending order — switch to descending",
+    listingOne: "{n} listing",
+    listingMany: "{n} listings",
+    summaryLoading: "loading…",
+    summaryMatch: "{count} in the last 2 weeks",
+    summaryFirst: "showing the first {n} listings from the last 2 weeks",
+    summaryShown: "{count} shown from the last 2 weeks",
+    summaryOfTotal: "{count} of {total} shown from the last 2 weeks",
+    summaryMoreFailed: "could not load more listings",
+    summaryLoadFailed: "could not load listings",
+    applyChart: "Show price trend",
+    applyListings: "Show listings",
+    applyCount: "Show {count}",
+    applyNone: "No listings",
+    loadMore: "Load more",
+    loadMoreLeft: "Load more ({n} left)",
+    loadingMore: "Loading…",
+    toTop: "Back to top",
+
+    badgeRoom: "Room",
+    badgeFlat: "Flat",
+    badgeRoomShared: "Room in a shared flat",
+    badgeShared: "Shared flat",
+    badgeRoomHouse: "Room in a house",
+    badgeHouse: "House",
+    badgeRoomAnnex: "Room in an annex",
+    badgeAnnex: "Annex",
+    badgeDormRoom: "Hall of residence room",
+    badgeDorm: "Hall of residence",
+    badgeRoomAllotment: "Room in an allotment house",
+    badgeAllotment: "Allotment house",
+    srcBoligher: "boligher listing",
+    srcFacebook: "From Facebook",
+    noPhotoNoText: "This listing has neither photo nor text.",
+    noPrice: "No price found",
+    titleInHood: "Listing in {hood}",
+    titleFallback: "Listing",
+    nounRoom: "room",
+    nounFlat: "flat",
+    nounHouse: "house",
+    nounAnnex: "annex",
+    nounAllotment: "allotment house",
+    nounTotal: "in total",
+    areaUnknown: "Area unknown",
+    cardAvailable: "available {date}",
+    ageNow: "just now",
+    ageMinutes: "{n} min ago",
+    ageHour: "1 hour ago",
+    ageHours: "{n} hours ago",
+    ageYesterday: "yesterday",
+    ageDays: "{n} days ago",
+    ageMonth: "1 month ago",
+    ageMonths: "{n} months ago",
+    ageOverYear: "over a year ago",
+
+    emptyNoneTitle: "No listings yet",
+    emptyNoneBody: "We have no listings right now. Try again later.",
+    emptyFilteredTitle: "No listings match the filters",
+    relaxTry: "Try to {what}.",
+    relaxElse: "Otherwise you can {what}.",
+    relaxOr: ", or ",
+    clearFilters: "Clear filters",
+    relaxQuality: "turn off “Hide listings without price, type of home or area”",
+    relaxRent: "widen the rent ({range})",
+    relaxSqm: "widen the size ({range})",
+    relaxMoveIn: "push “move in by” later ({date})",
+    relaxHood: "remove area ({list})",
+    relaxForm: "remove type of home ({list})",
+    relaxFurnishing: "remove furnishing ({list})",
+    relaxCpr: "remove CPR registration ({list})",
+    relaxGender: "remove gender ({list})",
+    relaxPeriod: "remove lease period ({list})",
+    relaxSearch: "search more broadly than “{q}”",
+    relaxExpired: "turn on “Show expired listings”",
+    somethingWrong: "Something went wrong",
+    listingsLoadFailed: "The listings could not be loaded right now.",
+    pricesLoadFailed: "The price trend could not be loaded right now.",
+
+    chartSettings: "Chart settings",
+    period: "Period",
+    nDays: "{n} days",
+    bucketWeek: "week of {date}",
+    nounDay: "day",
+    nounWeek: "week",
+    nounMonth: "month",
+    nounPeriod: "period",
+    basisOne: "{n} listing with a price",
+    basisMany: "{n} listings with a price",
+    basisUnit: "listings with a price",
+    chartHead: "Rent level over time",
+    chartAria: "Rent per {bucket} from {first} to {last}. The average goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
+    statsHead: "Figures for the period",
+    statLevel: "Rent in the period",
+    unitAvg: "avg.",
+    statLevelNote: "measured on all {count} in the period, not as an average of the points",
+    statChange: "Change from first to latest measurement",
+    statChangeNote: "from {first} ({firstCount}) to {last} ({lastCount})",
+    statBasis: "Data behind the curve",
+    statBasisNote: "{points} points · typically {count} per point",
+    noPricesTitle: "No prices in the period",
+    noPricesBody: "None of the listings the filters match state a price between the two dates.",
+    tryLongerPeriod: "Try a longer period.",
+    showWholePeriod: "Show the whole period",
+    onePointTitle: "Only one data point",
+    onePointBody: "{when}: {avg} on average, out of {basis}. Choose a longer period to see a trend.",
+    tipAverage: "Average",
+    chartRead: "{when}: average {avg}, {count}.",
+    noteBeyondList: "The curve reaches further back than the list: it also counts listings that have expired or dropped out of the last 2 weeks.",
+    noteExpired: "The curve also counts listings that have expired and that the list therefore does not show.",
+    noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
+    tableCaption: "Rent: average per period",
+    thAverage: "Average",
+
+    login: "Log in",
+    loginWithMail: "Log in with email",
+    loginFailedTitle: "Log in failed or was cancelled",
+    loginFailedBody: "You were not logged in. Try again with the button at the top.",
+    ok: "OK",
+    savedMailOn: " — mail is on",
+    savedMailOff: " — mail is off",
+    deleteSearchNamed: "Delete the search {name}",
+    confirmDeleteAgentBody: "The filters disappear from the list at the top of the filter panel, and you get no more mail about new listings that match. The listings themselves are untouched.",
+    deleteSearchFailed: "the saved search could not be deleted — try again",
+    agentScopeNote: "The search stores the filters below, so you can bring them back from the list at the top of the panel.",
+    agentEmptyBefore: "Choose ",
+    agentEmptyStrong: "at least one filter",
+    agentEmptyAfter: " before you can save the search.",
+    agentNameLabel: "Name of the search",
+    agentNotify: "Send me a mail when new listings match",
+    agentNameAll: "All listings",
+    save: "Save",
+    saving: "Saving…",
+    agentSaveFailed: "The search could not be saved right now. Try again.",
+    agentSavedNote: "The search “{name}” is saved — it now sits at the top of the filters and under ",
+    agentMailPendingAdd: "The mail sends once your address is confirmed — add it under ",
+    agentMailPending: "The mail sends once your address is confirmed.",
+    close: "Close",
+
+    footerNote: "Most posts are collected automatically from public housing groups on Facebook and read by a language model that can get things wrong. The price, size and area on the cards are the model's reading of the text — not the landlord's own words. Always check the original post on Facebook before you act on a number.",
+    footerGroups: "See which Facebook groups the posts come from",
+  },
+};
+
+const LANG_STORE = "boligher-lang";
+/** Read once, before setLang can overwrite it: it is what says whether the
+    visitor has ever chosen, and therefore whether /api/me may decide. */
+const STORED_LANG = (() => {
+  try { return localStorage.getItem(LANG_STORE); } catch { return null; }
+})();
+
+/** The <head> script already resolved it; this is only how the module reads it. */
+let LANG = document.documentElement.lang === "en" ? "en" : "da";
+
+const t = (key, vars) => {
+  const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+};
+
+/** "3 lejemål" — dansk bøjer ikke, engelsk gør, så tallet vælger nøglen. */
+const nListings = (n) => t(n === 1 ? "listingOne" : "listingMany", { n: nf.format(n) });
+/** The chart's own unit: a cluster that states a rent. Same inflection rule. */
+const nBasis = (n) => t(n === 1 ? "basisOne" : "basisMany", { n: nf.format(n) });
+
+/* Tal og datoer følger sproget og ikke maskinen: "8.500" læses som 8,5 af en
+   engelsk læser, og "1. sep." er ikke engelsk. De bygges om ved et sprogskift,
+   fordi skiftet sker uden reload. */
+let nf, dayFmt, monthFmt, krSigned, pctSigned;
+function buildFormats() {
+  const locale = LANG === "en" ? "en-GB" : "da-DK";
+  nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  dayFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  monthFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
+  /* "+1.240 kr." og "-5,2 %": fortegnet er hele beskeden i en ændring, og Intl
+     tegner det — et håndlavet "+" ville sætte et andet minus ved siden af
+     procentformatterens eget. */
+  krSigned = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
+  pctSigned = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+}
+buildFormats();
+
+/* Et element, som JS bygger og lader stå over et sprogskift, skal bære sin
+   nøgle ligesom markup'en: paintChrome() nedenfor maler alt med data-t igen.
+   Kortene og chippene behøver den ikke — de bygges forfra ved hvert svar. */
+const tEl = (tag, cls, key) => {
+  const node = el(tag, cls, t(key));
+  node.dataset.t = key;
+  return node;
+};
+
+/* Headeren, filterpanelet og fodnoten er den tekst siden ikke selv bygger med
+   el(): markup'en bærer nøglen i data-t (og -aria, -ph, -label), så den males
+   ét sted — ved opstart, ved hvert visningsskift og ved hvert sprogskift.
+   data-label er ikke pynt: den er teksten i chippen over grid'et og i navnet
+   en gemt søgning får, så den skal følge sproget som alt andet. */
+function paintChrome() {
+  for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+  for (const node of document.querySelectorAll("[data-t-aria]")) node.setAttribute("aria-label", t(node.dataset.tAria));
+  for (const node of document.querySelectorAll("[data-t-ph]")) node.placeholder = t(node.dataset.tPh);
+  for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
+  for (const button of document.querySelectorAll("#pricePresets button[data-days]")) {
+    button.textContent = t("nDays", { n: button.dataset.days });
+  }
+  // Områdefolden er tegnet én gang af loadFacets() og overlever et sprogskift:
+  // boksene er stednavne, men foldens egen linje er en sætning med et tal i,
+  // som data-t ikke kan bære. Tallet er rækkerne bag folden.
+  const hoodsMore = $("#hoods details > summary");
+  if (hoodsMore) {
+    hoodsMore.textContent = t("hoodsMore", { n: hoodsMore.parentElement.querySelectorAll(".check").length });
+  }
+  document.title = t("docTitle");
+  // De tre navngiver den visning, der er på skærmen: springlinkets mål er
+  // display:none i den anden, og landmærket ville beholde det forkerte navn.
+  const skip = $(".skip");
+  skip.setAttribute("href", chartView ? "#chart" : "#cards");
+  skip.textContent = chartView ? t("skipToChart") : t("skipToListings");
+  $("#results").setAttribute("aria-label", chartView ? t("navPrices") : t("navListings"));
+  $("#viewList").textContent = t("navListings");
+  $("#viewList").setAttribute("aria-pressed", String(!chartView));
+  $("#viewChart").textContent = t("navPrices");
+  $("#viewChart").setAttribute("aria-pressed", String(chartView));
+  setSortDir(sortDirEl.dataset.dir);
+  updateToggle();
+  renderApply();
+  renderSavedSearches();
+}
+
+/* Sproget ligger på KONTOEN, ikke i localStorage som temaet: serveren skriver
+   også i det — fejlbeskeder og ni mailskabeloner — og en mail kan ikke læse en
+   browsers localStorage. localStorage er kun et spejl, så næste sides
+   head-script rammer rigtigt fra første pixel. Skiftet sker uden reload, og
+   kortene bygges med el(): der er ingen dansk tekst tilbage i DOM'en at
+   oversætte, så listen hentes igen frem for at blive lappet. */
+function setLang(lang) {
+  LANG = lang;
+  document.documentElement.lang = lang;
+  try { localStorage.setItem(LANG_STORE, lang); } catch { /* privat tilstand */ }
+  buildFormats();
+  paintChrome();
+  // Kurven er tegnet på det gamle sprog, og loadPrices() springer kaldet over,
+  // når nøglen er den samme.
+  priceKey = null;
+  load();
+}
 
 /* Which modality the last press came from, for the select focus rule in the
    stylesheet. Capture, so a handler that stops propagation cannot leave the
@@ -2167,10 +2845,7 @@ const sortDirEl = $("#sortDir");
 /* Both halves in one name, because a button labelled with the direction it
    produces contradicts the arrow above it, and one labelled with the direction
    it is in reads as an instruction that does the opposite. */
-const DIR_LABEL = {
-  desc: "Faldende rækkefølge — skift til stigende",
-  asc: "Stigende rækkefølge — skift til faldende",
-};
+const DIR_LABEL = { desc: "sortDesc", asc: "sortAsc" };
 
 const sortValue = () =>
   Object.entries(SORTS).find(
@@ -2179,7 +2854,7 @@ const sortValue = () =>
 
 function setSortDir(dir) {
   sortDirEl.dataset.dir = dir === "asc" ? "asc" : "desc";
-  const label = DIR_LABEL[sortDirEl.dataset.dir];
+  const label = t(DIR_LABEL[sortDirEl.dataset.dir]);
   sortDirEl.setAttribute("aria-label", label);
   sortDirEl.title = label;
 }
@@ -2222,7 +2897,8 @@ function midnight(ms) {
 }
 
 /**
- * How old the post is, in Danish. Anything under a day is elapsed time; a day
+ * How old the post is, in the reader's language. Anything under a day is
+ * elapsed time; a day
  * and up is counted on the calendar, because floor(elapsed / 86400000) counts
  * 24h periods — a post from 21:23 last night read "i dag" at 07:00, and 68 of
  * the 77 visible cards were on the wrong calendar day that way.
@@ -2232,20 +2908,20 @@ function ageText(value, now = Date.now()) {
   if (Number.isNaN(at)) return null;
   // A stamp in the future is clock skew between Facebook and us, not news.
   const ms = Math.max(0, now - at);
-  if (ms < MINUTE) return "lige nu";
-  if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min. siden`;
+  if (ms < MINUTE) return t("ageNow");
+  if (ms < HOUR) return t("ageMinutes", { n: Math.floor(ms / MINUTE) });
   if (ms < DAY) {
     const hours = Math.floor(ms / HOUR);
-    return hours === 1 ? "1 time siden" : `${hours} timer siden`;
+    return hours === 1 ? t("ageHour") : t("ageHours", { n: hours });
   }
   // Rounded: a DST changeover makes one of these spans 23 or 25 hours long.
   const days = Math.round((midnight(now) - midnight(at)) / DAY);
-  if (days <= 1) return "i går";
-  if (days <= 30) return `${days} dage siden`;
-  if (days >= 365) return "over et år siden";
+  if (days <= 1) return t("ageYesterday");
+  if (days <= 30) return t("ageDays", { n: days });
+  if (days >= 365) return t("ageOverYear");
   // Clamped at 11 so a 350-day post cannot round up into a year it has not had.
   const months = Math.min(11, Math.max(1, Math.round(days / 30.44)));
-  return months === 1 ? "1 måned siden" : `${months} mdr. siden`;
+  return months === 1 ? t("ageMonth") : t("ageMonths", { n: months });
 }
 
 const checked = (name) => Array.from(document.querySelectorAll(`input[name="${name}"]:checked`));
@@ -2272,10 +2948,11 @@ let matchCount = null;
 function rangeLabel(min, max, unit) {
   // Both thumbs on one stop is reachable by pushing, and "40-40 kvm" names it
   // twice.
-  if (min != null && min === max) return `${nf.format(min)} ${unit}`;
-  if (min != null && max != null) return `${nf.format(min)}-${nf.format(max)} ${unit}`;
-  if (min != null) return `mindst ${nf.format(min)} ${unit}`;
-  if (max != null) return `maks. ${nf.format(max)} ${unit}`;
+  const vars = { from: min == null ? "" : nf.format(min), to: max == null ? "" : nf.format(max), unit };
+  if (min != null && min === max) return t("rangeExact", vars);
+  if (min != null && max != null) return t("rangeBetween", vars);
+  if (min != null) return t("rangeAtLeast", vars);
+  if (max != null) return t("rangeAtMost", vars);
   return null;
 }
 
@@ -2422,8 +3099,8 @@ const rentRange = rangeControl({
   ids: { min: "rentMin", max: "rentMax", minNum: "rentMinNum", maxNum: "rentMaxNum" },
   text: (kr, end) =>
     kr == null
-      ? (end === "min" ? "Ingen mindstepris" : "Alle priser, intet loft")
-      : `${nf.format(kr)} kr. om måneden`,
+      ? (end === "min" ? t("noRentFloor") : t("noRentCap"))
+      : t("rentPerMonth", { kr: nf.format(kr) }),
 });
 
 /**
@@ -2441,8 +3118,8 @@ const sqmRange = rangeControl({
   ids: { min: "sqmMin", max: "sqmMax", minNum: "sqmMinNum", maxNum: "sqmMaxNum" },
   text: (kvm, end) =>
     kvm == null
-      ? (end === "min" ? "Ingen mindste størrelse" : "Ingen største størrelse")
-      : `${end === "min" ? "Mindst" : "Højst"} ${nf.format(kvm)} kvm`,
+      ? (end === "min" ? t("noSqmFloor") : t("noSqmCap"))
+      : t(end === "min" ? "sqmAtLeast" : "sqmAtMost", { n: nf.format(kvm) }),
 });
 
 /* ---------- filter state <-> URL ---------- */
@@ -2537,25 +3214,27 @@ function clearAll() {
  */
 function activeFilters() {
   const out = [];
-  if ($("#qualityOnly").checked) out.push("slå “Skjul opslag uden pris, boligform eller område” fra");
-  const rent = rangeLabel(...rentRange.values(), "kr.");
-  if (rent) out.push(`udvide huslejen (${rent})`);
-  const sqm = rangeLabel(...sqmRange.values(), "kvm");
-  if (sqm) out.push(`udvide størrelsen (${sqm})`);
-  if ($("#availableFrom").value) out.push(`rykke “indflytning senest” (${shortDate($("#availableFrom").value) ?? $("#availableFrom").value})`);
+  if ($("#qualityOnly").checked) out.push(t("relaxQuality"));
+  const rent = rangeLabel(...rentRange.values(), t("unitKr"));
+  if (rent) out.push(t("relaxRent", { range: rent }));
+  const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
+  if (sqm) out.push(t("relaxSqm", { range: sqm }));
+  const from = $("#availableFrom").value;
+  if (from) out.push(t("relaxMoveIn", { date: shortDate(from) ?? from }));
   const hoods = checkedValues("neighborhood");
-  if (hoods.length) out.push(`fjerne område (${hoods.join(", ")})`);
+  if (hoods.length) out.push(t("relaxHood", { list: hoods.join(", ") }));
   const forms = [...checkedLabels("form"), ...checkedLabels("shared")];
-  if (forms.length) out.push(`fjerne boligform (${forms.join(", ")})`);
+  if (forms.length) out.push(t("relaxForm", { list: forms.join(", ") }));
   const furnishing = checkedLabels("furnishing");
-  if (furnishing.length) out.push(`fjerne møblering (${furnishing.join(", ")})`);
+  if (furnishing.length) out.push(t("relaxFurnishing", { list: furnishing.join(", ") }));
   const cpr = checkedLabels("cpr");
-  if (cpr.length) out.push(`fjerne CPR-registrering (${cpr.join(", ")})`);
+  if (cpr.length) out.push(t("relaxCpr", { list: cpr.join(", ") }));
   const gender = checkedLabels("gender");
-  if (gender.length) out.push(`fjerne køn (${gender.join(", ")})`);
+  if (gender.length) out.push(t("relaxGender", { list: gender.join(", ") }));
   const periods = checkedLabels("period");
-  if (periods.length) out.push(`fjerne lejeperiode (${periods.join(", ")})`);
-  if ($("#q").value.trim()) out.push(`søge bredere end “${$("#q").value.trim()}”`);
+  if (periods.length) out.push(t("relaxPeriod", { list: periods.join(", ") }));
+  const q = $("#q").value.trim();
+  if (q) out.push(t("relaxSearch", { q }));
   return out;
 }
 
@@ -2567,7 +3246,7 @@ function activeFilters() {
  */
 function relaxable() {
   const out = activeFilters();
-  if (!$("#includeExpired").checked) out.push("slå “Vis udløbne opslag” til");
+  if (!$("#includeExpired").checked) out.push(t("relaxExpired"));
   return out;
 }
 
@@ -2592,15 +3271,16 @@ function chipsFor() {
 
   // One chip per range, dropping both ends: reset() re-renders, or removing the
   // chip would leave "6.000" printed next to a slider that no longer filters.
-  const rent = rangeLabel(...rentRange.values(), "kr.");
+  const rent = rangeLabel(...rentRange.values(), t("unitKr"));
   if (rent) add(rent, () => rentRange.reset());
-  const sqm = rangeLabel(...sqmRange.values(), "kvm");
+  const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
   if (sqm) add(sqm, () => sqmRange.reset());
-  if ($("#availableFrom").value) {
-    add(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`, () => { $("#availableFrom").value = ""; });
+  const from = $("#availableFrom").value;
+  if (from) {
+    add(t("chipMoveIn", { date: shortDate(from) ?? from }), () => { $("#availableFrom").value = ""; });
   }
-  if ($("#qualityOnly").checked) add("kun opslag med pris, boligform og område", () => { $("#qualityOnly").checked = false; });
-  if ($("#includeExpired").checked) add("inkl. udløbne", () => { $("#includeExpired").checked = false; });
+  if ($("#qualityOnly").checked) add(t("chipQuality"), () => { $("#qualityOnly").checked = false; });
+  if ($("#includeExpired").checked) add(t("chipInclExpired"), () => { $("#includeExpired").checked = false; });
   // No sort chip: the select sits at the other end of this very row and names
   // the order in the same words, so the chip was the same fact twice — and it
   // only ever appeared when the sort was non-default, which read as a filter
@@ -2625,7 +3305,7 @@ function renderChips() {
   for (const chip of chipsFor()) {
     const button = el("button", "chip", chip.label);
     button.type = "button";
-    button.setAttribute("aria-label", `Fjern filter: ${chip.label}`);
+    button.setAttribute("aria-label", t("removeFilter", { label: chip.label }));
     button.addEventListener("click", () => { chip.undo(); load(); });
     row.append(button);
   }
@@ -2686,21 +3366,24 @@ function openingClause(text) {
  * and a badge that is on every card in the same shape stops being read — the
  * composed form is reserved for the buildings that change what renting there
  * means. unknown gets the honest generic, never a guess.
+ *
+ * Schema value -> dictionary KEY, not -> text: a wire token has no language.
  */
 const DWELLING_BADGE = {
-  lejlighed: { room_offer: "Værelse", home_offer: "Lejlighed" },
-  kollektiv: { room_offer: "Værelse i kollektiv", home_offer: "Kollektiv" },
-  hus: { room_offer: "Værelse i hus", home_offer: "Hus" },
-  anneks: { room_offer: "Værelse i anneks", home_offer: "Anneks" },
-  kollegium: { room_offer: "Kollegieværelse", home_offer: "Kollegium" },
-  kolonihave: { room_offer: "Værelse i kolonihavehus", home_offer: "Kolonihavehus" },
+  lejlighed: { room_offer: "badgeRoom", home_offer: "badgeFlat" },
+  kollektiv: { room_offer: "badgeRoomShared", home_offer: "badgeShared" },
+  hus: { room_offer: "badgeRoomHouse", home_offer: "badgeHouse" },
+  anneks: { room_offer: "badgeRoomAnnex", home_offer: "badgeAnnex" },
+  kollegium: { room_offer: "badgeDormRoom", home_offer: "badgeDorm" },
+  kolonihave: { room_offer: "badgeRoomAllotment", home_offer: "badgeAllotment" },
 };
 
 function dwellingBadge(listing, derived) {
   const composed = DWELLING_BADGE[derived?.dwelling]?.[listing.record_type];
+  if (composed) return t(composed);
   // A room is a room whatever it sits in, but a whole home of unknown kind
   // gets no badge: "bolig" covers everything and therefore says nothing.
-  return composed ?? (listing.record_type === "room_offer" ? "Værelse" : null);
+  return listing.record_type === "room_offer" ? t("badgeRoom") : null;
 }
 
 // Facebook's f, drawn rather than typed: no font on the machine carries this
@@ -2710,14 +3393,14 @@ const FB_F =
   "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
 
 // The listing's provenance beside the dwelling badge: the grey Facebook mark
-// for a scraped post, the gold "boligher-opslag" — lowercase, like the
+// for a scraped post, the gold "boligher-lejemål" — lowercase, like the
 // wordmark — for one its landlord typed in here. The mark carries no text at
 // all, so the label is the only thing a screen reader gets.
 function sourcePill(source) {
-  if (source === "manual") return el("span", "kind src-boligher", "boligher-opslag");
+  if (source === "manual") return el("span", "kind src-boligher", t("srcBoligher"));
   const mark = el("span", "src-fb");
   mark.setAttribute("role", "img");
-  mark.setAttribute("aria-label", "Fra Facebook");
+  mark.setAttribute("aria-label", t("srcFacebook"));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 320 512");
   svg.setAttribute("aria-hidden", "true");
@@ -2771,7 +3454,7 @@ function thumb(listing, text, badge) {
 /** The image slot, filled with the post itself. */
 function textThumb(wrap, text) {
   wrap.classList.add("is-text");
-  wrap.append(el("p", null, text && text.length > 15 ? text : "Opslaget har hverken billede eller tekst."));
+  wrap.append(el("p", null, text && text.length > 15 ? text : t("noPhotoNoText")));
   return wrap;
 }
 
@@ -2784,8 +3467,8 @@ function rentLine(listing, derived) {
   const rent = derived.rent_all_in_dkk ?? listing.rent?.dkk ?? null;
   // "ikke oplyst" would be a claim about the post that we cannot back: all we
   // know is that we did not find one.
-  if (rent == null) return { text: "Ingen pris fundet", unknown: true };
-  return { text: `${nf.format(rent)} kr.` };
+  if (rent == null) return { text: t("noPrice"), unknown: true };
+  return { text: `${nf.format(rent)} ${t("unitKr")}` };
 }
 
 /**
@@ -2809,7 +3492,7 @@ function card(listing) {
     derived.title ||
     cleanTitle(listing.title) ||
     openingClause(text) ||
-    (hood ? `Boligopslag i ${hood}` : "Boligopslag");
+    (hood ? t("titleInHood", { hood }) : t("titleFallback"));
 
   // The badge lives inside the fixed 3:2 thumb, out of flow, so no label can
   // cost the card a pixel of height. It is the answer to "what am I renting",
@@ -2850,9 +3533,9 @@ function card(listing) {
     // it covers a room, a flat and everything else, so it disambiguates
     // nothing. When the building kind is unreadable, "i alt" still tells the
     // reader the figure is the whole unit, not the room.
-    const HOME_NOUN = { lejlighed: "lejlighed", hus: "hus", anneks: "anneks", kolonihave: "kolonihavehus" };
-    const what = listing.room_sqm != null ? "værelse" : (HOME_NOUN[derived.dwelling] ?? "i alt");
-    figures.append(el("p", "sqm", `${nf.format(sqm)} kvm ${what}`));
+    const HOME_NOUN = { lejlighed: "nounFlat", hus: "nounHouse", anneks: "nounAnnex", kolonihave: "nounAllotment" };
+    const what = t(listing.room_sqm != null ? "nounRoom" : (HOME_NOUN[derived.dwelling] ?? "nounTotal"));
+    figures.append(el("p", "sqm", `${nf.format(sqm)} ${t("unitSqm")} ${what}`));
   }
   body.append(figures);
 
@@ -2866,13 +3549,13 @@ function card(listing) {
     return d;
   };
   const timing = el("div", "timing");
-  timing.append(el("span", "where", hood || "Område ukendt"));
+  timing.append(el("span", "where", hood || t("areaUnknown")));
   // An asap row prints no date at all: its available_from is the model echoing
   // the post's own date, and "klar 10. aug" on an ad from the 10th is a claim
   // the post never made.
   if (!derived.move_in_asap) {
     const from = shortDate(listing.available_from);
-    if (from) timing.append(dot(), el("span", "from", `klar ${from}`));
+    if (from) timing.append(dot(), el("span", "from", t("cardAvailable", { date: from })));
   }
   // Last activity, not first listing: a repost restarts the clock, and the
   // default view hides anything without activity for two weeks — the age
@@ -2920,21 +3603,18 @@ function notice(headline, body, buttonLabel, onClick) {
 
 /**
  * The chart passes activeFilters() instead of the default: relaxable()'s last
- * suggestion is "slå Vis udløbne opslag til", and the price series has no expiry
+ * suggestion is "slå Vis udløbne lejemål til", and the price series has no expiry
  * gate to relax — the tick would fire no request and change nothing on screen.
  */
 function emptyState(suggestions = relaxable()) {
   if (!suggestions.length) {
-    return notice(
-      "Ingen opslag endnu",
-      "Vi har ingen boligopslag lige nu. Prøv igen senere.",
-    );
+    return notice(t("emptyNoneTitle"), t("emptyNoneBody"));
   }
   const rest = suggestions.slice(1, 3);
   const body =
-    `Prøv at ${suggestions[0]}.` +
-    (rest.length ? ` Ellers kan du ${rest.join(", eller ")}.` : "");
-  return notice("Ingen opslag matcher filtrene", body, "Ryd filtre", () => {
+    t("relaxTry", { what: suggestions[0] })
+    + (rest.length ? ` ${t("relaxElse", { what: rest.join(t("relaxOr")) })}` : "");
+  return notice(t("emptyFilteredTitle"), body, t("clearFilters"), () => {
     clearAll();
     updateToggle();
     load();
@@ -2944,7 +3624,7 @@ function emptyState(suggestions = relaxable()) {
 /**
  * Fallback denominator for a server that sends no matchCount: the corpus the
  * current visning can reach, not the filtered count. `visible` already leaves
- * out the expired and the stale rows; `in_scope` is what "Vis udløbne opslag"
+ * out the expired and the stale rows; `in_scope` is what "Vis udløbne lejemål"
  * adds back. That overcounts — the stale rows stay hidden either way — but it
  * is a fallback, and an upper bound beats a denominator smaller than the list
  * under it.
@@ -2963,38 +3643,38 @@ function reachableTotal() {
    number does not — udløbne opslag among them, as the note under it says. */
 function renderApply() {
   $("#apply").textContent =
-    chartView ? "Vis prisudvikling"
-      : matchCount == null ? "Vis lejemål"
-      : matchCount ? `Vis ${nf.format(matchCount)} lejemål`
-      : "Ingen lejemål";
+    chartView ? t("applyChart")
+      : matchCount == null ? t("applyListings")
+      : matchCount ? t("applyCount", { count: nListings(matchCount) })
+      : t("applyNone");
 }
 
 function updateSummary(shown, truncated) {
   const summary = $("#summary");
   renderApply();
   if (shown == null) {
-    summary.textContent = "indlæser…";
+    summary.textContent = t("summaryLoading");
     return;
   }
   // The site only reaches two weeks back, and a bare count reads as the whole
-  // market. Say so.
-  const suffix = " de sidste 2 uger";
+  // market — so every line below carries the window, rather than a shared
+  // suffix glued on: the two languages do not put it in the same place.
   // matchCount counts the rows these filters match. Paging is not the reader's
   // problem: "viser 200 af 255" made a full page look filtered, so the summary
   // states the match count alone and leaves the remainder to "Hent flere".
   if (matchCount != null) {
-    summary.textContent = `${nf.format(matchCount)} opslag${suffix}`;
+    summary.textContent = t("summaryMatch", { count: nListings(matchCount) });
     return;
   }
   const total = reachableTotal();
   if (truncated) {
-    summary.textContent = `viser de første ${nf.format(shown)} opslag${suffix}`;
+    summary.textContent = t("summaryFirst", { n: nf.format(shown) });
     return;
   }
   summary.textContent =
     total == null || shown >= total
-      ? `${nf.format(shown)} opslag vist${suffix}`
-      : `${nf.format(shown)} af ${nf.format(total)} opslag vist${suffix}`;
+      ? t("summaryShown", { count: nListings(shown) })
+      : t("summaryOfTotal", { count: nListings(shown), total: nf.format(total) });
 }
 
 /* One button, two defaults: below 860px the panel is the overlay and starts
@@ -3019,7 +3699,7 @@ function updateToggle() {
   // chips beside it cannot disagree.
   const active = chipsFor().length;
   const toggle = $("#filterToggle");
-  toggle.textContent = `Filtre${active ? ` (${active})` : ""}`;
+  toggle.textContent = `${t("filters")}${active ? ` (${active})` : ""}`;
   toggle.setAttribute("aria-expanded", String(filtersOpen()));
 }
 /* A rotation across the breakpoint with the overlay open leaves the sidebar
@@ -3055,7 +3735,7 @@ function renderMore(label) {
         // click is harmless anyway — load() aborts the request still in flight.
         if (button.dataset.busy) return;
         button.dataset.busy = "1";
-        button.textContent = "Henter…";
+        button.textContent = t("loadingMore");
         load({ append: true });
       });
       row.prepend(button);
@@ -3067,7 +3747,7 @@ function renderMore(label) {
   let top = row.querySelector("#topBtn");
   const wantTop = offset > PAGE_SIZE;
   if (wantTop && !top) {
-    top = el("button", "btn", "Til toppen");
+    top = el("button", "btn", t("toTop"));
     top.id = "topBtn";
     top.type = "button";
     top.addEventListener("click", () => {
@@ -3098,7 +3778,7 @@ function render(listings, append) {
   cards.append(frag);
 
   const remaining = matchCount != null ? matchCount - offset : null;
-  renderMore(truncated ? (remaining != null ? `Hent flere (${nf.format(remaining)} tilbage)` : "Hent flere") : null);
+  renderMore(truncated ? (remaining != null ? t("loadMoreLeft", { n: nf.format(remaining) }) : t("loadMore")) : null);
 
   // Last page: the button the user activated is gone, so focus lands on the
   // first row it produced instead of on <body>.
@@ -3151,17 +3831,17 @@ async function load({ append = false } = {}) {
     if (err.name === "AbortError") return;
     if (append) {
       // Already-rendered cards outlive a failed page: only the button reverts.
-      $("#summary").textContent = "kunne ikke hente flere opslag";
-      renderMore("Prøv igen");
+      $("#summary").textContent = t("summaryMoreFailed");
+      renderMore(t("retry"));
       return;
     }
-    $("#summary").textContent = "kunne ikke hente opslag";
+    $("#summary").textContent = t("summaryLoadFailed");
     // This path writes the summary itself, so the button's own writer runs here
     // too — otherwise it keeps counting a set the page no longer has.
     renderApply();
     cards.classList.remove("is-skeleton");
     cards.replaceChildren(
-      notice("Noget gik galt", "Opslagene kunne ikke hentes lige nu.", "Prøv igen", () => load()),
+      notice(t("somethingWrong"), t("listingsLoadFailed"), t("retry"), () => load()),
     );
   } finally {
     if (inflight === controller) {
@@ -3240,7 +3920,7 @@ async function loadFacets(boot) {
 
     box.replaceChildren();
     if (!names.length) {
-      box.append(el("p", "hint", "Ingen områder endnu."));
+      box.append(tEl("p", "hint", "hoodsEmpty"));
       return;
     }
 
@@ -3252,7 +3932,7 @@ async function loadFacets(boot) {
     for (const name of live) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
     if (rest.length) {
       const more = document.createElement("details");
-      more.append(el("summary", null, `Vis ${rest.length} områder uden opslag lige nu`));
+      more.append(el("summary", null, t("hoodsMore", { n: rest.length })));
       for (const name of rest) more.append(hoodBox(name, counts.get(name) ?? 0, false));
       // Opening the fold can grow the panel's content while its box stays
       // put — the one growth neither the scroll listener nor the
@@ -3263,7 +3943,7 @@ async function loadFacets(boot) {
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
-    box.replaceChildren(el("p", "hint", "Områder kunne ikke hentes."));
+    box.replaceChildren(tEl("p", "hint", "hoodsLoadFailed"));
     for (const name of wanted) box.append(hoodBox(name, null, true));
     // The form rows are static, so the filter itself survives the outage —
     // only the counts go quiet.
@@ -3322,8 +4002,6 @@ const svgEl = (tag, attrs) => {
   return node;
 };
 
-const monthFmt = new Intl.DateTimeFormat("da-DK", { month: "short", year: "numeric" });
-
 /**
  * What a bucket covers, said out loud. The payload dates a bucket by its start,
  * so a month bucket is not the 1st of that month and a week bucket is not that
@@ -3335,7 +4013,7 @@ function bucketLabel(date) {
     return parsed ? monthFmt.format(parsed) : date;
   }
   const text = shortDate(date) ?? date;
-  return series?.bucket === "week" ? `ugen fra ${text}` : text;
+  return series?.bucket === "week" ? t("bucketWeek", { date: text }) : text;
 }
 
 /** The axis has no room for "ugen fra"; the tooltip on the point says it. */
@@ -3371,25 +4049,18 @@ function gridValues(lo, hi) {
   return out;
 }
 
-/**
- * What every bucket is counted on. Said in the tooltip, in the aria-label and
- * in Datagrundlag, so a reader never takes the curve for the whole corpus: a
- * third of the opslag never state a rent and are not in it.
- */
-const BASIS = "opslag med pris";
+/* What every bucket is counted on is said in the tooltip, in the aria-label
+   and in Datagrundlag — nBasis() up top — so a reader never takes the curve
+   for the whole corpus: a third of the lejemål never state a rent and are not
+   in it. */
 /* 2px and not dashed — a dash reads as provisional, and this is the measurement. */
 const STROKE = "var(--series-avg)";
 
-const kr = (value) => `${nf.format(value)} kr.`;
-
-/* "+1.240 kr." and "-5,2 %": the sign is the whole message in a change, and
-   Intl draws it — a hand-rolled "+" would pair a different minus glyph with the
-   one the percent formatter prints. */
-const krSigned = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0, signDisplay: "exceptZero" });
-const pctSigned = new Intl.NumberFormat("da-DK", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const kr = (value) => `${nf.format(value)} ${t("unitKr")}`;
 
 /** What one point covers, as a noun the captions can take. */
-const bucketNoun = () => ({ day: "dag", week: "uge", month: "måned" })[series.bucket] ?? "periode";
+const bucketNoun = () =>
+  t(({ day: "nounDay", week: "nounWeek", month: "nounMonth" })[series.bucket] ?? "nounPeriod");
 
 /**
  * One tile: a caption, the figure, the unit beside it and a line of context
@@ -3422,28 +4093,30 @@ function statsPanel(points, typical, basis) {
 
   const stats = el("dl", "stats");
   stats.append(
-    statTile("Husleje i perioden", kr(period.avg), "gns.",
-      `målt på alle ${nf.format(period.n)} opslag i perioden, ikke som et snit af punkterne`),
+    statTile(t("statLevel"), kr(period.avg), t("unitAvg"),
+      t("statLevelNote", { count: nListings(period.n) })),
     // First and last are the buckets that HAVE data, which a period opening on
     // three empty days is not the same as — hence the caption and the dates
     // under it. Both endpoint counts, because this figure is the first bucket
     // against the last one and nothing else on the tile says how thin either
     // is: a period that opens on a single 4.000 kr. opslag reads "+202 %" and
     // is not wrong, only worthless without the 1 beside it.
-    statTile("Ændring fra første til seneste måling",
-      `${krSigned.format(last.avg - first.avg)} kr.`,
+    statTile(t("statChange"),
+      `${krSigned.format(last.avg - first.avg)} ${t("unitKr")}`,
       first.avg ? pctSigned.format((last.avg - first.avg) / first.avg) : "",
-      `fra ${bucketLabel(first.date)} (${first.n} opslag)`
-        + ` til ${bucketLabel(last.date)} (${last.n} opslag)`),
+      t("statChangeNote", {
+        first: bucketLabel(first.date), firstCount: nListings(first.n),
+        last: bucketLabel(last.date), lastCount: nListings(last.n),
+      })),
     // Where the count deleted from the summary line lands, with the period it
     // covers beside it and the per-point thinness under it.
-    statTile("Datagrundlag", nf.format(basis), BASIS,
-      `${points.length} punkter · typisk ${typical} opslag pr. punkt`),
+    statTile(t("statBasis"), nf.format(basis), t("basisUnit"),
+      t("statBasisNote", { points: points.length, count: nListings(typical) })),
   );
 
   const panel = el("section", "panel");
   const head = el("div", "panel-head");
-  head.append(el("h2", null, "Tal for perioden"),
+  head.append(el("h2", null, t("statsHead")),
     el("p", "panel-range", `${shortDate(series.from)} – ${shortDate(series.to)}`));
   panel.append(head, stats);
   return panel;
@@ -3473,10 +4146,9 @@ function renderChart() {
     // would answer, so offer it rather than only naming it.
     const wider = series.span.first < series.from;
     chartBoxEl.replaceChildren(notice(
-      "Ingen priser i perioden",
-      "Ingen af de opslag, filtrene rammer, oplyser en pris mellem de to datoer."
-        + (wider ? "" : " Prøv en længere periode."),
-      wider ? "Vis hele perioden" : undefined,
+      t("noPricesTitle"),
+      t("noPricesBody") + (wider ? "" : ` ${t("tryLongerPeriod")}`),
+      wider ? t("showWholePeriod") : undefined,
       wider
         ? () => {
             priceCustom = true;
@@ -3494,9 +4166,8 @@ function renderChart() {
   if (points.length === 1) {
     const only = points[0];
     chartBoxEl.replaceChildren(notice(
-      "Kun ét datapunkt",
-      `${bucketLabel(only.date)}: ${kr(only.avg)} i gennemsnit, ud af ${only.n} ${BASIS}.`
-        + " Vælg en længere periode for at se en udvikling.",
+      t("onePointTitle"),
+      t("onePointBody", { when: bucketLabel(only.date), avg: kr(only.avg), basis: nBasis(only.n) }),
     ));
     return;
   }
@@ -3509,7 +4180,7 @@ function renderChart() {
   const head = el("div", "panel-head");
   // No legend beside the heading: one line needs no key to be told apart from,
   // and a legend naming the only curve there is would be a second caption.
-  head.append(el("h2", null, "Huslejeniveau over tid"));
+  head.append(el("h2", null, t("chartHead")));
   const plot = el("div", "chart-plot");
   panel.append(head, plot);
   // The curve first, the figures under it: they are the numbers behind the
@@ -3557,11 +4228,12 @@ function renderChart() {
     // Focusable, because the crosshair below is the read-off and a pointer must
     // not be the only way to reach it.
     tabindex: "0",
-    "aria-label":
-      `Husleje pr. ${bucketNoun()} fra ${bucketLabel(first.date)} til ${bucketLabel(last.date)}.`
-      + ` Gennemsnittet går fra ${kr(first.avg)} til ${kr(last.avg)}.`
-      + ` Bygger på ${nf.format(basis)} ${BASIS}.`
-      + " Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
+    "aria-label": t("chartAria", {
+      bucket: bucketNoun(),
+      first: bucketLabel(first.date), last: bucketLabel(last.date),
+      fromKr: kr(first.avg), toKr: kr(last.avg),
+      basis: nBasis(basis),
+    }),
   });
 
   for (const value of gridValues(lo, hi)) {
@@ -3647,7 +4319,7 @@ function renderChart() {
   const tipWhen = el("b");
   const tipRow = el("span");
   const tipValue = el("b");
-  tipRow.append("Gennemsnit", tipValue);
+  tipRow.append(t("tipAverage"), tipValue);
   const tipN = el("span", "tip-n");
   tip.append(tipWhen, tipRow, tipN);
   // Written only when the keyboard moves the crosshair. A live region on the
@@ -3673,7 +4345,7 @@ function renderChart() {
       tipWhen.textContent = bucketLabel(point.date);
       // n belongs in every read-off: a point built from two opslag is noise, and
       // nothing else at that date says how thin it is.
-      tipN.textContent = `${point.n} ${BASIS}`;
+      tipN.textContent = nBasis(point.n);
       tip.hidden = false;
       // The svg is drawn at the plot's pixel width, but CSS still scales it if
       // the window moved between the last redraw and this read.
@@ -3688,7 +4360,8 @@ function renderChart() {
         `translate(${Math.round(left)}px, ${Math.round(above < 0 ? py * scale + 14 : above)}px)`;
     }
     if (speak) {
-      live.textContent = `${bucketLabel(point.date)}: gennemsnit ${kr(point.avg)}, ${point.n} opslag.`;
+      live.textContent =
+        t("chartRead", { when: bucketLabel(point.date), avg: kr(point.avg), count: nListings(point.n) });
     }
   };
   const hide = () => {
@@ -3738,18 +4411,16 @@ function renderChart() {
   // in Datagrundlag, with the period it covers beside it.
   const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
   const note = el("p", "hint",
-    (beyondList
-      ? "Kurven ser længere tilbage end listen: den tæller også opslag, der er udløbet eller faldet ud af de sidste 2 uger."
-      : "Kurven tæller også opslag, der er udløbet, og som listen derfor ikke viser.")
-    + (typical < 5 ? ` Typisk kun ${typical} opslag pr. punkt, så enkelte priser flytter kurven meget.` : ""));
+    t(beyondList ? "noteBeyondList" : "noteExpired")
+    + (typical < 5 ? ` ${t("noteThin", { count: nListings(typical) })}` : ""));
 
   // The numbers themselves, for anyone the svg is only an aria-label to. Still
   // .sr-only and still in the a11y tree: a <details> would be the nicer widget
   // but a closed one leaves the tree, which is the fallback itself.
   const table = el("table");
-  table.append(el("caption", null, "Husleje: gennemsnit pr. periode"));
+  table.append(el("caption", null, t("tableCaption")));
   const headRow = el("tr");
-  for (const text of ["Periode", "Gennemsnit", "Opslag"]) {
+  for (const text of [t("period"), t("thAverage"), t("navListings")]) {
     const th = el("th", null, text);
     th.scope = "col";
     headRow.append(th);
@@ -3827,7 +4498,7 @@ async function loadPrices() {
     priceKey = null;
     series = null;
     chartBoxEl.replaceChildren(
-      notice("Noget gik galt", "Prisudviklingen kunne ikke hentes lige nu.", "Prøv igen", () => loadPrices()),
+      notice(t("somethingWrong"), t("pricesLoadFailed"), t("retry"), () => loadPrices()),
     );
   } finally {
     if (priceInflight === controller) {
@@ -3851,17 +4522,10 @@ function setView(chart) {
   if (next && !chartView) scrollInGrid = window.scrollY;
   chartView = next;
   document.body.classList.toggle("view-priser", chartView);
-  // The header stands above the filter overlay, so the view can be switched
-  // while the panel is open — and the bar's button names the view it returns to.
-  renderApply();
-  $("#viewList").setAttribute("aria-pressed", String(!chartView));
-  $("#viewChart").setAttribute("aria-pressed", String(chartView));
-  // Both of these name what is actually on screen: the skip link's target is
-  // display:none in the other view, and the landmark keeps the wrong label.
-  const skip = $(".skip");
-  skip.setAttribute("href", chartView ? "#chart" : "#cards");
-  skip.textContent = chartView ? "Spring til grafen" : "Spring til opslagene";
-  $("#results").setAttribute("aria-label", chartView ? "Prisudvikling" : "Opslag");
+  // The two buttons, the skip link, the landmark and the bar's button all name
+  // the view on screen, so one painter settles them. The header stands above
+  // the filter overlay, so the view can be switched with the panel open.
+  paintChrome();
   if (chartView) {
     // The chart is one screen tall at the top of the column; arriving halfway
     // down the page the cards left behind would hide the thing just asked for.
@@ -3925,6 +4589,12 @@ const mePromise = (async () => {
   } catch {
     // Logged-out rendering below is the fallback.
   }
+  // The account decides the language only where this browser has not: ?lang=
+  // and a stored choice are the visitor's own and already painted, and the
+  // head script cannot see /api/me. It costs one extra round of the list, once
+  // per browser — setLang mirrors the answer into localStorage.
+  const chosenHere = ["da", "en"].includes(boot.get("lang")) || ["da", "en"].includes(STORED_LANG);
+  if (me?.lang && !chosenHere && me.lang !== LANG) setLang(me.lang);
   renderAccount();
   // Only a logged-in visitor can have any, and the row stays hidden until the
   // answer is in — the panel must not flash an empty control at everyone else.
@@ -3953,7 +4623,7 @@ function renderAccount() {
   // One pass for the whole cluster: Opret lejemål is painted in the same frame
   // as the account, so the "Log ind"/"Konto" width difference is never a second
   // layout the visitor sees it move through.
-  const opret = el("a", null, "Opret lejemål");
+  const opret = el("a", null, t("navCreate"));
   opret.href = "/opret";
   const accountEl = el("div", "account");
   accountEl.id = "account";
@@ -3963,13 +4633,13 @@ function renderAccount() {
   // one place "Log ud" lives now. A popover holding a single other row made
   // every visit to the account page cost two clicks.
   if (me) {
-    const konto = el("a", null, "Konto");
+    const konto = el("a", null, t("navAccount"));
     konto.href = "/konto";
     accountEl.append(konto);
     return;
   }
 
-  const trigger = el("button", null, "Log ind");
+  const trigger = el("button", null, t("login"));
   trigger.type = "button";
   trigger.setAttribute("aria-haspopup", "true");
   trigger.setAttribute("aria-expanded", "false");
@@ -3980,13 +4650,13 @@ function renderAccount() {
   pop.hidden = true;
 
   // Facebook login is hidden until the Facebook app works; the backend route stays.
-  for (const [provider, label] of [["google", "Fortsæt med Google"]]) {
-    const a = el("a", null, label);
+  for (const [provider, label] of [["google", "continueWithGoogle"]]) {
+    const a = el("a", null, t(label));
     a.dataset.provider = provider;
     pop.append(a);
   }
   // The form itself lives on /konto — one copy, not three.
-  const mail = el("a", null, "Log ind med mail");
+  const mail = el("a", null, t("loginWithMail"));
   mail.dataset.login = "1";
   pop.append(mail);
 
@@ -4025,8 +4695,9 @@ function openSaveForm() {
 }
 
 /* What the row says about its own criteria, in both states. */
-const AGENT_SCOPE_NOTE = "Søgningen gemmer filtrene herunder, så du kan hente dem frem igen fra listen øverst i panelet.";
-const AGENT_EMPTY_NOTE = () => ["Vælg ", el("strong", null, "mindst ét filter"), ", før du kan gemme søgningen."];
+const AGENT_SCOPE_NOTE = () => [t("agentScopeNote")];
+const AGENT_EMPTY_NOTE = () =>
+  [t("agentEmptyBefore"), el("strong", null, t("agentEmptyStrong")), t("agentEmptyAfter")];
 
 /**
  * The row opens in any state; a saved search with no criteria would mail every
@@ -4040,7 +4711,7 @@ function syncAgentForm() {
   const submit = agentFormEl.querySelector(".agent-submit");
   if (submit) submit.disabled = empty;
   const note = agentFormEl.querySelector(".agent-scope-note");
-  if (note) note.replaceChildren(...(empty ? AGENT_EMPTY_NOTE() : [AGENT_SCOPE_NOTE]));
+  if (note) note.replaceChildren(...(empty ? AGENT_EMPTY_NOTE() : AGENT_SCOPE_NOTE()));
   // The prefill is a description of the filters, so it follows them — until
   // the user types, after which it is theirs and nothing overwrites it. By
   // type, not position: the mail tick is an input in the same row.
@@ -4125,7 +4796,7 @@ function renderSavedSearches() {
     pick.append(
       mail,
       el("span", "saved-name", agent.name),
-      el("span", "sr-only", agent.active ? " — mail slået til" : " — mail slået fra"),
+      el("span", "sr-only", agent.active ? t("savedMailOn") : t("savedMailOff")),
     );
     pick.addEventListener("click", () => {
       closeSavedList();
@@ -4135,7 +4806,7 @@ function renderSavedSearches() {
     const del = el("button", "saved-del");
     del.type = "button";
     // Which search, not just "Slet": out of context the row's own name is gone.
-    del.setAttribute("aria-label", `Slet søgningen ${agent.name}`);
+    del.setAttribute("aria-label", t("deleteSearchNamed", { name: agent.name }));
     del.append(savedIcon("#iconTrash"));
     del.addEventListener("click", () => deleteSavedSearch(agent));
     row.append(pick, del);
@@ -4167,7 +4838,7 @@ function matchedSavedSearch() {
 function syncSavedSelect() {
   if (savedRowEl.hidden) return;
   const match = matchedSavedSearch();
-  savedToggleEl.textContent = match ? match.name : "Vælg en gemt søgning";
+  savedToggleEl.textContent = match ? match.name : t("savedPick");
   savedSearches.forEach((agent, i) => {
     const pick = savedListEl.children[i].firstElementChild;
     // Set, never toggled on: aria-current="" is read as false.
@@ -4274,18 +4945,18 @@ async function deleteSavedSearch(agent) {
   closeSavedList();
   savedToggleEl.focus();
   const dialog = el("dialog", "confirm");
-  dialog.setAttribute("aria-label", `Slet den gemte søgning “${agent.name}”?`);
+  dialog.setAttribute("aria-label", t("confirmDeleteAgentTitle", { name: agent.name }));
   const form = el("form");
   form.method = "dialog";
   const body = el("div", "confirm-body");
   body.append(
-    el("h2", null, `Slet den gemte søgning “${agent.name}”?`),
-    el("p", null, "Filtrene forsvinder fra listen øverst i filterpanelet, og du får ikke flere mails om nye opslag, der matcher. Opslagene bliver ikke berørt."),
+    el("h2", null, t("confirmDeleteAgentTitle", { name: agent.name })),
+    el("p", null, t("confirmDeleteAgentBody")),
   );
   const actions = el("div", "confirm-actions");
-  const cancel = el("button", "btn", "Annullér");
+  const cancel = el("button", "btn", t("cancel"));
   cancel.value = "";
-  const ok = el("button", "btn danger", "Slet søgning");
+  const ok = el("button", "btn danger", t("confirmDeleteAgentButton"));
   ok.value = "ok";
   actions.append(cancel, ok);
   body.append(actions);
@@ -4310,7 +4981,7 @@ async function deleteSavedSearch(agent) {
   } catch {
     // The same aria-live line a failed page load writes into; the next filter
     // change replaces it with the count again.
-    $("#summary").textContent = "den gemte søgning kunne ikke slettes — prøv igen";
+    $("#summary").textContent = t("deleteSearchFailed");
     return;
   }
   savedSearches.splice(savedSearches.indexOf(agent), 1);
@@ -4366,15 +5037,14 @@ function composedAgentName() {
   parts.push(...checkedLabels("furnishing"));
   parts.push(...checkedLabels("cpr"));
   parts.push(...checkedLabels("gender"));
-  const rent = rangeLabel(...rentRange.values(), "kr.");
+  const rent = rangeLabel(...rentRange.values(), t("unitKr"));
   if (rent) parts.push(rent);
-  const sqm = rangeLabel(...sqmRange.values(), "kvm");
+  const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
   if (sqm) parts.push(sqm);
-  if ($("#availableFrom").value) {
-    parts.push(`indflytning senest ${shortDate($("#availableFrom").value) ?? $("#availableFrom").value}`);
-  }
-  if ($("#qualityOnly").checked) parts.push("kun opslag med pris, boligform og område");
-  return parts.length ? parts.join(", ") : "Alle opslag";
+  const from = $("#availableFrom").value;
+  if (from) parts.push(t("chipMoveIn", { date: shortDate(from) ?? from }));
+  if ($("#qualityOnly").checked) parts.push(t("chipQuality"));
+  return parts.length ? parts.join(", ") : t("agentNameAll");
 }
 
 /**
@@ -4407,7 +5077,7 @@ function agentLoginUrl() {
 /** A "Min konto" sentence: the fixed text around a real link, textContent throughout. */
 function agentNote(before, after) {
   const p = el("p", "agent-note", before);
-  const a = el("a", null, "Min konto");
+  const a = el("a", null, t("myAccount"));
   a.href = "/konto";
   p.append(a, after);
   return p;
@@ -4423,23 +5093,23 @@ function agentCreated(agent) {
   syncSaved();
   agentFormEl.dataset.mode = "done";
   agentFormEl.replaceChildren();
-  agentFormEl.append(agentNote(`Søgningen “${agent.name}” er gemt — den ligger nu øverst i filtrene og under `, "."));
+  agentFormEl.append(agentNote(t("agentSavedNote", { name: agent.name }), "."));
   // Only a search that asked for mail has anything to wait for.
   if (agent.active && me && !me.emailVerified) {
     if (me.email) {
-      agentFormEl.append(agentNote("Mailen sender, når din adresse er bekræftet — tilføj den under ", "."));
+      agentFormEl.append(agentNote(t("agentMailPendingAdd"), "."));
     } else {
       // No address on the account at all (a Facebook login without one): the
       // search must not be lost at the finish line, so the address is asked for
       // right here instead of sending the user away mid-flow.
-      agentFormEl.append(el("p", "agent-note", "Mailen sender, når din adresse er bekræftet."));
+      agentFormEl.append(el("p", "agent-note", t("agentMailPending")));
       const field = el("label", "field");
-      field.append(el("span", null, "Din mail"));
+      field.append(el("span", null, t("emailLabel")));
       const input = document.createElement("input");
       input.type = "email";
       input.autocomplete = "email";
       field.append(input);
-      const send = el("button", "btn", "Send bekræftelsesmail");
+      const send = el("button", "btn", t("sendVerifyMail"));
       send.type = "button";
       const status = el("p", "agent-status");
       status.setAttribute("role", "status");
@@ -4452,10 +5122,11 @@ function agentCreated(agent) {
         }
         if (send.dataset.busy) return;
         send.dataset.busy = "1";
-        send.textContent = "Sender…";
-        // The server's Danish error when it gives one; a fixed line otherwise —
-        // a network error's message is English and not for the page.
-        let message = "Mailen kunne ikke sendes lige nu. Prøv igen senere.";
+        send.textContent = t("sending");
+        // The server's own error when it gives one — it answers in the reader's
+        // language too; a fixed line otherwise, since a network error's message
+        // is the engine's English and not for the page.
+        let message = t("mailSendFailed");
         try {
           const res = await fetch("/api/me/email", {
             method: "POST",
@@ -4466,7 +5137,7 @@ function agentCreated(agent) {
           if (res.ok) {
             // In place of the field, not at the end: the dismiss button is the
             // last child and the confirmation belongs above it.
-            status.before(el("p", "agent-note", `Bekræftelsesmailen er sendt til ${email} — tryk på linket i den.`));
+            status.before(el("p", "agent-note", t("verifyMailSentTo", { email })));
             field.remove();
             send.remove();
             status.remove();
@@ -4477,14 +5148,14 @@ function agentCreated(agent) {
           // The fixed line above covers it.
         }
         delete send.dataset.busy;
-        send.textContent = "Send bekræftelsesmail";
+        send.textContent = t("sendVerifyMail");
         status.textContent = message;
       });
     }
   }
   // The confirmation sits on top of the filters until it is dismissed, and on
   // a narrow screen it is holding the whole overlay open — so it needs a door.
-  const close = el("button", "btn", "Luk");
+  const close = el("button", "btn", t("close"));
   close.type = "button";
   close.addEventListener("click", closeAgentForm);
   agentFormEl.append(close);
@@ -4497,8 +5168,8 @@ async function submitAgent(nameEl, notifyEl, submit, status) {
   // Same busy device as "Hent flere": `disabled` would blur the focused button.
   if (submit.dataset.busy) return;
   submit.dataset.busy = "1";
-  submit.textContent = "Gemmer…";
-  let message = "Søgningen kunne ikke gemmes lige nu. Prøv igen.";
+  submit.textContent = t("saving");
+  let message = t("agentSaveFailed");
   try {
     const res = await fetch("/api/agents", {
       method: "POST",
@@ -4524,7 +5195,7 @@ async function submitAgent(nameEl, notifyEl, submit, status) {
     // The fixed line above covers it.
   }
   delete submit.dataset.busy;
-  submit.textContent = "Gem";
+  submit.textContent = t("save");
   status.textContent = message;
 }
 
@@ -4557,7 +5228,7 @@ function openAgentForm() {
   syncListheadActions();
   agentFormEl.replaceChildren();
   const field = el("label", "field");
-  field.append(el("span", null, "Navn på søgningen"));
+  field.append(el("span", null, t("agentNameLabel")));
   const name = document.createElement("input");
   name.type = "text";
   name.autocomplete = "off";
@@ -4570,10 +5241,10 @@ function openAgentForm() {
   const notifyBox = document.createElement("input");
   notifyBox.type = "checkbox";
   notifyBox.checked = true;
-  notify.append(notifyBox, el("span", null, "Send mig en mail, når nye opslag matcher"));
-  const submit = el("button", "btn agent-submit", "Gem");
+  notify.append(notifyBox, el("span", null, t("agentNotify")));
+  const submit = el("button", "btn agent-submit", t("save"));
   submit.type = "button";
-  const cancel = el("button", "btn", "Annullér");
+  const cancel = el("button", "btn", t("cancel"));
   cancel.type = "button";
   cancel.addEventListener("click", closeAgentForm);
   const actions = el("div", "agent-actions");
@@ -4831,6 +5502,13 @@ if (remembered(PANEL_KEY) === "1") document.body.classList.add("filters-hidden")
 const hoodsBox = $("#hoods");
 for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
 
+// Every label the markup ships is Danish; this is where the page becomes the
+// visitor's language, before the first request and before restore() opens a
+// view. It runs again on every view and language change. The count line is
+// not chrome — it is written per answer — so its placeholder is set here
+// rather than carried in the markup and re-stamped over a live count.
+paintChrome();
+updateSummary(null);
 restore(boot);
 // A ticked optional row (hus, anneks, kolonihavehus) must be visible even
 // while its count is zero.
@@ -4849,9 +5527,9 @@ if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium"))
 if (boot.get("login") === "fejl") {
   const failed = el("div", "notice");
   failed.setAttribute("role", "alert");
-  failed.append(el("strong", null, "Login mislykkedes eller blev afbrudt"));
-  failed.append(el("p", null, "Der blev ikke logget ind. Prøv igen med knappen øverst."));
-  const dismiss = el("button", "btn", "OK");
+  failed.append(tEl("strong", null, "loginFailedTitle"));
+  failed.append(tEl("p", null, "loginFailedBody"));
+  const dismiss = tEl("button", "btn", "ok");
   dismiss.addEventListener("click", () => failed.remove());
   failed.append(dismiss);
   $("#cards").before(failed);
