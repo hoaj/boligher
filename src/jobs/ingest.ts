@@ -48,6 +48,25 @@ const FLOOR_MS = 20 * 60_000;
 /** First run for a group has no watermark — how far back to reach. */
 const COLD_START = "14 days";
 
+/**
+ * How many posts that first run may buy. Ten, not RESULTS_LIMIT: a new group
+ * is unproven ground — it can turn out private, off-topic or an agency feed —
+ * and fourteen days of a busy group is 300 posts at $1.50 before anyone has
+ * looked at one of them. The actor truncates newest-first, so ten buys the ten
+ * most recent posts for $0.05.
+ *
+ * Nothing is lost that steady state would have caught: the watermark advances
+ * to the NEWEST post of the batch, so the run after it continues from there
+ * and only the older tail inside the cold window is skipped. That tail is what
+ * costs money and is worth least — it ages out of FRESH_DAYS soonest.
+ */
+const COLD_START_LIMIT = 10;
+
+/** A cold start is capped hard; a group with a watermark is not. */
+export function limitFor(state: IngestState): number {
+  return state.lastPostAt ? RESULTS_LIMIT : COLD_START_LIMIT;
+}
+
 /** The one cycle a day that also mails, reads cost and prunes photos. */
 const DAILY_JOBS_UTC_HOUR = 5;
 
@@ -72,7 +91,10 @@ export function sinceFor(state: IngestState): string {
 async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<FacebookGroupPost[]> {
   const state = await getWatermark(groupUrl);
   const since = sinceFor(state);
-  console.log(`[fetch] ${groupUrl}\n        since ${since}${state.lastPostAt ? "" : " (cold start)"}`);
+  const limit = limitFor(state);
+  console.log(
+    `[fetch] ${groupUrl}\n        since ${since}${state.lastPostAt ? "" : ` (cold start, max ${limit} posts)`}`,
+  );
 
   // waitSecs, because apify-client otherwise waits forever and Railway skips a
   // cron slot while the previous container is still Active — one hung run
@@ -82,7 +104,7 @@ async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<Facebo
   const run = await client.actor(ACTOR_ID).call(
     {
       startUrls: [{ url: groupUrl }],
-      resultsLimit: RESULTS_LIMIT,
+      resultsLimit: limit,
       viewOption: "CHRONOLOGICAL",
       onlyPostsNewerThan: since,
     },
@@ -97,9 +119,11 @@ async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<Facebo
   const { items } = await client.dataset<FacebookGroupPost>(run.defaultDatasetId).listItems();
   // The only place the watermark advances past posts we never stored: the
   // batch truncates newest-first, so the middle of the gap is lost for good.
-  // Without this line a truncated run looks exactly like a busy one.
-  if (items.length >= RESULTS_LIMIT) {
-    console.warn(`[fetch] ${groupUrl} TRUNCATED at ${RESULTS_LIMIT} — older posts in this window were dropped`);
+  // Without this line a truncated run looks exactly like a busy one. A cold
+  // start is exempt: hitting COLD_START_LIMIT is the point of it, and the line
+  // above already says so.
+  if (state.lastPostAt && items.length >= limit) {
+    console.warn(`[fetch] ${groupUrl} TRUNCATED at ${limit} — older posts in this window were dropped`);
   }
   console.log(`[fetch] ${items.length} posts returned`);
   return items;

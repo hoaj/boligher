@@ -545,8 +545,10 @@ the old file lacks silently falls back to the body font.
 ## Known and deliberately unfixed
 
 - Group identity is a URL in `src/config.ts` while watermarks key on the same
-  URL in `ingest_state`. Renaming a group orphans its watermark and triggers a
-  14-day cold start. A stable group id would be the fix.
+  URL in `ingest_state`. Renaming a group orphans its watermark and cold-starts
+  it. Since `COLD_START_LIMIT` that costs $0.05 rather than $1.50, but it now
+  *loses* the group's recent backlog instead of re-buying it: only the newest 10
+  posts come back. A stable group id would be the fix.
 - `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
   today, but it grows with the archive.
 - `contact_method` is extracted and stored but nothing reads it: the detail

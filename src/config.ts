@@ -8,8 +8,9 @@ export const ACTOR_ID = "apify~facebook-groups-scraper";
  * housing-posts, `fb_scraper/const/links.ts`, tested Oct 2023) marked "brug".
  * The mix is intentional: the kollektiv group only ever yields rooms, so the
  * whole-home groups keep the site from being rooms-only. A new group has no
- * watermark and cold-starts ~14 days back, capped at RESULTS_LIMIT — well
- * under a dollar — and a group that yields nothing costs one empty Apify call.
+ * watermark and cold-starts ~14 days back but buys at most COLD_START_LIMIT
+ * posts (`jobs/ingest.ts`) — $0.05, not a backfill — and a group that yields
+ * nothing costs one empty Apify call. Steady state begins on the second run.
  */
 export const GROUP_URLS = [
   // Kollektiver i København — rooms in shared homes
@@ -31,6 +32,10 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/276651505784150",
   "https://www.facebook.com/groups/903433176531524",
   "https://www.facebook.com/groups/714147912053272",
+  // Added 2026-08-18 on request, not from the 2023 list, and its name does not
+  // resolve logged-out either. Name it in GROUP_NAMES once fetched posts reveal
+  // what it is; drop it if it stays empty or duplicates an active group.
+  "https://www.facebook.com/groups/464693685033283",
 ];
 
 /**
