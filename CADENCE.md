@@ -10,8 +10,8 @@ answer and most of the intuitions are wrong.
 |---|---|
 | Cron | `0 7-22 * * *` UTC — hourly inside a 16-hour window, 16 cycles a day, all 10 groups every cycle |
 | The window in Danish time | 09–00 in summer, 08–23 in winter |
-| Window lower bound | `min(watermark + 1s, last_run_at − FLOOR_MS)`, `FLOOR_MS` = 20 min |
-| Apify | ~$344/yr, ~$28.7/mo |
+| Window lower bound | `min(watermark + 1s, last_run_at − FLOOR_MS)`, `FLOOR_MS` = 0 — nothing is re-bought |
+| Apify | ~$329/yr, ~$27.4/mo |
 | Mean listing age at first appearance | 0.75 h for a post made inside the window, 1.1 h across the whole day — modelled on the real posting histogram until the window has run 48 h |
 | Daily jobs (mail, cost, prune) | only on the hour-07 UTC cycle — the window's first slot |
 
@@ -33,30 +33,34 @@ Three terms, and only one of them grows with cadence:
 
 ```
 base    148.5 billed posts/day × $0.005 × 365           = $271/yr   fixed
-re-bill cycles/day × 0.51 posts × $0.005 × 365          = $0.93/yr per cycle
+re-bill (none — FLOOR_MS = 0 since 2026-08-18)          = $0
 run fee cycles/day × 10 groups × $0.001 × 365           = $3.65/yr per cycle
 ```
 
-**One extra daily cycle across all 10 groups costs $4.58/yr.** That is the whole
+**One extra daily cycle across all 10 groups costs $3.65/yr.** That is the whole
 model. Everything below is arithmetic on that number.
 
-The re-bill term stays flat per cycle because `FLOOR_MS` is measured from
-`last_run_at`, not from the watermark. The re-bought slice is the ~6 minutes
-between the floor (20 min) and the actor's visibility horizon (12–16 min), and
-it does not care how often the cron fires. Under the old `watermark − 6h`
-overlap it was 40–66 posts a night and would have multiplied by cadence — a
-16-cycle schedule is cheaper than the old daily one for exactly this reason.
+There is no re-bill term any more. `FLOOR_MS` was 20 minutes until 2026-08-18
+and re-bought the ~6 minutes between itself and the actor's visibility horizon,
+about $0.93/yr per daily cycle; at zero the window opens at the watermark and
+buys nothing twice. What that gives up is in "Evidence behind the floor" below.
+
+The floor is still measured from `last_run_at` rather than the watermark, so a
+future non-zero value cannot re-buy a quiet group's busiest hours. A watermark
+can be days old, and subtracting from it is what the old `watermark − 6h`
+overlap did, at 40–66 already-known posts a night — that one multiplied with
+cadence, which is why the clock anchor matters even at zero.
 
 ## What each cadence costs
 
 | Cadence | Cycles/day | $/yr | $/mo | Under the $29 ceiling? | Mean listing age |
 |---|---:|---:|---:|---|---:|
-| every 3 h | 8 | $308 | $25.6 | yes | 1.75 h |
-| every 2 h — until Aug 2026 | 12 | $326 | $27.2 | yes | 1.21 h |
-| every 90 min | 16 | $344 | $28.7 | yes, barely | 1.00 h |
-| **every hour, 07–22 UTC — current** | **16** | **$344** | **$28.7** | **yes, barely** | **0.75 h in the window, 1.1 h overall** |
-| every hour, flat | 24 | $381 | $31.7 | **no** | 0.75 h |
-| every 30 min | 48 | $491 | $40.9 | **no** | 0.50 h |
+| every 3 h | 8 | $300 | $25.0 | yes | 1.75 h |
+| every 2 h — until Aug 2026 | 12 | $315 | $26.2 | yes | 1.21 h |
+| every 90 min | 16 | $329 | $27.4 | yes | 1.00 h |
+| **every hour, 07–22 UTC — current** | **16** | **$329** | **$27.4** | **yes** | **0.75 h in the window, 1.1 h overall** |
+| every hour, flat | 24 | $359 | $29.9 | **no** | 0.75 h |
+| every 30 min | 48 | $446 | $37.2 | **no** | 0.50 h |
 
 For a flat cadence mean age is `cycle/2 + 0.25 h`; the quarter hour is the
 actor's visibility horizon and no cadence removes it.
@@ -64,14 +68,14 @@ actor's visibility horizon and no cadence removes it.
 **Only one row is not flat, and it is the one we run.** A window buys hourly
 freshness at 90-minute money: cost counts cycles, not spacing, so 16 cycles
 crammed into 07–22 UTC bill exactly what 16 evenly spread ones do, while flat
-hourly needs 24 and lands $33/yr over the ceiling. The price is paid by posts
+hourly needs 24 and lands $11/yr over the ceiling. The price is paid by posts
 made at night, which wait for the 07 cycle instead of the next one. Measured
 over the last 60 days of `posts`, **7.7% of Facebook posts are stamped between
 22 and 06 UTC** and 92.3% fall inside the window — so the window covers where
 the corpus actually is, and the 1.1 h overall mean is 0.75 h for nine posts in
 ten and a night's wait for the tenth.
 
-Flat 90 min is the other way to spend the same $344: 1.00 h for everyone,
+Flat 90 min is the other way to spend the same $329: 1.00 h for everyone,
 nobody at 0.75 h. Choosing between them is a judgement about who is reading at
 03:00, not an arithmetic question — the bill is identical.
 
@@ -104,8 +108,8 @@ and a tenth group makes run fees larger for the flat schedule too:
 
 | | Tiered 30 min | Flat 90 min |
 |---|---:|---:|
-| $/yr | $362 | **$344** |
-| $/mo | $30.1 | **$28.7** |
+| $/yr | $362 | **$329** |
+| $/mo | $30.1 | **$27.4** |
 | Mean listing age | 1.05 h | **1.00 h** |
 | Config surface | a per-group interval table + a modulo test in `fetchGroup` | one cron string |
 
@@ -143,8 +147,8 @@ expectation is all the detection there is.
 Do it before the cron, not after. Order matters: an over-limit account fails
 runs, and a failed run leaves the watermark alone but does not tell anyone.
 
-30-minute cadence needs roughly $40/mo of headroom. Budget ~$490/yr, up from
-$344 — a 42% increase for 0.6 h of freshness on listings that stay visible for
+30-minute cadence needs roughly $40/mo of headroom. Budget ~$450/yr, up from
+$329 — a 37% increase for 0.6 h of freshness on listings that stay visible for
 14 days. Decide whether that trade is worth it before spending an evening on
 the code.
 
@@ -178,14 +182,15 @@ does not overlap, it silently costs the next hour.
   16384 MB of actor memory and each run asks for 4096. A fifth simultaneous
   launch is rejected outright, which is how two groups once went silently
   unfetched every night. `src/db/pg.ts` also caps the PG pool at 5.
-- **`FLOOR_MS` in response to cadence.** It is sized to the actor's visibility
-  horizon, which is a property of Facebook and does not change when the cron
-  does. It costs ~$1.86/yr per minute above the horizon. The one reason to
-  raise it is the canary below failing.
+- **`FLOOR_MS` in response to cadence.** It is zero, and if it is ever raised
+  again it should be sized to the actor's visibility horizon — a property of
+  Facebook that does not change when the cron does. It costs ~$1.86/yr per
+  minute above the horizon. The one reason to raise it is the canary below
+  failing, or listings going missing with no trace.
 - **The date filter.** Dropping `onlyPostsNewerThan` bills $0.0039/post instead
   of $0.005, but then every cycle pays `resultsLimit` whether or not anything is
   new: $821/yr at 12 cycles, and unlike the base term it multiplies with
-  cadence — against $344 today.
+  cadence — against $329 today.
 
 ## The canary
 
@@ -220,7 +225,7 @@ group needs to change.
 Adjust the `120 minutes` threshold to roughly the cycle length plus an hour, and
 the hour clause to the window itself, when the cadence changes.
 
-## Evidence behind the 20-minute floor
+## Evidence behind the floor
 
 - The actor returns posts **strictly newest-first**: 0 inversions in 200 posts
   fetched with no date filter, 15 Aug 2026.
@@ -236,6 +241,15 @@ the hour clause to the window itself, when the cadence changes.
   it was written.
 
 An inversion can never exceed the spread of the indexing delay, and 20 minutes
-covers the entire observed spread. Setting `FLOOR_MS = 0` would save $11/yr and
-would probably never lose a post; it is kept because the loss is silent and
-permanent and $11 is below the noise in the bill.
+covered the entire observed spread.
+
+**The floor was set to 0 on 2026-08-18.** The evidence above is why that is
+defensible: 0 inversions in 749 warm-run posts, and the single late arrival in
+1096 cold-start posts was a 1-minute race at the scrape instant. It saves
+$14.9/yr at 16 cycles. What it costs is that the one failure mode left — a post
+made visible after a post written later than it — is now silent and permanent
+rather than absorbed. Nothing logs a post that was never fetched.
+
+If listings are reported missing with no trace, raise this first: 8 minutes
+covers the measured spread, 20 was the old belt-and-braces value. Re-run the
+canary before and after, because that is the only instrument that would see it.
