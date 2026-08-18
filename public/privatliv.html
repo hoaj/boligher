@@ -167,7 +167,7 @@
 <header class="site-header">
   <a class="brand wordmark" href="/">boligher</a>
   <nav class="view-nav" aria-label="Visning">
-    <a href="/">Opslag</a>
+    <a href="/">Lejemål</a>
     <a href="/?view=priser">Prisudvikling</a>
   </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
@@ -178,70 +178,192 @@
   </div>
 </header>
 <main>
-  <h1>Privatlivspolitik</h1>
-  <p class="updated">Senest opdateret 12. august 2026</p>
+  <h1 data-i18n="policyTitle"></h1>
+  <p class="updated"><span data-i18n="updatedLabel"></span> <time id="updatedAt" datetime="2026-08-12"></time></p>
 
-  <p class="lead">boligher samler boligopslag fra offentlige Facebook-grupper i
-  Storkøbenhavn og lader dig filtrere dem. Du kan oprette en konto for at gemme
-  søgninger og for at oprette dine egne udlejningsopslag. Denne politik
-  beskriver, hvilke oplysninger vi behandler, og hvorfor.</p>
+  <p class="lead" data-i18n="lead"></p>
 
-  <h2>Hvem er dataansvarlig</h2>
-  <p>boligher drives som et privat projekt. Har du spørgsmål til dine
-  oplysninger, eller vil du have din konto slettet, så skriv til
-  <a href="mailto:andreas220495@gmail.com">andreas220495@gmail.com</a>.</p>
+  <h2 data-i18n="controllerTitle"></h2>
+  <p><span data-i18n="controllerBody"></span> <a href="mailto:andreas220495@gmail.com">andreas220495@gmail.com</a>.</p>
 
-  <h2>Hvilke oplysninger vi behandler</h2>
+  <h2 data-i18n="dataTitle"></h2>
   <dl>
-    <dt>Når du logger ind (Google)</dt>
-    <dd>Vi modtager dit navn, din mailadresse og et bruger-id fra den tjeneste,
-    du logger ind med. Det bruges til at genkende din konto. Vi henter ikke dine
-    venner, billeder, opslag eller andre oplysninger fra din profil.</dd>
+    <dt data-i18n="loginDt"></dt>
+    <dd data-i18n="loginDd"></dd>
 
-    <dt>Når du gemmer en søgning</dt>
-    <dd>Vi gemmer de søgekriterier, du vælger, sammen med din konto, og bruger
-    din bekræftede mailadresse til at sende dig en daglig mail, når nye opslag
-    matcher. Du kan til enhver tid slå mailen fra, slette søgningen eller
-    afmelde mailen via linket i bunden af hver mail.</dd>
+    <dt data-i18n="agentDt"></dt>
+    <dd data-i18n="agentDd"></dd>
 
-    <dt>Når du opretter et udlejningsopslag</dt>
-    <dd>Det, du skriver i opslaget — beskrivelse, pris, område, billeder og de
-    kontaktoplysninger, du selv angiver — vises offentligt på boligher. Del kun
-    kontaktoplysninger, du er indforstået med at vise frem.</dd>
+    <dt data-i18n="listingDt"></dt>
+    <dd data-i18n="listingDd"></dd>
 
-    <dt>For at holde dig logget ind</dt>
-    <dd>Vi sætter én nødvendig cookie med en tilfældig sessionsnøgle. Der er
-    ingen sporings- eller analysecookies og ingen tredjepartsannoncering.</dd>
+    <dt data-i18n="cookieDt"></dt>
+    <dd data-i18n="cookieDd"></dd>
   </dl>
 
-  <h2>Hvem vi deler oplysninger med</h2>
-  <p>Vi sælger ikke dine oplysninger. Vi bruger nogle databehandlere til at drive
-  tjenesten:</p>
+  <h2 data-i18n="sharingTitle"></h2>
+  <p data-i18n="sharingLede"></p>
   <ul>
-    <li><strong>Google og Meta (Facebook)</strong> — login, når du vælger at
-    bruge dem.</li>
-    <li><strong>Resend</strong> — udsendelse af mails (bekræftelses- og
-    mails om gemte søgninger).</li>
-    <li><strong>DeepInfra</strong> — automatisk kontrol af udlejningsopslag for
-    spam; modtager opslagets tekst, ikke din konto.</li>
-    <li><strong>Railway</strong> — hosting af server og database.</li>
-    <li><strong>Cloudflare</strong> — levering af siden og DNS.</li>
+    <!-- Kun det første navn har en nøgle: firmanavne oversættes ikke, og her er
+         det alene "og" der skal skifte sprog. -->
+    <li><strong data-i18n="procAuthName"></strong> <span data-i18n="procAuth"></span></li>
+    <li><strong>Resend</strong> <span data-i18n="procMail"></span></li>
+    <li><strong>DeepInfra</strong> <span data-i18n="procSpam"></span></li>
+    <li><strong>Railway</strong> <span data-i18n="procHosting"></span></li>
+    <li><strong>Cloudflare</strong> <span data-i18n="procCdn"></span></li>
   </ul>
 
-  <h2>Hvor længe vi gemmer oplysningerne</h2>
-  <p>Din konto og dens indhold gemmes, indtil du beder om at få den slettet.
-  Boligopslag fra Facebook vises, så længe de er aktuelle, og fjernes automatisk,
-  når de er forældede.</p>
+  <h2 data-i18n="retentionTitle"></h2>
+  <p data-i18n="retentionBody"></p>
 
-  <h2>Dine rettigheder</h2>
-  <p>Du har ret til at få indsigt i, rette eller slette de oplysninger, vi har om
-  dig, og til at trække dit samtykke tilbage. Skriv til adressen ovenfor, så
-  hjælper vi dig. Du kan også klage til Datatilsynet.</p>
+  <h2 data-i18n="rightsTitle"></h2>
+  <p data-i18n="rightsBody"></p>
 
-  <h2>Ændringer</h2>
-  <p>Ændrer vi denne politik væsentligt, opdaterer vi datoen øverst.</p>
+  <h2 data-i18n="changesTitle"></h2>
+  <p data-i18n="changesBody"></p>
 </main>
 <script>
+/**
+ * Ordbogen, i samme form som public/konto.html:
+ *   T[lang][key] er en streng. t() slår op i det valgte sprog, falder tilbage
+ *   til dansk og derefter til nøglen selv — der kan aldrig stå "undefined" på
+ *   skærmen. Dansk er kildesproget: en engelsk streng må mangle, en dansk må
+ *   ikke.
+ *
+ * Prosaen ligger i T og ikke som to sæt markup, selv om den er det meste af
+ * siden: headerens aria-label kan ikke skrives i to sprog i markup, så siden
+ * skal have T og t() under alle omstændigheder, og ét maleri drifter mindre end
+ * to mekanismer på samme side. Prisen er, at teksten kun findes i JS — resten
+ * af sitet bygger alligevel hver side derfra.
+ *
+ * "lejemål"/"listing" er annoncen på boligher, "opslag"/"post" den oprindelige
+ * Facebook-post. De to har hver sin nøgle og må ikke bytte plads.
+ */
+const T = {
+  da: {
+    /* --- header: samme nøgler og samme tekst som public/konto.html --- */
+    navView: "Visning",
+    navListings: "Lejemål",
+    navPrices: "Prisudvikling",
+    navCreate: "Opret lejemål",
+    navAccount: "Konto",
+    navMenu: "Menu",
+
+    policyTitle: "Privatlivspolitik",
+    updatedLabel: "Senest opdateret",
+    lead: "boligher samler boligopslag fra offentlige Facebook-grupper i Storkøbenhavn og lader dig filtrere dem. Du kan oprette en konto for at gemme søgninger og for at oprette dine egne lejemål. Denne politik beskriver, hvilke oplysninger vi behandler, og hvorfor.",
+
+    controllerTitle: "Hvem er dataansvarlig",
+    controllerBody: "boligher drives som et privat projekt. Har du spørgsmål til dine oplysninger, eller vil du have din konto slettet, så skriv til",
+
+    dataTitle: "Hvilke oplysninger vi behandler",
+    loginDt: "Når du logger ind (Google)",
+    loginDd: "Vi modtager dit navn, din mailadresse og et bruger-id fra den tjeneste, du logger ind med. Det bruges til at genkende din konto. Vi henter ikke dine venner, billeder, opslag eller andre oplysninger fra din profil.",
+    agentDt: "Når du gemmer en søgning",
+    agentDd: "Vi gemmer de søgekriterier, du vælger, sammen med din konto, og bruger din bekræftede mailadresse til at sende dig en daglig mail, når nye lejemål matcher. Du kan til enhver tid slå mailen fra, slette søgningen eller afmelde mailen via linket i bunden af hver mail.",
+    listingDt: "Når du opretter et lejemål",
+    listingDd: "Det, du skriver i lejemålet — beskrivelse, pris, område, billeder og de kontaktoplysninger, du selv angiver — vises offentligt på boligher. Del kun kontaktoplysninger, du er indforstået med at vise frem.",
+    cookieDt: "For at holde dig logget ind",
+    cookieDd: "Vi sætter én nødvendig cookie med en tilfældig sessionsnøgle. Der er ingen sporings- eller analysecookies og ingen tredjepartsannoncering.",
+
+    sharingTitle: "Hvem vi deler oplysninger med",
+    sharingLede: "Vi sælger ikke dine oplysninger. Vi bruger nogle databehandlere til at drive tjenesten:",
+    procAuthName: "Google og Meta (Facebook)",
+    procAuth: "— login, når du vælger at bruge dem.",
+    procMail: "— udsendelse af mails (bekræftelsesmails og mails om gemte søgninger).",
+    procSpam: "— automatisk kontrol af lejemål for spam; modtager lejemålets tekst, ikke din konto.",
+    procHosting: "— hosting af server og database.",
+    procCdn: "— levering af siden og DNS.",
+
+    retentionTitle: "Hvor længe vi gemmer oplysningerne",
+    retentionBody: "Din konto og dens indhold gemmes, indtil du beder om at få den slettet. Boligopslag fra Facebook vises, så længe de er aktuelle, og fjernes automatisk, når de er forældede.",
+
+    rightsTitle: "Dine rettigheder",
+    rightsBody: "Du har ret til at få indsigt i, rette eller slette de oplysninger, vi har om dig, og til at trække dit samtykke tilbage. Skriv til adressen ovenfor, så hjælper vi dig. Du kan også klage til Datatilsynet.",
+
+    changesTitle: "Ændringer",
+    changesBody: "Ændrer vi denne politik væsentligt, opdaterer vi datoen øverst.",
+  },
+  en: {
+    navView: "View",
+    navListings: "Listings",
+    navPrices: "Price trend",
+    navCreate: "Post a listing",
+    navAccount: "Account",
+    navMenu: "Menu",
+
+    policyTitle: "Privacy policy",
+    updatedLabel: "Last updated",
+    lead: "boligher collects housing posts from public Facebook groups in greater Copenhagen and lets you filter them. You can create an account to save searches and to post listings of your own. This policy describes what information we process, and why.",
+
+    controllerTitle: "Who is the data controller",
+    controllerBody: "boligher is run as a private project. If you have questions about your information, or want your account deleted, write to",
+
+    dataTitle: "What information we process",
+    loginDt: "When you log in (Google)",
+    loginDd: "We receive your name, your email address and a user id from the service you log in with. It is used to recognise your account. We do not fetch your friends, photos, posts or any other information from your profile.",
+    agentDt: "When you save a search",
+    agentDd: "We store the search criteria you choose together with your account, and use your confirmed email address to send you a daily mail when new listings match. You can turn the mail off, delete the search or unsubscribe via the link at the bottom of every mail at any time.",
+    listingDt: "When you post a listing",
+    listingDd: "What you write in the listing — description, price, area, photos and the contact details you enter yourself — is shown publicly on boligher. Only share contact details you are willing to show publicly.",
+    cookieDt: "To keep you logged in",
+    cookieDd: "We set one strictly necessary cookie holding a random session key. There are no tracking or analytics cookies and no third-party advertising.",
+
+    sharingTitle: "Who we share information with",
+    sharingLede: "We do not sell your information. We use a few data processors to run the service:",
+    procAuthName: "Google and Meta (Facebook)",
+    procAuth: "— login, when you choose to use them.",
+    procMail: "— sending mail (confirmation mail and mail about saved searches).",
+    procSpam: "— automatic spam checking of listings; receives the listing's text, not your account.",
+    procHosting: "— hosting for the server and the database.",
+    procCdn: "— delivery of the site and DNS.",
+
+    retentionTitle: "How long we keep the information",
+    retentionBody: "Your account and its contents are kept until you ask to have it deleted. Housing posts from Facebook are shown for as long as they are current, and are removed automatically once they are out of date.",
+
+    rightsTitle: "Your rights",
+    rightsBody: "You have the right to access, rectify or erase the information we hold about you, and to withdraw your consent. Write to the address above and we will help you. You can also complain to Datatilsynet (the Danish Data Protection Agency).",
+
+    changesTitle: "Changes",
+    changesBody: "If we change this policy materially, we update the date at the top.",
+  },
+};
+
+const $ = (s) => document.querySelector(s);
+
+/** The <head> script already resolved it; this is only how the module reads it. */
+const LANG = document.documentElement.lang === "en" ? "en" : "da";
+
+/* Ingen {navn} i nogen af sidens strenge, så opslaget er hele t(). */
+const t = (key) => T[LANG]?.[key] ?? T.da[key] ?? key;
+
+/* Datoen er data og står i markup; kun formen følger sproget — "12. august
+   2026" er ikke engelsk. Siden har ingen sprogvælger, så sproget kan ikke
+   skifte uden en reload, og formatteren bygges derfor kun én gang. */
+const dateFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", {
+  day: "numeric", month: "long", year: "numeric",
+});
+
+/* Headeren er det ene stykke tekst siden deler med resten af sitet, og aria-label
+   kan ikke stå i to sprog i markup, så den males herfra. */
+function paintChrome() {
+  $(".view-nav").setAttribute("aria-label", t("navView"));
+  $('.view-nav a[href="/"]').textContent = t("navListings");
+  $('.view-nav a[href="/?view=priser"]').textContent = t("navPrices");
+  $("#burger").setAttribute("aria-label", t("navMenu"));
+  $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#userNav a[href="/konto"]').textContent = t("navAccount");
+}
+paintChrome();
+
+document.title = `${t("policyTitle")} — boligher`;
+for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+
+/* Dagen parses i hånden, så en negativ UTC-offset ikke kan flytte den. */
+const updatedAt = $("#updatedAt");
+const [year, month, day] = updatedAt.dateTime.split("-").map(Number);
+updatedAt.textContent = dateFmt.format(new Date(year, month - 1, day));
+
   // The popover does the opening, closing, Escape and focus-return; only the
   // invoker's aria-expanded is not mapped in every engine that ships it.
   const burger = document.getElementById("burger");
