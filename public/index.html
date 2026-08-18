@@ -1450,6 +1450,14 @@
        number that would have to be kept in step by hand; the safe-area inset is
        already inside it, from the padding above. */
     body { padding-bottom: calc(var(--listhead-h) + 12px); }
+    /* Room in the flow is not room on the screen: the browser scrolls a newly
+       focused element only just inside the viewport, and the foot of the
+       viewport is now the bar. Tabbing down the list put every card title
+       behind it — the card's outline showed above the bar while the title it
+       named was hidden. scroll-padding on the scroll container is the one place
+       that band is declared taken, so it covers the presses this page never
+       sees: focus, the skip link, an #id in the address bar. */
+    :root { scroll-padding-bottom: calc(var(--listhead-h) + 12px); }
     /* Only the header is overhead now. */
     #cards,
     #chart { scroll-margin-top: calc(var(--header-h) + 8px); }
@@ -1858,9 +1866,14 @@
            say nowhere. Absent, not disabled, while nothing is filtering: there
            is nothing to save, and a permanently greyed control is a promise
            the row keeps having to explain. It can leave and return without
-           moving anything, because the Filtre chip beside it is 36px tall and
-           always on the row — the bar's height is that chip's, at both widths,
-           so nothing shifts under the finger that sets the first filter. See
+           moving anything under the thumb, because on a phone the row it
+           shares is the Filtre chip's 36px and the second row is the count's:
+           measured unchanged at 320, 360, 375, 390 and 430px as the first
+           filter goes on and comes off again. Between 861 and ~945px the row
+           does gain a line on the first filter, but that is the chips box and
+           the badge's own "(1)": reserving this chip's box leaves 900-920px
+           wrapping just the same, and there is no thumb on a bar that sits
+           under the header. See
            syncListheadActions(). "Nulstil søgning" used to stand here and does
            not any more: a filter is dropped by pressing its own chip, and the
            overlay keeps the spelled-out reset within reach of the thumb that is
@@ -2522,8 +2535,10 @@ const agentSaveEl = $("#agentSave");
  * Off the row entirely while nothing is filtering — the same rule
  * syncAgentForm() and POST /api/agents already enforce, said by absence rather
  * than by a chip that is permanently there and permanently dead. It costs no
- * layout: the Filtre chip on the same row is 36px tall and never leaves, so the
- * bar's height is the same with the save chip and without it.
+ * layout on a phone, which is where the bar is under the thumb: the Filtre chip
+ * shares its row, is 36px tall and never leaves, so the bar measures the same
+ * with the save chip and without it. See the markup for the one band where the
+ * row does gain a line — and why reserving this chip's box does not close it.
  */
 function syncListheadActions() {
   agentSaveEl.hidden = !filterParams().toString();
@@ -3876,11 +3891,12 @@ function renderAccount() {
 }
 
 /**
- * The one trigger, the chip beside "Nulstil søgning". It used to have a twin in
- * the header, which is gone: saving is an action on the filters currently on
- * screen, so it belongs where they are — and the header copy was a dead end
- * anyway on the one state the chip does not cover, a page with no filter set,
- * where POST /api/agents refuses the submission regardless.
+ * The one trigger, the "Gem søgning" chip in the toolbar. It used to have a
+ * twin in the header, which is gone: saving is an action on the filters
+ * currently on screen, so it belongs where they are — and the header copy was a
+ * dead end anyway on the one state the chip does not cover, a page with no
+ * filter set, where the chip is off the row and POST /api/agents refuses the
+ * submission regardless.
  */
 function openSaveForm() {
   // The chip is only pressed on a page that has already rendered it, which is
@@ -3985,8 +4001,9 @@ function addSavedSearch(agent, select = true) {
 /**
  * The saved search the filters currently spell out, or null. Compared on the
  * canonical query string, which is what the server stored and what
- * filterParams() writes. Read by the dropdown below and by the toolbar's save
- * button, which turns into a delete on a match.
+ * filterParams() writes. Read by the dropdown below; the toolbar's save chip
+ * used to read it too and turn into a delete, which the dropdown's own rows
+ * take over.
  */
 function matchedSavedSearch() {
   if (savedRowEl.hidden) return null;
@@ -4007,10 +4024,10 @@ function syncSavedSelect() {
 }
 
 /**
- * The dropdown and the toolbar's save button read the same match, so they are
- * settled in one call — /api/agents answers after the first load(), and a
- * dropdown that had found its search beside a button still offering to save it
- * was the shape of that race.
+ * The dropdown's selection and the toolbar's save chip both follow the filters,
+ * so they are settled in one call — /api/agents answers after the first load(),
+ * and a dropdown that had found its search while the toolbar still showed the
+ * page unfiltered was the shape of that race.
  */
 function syncSaved() {
   syncSavedSelect();
@@ -4176,8 +4193,8 @@ function agentCreated(agent) {
   // Straight into the dropdown at the top of the panel, selected: that is where
   // the search is from now on, and the confirmation is standing right above it.
   addSavedSearch(agent);
-  // The filters now spell out a search that exists, so the toolbar's button is
-  // a delete from here on — nothing reloads on this path to settle it.
+  // The filters now spell out a search that exists, so the dropdown has to
+  // select it — nothing reloads on this path to settle it.
   syncSaved();
   agentFormEl.dataset.mode = "done";
   agentFormEl.replaceChildren();
@@ -4297,8 +4314,8 @@ function closeAgentForm() {
   agentFormEl.hidden = true;
   agentFormEl.replaceChildren();
   delete agentFormEl.dataset.mode;
-  // One writer for the button's label and its aria, so a close can never leave
-  // an aria-expanded on a button that has turned into "Slet søgning".
+  // One writer for the chip's presence and its aria, so a close can never leave
+  // an aria-expanded="true" behind on the button that opened the row.
   syncListheadActions();
   // The row opened the overlay on a narrow screen, so it takes it down again —
   // and that is what puts the frozen page offset back. No-op on a wide one.
