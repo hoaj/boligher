@@ -188,7 +188,9 @@ async function main(runStarted: Date): Promise<void> {
       totalFetched += posts.length;
       console.log(
         `[store] ${stats.inserted} new, ${stats.alreadyKnown} known, ` +
-          `${stats.duplicateListings} duplicate listings, ${stats.skipped} skipped`,
+          `${stats.duplicateListings} duplicate listings, ${stats.skipped} skipped` +
+          // Only when it fired: a zero every cycle trains the eye to skip the line.
+          (stats.blocked > 0 ? `, ${stats.blocked} blokeret` : ""),
       );
 
       // Only advance the watermark on a run that actually returned posts, and

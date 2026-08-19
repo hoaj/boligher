@@ -8,6 +8,35 @@ import type { FacebookGroupPost } from "./types";
 const MIN_HASH_LENGTH = 100;
 
 /**
+ * Domains whose presence disqualifies a post outright. These are referral sites
+ * that repost other people's homes behind their own funnel: the post is an ad
+ * for the funnel, the rent is bait, and the reader who clicks never reaches a
+ * landlord. Matching on the domain and not the bare word is deliberate -
+ * "boligskift" is ordinary Danish for moving house.
+ */
+const BLOCKED_DOMAINS = ["boligskift.dk"];
+
+const BLOCKED_RE = new RegExp(
+  `(?:^|[^a-z0-9-])(?:${BLOCKED_DOMAINS.map((d) => d.replaceAll(".", "\\.")).join("|")})(?![a-z0-9-])`,
+  "i",
+);
+
+/**
+ * Does the poster link to a blocked domain anywhere in their own content?
+ *
+ * The whole payload is searched rather than the body text, because the link is
+ * usually NOT in the text: of the 17 such posts in the corpus, all 17 carried
+ * it in `link` and only 9 in `text` - the rest sat in the attachment preview,
+ * where a text-only check would have missed them. Comments are excluded on
+ * purpose: they are written by other people, and a stranger dropping a referral
+ * link under an honest post must not delete that post from the site.
+ */
+export function linksToBlockedDomain(post: FacebookGroupPost): boolean {
+  const { topComments, comments, ...ownContent } = post as FacebookGroupPost & { comments?: unknown };
+  return BLOCKED_RE.test(JSON.stringify(ownContent));
+}
+
+/**
  * The listing body, which is not simply `post.text`.
  *
  * A reshare carries an empty top-level text and the listing on the shared post.
