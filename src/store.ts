@@ -1,5 +1,5 @@
 import { sql } from "./db/pg";
-import { contentHash, normalizeText, resolveListedAt, resolveText } from "./dedup";
+import { contentHash, linksToBlockedDomain, normalizeText, resolveListedAt, resolveText } from "./dedup";
 import { SCHEMA_VERSION } from "./schema";
 import {
   AUTHOR_SIMILARITY_THRESHOLD,
@@ -45,6 +45,10 @@ export interface IngestStats {
   inserted: number;
   alreadyKnown: number;
   skipped: number;
+  /** Posts refused for linking to a blocked referral domain. Counted apart from
+   *  `skipped` so a blocklist that starts eating the corpus is visible in the
+   *  cycle's own log rather than hidden inside "malformed". */
+  blocked: number;
   /** Posts that are a fresh copy of a listing already in the database. */
   duplicateListings: number;
 }
@@ -86,6 +90,7 @@ export async function upsertPosts(posts: FacebookGroupPost[]): Promise<IngestSta
     inserted: 0,
     alreadyKnown: 0,
     skipped: 0,
+    blocked: 0,
     duplicateListings: 0,
   };
   const now = new Date().toISOString();
@@ -100,6 +105,13 @@ export async function upsertPosts(posts: FacebookGroupPost[]): Promise<IngestSta
     const text = resolveText(post);
     if (!post.legacyId || !post.time || !text) {
       stats.skipped++;
+      continue;
+    }
+    // Refused at the door rather than filtered later: a post that never lands
+    // in `posts` costs no image download, no model call and no cluster slot,
+    // and there is nothing left to remember to exclude downstream.
+    if (linksToBlockedDomain(post)) {
+      stats.blocked++;
       continue;
     }
     if (batch.has(post.legacyId)) repeated++;

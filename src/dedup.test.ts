@@ -1,0 +1,57 @@
+import { describe as group, expect, test } from "bun:test";
+import { linksToBlockedDomain } from "./dedup";
+import type { FacebookGroupPost } from "./types";
+
+const post = (extra: Partial<FacebookGroupPost>): FacebookGroupPost => ({
+  legacyId: "1",
+  time: "2026-08-19T10:00:00.000Z",
+  text: "Skøn 2-værelses lejlighed udlejes",
+  ...extra,
+});
+
+group("linksToBlockedDomain", () => {
+  test("the link in the body text is caught", () => {
+    expect(linksToBlockedDomain(post({ text: "Kontakt udlejer https://boligskift.dk/2100-kobenhavn-o/x" }))).toBe(true);
+  });
+
+  // The corpus case that a text-only check missed: 17 of 17 such posts carried
+  // the domain in `link`, only 9 in `text`.
+  test("the link in the attachment preview is caught, not just the text", () => {
+    expect(linksToBlockedDomain(post({ link: "https://boligskift.dk/bolig/123" }))).toBe(true);
+    expect(
+      linksToBlockedDomain(post({ attachments: [{ large_share_image: { uri: "https://boligskift.dk/img.png" } }] })),
+    ).toBe(true);
+  });
+
+  test("a bump carrying the original listing underneath is caught", () => {
+    expect(
+      linksToBlockedDomain(post({ text: "Stadig ledig!", sharedPost: { text: "Se den på boligskift.dk/x" } })),
+    ).toBe(true);
+  });
+
+  // The rule that keeps the blocklist from being a weapon: a stranger must not
+  // be able to delete someone else's honest post by commenting a link on it.
+  test("a link in someone else's comment does not block the post", () => {
+    expect(
+      linksToBlockedDomain(post({ topComments: [{ text: "prøv https://boligskift.dk/x" }] })),
+    ).toBe(false);
+  });
+
+  // "boligskift" is ordinary Danish for moving house.
+  test("the plain Danish word is not the domain", () => {
+    expect(linksToBlockedDomain(post({ text: "Vi står over for et boligskift til foråret" }))).toBe(false);
+  });
+
+  test("a domain that merely ends the same way is not blocked", () => {
+    expect(linksToBlockedDomain(post({ text: "se notboligskift.dk" }))).toBe(false);
+    expect(linksToBlockedDomain(post({ text: "se boligskift.dkx" }))).toBe(false);
+  });
+
+  test("a subdomain of the blocked domain is blocked", () => {
+    expect(linksToBlockedDomain(post({ link: "https://www.boligskift.dk/x" }))).toBe(true);
+  });
+
+  test("an ordinary post is untouched", () => {
+    expect(linksToBlockedDomain(post({ text: "Værelse i kollektiv på Nørrebro, 4.500 kr." }))).toBe(false);
+  });
+});
