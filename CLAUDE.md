@@ -108,8 +108,15 @@ would fail every extraction in a subtler way than a timeout.
 **Live override, set 2026-08-19:** the worker runs `BOLIGHER_MODEL =
 google/gemma-3-27b-it`, so production is NOT on the model this file argues for
 above. Measured on the real schema that day it was 3/4 with every field correct,
-against 0/4 for the hung default. Revert once DeepInfra serves
-`google/gemma-4-31B-it` again — probe it first, then
+against 0/4 for the hung default.
+
+**Do not test the revert with a ping.** Later the same day the default answered a
+40-token chat request in 431 ms and still failed 0/4 on the real extraction call,
+every one timing out at 90 s: DeepInfra was serving the model for plain
+completions while its `json_schema` path stayed dead. A green ping would have
+sent the corpus back to a model that extracts nothing. The only valid test is a
+`generateObject` with the real `listingSchema` and `SYSTEM_PROMPT` on a handful
+of posts — 4 of 4, not 1 of 1. Then:
 
 ```sh
 railway variable delete BOLIGHER_MODEL --service worker \
