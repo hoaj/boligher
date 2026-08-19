@@ -16,7 +16,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -144,24 +144,87 @@
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
   }
 
+  /* Every distance on this page is a gap on a flex column, so a paragraph added
+     or removed cannot leave a stray margin behind. */
   main {
+    display: flex; flex-direction: column; gap: 24px;
     max-width: 720px; margin: 0 auto;
     padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
   }
-  h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
-  .updated { margin: 0 0 26px; color: var(--muted); font-size: 14px; }
-  h2 { margin: 30px 0 10px; font-size: 17px; letter-spacing: -0.01em; }
-  p, li { line-height: 1.6; }
-  ul { padding-left: 20px; }
-  li { margin: 4px 0; }
+  .head { display: flex; flex-direction: column; gap: 8px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 5vw, 26px); line-height: 1.2;
+    font-weight: 600; letter-spacing: -0.02em;
+  }
+  .meta { margin: 0; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+  /* The separator is punctuation between two facts, not a word: it belongs to
+     the layout and stays out of the dictionary. */
+  .meta .read::before { content: " · "; }
+
+  /* Det korte svar, above the policy that backs it: most visitors came for this
+     paragraph and leave once they have it. A tinted note rather than a card, so
+     it does not read as the first section of the policy. */
+  .short {
+    display: flex; gap: 12px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+  }
+  .short .shield { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
+  .short p { margin: 0; font-size: 13px; line-height: 1.55; }
+
+  .toc { display: flex; flex-direction: column; gap: 8px; }
+  .toc h2 {
+    margin: 0;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--faint);
+  }
+  .toc ol {
+    display: flex; flex-direction: column;
+    margin: 0; padding: 0; list-style: none;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .toc li + li { border-top: 1px solid var(--line); }
+  .toc a {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 44px; padding: 8px 14px;
+    color: var(--ink); text-decoration: none;
+  }
+  .toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc .label { flex: 1 1 auto; }
+  .toc .chev { flex: none; width: 16px; height: 16px; color: var(--faint); }
+
+  .num { flex: none; min-width: 18px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  .prose { display: flex; flex-direction: column; gap: 28px; }
+  .prose section { display: flex; flex-direction: column; gap: 10px; }
+  .prose h2 {
+    display: flex; align-items: baseline; gap: 8px;
+    margin: 0;
+    font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+    /* The header is sticky, so an anchor jump has to stop below it. */
+    scroll-margin-top: calc(var(--header-h) + 12px);
+  }
+  .prose h2 .num::after { content: " ·"; }
+  .prose p { margin: 0; line-height: 1.6; }
+  .prose ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 20px; }
+  .prose li { line-height: 1.6; }
+  .prose dl { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+  .prose .def { display: flex; flex-direction: column; gap: 4px; }
+  .prose dt { font-weight: 600; }
+  .prose dd { margin: 0; line-height: 1.6; }
   a { color: var(--accent); }
-  .lead { font-size: 16px; color: var(--ink); }
-  dl { margin: 10px 0; }
-  dt { font-weight: 600; margin-top: 12px; }
-  dd { margin: 2px 0 0; color: var(--ink); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#content" data-i18n="skipToContent"></a>
 <header class="site-header">
   <!-- The mark and the name, in that order and inside one link. The frame is a
        real SVG now rather than a border plus a ::before sliver faking a gap in
@@ -187,51 +250,98 @@
     <a href="/konto">Konto</a>
   </div>
 </header>
-<main>
-  <h1 data-i18n="policyTitle"></h1>
-  <p class="updated"><span data-i18n="updatedLabel"></span> <time id="updatedAt" datetime="2026-08-12"></time></p>
+<main id="content" tabindex="-1">
+  <div class="head">
+    <h1 data-i18n="policyHeading"></h1>
+    <p class="meta">
+      <span data-i18n="updatedLabel"></span>
+      <time id="updatedAt" datetime="2026-08-12"></time><span class="read" id="readTime"></span>
+    </p>
+  </div>
 
-  <p class="lead" data-i18n="lead"></p>
+  <!-- Hele politikken i fire sætninger. Den er et sammendrag og siger intet,
+       afsnittene nedenfor ikke siger; er de uenige, er afsnittene svaret. -->
+  <!-- En div og ikke en aside: et landmark uden navn er kun støj i en
+       oplæsers landmark-liste, og noten er en indledning, ikke en udflugt. -->
+  <div class="short">
+    <svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z"/>
+      <path d="M9.5 12.2 11.3 14l3.4-3.6"/>
+    </svg>
+    <p><strong data-i18n="shortLabel"></strong> <span data-i18n="shortBody"></span></p>
+  </div>
 
-  <h2 data-i18n="controllerTitle"></h2>
-  <p><span data-i18n="controllerBody"></span> <a href="mailto:andreas220495@gmail.com">andreas220495@gmail.com</a>.</p>
+  <nav class="toc" aria-labelledby="tocHead">
+    <h2 id="tocHead" data-i18n="tocTitle"></h2>
+    <ol id="tocList"></ol>
+  </nav>
 
-  <h2 data-i18n="dataTitle"></h2>
-  <dl>
-    <dt data-i18n="loginDt"></dt>
-    <dd data-i18n="loginDd"></dd>
+  <div class="prose" id="prose">
+    <section>
+      <p data-i18n="lead"></p>
+    </section>
 
-    <dt data-i18n="agentDt"></dt>
-    <dd data-i18n="agentDd"></dd>
+    <section>
+      <h2 data-i18n="controllerTitle"></h2>
+      <p><span data-i18n="controllerBody"></span> <a href="mailto:andreas220495@gmail.com">andreas220495@gmail.com</a>.</p>
+    </section>
 
-    <dt data-i18n="listingDt"></dt>
-    <dd data-i18n="listingDd"></dd>
+    <section>
+      <h2 data-i18n="dataTitle"></h2>
+      <dl>
+        <div class="def">
+          <dt data-i18n="loginDt"></dt>
+          <dd data-i18n="loginDd"></dd>
+        </div>
+        <div class="def">
+          <dt data-i18n="agentDt"></dt>
+          <dd data-i18n="agentDd"></dd>
+        </div>
+        <div class="def">
+          <dt data-i18n="listingDt"></dt>
+          <dd data-i18n="listingDd"></dd>
+        </div>
+        <div class="def">
+          <dt data-i18n="cookieDt"></dt>
+          <dd data-i18n="cookieDd"></dd>
+        </div>
+      </dl>
+    </section>
 
-    <dt data-i18n="cookieDt"></dt>
-    <dd data-i18n="cookieDd"></dd>
-  </dl>
+    <section>
+      <h2 data-i18n="sharingTitle"></h2>
+      <p data-i18n="sharingLede"></p>
+      <ul>
+        <!-- Kun det første navn har en nøgle: firmanavne oversættes ikke, og her er
+             det alene "og" der skal skifte sprog. -->
+        <li><strong data-i18n="procAuthName"></strong> <span data-i18n="procAuth"></span></li>
+        <li><strong>Resend</strong> <span data-i18n="procMail"></span></li>
+        <li><strong>DeepInfra</strong> <span data-i18n="procSpam"></span></li>
+        <li><strong>Railway</strong> <span data-i18n="procHosting"></span></li>
+        <li><strong>Cloudflare</strong> <span data-i18n="procCdn"></span></li>
+      </ul>
+    </section>
 
-  <h2 data-i18n="sharingTitle"></h2>
-  <p data-i18n="sharingLede"></p>
-  <ul>
-    <!-- Kun det første navn har en nøgle: firmanavne oversættes ikke, og her er
-         det alene "og" der skal skifte sprog. -->
-    <li><strong data-i18n="procAuthName"></strong> <span data-i18n="procAuth"></span></li>
-    <li><strong>Resend</strong> <span data-i18n="procMail"></span></li>
-    <li><strong>DeepInfra</strong> <span data-i18n="procSpam"></span></li>
-    <li><strong>Railway</strong> <span data-i18n="procHosting"></span></li>
-    <li><strong>Cloudflare</strong> <span data-i18n="procCdn"></span></li>
-  </ul>
+    <section>
+      <h2 data-i18n="retentionTitle"></h2>
+      <p data-i18n="retentionBody"></p>
+    </section>
 
-  <h2 data-i18n="retentionTitle"></h2>
-  <p data-i18n="retentionBody"></p>
+    <section>
+      <h2 data-i18n="rightsTitle"></h2>
+      <p data-i18n="rightsBody"></p>
+    </section>
 
-  <h2 data-i18n="rightsTitle"></h2>
-  <p data-i18n="rightsBody"></p>
-
-  <h2 data-i18n="changesTitle"></h2>
-  <p data-i18n="changesBody"></p>
+    <section>
+      <h2 data-i18n="changesTitle"></h2>
+      <p data-i18n="changesBody"></p>
+    </section>
+  </div>
 </main>
+
+<template id="iconChev"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></template>
+
 <script>
 /**
  * Ordbogen, i samme form som public/konto.html:
@@ -258,9 +368,18 @@ const T = {
     navCreate: "Opret lejemål",
     navAccount: "Konto",
     navMenu: "Menu",
+    skipToContent: "Spring til indholdet",
 
     policyTitle: "Privatlivspolitik",
-    updatedLabel: "Senest opdateret",
+    /* Fanens navn er stadig "Privatlivspolitik" — det er sådan siden findes
+       igen. Overskriften er det spørgsmål, den besøgende faktisk kom med. */
+    policyHeading: "Hvad vi gemmer, og hvorfor",
+    updatedLabel: "Opdateret",
+    readTime: "læsetid ca. {n} min.",
+    shortLabel: "Det korte svar:",
+    shortBody: "du kan bruge hele siden uden konto, og så gemmer vi ingenting om dig. Opretter du en konto, gemmer vi din mailadresse, dit sprog og de søgninger, du selv gemmer. Ingen sporing, ingen annoncer.",
+    tocTitle: "Indhold",
+
     lead: "boligher samler boligopslag fra offentlige Facebook-grupper i Storkøbenhavn og lader dig filtrere dem. Du kan oprette en konto for at gemme søgninger og for at oprette dine egne lejemål. Denne politik beskriver, hvilke oplysninger vi behandler, og hvorfor.",
 
     controllerTitle: "Hvem er dataansvarlig",
@@ -301,9 +420,16 @@ const T = {
     navCreate: "Post a listing",
     navAccount: "Account",
     navMenu: "Menu",
+    skipToContent: "Skip to the content",
 
     policyTitle: "Privacy policy",
-    updatedLabel: "Last updated",
+    policyHeading: "What we store, and why",
+    updatedLabel: "Updated",
+    readTime: "about {n} min. read",
+    shortLabel: "The short answer:",
+    shortBody: "you can use the whole site without an account, and then we store nothing about you. If you create an account, we store your email address, your language and the searches you save yourself. No tracking, no ads.",
+    tocTitle: "Contents",
+
     lead: "boligher collects housing posts from public Facebook groups in greater Copenhagen and lets you filter them. You can create an account to save searches and to post listings of your own. This policy describes what information we process, and why.",
 
     controllerTitle: "Who is the data controller",
@@ -344,15 +470,21 @@ const $ = (s) => document.querySelector(s);
 /** The <head> script already resolved it; this is only how the module reads it. */
 const LANG = document.documentElement.lang === "en" ? "en" : "da";
 
-/* Ingen {navn} i nogen af sidens strenge, så opslaget er hele t(). */
-const t = (key) => T[LANG]?.[key] ?? T.da[key] ?? key;
+/* Samme t() som public/konto.html, med {navn}-pladsholdere: kun læsetiden
+   bruger dem her, men to opslagsformer på samme site er én for mange. */
+const t = (key, vars) => {
+  const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+};
 
 /* Datoen er data og står i markup; kun formen følger sproget — "12. august
    2026" er ikke engelsk. Siden har ingen sprogvælger, så sproget kan ikke
-   skifte uden en reload, og formatteren bygges derfor kun én gang. */
+   skifte uden en reload, og formatterne bygges derfor kun én gang. */
 const dateFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", {
   day: "numeric", month: "long", year: "numeric",
 });
+const numFmt = new Intl.NumberFormat(LANG === "en" ? "en-GB" : "da-DK");
 
 /* Headeren er det ene stykke tekst siden deler med resten af sitet, og aria-label
    kan ikke stå i to sprog i markup, så den males herfra. */
@@ -374,21 +506,61 @@ const updatedAt = $("#updatedAt");
 const [year, month, day] = updatedAt.dateTime.split("-").map(Number);
 updatedAt.textContent = dateFmt.format(new Date(year, month - 1, day));
 
-  // The popover does the opening, closing, Escape and focus-return; only the
-  // invoker's aria-expanded is not mapped in every engine that ships it.
-  const burger = document.getElementById("burger");
-  const userNav = document.getElementById("userNav");
-  userNav.addEventListener("toggle", (event) => {
-    burger.setAttribute("aria-expanded", String(event.newState === "open"));
-  });
-  // The menu hangs off the header's measured bottom edge, and tokens.css ships
-  // only a 52px fallback — five pixels short of this row, which would tuck the
-  // panel under the header's own border. index.html measures the same way.
-  const siteHeader = document.querySelector(".site-header");
-  new ResizeObserver(() => {
-    const height = Math.round(siteHeader.getBoundingClientRect().height);
-    if (height) document.documentElement.style.setProperty("--header-h", height + "px");
-  }).observe(siteHeader);
+/* Indholdsfortegnelsen bygges af afsnittene selv, og tallet ved overskriften er
+   det samme tal som i rækken: et afsnit mere kan ikke efterlade en liste, der
+   lyver. Den skrives synkront før første maling, så den koster intet skub.
+   Rækkefølgen indeni er givet: løkken ovenfor har lige sat textContent og ville
+   slette et nummer sat før den, så overskriften læses først og dekoreres sidst. */
+const prose = $("#prose");
+const chevron = $("#iconChev");
+
+$("#tocList").replaceChildren(...[...prose.querySelectorAll("h2")].map((heading, i) => {
+  heading.id = heading.dataset.i18n.replace(/Title$/, "");
+  const n = numFmt.format(i + 1);
+
+  const label = document.createElement("span");
+  label.className = "label";
+  label.textContent = heading.textContent;
+
+  const rowNum = document.createElement("span");
+  rowNum.className = "num";
+  rowNum.textContent = n;
+
+  const link = document.createElement("a");
+  link.href = `#${heading.id}`;
+  link.append(rowNum, label, chevron.content.cloneNode(true));
+
+  const row = document.createElement("li");
+  row.append(link);
+
+  const headNum = document.createElement("span");
+  headNum.className = "num";
+  headNum.textContent = n;
+  heading.prepend(headNum);
+
+  return row;
+}));
+
+/* Læsetiden regnes af den tekst, der faktisk står der, ved 200 ord i minuttet.
+   Et hårdkodet minuttal ville drifte fra prosaen ved første rettelse. */
+const words = prose.textContent.trim().split(/\s+/).length;
+$("#readTime").textContent = t("readTime", { n: numFmt.format(Math.max(1, Math.round(words / 200))) });
+
+// The popover does the opening, closing, Escape and focus-return; only the
+// invoker's aria-expanded is not mapped in every engine that ships it.
+const burger = document.getElementById("burger");
+const userNav = document.getElementById("userNav");
+userNav.addEventListener("toggle", (event) => {
+  burger.setAttribute("aria-expanded", String(event.newState === "open"));
+});
+// The menu hangs off the header's measured bottom edge, and tokens.css ships
+// only a 52px fallback — five pixels short of this row, which would tuck the
+// panel under the header's own border. index.html measures the same way.
+const siteHeader = document.querySelector(".site-header");
+new ResizeObserver(() => {
+  const height = Math.round(siteHeader.getBoundingClientRect().height);
+  if (height) document.documentElement.style.setProperty("--header-h", height + "px");
+}).observe(siteHeader);
 </script>
 </body>
 </html>

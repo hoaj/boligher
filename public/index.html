@@ -19,7 +19,7 @@
      hours regardless of origin cache headers, so only a new URL is a new file.
      Ten pages link it — the five other public ones and the four under /admin —
      and they all have to carry the same string. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
 <style>
   /* The results toolbar's measured height, read by the two anchors the skip
      link lands on. Local to this page, not
@@ -166,7 +166,10 @@
     align-items: center;
     justify-content: center;
     min-width: 38px;
-    height: 28px;
+    /* 32, the floor for the page's own chrome: at 28 the two view buttons were
+       the smallest targets on the page. With the rail's 2px padding the cluster
+       is 36px tall, which is the height the count and the sort beside it are. */
+    height: 32px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -388,14 +391,137 @@
   /* The list is empty until /api/facets answers and then fills to its cap, so
      the room is reserved rather than found: without it the price control, the
      size control and everything below them jumped 208px on first paint. */
-  #hoods { display: grid; gap: 2px; min-height: 208px; align-content: start; }
-  #hoods details { margin-top: 4px; }
-  #hoods summary {
-    padding: 9px 0;
-    font-size: 13px;
-    color: var(--accent);
+  /* The list is empty until /api/facets answers, so the room is reserved rather
+     than found — without it everything below jumped 208px on first paint. */
+  #hoods { display: grid; gap: 4px; min-height: 208px; align-content: start; }
+  /* One fold per part of town rather than 46 rows in postnummer order: a reader
+     knows "Nørrebro or Vesterbro" long before they know 2200, and the flat list
+     made picking two brokvarterer a scan of every kommune in Storkøbenhavn. A
+     group opens when it holds a tick, so a shared link shows what it selected
+     without a press. Every box stays in the DOM either way — a closed <details>
+     keeps its children — so currentParams() still reads a fold nobody opened. */
+  .hood-group { border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .hood-group[open] { border-color: var(--line-strong); }
+  .hood-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
   }
+  /* Both spellings of the disclosure triangle, because the chevron beside the
+     name is the one that turns with the fold. */
+  .hood-group > summary::-webkit-details-marker { display: none; }
+  .hood-group > summary::marker { content: ""; }
+  .hood-group > summary svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    transition: transform 0.12s ease;
+  }
+  .hood-group[open] > summary svg { transform: rotate(180deg); }
+  .hood-group-n {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .hood-group[open] .hood-group-n { color: var(--accent); }
+  .hood-group .check { padding: 9px 12px; border-top: 1px solid var(--line); }
+  /* The picked områder, above the folds that hold them: with five groups closed
+     there is otherwise nothing on screen saying what the filter is set to. */
+  .hood-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+  .hood-chips:empty { display: none; }
+  /* In the sheet the whole body scrolls, and the chips are the one thing in it
+     that must stay legible while a fold is being read. */
+  .sheet-body .hood-chips {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: 2px;
+    background: var(--panel);
+  }
+  .hood-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 8px 0 11px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--panel);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hood-chip svg { flex: none; width: 12px; height: 12px; }
+  .hood-chip:hover { filter: brightness(1.08); }
+
+  /* Above the folds in the Område sheet: which city all 46 names belong to, and
+     the box that finds one without opening five folds. */
+  .hood-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+  .hood-city {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+  }
+  .hood-city > svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+  .hood-city-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .hood-city-name { font-size: 14px; font-weight: 600; color: var(--accent); }
+  .hood-city-note { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .hood-city-note:empty { display: none; }
+  /* A link's underline on a 44px target: it leaves the sheet for another one,
+     which is a heavier press than the ticks below it. */
+  .hood-city-change {
+    flex: none;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .hood-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+  }
+  .hood-search:focus-within { border-color: var(--accent); }
+  .hood-search svg { flex: none; width: 17px; height: 17px; color: var(--muted); }
+  /* No border and no box of its own — the label around it is the box. 16px, or
+     iOS Safari zooms the page the moment the field takes focus. */
+  .hood-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+  }
+  .hood-search input:focus { outline: none; }
+  .hood-none { margin: 0; }
 
   .field { display: grid; gap: 5px; }
   .field + .field { margin-top: 12px; }
@@ -496,12 +622,11 @@
      chips were its only possible content above 861px. It now carries the switch
      back to the list, so folding it would strand the reader on the curve. */
 
-  /* Capped so Område holds second place without burying the price control
-     1.600px down: ~5 rows, the sixth cut in half as the scroll affordance. The
-     <details> with the empty områder stays inside the scroller. The right
-     padding keeps the counts out from under the scrollbar, which paints over
-     the rightmost ~8px of the box. */
-  #hoods { max-height: 208px; overflow-y: auto; overflow-x: hidden; padding-right: 12px; }
+  /* Område used to cap itself at 208px and scroll inside its own box, which was
+     the 280px panel's arrangement. The panel is a hidden host now: the fieldset
+     is only ever seen inside the sheet, whose body is already the one scrolling
+     box, and a second scroller inside it swallowed every flick that started on
+     a group. The folds are what keep the list short. */
 
   /* The price control, hand-built from two native range inputs: no build step
      and no libraries, and the native element is the only thing that arrives
@@ -920,6 +1045,9 @@
   .fb-badge[hidden] { display: none; }
   .fb-reset {
     flex: none;
+    /* The underline is the whole shape, so the box was only as tall as the
+       word: 22px beside a 48px Vis-knap in the same footer. */
+    min-height: 44px;
     padding: 0 2px;
     border: 0;
     background: none;
@@ -1049,6 +1177,75 @@
     font-size: 13px;
     font-weight: 600;
   }
+
+  /* ---------- søgeforslag ---------- */
+
+  /* Under the fritekst field in its own sheet: the raw box alone made the
+     reader guess whether "nørre" was an område or a word in the text, and the
+     two are different filters. Each row says which one it sets by the group it
+     stands in, and an område row carries the count the tick returns. */
+  .suggest { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 8px; }
+  .suggest-cap {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .suggest-group { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); }
+  .suggest-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .suggest-row:first-child { border-top: 0; }
+  .suggest-row:hover { color: var(--accent); }
+  .suggest-row > svg { flex: none; width: 19px; height: 19px; color: var(--muted); }
+  .suggest-row:hover > svg { color: var(--accent); }
+  /* Two lines in the row: the name, and under it what kind of thing it is. The
+     underline is what tells an område row from a fritekst row inside the row
+     itself, rather than only by the caption standing above the group. */
+  .suggest-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .suggest-name { min-width: 0; font-size: 15px; }
+  .suggest-name strong { font-weight: 600; }
+  .suggest-sub { font-size: 12px; color: var(--muted); }
+  .suggest-n { flex: none; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .recent { display: flex; flex-wrap: wrap; gap: 7px; }
+  .recent-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .recent-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .recent-chip svg { flex: none; width: 14px; height: 14px; color: var(--faint); }
+  .suggest-hint {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .suggest-hint svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--faint); }
+  .suggest-hint span { font-size: 12px; line-height: 1.5; color: var(--muted); }
 
   /* ---------- the pills ---------- */
 
@@ -1700,6 +1897,91 @@
   .more-row [data-busy] { color: var(--muted); }
   .more-row:empty { display: none; }
 
+  /* ---------- første besøg ---------- */
+
+  /* Three ways in, above the grid, and only the first time: a newcomer landed
+     straight in 339 cards and eleven filter groups with nothing asking what
+     they came for. Not a modal — the list is right underneath it, so ignoring
+     the question costs a scroll and nothing else. */
+  .firstrun { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+  /* display:flex outranks the UA's [hidden] rule, the same trap .check[hidden]
+     documents further up. */
+  .firstrun[hidden] { display: none; }
+  .firstrun h2 {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  /* The city the whole list is of, and the sentence saying where the opslag
+     come from — the two things a first-time reader has no way to know. Both go
+     with the rest of the block on the second visit; the header's own city
+     button is what stays. */
+  .firstrun-city { display: flex; align-items: center; gap: 8px; }
+  .firstrun-city > svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+  .firstrun-city-name { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  /* 44, not the artboard's 32: it stands in the page body, not in the chrome. */
+  .firstrun-city-change {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .firstrun-city-change:hover { border-color: var(--accent); color: var(--accent); }
+  .firstrun-city-change svg { flex: none; width: 12px; height: 12px; color: var(--muted); }
+  .firstrun-lede {
+    margin: 0;
+    /* Reserved in LINES: the sentence arrives with /api/facets, and without a
+       floor the three tiles under it jump three lines down when it lands. A
+       browser without the unit simply keeps today's reflow. */
+    min-height: 3lh;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .quick-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 88px;
+    padding: 12px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+  }
+  .quick-tile:hover { border-color: var(--accent); }
+  .quick-tile svg { flex: none; width: 26px; height: 26px; color: var(--accent); }
+  .quick-name { font-size: 13px; font-weight: 600; }
+  /* The count arrives with /api/facets. Reserved, or all three tiles grow a
+     line taller the moment it lands. */
+  .quick-count {
+    min-height: 18px;
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ---------- states ---------- */
 
   .notice {
@@ -1713,6 +1995,51 @@
   .notice strong { display: block; margin-bottom: 6px; font-size: 16px; color: var(--ink); }
   .notice p { margin: 0 auto; max-width: 46ch; font-size: 14px; }
   .notice .btn { margin-top: 14px; }
+
+  /* A dropped connection, which is not the same event as a server that answered
+     with something wrong: the filters still stand, the last answer is still on
+     the page under this, and the only thing missing is one round trip. Solid
+     rather than the dashed .notice — nothing here is an empty set. */
+  .offline {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding: 32px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    text-align: center;
+  }
+  .offline > svg { width: 52px; height: 52px; color: var(--line-strong); }
+  .offline-what { display: flex; flex-direction: column; gap: 6px; }
+  .offline-what strong { font-size: 17px; letter-spacing: -0.01em; color: var(--ink); }
+  .offline-what p { margin: 0 auto; max-width: 44ch; font-size: 14px; color: var(--muted); }
+  .offline-actions { display: flex; flex-direction: column; gap: 8px; width: min(100%, 320px); }
+  /* Pills, because the two are the whole way out of this screen and the row
+     they sit in has nothing else to be. */
+  .offline-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    border-radius: var(--radius-pill);
+  }
+  .offline-actions .btn svg { flex: none; width: 17px; height: 17px; }
+  .offline-hint {
+    display: flex;
+    gap: 10px;
+    width: min(100%, 420px);
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-align: left;
+  }
+  .offline-hint svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--faint); }
+  .offline-hint span { font-size: 12px; line-height: 1.5; color: var(--muted); }
 
   /* ---------- prisudvikling ---------- */
 
@@ -1760,83 +2087,76 @@
     text-transform: uppercase;
     color: var(--muted);
   }
-  /* The title row when a panel carries a date range beside its caption. */
-  .panel-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    margin-bottom: 14px;
-  }
-  .panel-range { margin: 0; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  /* The graph panel's title block: the caption, and under it the one figure the
+     caption names. */
+  .price-head { display: grid; gap: 8px; margin-bottom: 14px; }
 
-  /* Two native date inputs and the presets on one row, wrapping before they
-     squeeze — the same bar as .filterbar on the admin pages, down to the label
-     sitting BESIDE its input rather than over it. Stacked (the global .field)
-     the row was two text lines tall and the caption floated alone above it. */
-  .chart-period { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-  .chart-period h2 { flex: none; }
-  /* margin-top too: .field + .field spaces a stacked pair in the filter panel,
-     and on a row it drops the second date half a line below the first. */
-  .chart-period .field { display: flex; align-items: center; gap: 7px; flex: none; max-width: none; margin-top: 0; }
-  /* Only as wide as a date needs: stretched across a 900px results column the
-     two boxes read as the page's subject rather than as its controls. The
-     inherited padding and its 16px type stay — smaller type is what makes iOS
-     Safari zoom the page on focus, and 44px is the smallest thing a thumb hits. */
-  .chart-period .field input { width: auto; min-height: 44px; }
-  /* Same segmented control as public/admin/admin.css, restated here because this
-     page loads no stylesheet but tokens.css. One shared border with hairlines
-     between the buttons, so the four read as one control. */
+  /* The step picker, at the foot of the price card. A track with the lit step
+     riding in it as a raised pill: it sits UNDER the curve rather than beside a
+     heading, so a bordered bar would read as a second panel edge two pixels
+     from the card's own. Four equal steps, each taking a quarter of the card,
+     so none of them can push the row off a 320px screen. */
   .seg {
     display: flex;
-    flex: none;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
+    gap: 4px;
+    /* Capped: across a 1.200px results column four steps are 300px each and the
+       row reads as the page's subject rather than as the curve's footnote. */
+    max-width: 420px;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
   }
   .seg button {
-    /* The date inputs beside it are 44px for the thumb; a control in the same
-       bar cannot be 29. */
+    /* 44, not the artboard's 34: this is a filter control in the page body, not
+       chrome, and a thumb is what presses it. */
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 44px;
-    /* 10px, not 12: four presets at 12 are 284px wide beside a 246px panel, and
-       .seg cannot shrink — at 320 the last one hung off the right of the page. */
-    padding: 7px 10px;
+    padding: 7px 6px;
     border: 0;
-    background: var(--panel);
+    border-radius: var(--radius-pill);
+    background: none;
     color: var(--muted);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
   }
-  .seg button + button { border-left: 1px solid var(--line-strong); }
-  .seg button.on { background: var(--accent-soft); color: var(--accent); }
-  /* Inside the button, because the shared ring's +2px offset lands in the
-     overflow:hidden the rounded corners need — and a clipped ring left the
-     keyboard with a green sliver down one edge as its only "you are here". */
+  .seg button.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
   .seg button:focus-visible { outline-offset: -2px; }
 
   /* The numbers the curve is evidence for. auto-fit, so the tiles are one row in
      the results column and stack on a phone with no media query. */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin: 0; }
-  .stat { display: grid; gap: 6px; align-content: start; }
-  .stat dt { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  /* The UA gives dd a 40px indent it has no use for here. */
-  .stat dd { display: grid; gap: 4px; margin: 0; }
-  /* tabular-nums so the figures line up on the thousands separator down the
-     row of tiles, which is what makes them comparable at a glance. */
-  .stat-num {
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    font-size: 20px;
+  /* The figure the curve is evidence for, above the curve and at the size of a
+     headline. It replaces the three tiles that used to stand under the graph
+     under "Tal for perioden": a reader opens Prisudvikling to learn one number,
+     and the two beside it were read as competing measurements of the same
+     thing. What they carried that the number does not — the basis, and how thin
+     each point is — is one sentence in the note under the graph now. */
+  .price-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+  .price-avg {
+    font-size: 30px;
     font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
-  .stat-num small { font-size: 12px; font-weight: 500; color: var(--muted); }
-  .stat-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  /* --warn, not the accent: green is what "active control" means on this page,
+     and a rent that has moved is a statement about the market, not a state
+     anybody switched on. A fall reads muted rather than green for the same
+     reason — the direction is in the arrow and in the sign. */
+  .price-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .price-change.up { color: var(--warn); }
+  .price-change svg { flex: none; width: 14px; height: 14px; }
+  .price-change.down svg { transform: rotate(180deg); }
 
   /* No frame of its own: the panels inside bring theirs. No horizontal padding
      either — the svg is drawn at .chart-plot's clientWidth, and padding here
@@ -1846,11 +2166,16 @@
      for the whole round trip. It now covers the tiles as well as the curve: a
      stale figure in 20px type must not look current while a new one is inflight. */
   .chart-box[aria-busy="true"] { opacity: 0.7; }
-  /* A horizontal drag scrubs the crosshair; a vertical one still scrolls. */
-  .chart-box svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  /* A horizontal drag scrubs the crosshair; a vertical one still scrolls.
+     Scoped to the plot, not to the whole box: the curve is the one svg here
+     that wants the full width, and as a descendant rule it also caught every
+     19px glyph the box can hold — the arrow beside the figure, and the ✕ on a
+     relax row in the empty state — at the same specificity as their own rules
+     and later in the file, so it won and drew them 340px wide. */
+  .chart-plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
   /* The svg is tabbable — the arrow keys are the keyboard's crosshair — so it
      needs a ring, and the ring has to sit inside the panel's padding. */
-  .chart-box svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chart-plot svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* The tooltip's positioning parent. An HTML tooltip beats <text> inside the
      svg: it wraps, it takes the page's own type, and it can be clamped to the box. */
@@ -2260,8 +2585,13 @@
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
+    <!-- The picked områder stand above the folds that hold them, because five
+         closed groups otherwise say nothing about what the filter is set to.
+         They are the same checkboxes' state read back, never a second copy of
+         it: pressing a chip unticks the one box it names. -->
     <fieldset data-group="neighborhood">
       <legend data-t="legendArea">Område</legend>
+      <div class="hood-chips" id="hoodChips"></div>
       <div id="hoods"></div>
     </fieldset>
 
@@ -2491,6 +2821,38 @@
       <button type="button" class="btn primary editbar-save" id="editSave" data-t="saveChanges">Gem</button>
     </div>
 
+    <!-- First visit only, and only when nothing is filtered yet: a link that
+         already carries filters has answered the question this asks. localStorage
+         is what makes it the first visit and nothing else — the tiles are gone on
+         the next one whether or not one was pressed. Each tile's number is the
+         facet count of exactly the ticks it sets, so pressing it returns the
+         figure that stood beside it. Built in JS because the counts arrive with
+         /api/facets; the box reserves its own height so nothing shifts. -->
+    <section class="firstrun" id="firstRun" aria-labelledby="firstRunHead" hidden>
+      <!-- What the whole page is a list OF, said once to the reader who has
+           never seen it: the city, and where the opslag come from. The header's
+           own city button is the same destination — this one is the sentence,
+           that one is the chrome, and only one of them is on screen the second
+           time. The lede's numbers are written by renderFirstRunLede() from
+           /api/facets and /api/grupper; the box reserves its height so nothing
+           shifts when they land. -->
+      <div class="firstrun-city">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>
+        </svg>
+        <span class="firstrun-city-name" data-t="cityCurrent">Storkøbenhavn</span>
+        <button type="button" class="firstrun-city-change" id="firstRunCity" aria-haspopup="dialog">
+          <span data-t="cityChange">Skift by</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+               stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <p class="firstrun-lede" id="firstRunLede"></p>
+      <h2 id="firstRunHead" data-t="firstRunHead">Hvad leder du efter?</h2>
+      <div class="quick" id="quickPicks"></div>
+    </section>
+
     <!-- Row B: everything that came OUT of the search. In the flow at the top of
          the results, because it is read once and not poked at: the count, which
          of the two views is on screen, how the list is ordered, and the way to
@@ -2561,21 +2923,22 @@
          markup — the chart itself has nothing to draw until /api/prices answers,
          and it is redrawn at the box's pixel width on every resize. -->
     <div id="chart" tabindex="-1">
-      <!-- The same shape the admin pages use: whole-day presets ending today,
-           with the free dates beside them. A preset stays lit only while it
-           matches the period actually drawn, so a hand-typed date puts them all
-           out rather than leaving one claiming a window it no longer shows. -->
-      <section class="chart-period panel" aria-label="Indstillinger for grafen" data-t-aria="chartSettings">
-        <h2 id="periodHead" data-t="period">Periode</h2>
-        <div class="seg" id="pricePresets" role="group" aria-labelledby="periodHead">
-          <button type="button" data-days="7" aria-pressed="false">7 dage</button>
-          <button type="button" data-days="14" aria-pressed="false">14 dage</button>
-          <button type="button" data-days="30" aria-pressed="false">30 dage</button>
-          <button type="button" data-days="90" aria-pressed="false">90 dage</button>
-        </div>
-        <label class="field"><span data-t="rangeFrom">Fra</span><input type="date" id="priceFrom"></label>
-        <label class="field"><span data-t="rangeTo">Til</span><input type="date" id="priceTo"></label>
-      </section>
+      <!-- Four windows, and they belong at the FOOT of the card the curve is
+           drawn in: the period is a property of that curve, not a second panel
+           standing above it. renderChart() MOVES this node into the card, the
+           way #apply moves into the sheet — one node, one writer, so the lit
+           step and the drawn line cannot disagree. It is parked here whenever
+           there is no card to hold it, because the empty and the "ingen priser"
+           states are exactly when a longer period is the thing to reach for.
+           No date fields: a period no step can name is only ever carried in by
+           an old link, and it still draws. -->
+      <div class="seg" id="pricePresets" role="group"
+           aria-label="Periode for grafen" data-t-aria="chartPeriodAria">
+        <button type="button" data-days="90" data-t="period3m" aria-pressed="false">3 mdr.</button>
+        <button type="button" data-days="180" data-t="period6m" aria-pressed="false">6 mdr.</button>
+        <button type="button" data-days="365" data-t="period1y" aria-pressed="false">1 år</button>
+        <button type="button" data-days="all" data-t="periodAll" aria-pressed="false">Alt</button>
+      </div>
       <div class="chart-box" id="chartBox"></div>
     </div>
   </section>
@@ -2742,11 +3105,14 @@ const T = {
     cityLede: "Byen er hele sidens ramme. Boligher dækker Storkøbenhavn i dag.",
     cityCurrent: "Storkøbenhavn",
     cityCurrentNote: "{n} lejemål · 51 kvarterer og kommuner",
+    cityTotal: "{n} lejemål i alt",
+    cityChange: "Skift by",
     citySoon: "Åbner når der er grupper nok",
     cityGroupsLink: "En by åbner med sine boliggrupper — foreslå en",
     pillSet: "{group}: {value}",
     closeAria: "Luk",
     reset: "Nulstil",
+    resetCount: "Ryd {n}",
     searchAria: "Søg i lejemålene",
     allFiltersAria: "Alle filtre",
     allFilters: "Alle filtre",
@@ -2829,6 +3195,13 @@ const T = {
     docTitle: "boligher — lejemål i København",
     skipToListings: "Spring til lejemålene",
     skipToChart: "Spring til grafen",
+    /* --- første besøg: tre veje ind, hver med sit facettal --- */
+    firstRunHead: "Hvad leder du efter?",
+    firstRunLede: "{count} samlet fra offentlige boliggrupper på Facebook og læst igennem, så du kan filtrere på pris, størrelse og periode i stedet for at scrolle.",
+    firstRunLedeGroups: "{count} samlet fra {groups} boliggrupper på Facebook og læst igennem, så du kan filtrere på pris, størrelse og periode i stedet for at scrolle.",
+    quickRoom: "Et værelse",
+    quickHome: "En bolig",
+    quickShared: "Kollektiv",
     filters: "Filtre",
     saveSearch: "Gem søgning",
     savedPick: "Vælg en gemt søgning",
@@ -2892,10 +3265,34 @@ const T = {
     noSqmCap: "Ingen største størrelse",
     sqmAtLeast: "Mindst {n} kvm",
     sqmAtMost: "Højst {n} kvm",
+    suggestAreas: "Områder i Storkøbenhavn",
+    suggestText: "I opslagenes tekst",
+    suggestRecent: "Dine seneste",
+    suggestFreeText: "Søg efter “{q}” i teksten",
+    suggestAreaSub: "{kind} · {group}",
+    suggestTextSub: "Søger i opslagets tekst, titel og område",
+    suggestHint: "Et område sætter Område-filtret; teksten sætter Fritekst. Forskellen står i rækken, så et tryk aldrig gør noget andet, end det ser ud til.",
     resetSearch: "Nulstil søgning",
     hoodsEmpty: "Ingen områder endnu.",
-    hoodsMore: "Vis {n} områder uden lejemål lige nu",
     hoodsLoadFailed: "Områder kunne ikke hentes.",
+    hoodGroupBro: "Brokvarterer",
+    hoodGroupIndre: "Indre by",
+    hoodGroupVest: "Vestegnen",
+    hoodGroupNord: "Nord for byen",
+    hoodGroupRest: "Længere ude",
+    hoodGroupCount: "{n} {noun} · {total}",
+    hoodGroupPicked: "{on} / {n} · {total}",
+    removeHood: "Fjern område: {name}",
+    /* Ental til forslagsrækken, flertal til foldens egen linje. */
+    nounHood: "Kvarter",
+    nounMuni: "Kommune",
+    nounArea: "Område",
+    nounHoods: "kvarterer",
+    nounMunis: "kommuner",
+    nounAreas: "områder",
+    hoodSearchPh: "Søg kvarter eller kommune",
+    hoodSearchAria: "Søg i områderne",
+    hoodSearchNone: "Ingen områder matcher.",
 
     /* --- sortering og listens hoved --- */
     sortBy: "Sortér lejemålene efter",
@@ -2980,13 +3377,19 @@ const T = {
     relaxSearch: "søge bredere end “{q}”",
     relaxExpired: "slå “Vis udløbne lejemål” til",
     somethingWrong: "Noget gik galt",
-    listingsLoadFailed: "Lejemålene kunne ikke hentes lige nu.",
     pricesLoadFailed: "Prisudviklingen kunne ikke hentes lige nu.",
+    offlineTitle: "Vi kunne ikke hente lejemålene",
+    offlineBody: "Det ligner et hul i forbindelsen. Dine filtre står, som du satte dem — prøv igen om et øjeblik.",
+    offlineKeep: "Vis de {n} lejemål fra før",
+    offlineHint: "Siden viser sidste svar fra serveren, mens den prøver igen — så en dårlig forbindelse i metroen ikke tømmer skærmen for det, du lige kiggede på.",
 
     /* --- prisudvikling --- */
-    chartSettings: "Indstillinger for grafen",
+    chartPeriodAria: "Periode for grafen",
     period: "Periode",
-    nDays: "{n} dage",
+    period3m: "3 mdr.",
+    period6m: "6 mdr.",
+    period1y: "1 år",
+    periodAll: "Alt",
     bucketWeek: "ugen fra {date}",
     nounDay: "dag",
     nounWeek: "uge",
@@ -2994,17 +3397,10 @@ const T = {
     nounPeriod: "periode",
     basisOne: "{n} lejemål med pris",
     basisMany: "{n} lejemål med pris",
-    basisUnit: "lejemål med pris",
-    chartHead: "Huslejeniveau over tid",
+    chartHead: "Gns. husleje · dine filtre",
+    priceChangeOver: "{pct} på {n} dage",
+    noteBasisPeriod: "{basis} i perioden.",
     chartAria: "Husleje pr. {bucket} fra {first} til {last}. Gennemsnittet går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
-    statsHead: "Tal for perioden",
-    statLevel: "Husleje i perioden",
-    unitAvg: "gns.",
-    statLevelNote: "målt på alle {count} i perioden, ikke som et snit af punkterne",
-    statChange: "Ændring fra første til seneste måling",
-    statChangeNote: "fra {first} ({firstCount}) til {last} ({lastCount})",
-    statBasis: "Datagrundlag",
-    statBasisNote: "{points} punkter · typisk {count} pr. punkt",
     noPricesTitle: "Ingen priser i perioden",
     noPricesBody: "Ingen af de lejemål, filtrene rammer, oplyser en pris mellem de to datoer.",
     tryLongerPeriod: "Prøv en længere periode.",
@@ -3059,11 +3455,14 @@ const T = {
     cityLede: "The city frames the whole site. Boligher covers Greater Copenhagen today.",
     cityCurrent: "Greater Copenhagen",
     cityCurrentNote: "{n} homes · 51 neighbourhoods and municipalities",
+    cityTotal: "{n} homes in total",
+    cityChange: "Change city",
     citySoon: "Opens once there are enough groups",
     cityGroupsLink: "A city opens with its housing groups — suggest one",
     pillSet: "{group}: {value}",
     closeAria: "Close",
     reset: "Reset",
+    resetCount: "Clear {n}",
     searchAria: "Search the homes",
     allFiltersAria: "All filters",
     allFilters: "All filters",
@@ -3143,6 +3542,12 @@ const T = {
     docTitle: "boligher — homes to rent in Copenhagen",
     skipToListings: "Skip to the listings",
     skipToChart: "Skip to the chart",
+    firstRunHead: "What are you looking for?",
+    firstRunLede: "{count} gathered from public housing groups on Facebook and read through, so you can filter on price, size and period instead of scrolling.",
+    firstRunLedeGroups: "{count} gathered from {groups} housing groups on Facebook and read through, so you can filter on price, size and period instead of scrolling.",
+    quickRoom: "A room",
+    quickHome: "A whole home",
+    quickShared: "Shared living",
     filters: "Filters",
     saveSearch: "Save search",
     savedPick: "Choose a saved search",
@@ -3208,10 +3613,33 @@ const T = {
     noSqmCap: "No maximum size",
     sqmAtLeast: "At least {n} sqm",
     sqmAtMost: "At most {n} sqm",
+    suggestAreas: "Areas in Greater Copenhagen",
+    suggestText: "In the text of the posts",
+    suggestRecent: "Your latest",
+    suggestFreeText: "Search for “{q}” in the text",
+    suggestAreaSub: "{kind} · {group}",
+    suggestTextSub: "Searches the post's text, title and area",
+    suggestHint: "An area sets the Area filter; the text sets Free text. The difference is stated in the row, so a tap never does anything other than what it looks like.",
     resetSearch: "Reset search",
     hoodsEmpty: "No areas yet.",
-    hoodsMore: "Show {n} areas with no listings right now",
     hoodsLoadFailed: "The areas could not be loaded.",
+    hoodGroupBro: "Bridge quarters",
+    hoodGroupIndre: "City centre",
+    hoodGroupVest: "Western suburbs",
+    hoodGroupNord: "North of the city",
+    hoodGroupRest: "Further out",
+    hoodGroupCount: "{n} {noun} · {total}",
+    hoodGroupPicked: "{on} / {n} · {total}",
+    removeHood: "Remove area: {name}",
+    nounHood: "Neighbourhood",
+    nounMuni: "Municipality",
+    nounArea: "Area",
+    nounHoods: "neighbourhoods",
+    nounMunis: "municipalities",
+    nounAreas: "areas",
+    hoodSearchPh: "Search neighbourhood or municipality",
+    hoodSearchAria: "Search the areas",
+    hoodSearchNone: "No areas match.",
 
     sortBy: "Sort the listings by",
     sortDate: "Date",
@@ -3293,12 +3721,18 @@ const T = {
     relaxSearch: "search more broadly than “{q}”",
     relaxExpired: "turn on “Show expired listings”",
     somethingWrong: "Something went wrong",
-    listingsLoadFailed: "The listings could not be loaded right now.",
     pricesLoadFailed: "The price trend could not be loaded right now.",
+    offlineTitle: "We could not fetch the listings",
+    offlineBody: "That looks like a hole in the connection. Your filters stand exactly as you set them — try again in a moment.",
+    offlineKeep: "Show the {n} listings from before",
+    offlineHint: "The page keeps the server's last answer on screen while it tries again — so a bad connection on the metro does not empty the screen of what you were just looking at.",
 
-    chartSettings: "Chart settings",
+    chartPeriodAria: "Chart period",
     period: "Period",
-    nDays: "{n} days",
+    period3m: "3 mo.",
+    period6m: "6 mo.",
+    period1y: "1 yr",
+    periodAll: "All",
     bucketWeek: "week of {date}",
     nounDay: "day",
     nounWeek: "week",
@@ -3306,17 +3740,10 @@ const T = {
     nounPeriod: "period",
     basisOne: "{n} listing with a price",
     basisMany: "{n} listings with a price",
-    basisUnit: "listings with a price",
-    chartHead: "Rent level over time",
+    chartHead: "Avg. rent · your filters",
+    priceChangeOver: "{pct} over {n} days",
+    noteBasisPeriod: "{basis} in the period.",
     chartAria: "Rent per {bucket} from {first} to {last}. The average goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
-    statsHead: "Figures for the period",
-    statLevel: "Rent in the period",
-    unitAvg: "avg.",
-    statLevelNote: "measured on all {count} in the period, not as an average of the points",
-    statChange: "Change from first to latest measurement",
-    statChangeNote: "from {first} ({firstCount}) to {last} ({lastCount})",
-    statBasis: "Data behind the curve",
-    statBasisNote: "{points} points · typically {count} per point",
     noPricesTitle: "No prices in the period",
     noPricesBody: "None of the listings the filters match state a price between the two dates.",
     tryLongerPeriod: "Try a longer period.",
@@ -3385,16 +3812,14 @@ const nBasis = (n) => t(n === 1 ? "basisOne" : "basisMany", { n: nf.format(n) })
 /* Tal og datoer følger sproget og ikke maskinen: "8.500" læses som 8,5 af en
    engelsk læser, og "1. sep." er ikke engelsk. De bygges om ved et sprogskift,
    fordi skiftet sker uden reload. */
-let nf, dayFmt, monthFmt, krSigned, pctSigned;
+let nf, dayFmt, monthFmt, pctSigned;
 function buildFormats() {
   const locale = LANG === "en" ? "en-GB" : "da-DK";
   nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   dayFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   monthFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
-  /* "+1.240 kr." og "-5,2 %": fortegnet er hele beskeden i en ændring, og Intl
-     tegner det — et håndlavet "+" ville sætte et andet minus ved siden af
-     procentformatterens eget. */
-  krSigned = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
+  /* "-5,2 %": fortegnet er hele beskeden i en ændring, og Intl tegner det — et
+     håndlavet "+" ville sætte et andet minus ved siden af formatterens eget. */
   pctSigned = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
 }
 buildFormats();
@@ -3418,16 +3843,12 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t-aria]")) node.setAttribute("aria-label", t(node.dataset.tAria));
   for (const node of document.querySelectorAll("[data-t-ph]")) node.placeholder = t(node.dataset.tPh);
   for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
-  for (const button of document.querySelectorAll("#pricePresets button[data-days]")) {
-    button.textContent = t("nDays", { n: button.dataset.days });
-  }
-  // Områdefolden er tegnet én gang af loadFacets() og overlever et sprogskift:
-  // boksene er stednavne, men foldens egen linje er en sætning med et tal i,
-  // som data-t ikke kan bære. Tallet er rækkerne bag folden.
-  const hoodsMore = $("#hoods details > summary");
-  if (hoodsMore) {
-    hoodsMore.textContent = t("hoodsMore", { n: hoodsMore.parentElement.querySelectorAll(".check").length });
-  }
+  // Områdefoldene er tegnet én gang af loadFacets() og overlever et sprogskift:
+  // boksene er stednavne, men foldens egen linje er en sætning med tre tal i,
+  // som data-t ikke kan bære. Samme skriver som ved hvert flueben.
+  syncHoods();
+  // Facettallene på hurtigvalgene bærer samme slags sætning.
+  renderQuickPicks();
   document.title = t("docTitle");
   // De tre navngiver den visning, der er på skærmen: springlinkets mål er
   // display:none i den anden, og landmærket ville beholde det forkerte navn.
@@ -3577,6 +3998,12 @@ const checkedLabels = (name) => checked(name).map((box) => box.dataset.label ?? 
 const PAGE_SIZE = 200;
 
 let totals = null;
+/** /api/facets' forms block, kept because the three quick picks count on it. */
+let formCounts = null;
+/** område -> its current count, from the same answer. The search suggestions
+    read it rather than the checkboxes, so a suggestion never depends on which
+    fieldset happens to be on screen. */
+let hoodCounts = new Map();
 let inflight = null;
 /** Rows fetched and rendered for the current filters — also the next page's offset. */
 let offset = 0;
@@ -3802,9 +4229,14 @@ function currentParams() {
   // Only a period the reader set themselves is state a link has to carry.
   if (chartView) {
     p.set("view", "priser");
-    if (priceCustom) {
-      if (priceFromEl.value) p.set("from", priceFromEl.value);
-      if (priceToEl.value) p.set("to", priceToEl.value);
+    // A step is one word and stays true tomorrow; the two dates are only ever
+    // written back out when they came in that way, so an older link survives a
+    // reload without being rounded to the nearest step.
+    if (priceStep === null) {
+      if (priceFrom) p.set("from", priceFrom);
+      if (priceTo) p.set("to", priceTo);
+    } else if (priceStep !== DEFAULT_PRICE_STEP) {
+      p.set("days", String(priceStep));
     }
   }
   return p;
@@ -3833,12 +4265,17 @@ function restore(p) {
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
   setSort(p.get("sort"));
-  // Before setView, which loads the chart: a shared link's period has to be in
-  // the inputs by the time loadPrices() reads them, or the first request would
-  // ask for the default one.
-  priceFromEl.value = p.get("from") ?? "";
-  priceToEl.value = p.get("to") ?? "";
-  priceCustom = Boolean(priceFromEl.value || priceToEl.value);
+  // Before setView, which loads the chart: a shared link's period has to be
+  // settled by the time loadPrices() reads it, or the first request would ask
+  // for the default one. Dates win over a step — they are the older spelling
+  // and the only one that can name a window no step covers.
+  priceFrom = p.get("from") ?? "";
+  priceTo = p.get("to") ?? "";
+  const days = p.get("days");
+  priceStep = priceFrom || priceTo ? null
+    : days === "all" ? "all"
+    : PRICE_STEP_DAYS.includes(Number(days)) ? Number(days)
+    : DEFAULT_PRICE_STEP;
   setView(p.get("view") === "priser");
 }
 
@@ -3959,6 +4396,17 @@ const PILL_ICONS = {
   gender: '<circle cx="9" cy="8" r="2.8"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 14.2c2.6.3 4.5 2.2 4.5 4.8"/>',
   q: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   view: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+  /* Below the groups: plain glyphs, drawn by the same builder because they
+     belong to the same set — 24x24, round joins, currentColor — and a second
+     builder for six paths would be a second set to keep in step. A key here is
+     not a filter group; nothing iterates this map. */
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  city: '<path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>',
+  x: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>',
+  offline: '<path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.4a6 6 0 0 1 7 0"/><path d="M12 19h.01"/><path d="m3 3 18 18"/>',
+  refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
+  rise: '<path d="M12 19V6"/><path d="m6 11 6-6 6 6"/>',
 };
 
 /** The five a phone shows unset. The rest only appear once they hold something. */
@@ -4061,6 +4509,11 @@ function renderChips() {
   // own listeners that could miss a filter path.
   syncAgentForm();
   syncSaved();
+  // And the same for the område group's own chips and fold counts: they are the
+  // same state one level down, and every path that clears or restores a filter
+  // set — Nulstil, a gemt søgning, a shared link — comes through here.
+  syncHoods();
+  syncSheetReset();
   row.replaceChildren();
   for (const group of groupsFor()) {
     const pill = el("button", `chip pill${group.value ? " on" : ""}`);
@@ -4184,6 +4637,18 @@ function openSheet(key) {
   $("#sheetApply").replaceChildren($("#apply"));
 
   sheetKey = key;
+  // Both extras are siblings of the moved-in fieldset — closeSheet() looks the
+  // fieldset up by name rather than by position, so either may stand above it.
+  // After sheetKey, because renderSuggest() only draws for the sheet that is
+  // open.
+  if (key === "q") {
+    sheetBodyEl.append(suggestEl);
+    renderSuggest();
+  }
+  if (key === "neighborhood") {
+    field.before(hoodSheetTop());
+    syncHoodTop();
+  }
   sheetEl.hidden = false;
   scrimEl.hidden = false;
   document.body.classList.add("sheet-open");
@@ -4191,7 +4656,12 @@ function openSheet(key) {
   // Focus moves into the dialog BEFORE the page behind it goes inert: inert
   // runs a focus fixup on whatever it swallows, and that fixup drops focus to
   // <body> if it gets there first.
-  (sheetBodyEl.querySelector("input, select, button") ?? $("#sheetClose")).focus({ preventScroll: true });
+  // A field before a button: Område opens with "Skift by" as its first button,
+  // and landing there would put Enter on a different sheet than the one just
+  // asked for. Everywhere else the first control is already an input.
+  (sheetBodyEl.querySelector("input, select")
+    ?? sheetBodyEl.querySelector("button")
+    ?? $("#sheetClose")).focus({ preventScroll: true });
   setBehindInert(true);
   renderChips();
 }
@@ -4213,8 +4683,9 @@ function closeSheet(options = {}) {
   if (!sheetKey) return;
   if (sheetKey === SAVE) { closeAgentForm(); return; }
   // Only a moved-in fieldset goes home; the gear's list and the city sheet
-  // build their own contents and have nowhere to put them back.
-  const field = sheetHome ? sheetBodyEl.firstElementChild : null;
+  // build their own contents and have nowhere to put them back. By name and not
+  // by position: Område's banner and søgefelt stand above the fieldset.
+  const field = sheetHome ? sheetBodyEl.querySelector(":scope > fieldset") : null;
   if (field && sheetHome) sheetHome.replaceWith(field);
   sheetHome = null;
   // The apply button belongs to the phone overlay's own bar when no sheet holds
@@ -4226,6 +4697,16 @@ function closeSheet(options = {}) {
   setBehindInert(false);
   const key = sheetKey;
   sheetKey = null;
+  // A term that was actually searched on is worth offering back; one typed and
+  // cleared again is not. Read after the fieldset has gone home, where #q lives
+  // between sheets.
+  if (key === "q") rememberSearch($("#q").value);
+  // The område søgefelt narrows the boxes, not the query, so it must not follow
+  // them back into the panel: the next open starts on all 46 again.
+  if (key === "neighborhood" && hoodTopEl) {
+    hoodTopEl.querySelector("#hoodSearch").value = "";
+    filterHoods("");
+  }
   // Rebuild BEFORE handing focus back: renderChips() replaces every pill node,
   // so focusing first would put the keyboard on an element removed one line
   // later and drop it to <body> — the same trap renderMore() and render()
@@ -4320,6 +4801,185 @@ function renderAllRows() {
     row.addEventListener("click", () => openSheet(key));
     return row;
   }));
+}
+
+/* ---------- søgeforslag ---------- */
+
+/**
+ * Under the fritekst field, in its own sheet. The raw box alone made the reader
+ * guess whether "nørre" was an område or a word in a post, and the two are
+ * different filters with different results — so each row states which one it
+ * sets by the group it stands in, and the hint at the foot says it in words.
+ *
+ * Every number here is a facet count, never a guess: an område row carries what
+ * ticking that område returns, and the free-text row carries no number at all,
+ * because nothing on the client knows how many posts hold a word until the
+ * server has been asked.
+ */
+const suggestEl = el("div", "suggest");
+
+/** The last five terms this browser searched for, newest first. */
+const RECENT_KEY = "recent-q";
+const recentSearches = () => remembered(RECENT_KEY).split("\n").filter(Boolean);
+function rememberSearch(text) {
+  const term = text.trim();
+  if (!term) return;
+  remember(RECENT_KEY, [term, ...recentSearches().filter((old) => old !== term)].slice(0, 5).join("\n"));
+}
+
+const suggestSection = (capKey, body) => {
+  const box = el("div");
+  box.append(tEl("p", "suggest-cap", capKey), body);
+  return box;
+};
+
+/**
+ * `sub` is the second line, and it is what makes a row readable on its own: it
+ * says what KIND of thing the name is, so "Nørrebro" and «nørre» are told apart
+ * inside the row rather than only by the caption above it.
+ */
+function suggestRow(icon, name, sub, count, onPick) {
+  const row = el("button", "suggest-row");
+  row.type = "button";
+  const text = el("span", "suggest-text");
+  text.append(name, el("span", "suggest-sub", sub));
+  row.append(svgIcon(icon), text);
+  if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
+  row.addEventListener("click", onPick);
+  return row;
+}
+
+/** The typed part in bold inside the name — built as nodes, never innerHTML. */
+function markMatch(name, term) {
+  const span = el("span", "suggest-name");
+  const at = term ? name.toLowerCase().indexOf(term) : -1;
+  if (at < 0) {
+    span.textContent = name;
+    return span;
+  }
+  span.append(document.createTextNode(name.slice(0, at)),
+    el("strong", null, name.slice(at, at + term.length)),
+    document.createTextNode(name.slice(at + term.length)));
+  return span;
+}
+
+function renderSuggest() {
+  if (sheetKey !== "q") return;
+  const typed = $("#q").value.trim();
+  const term = typed.toLowerCase();
+  const picked = new Set(checkedValues("neighborhood"));
+  // Read off the facets rather than off the checkboxes, so a suggestion does
+  // not depend on which fieldset happens to be on screen. An område already
+  // ticked is not a suggestion, and one with no matches would suggest nothing.
+  const hits = Array.from(hoodCounts.entries())
+    .filter(([name, n]) => n > 0 && !picked.has(name) && (!term || name.toLowerCase().includes(term)))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  const parts = [];
+  if (hits.length) {
+    const group = el("div", "suggest-group");
+    for (const [name, n] of hits) {
+      // The fold this område sits in, read off the same table the panel groups
+      // by — so the row names a real place in the city and not a guess.
+      const home = HOOD_GROUPS.find((g) => g.key === hoodGroupOf(name));
+      const sub = t("suggestAreaSub", { kind: t(home.noun), group: t(home.label) });
+      group.append(suggestRow("neighborhood", markMatch(name, term), sub, n, () => {
+        const input = Array.from(document.querySelectorAll('input[name="neighborhood"]'))
+          .find((box) => box.value === name);
+        if (input) input.checked = true;
+        // One press sets one filter: an område picked from a typed word takes
+        // that word's place rather than narrowing on top of it.
+        $("#q").value = "";
+        closeSheet();
+        load();
+      }));
+    }
+    parts.push(suggestSection("suggestAreas", group));
+  }
+
+  if (typed) {
+    const group = el("div", "suggest-group");
+    // The number IS this row's answer: typing already ran the query through the
+    // panel's debounced listener, so matchCount counts the opslag the word hits
+    // under the filters that are set. Null until that answer lands (and after a
+    // failed one), and the row then carries no number rather than a stale one —
+    // load() re-renders the forslag when it arrives.
+    const free = suggestRow("q", el("span", "suggest-name", t("suggestFreeText", { q: typed })),
+      t("suggestTextSub"), matchCount, () => {
+        rememberSearch(typed);
+        closeSheet();
+        load();
+      });
+    free.classList.add("suggest-free");
+    group.append(free);
+    parts.push(suggestSection("suggestText", group));
+  }
+
+  const recent = recentSearches().filter((old) => old.toLowerCase() !== term);
+  if (recent.length) {
+    const row = el("div", "recent");
+    for (const old of recent) {
+      const chip = el("button", "recent-chip");
+      chip.type = "button";
+      chip.append(svgIcon("period"), el("span", null, old));
+      chip.addEventListener("click", () => {
+        $("#q").value = old;
+        rememberSearch(old);
+        closeSheet();
+        load();
+      });
+      row.append(chip);
+    }
+    parts.push(suggestSection("suggestRecent", row));
+  }
+
+  const hint = el("div", "suggest-hint");
+  hint.append(svgIcon("info"), tEl("span", null, "suggestHint"));
+  parts.push(hint);
+  suggestEl.replaceChildren(...parts);
+}
+
+/**
+ * The fritekst row's number, written in place. matchCount moves twice per typed
+ * word — out when the request leaves, back when it lands — and rebuilding the
+ * whole list for it would swap the row out from under a finger already on its
+ * way down onto it.
+ */
+function paintSuggestCount() {
+  const row = suggestEl.querySelector(".suggest-free");
+  if (!row) return;
+  const shown = row.querySelector(".suggest-n");
+  if (matchCount == null) { shown?.remove(); return; }
+  (shown ?? row.appendChild(el("span", "suggest-n"))).textContent = nf.format(matchCount);
+}
+
+/**
+ * The foot button says how many ticks it takes away, so it cannot be read as
+ * "nulstil hele søgningen" when it only empties the group on screen. Counted in
+ * chipsFor()'s unit — one per VALUE — because that is what the reader sees
+ * disappear from the rail: a rent range is one filter however many of its two
+ * ends are typed, and so is a date or a typed word.
+ */
+function sheetClearCount() {
+  if (sheetKey === ALL) return chipsFor().length;
+  const field = sheetBodyEl.querySelector(":scope > fieldset");
+  if (!field) return 0;
+  const singles = new Set();
+  for (const input of field.querySelectorAll(".range-num, input[type='date'], input[type='search']")) {
+    if (input.value.trim()) singles.add(input.classList.contains("range-num") ? "range" : input.id);
+  }
+  return field.querySelectorAll('input[type="checkbox"]:checked').length + singles.size;
+}
+
+/** One writer, on the same beat as the pill rail it names the same state as. */
+function syncSheetReset() {
+  const button = $("#sheetReset");
+  const n = sheetKey ? sheetClearCount() : 0;
+  button.textContent = n ? t("resetCount", { n: nf.format(n) }) : t("reset");
+  // A sentence with a number in it cannot be repainted from data-t, so it drops
+  // the key while it carries one — setLang() reloads and comes back through here.
+  if (n) delete button.dataset.t; else button.dataset.t = "reset";
 }
 
 $("#sheetClose").addEventListener("click", () => closeSheet());
@@ -4683,6 +5343,47 @@ function skeletonCard() {
   return article;
 }
 
+/**
+ * A dropped request, which is not the same event as an empty result and not the
+ * same as a server that answered with something wrong: the filters still stand,
+ * the last answer is still rendered under this, and the only thing missing is
+ * one round trip. So the cards are KEPT and this sits on top of them — the
+ * second button is what takes it away again, which is why it counts them.
+ * Without a previous answer there is nothing to go back to and the button is
+ * left off rather than promising an empty list.
+ */
+function offlineState(kept) {
+  const box = el("div", "offline");
+  box.setAttribute("role", "alert");
+  const what = el("div", "offline-what");
+  what.append(el("strong", null, t("offlineTitle")), el("p", null, t("offlineBody")));
+
+  const actions = el("div", "offline-actions");
+  const retry = el("button", "btn primary");
+  retry.type = "button";
+  retry.append(svgIcon("refresh"), el("span", null, t("retry")));
+  retry.addEventListener("click", () => load());
+  actions.append(retry);
+  if (kept) {
+    const back = el("button", "btn");
+    back.type = "button";
+    back.append(el("span", null, t("offlineKeep", { n: nf.format(kept) })));
+    // The cards were never taken down, so this only lifts the screen off them.
+    back.addEventListener("click", () => box.remove());
+    actions.append(back);
+  }
+
+  box.append(svgIcon("offline"), what, actions);
+  // Only when there IS a last answer under this: on a cold start the sentence
+  // would describe something the page is not doing.
+  if (kept) {
+    const hint = el("div", "offline-hint");
+    hint.append(svgIcon("info"), el("span", null, t("offlineHint")));
+    box.append(hint);
+  }
+  return box;
+}
+
 function notice(headline, body, buttonLabel, onClick) {
   const box = el("div", "notice");
   // Announced once after the count, so a screen reader hears the recovery advice
@@ -4950,12 +5651,19 @@ async function load({ append = false } = {}) {
     writeUrl();
     updateToggle();
     renderChips();
+    // The three quick picks ask a question a narrowed search has answered — by
+    // one of them being pressed, or by any other filter being set.
+    if (qs) $("#firstRun").hidden = true;
     // The chart reads the same filters. In grid view it is left stale on
     // purpose and reloads when the view opens.
     if (chartView) loadPrices();
     offset = 0;
     matchCount = null;
     renderMore(null);
+    // The fritekst forslag prints matchCount, so it follows the count rather
+    // than the keystroke: unknown while the request is out, answered when it
+    // lands. Writes nothing unless that row is on screen.
+    paintSuggestCount();
   }
 
   const wire = new URLSearchParams(qs);
@@ -4980,6 +5688,7 @@ async function load({ append = false } = {}) {
     relaxOffers = Array.isArray(data.relax) ? data.relax : [];
     offset += listings.length;
     render(listings, append);
+    paintSuggestCount();
   } catch (err) {
     if (err.name === "AbortError") return;
     if (append) {
@@ -4993,9 +5702,13 @@ async function load({ append = false } = {}) {
     // too — otherwise it keeps counting a set the page no longer has.
     renderApply();
     cards.classList.remove("is-skeleton");
-    cards.replaceChildren(
-      notice(t("somethingWrong"), t("listingsLoadFailed"), t("retry"), () => load()),
-    );
+    // A second failure replaces the first screen rather than stacking on it.
+    cards.querySelector(".offline")?.remove();
+    // The skeletons are not an answer, so they are not something to go back to:
+    // only real cards count, and without any the screen takes the whole grid.
+    const kept = cards.querySelectorAll(".card:not(.skel)").length;
+    if (kept) cards.prepend(offlineState(kept));
+    else cards.replaceChildren(offlineState(0));
   } finally {
     if (inflight === controller) {
       inflight = null;
@@ -5003,6 +5716,101 @@ async function load({ append = false } = {}) {
       cards.removeAttribute("aria-busy");
     }
   }
+}
+
+/* ---------- første besøg ---------- */
+
+/** Whether this browser has seen the page before. Written once, at boot. */
+const SEEN_KEY = "seen";
+
+/**
+ * The whole-home boligformer, which is what "En bolig" means. The four ticks
+ * partition the corpus (HOME_FORMS in src/web/query.ts owns the same split), so
+ * their counts add up and the sum on the tile is exactly what pressing it
+ * returns. "Ikke oplyst" is deliberately not among them: an unstated boligform
+ * is not a promise of a whole home.
+ */
+const HOME_FORMS = ["lejlighed", "hus", "anneks", "kolonihave"];
+
+/**
+ * Three ways in, and each one is ticks this panel already has — not a fourth
+ * projection of the filter state. `icon` names the GLYPH, not the group: the
+ * sofa is the værelse tick's own tile icon, and the two figures are Køn's.
+ */
+const QUICK_PICKS = [
+  { key: "quickRoom", icon: "furnishing", forms: ["vaerelse"] },
+  { key: "quickHome", icon: "form", forms: HOME_FORMS },
+  { key: "quickShared", icon: "gender", shared: true },
+];
+
+/**
+ * How many Facebook-grupper the site reads. /api/grupper renders the same
+ * config /grupper does, so this is the number that page lists — not a figure
+ * kept in the HTML beside it. Fetched once, and only for the reader who is
+ * being told; a browser that has seen the page never asks.
+ */
+let groupCount = null;
+function loadGroupCount() {
+  if (groupCount != null) return;
+  fetch("/api/grupper", { headers: { accept: "application/json" } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (!Array.isArray(data?.groups) || !data.groups.length) return;
+      groupCount = data.groups.length;
+      renderFirstRunLede();
+    })
+    .catch(() => { /* the sentence drops the clause; see renderFirstRunLede */ });
+}
+
+/**
+ * What the list is, in one sentence, for someone who has never seen it. Every
+ * number is one the page was told: the corpus from /api/facets and the group
+ * count from /api/grupper. A number that has not landed takes its whole CLAUSE
+ * with it rather than being guessed at — an unanswered sentence is worse than
+ * a shorter one. How often the worker runs is nothing any endpoint says, so the
+ * artboard's "opdateret 16 gange i døgnet" is deliberately not here.
+ */
+function renderFirstRunLede() {
+  const lede = $("#firstRunLede");
+  if (!lede) return;
+  const total = reachableTotal();
+  lede.textContent =
+    total == null ? ""
+      : groupCount == null ? t("firstRunLede", { count: nListings(total) })
+      : t("firstRunLedeGroups", { count: nListings(total), groups: nf.format(groupCount) });
+}
+
+function renderQuickPicks() {
+  renderFirstRunLede();
+  const box = $("#quickPicks");
+  if (!box) return;
+  box.replaceChildren(...QUICK_PICKS.map((pick) => {
+    // A form the corpus has none of is left out of both the sum and the tick,
+    // or the tile would promise rows behind a checkbox renderCounts keeps
+    // hidden for having a count of zero. Only while there ARE counts, though:
+    // with /api/facets down every form reads as zero, and an empty list made
+    // the tile untick every form and reload unchanged — a button that visibly
+    // does nothing. The tiles are painted before the facets land, so the
+    // window is real and not theoretical.
+    const known = (pick.forms ?? []).filter((value) => Number(formCounts?.[value]) > 0);
+    const forms = known.length ? known : (pick.forms ?? []);
+    const n = formCounts == null ? null
+      : pick.shared ? Number(formCounts.shared) || 0
+      : forms.reduce((sum, value) => sum + (Number(formCounts[value]) || 0), 0);
+
+    const tile = el("button", "quick-tile");
+    tile.type = "button";
+    tile.append(svgIcon(pick.icon), tEl("span", "quick-name", pick.key),
+      el("span", "quick-count", n == null ? "" : nf.format(n)));
+    tile.addEventListener("click", () => {
+      for (const input of document.querySelectorAll('input[name="form"], input[name="shared"]')) {
+        input.checked = pick.shared ? input.name === "shared" : forms.includes(input.value);
+      }
+      // load() hides the block itself once the query is no longer empty.
+      load();
+    });
+    return tile;
+  }));
 }
 
 function facetBox(name, value, text, count, isChecked) {
@@ -5019,6 +5827,178 @@ function facetBox(name, value, text, count, isChecked) {
 }
 
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
+
+/* ---------- områdefoldene ---------- */
+
+/**
+ * Where each område sits in relation to the city. NEIGHBORHOODS in
+ * src/schema.ts is postnummer order — the right order INSIDE a group and no
+ * order at all across 46 of them: picking two brokvarterer meant walking past
+ * every kommune in Storkøbenhavn. The groups are what a Copenhagener would
+ * name, not what the postal service would.
+ *
+ * The last one has no list and catches everything: Helsingør, Roskilde, Køge,
+ * Malmø and the two off-map answers land there, and so does any name
+ * NEIGHBORHOODS gains later — a new postnummer stays a working filter and is
+ * only roughly placed, rather than vanishing from the panel.
+ *
+ * `noun` and `nouns` are what the group's members ARE: the brokvarterer and
+ * Indre By are kvarterer, Vestegnen and Nord for byen are kommuner, and the
+ * catch-all holds both. One noun for all five read as a filler word ("15
+ * områder") where the reader can see fifteen kommuner.
+ */
+const HOOD_GROUPS = [
+  { key: "bro", label: "hoodGroupBro", noun: "nounHood", nouns: "nounHoods",
+    names: ["Vesterbro", "Frederiksberg", "Østerbro", "Nordhavn",
+    "Nørrebro", "Amager", "Islands Brygge", "Ørestad", "Bispebjerg / Nordvest", "Sydhavn", "Valby",
+    "Brønshøj-Husum", "Vanløse"] },
+  { key: "indre", label: "hoodGroupIndre", noun: "nounHood", nouns: "nounHoods",
+    names: ["Indre By", "Christianshavn"] },
+  { key: "vest", label: "hoodGroupVest", noun: "nounMuni", nouns: "nounMunis",
+    names: ["Glostrup", "Brøndby", "Rødovre", "Albertslund",
+    "Vallensbæk", "Høje-Taastrup", "Ishøj", "Hvidovre", "Greve", "Solrød", "Herlev", "Skovlunde",
+    "Ballerup", "Tårnby", "Dragør"] },
+  { key: "nord", label: "hoodGroupNord", noun: "nounMuni", nouns: "nounMunis",
+    names: ["Lyngby-Taarbæk", "Gentofte", "Rudersdal",
+    "Gladsaxe", "Hellerup", "Hørsholm", "Furesø", "Egedal"] },
+  { key: "rest", label: "hoodGroupRest", noun: "nounArea", nouns: "nounAreas", names: [] },
+];
+
+const HOOD_GROUP_KEYS = new Map(HOOD_GROUPS.flatMap((g) => g.names.map((name) => [name, g.key])));
+const hoodGroupOf = (name) => HOOD_GROUP_KEYS.get(name) ?? "rest";
+
+/**
+ * The picked områder as chips above the folds. Not a fourth projection of the
+ * filter state: each chip IS one checkbox read back, and pressing it unticks
+ * that box. With five folds closed there is otherwise nothing on screen saying
+ * what the group holds.
+ */
+function renderHoodChips() {
+  const row = $("#hoodChips");
+  if (!row) return;
+  row.replaceChildren(...checked("neighborhood").map((input) => {
+    const chip = el("button", "hood-chip");
+    chip.type = "button";
+    chip.setAttribute("aria-label", t("removeHood", { name: input.value }));
+    chip.append(el("span", null, input.value), svgIcon("x"));
+    chip.addEventListener("click", () => {
+      input.checked = false;
+      syncHoods();
+      load();
+    });
+    return chip;
+  }));
+}
+
+/**
+ * What stands above the folds in the Område sheet: the city the whole site is
+ * framed by, and a box to type a name into. Forty-six områder behind five shut
+ * folds is a scan, and the bottom bar's circle opens Fritekst rather than this
+ * group — so the box is the short way in. It filters the checkboxes that are
+ * already there instead of being a second list of names: the ticks stay the one
+ * copy every reader of input[name="neighborhood"] counts.
+ *
+ * Built once and MOVED in beside the fieldset, the same rule the fieldset itself
+ * follows. It carries no filter of its own, so it stays out of currentParams().
+ */
+let hoodTopEl = null;
+function hoodSheetTop() {
+  if (hoodTopEl) return hoodTopEl;
+  hoodTopEl = el("div", "hood-top");
+
+  const banner = el("div", "hood-city");
+  const where = el("div", "hood-city-text");
+  where.append(tEl("span", "hood-city-name", "cityCurrent"), el("span", "hood-city-note"));
+  const change = tEl("button", "hood-city-change", "cityChange");
+  change.type = "button";
+  change.addEventListener("click", () => openSheet(CITY));
+  banner.append(svgIcon("city"), where, change);
+
+  const search = el("label", "hood-search");
+  const input = document.createElement("input");
+  input.type = "search";
+  input.id = "hoodSearch";
+  input.autocomplete = "off";
+  input.placeholder = t("hoodSearchPh");
+  input.dataset.tPh = "hoodSearchPh";
+  input.setAttribute("aria-label", t("hoodSearchAria"));
+  input.dataset.tAria = "hoodSearchAria";
+  input.addEventListener("input", () => filterHoods(input.value));
+  search.append(svgIcon("q"), input);
+
+  const none = tEl("p", "hint hood-none", "hoodSearchNone");
+  none.hidden = true;
+  hoodTopEl.append(banner, search, none);
+  syncHoodTop();
+  return hoodTopEl;
+}
+
+/** The banner's one number, which is the same corpus the city sheet names. */
+function syncHoodTop() {
+  const note = hoodTopEl?.querySelector(".hood-city-note");
+  if (!note) return;
+  const total = reachableTotal();
+  note.textContent = total == null ? "" : t("cityTotal", { n: nf.format(total) });
+}
+
+/**
+ * Narrow the folds to the typed word. Rows, not names: hiding a checkbox leaves
+ * it checked and readable, so a filtered view can never drop an område the URL
+ * or a chip is holding.
+ */
+function filterHoods(term) {
+  const needle = term.trim().toLowerCase();
+  let any = false;
+  for (const fold of document.querySelectorAll(".hood-group")) {
+    let hits = 0;
+    for (const box of fold.querySelectorAll('input[name="neighborhood"]')) {
+      const hit = !needle || box.value.toLowerCase().includes(needle);
+      box.closest(".check").hidden = !hit;
+      if (hit) hits += 1;
+    }
+    fold.hidden = Boolean(needle) && !hits;
+    // A typed word opens what it found; an emptied box leaves the folds as the
+    // reader had them rather than shutting one they opened by hand.
+    if (needle) fold.open = true;
+    any = any || hits > 0;
+  }
+  const none = hoodTopEl?.querySelector(".hood-none");
+  if (none) none.hidden = !needle || any;
+}
+
+/**
+ * One writer for everything about the folds that is not a place name: the chips
+ * above them, each fold's label, and its "3 / 13 · 186". The three numbers are
+ * the group's own boxes counted — how many are ticked, how many there are, and
+ * what they hold between them — so the line cannot drift from the boxes under
+ * it. `reopen` is only passed when the folds were just built: a reader who
+ * opened one to look around must not have it shut under them by the next tick.
+ */
+function syncHoods(options = {}) {
+  renderHoodChips();
+  syncHoodTop();
+  for (const fold of document.querySelectorAll(".hood-group")) {
+    const boxes = Array.from(fold.querySelectorAll('input[name="neighborhood"]'));
+    const on = boxes.filter((input) => input.checked).length;
+    const total = boxes.reduce((sum, input) => sum + (hoodCounts.get(input.value) ?? 0), 0);
+    const group = HOOD_GROUPS.find((g) => g.key === fold.dataset.group);
+    fold.querySelector(".hood-group-name").textContent = group ? t(group.label) : "";
+    fold.querySelector(".hood-group-n").textContent = on
+      ? t("hoodGroupPicked", { on, n: boxes.length, total: nf.format(total) })
+      : t("hoodGroupCount", {
+          n: boxes.length,
+          noun: t(group?.nouns ?? "nounAreas"),
+          total: nf.format(total),
+        });
+    if (options.reopen) fold.open = on > 0;
+  }
+  // Nothing ticked anywhere, so nothing opened: the first group is where a
+  // first look belongs rather than five shut boxes.
+  if (options.reopen && !document.querySelector(".hood-group[open]")) {
+    const first = document.querySelector(".hood-group");
+    if (first) first.open = true;
+  }
+}
 
 /**
  * Counts beside the static ticks in Boligform, Lejeperiode and Møblering — the
@@ -5097,6 +6077,8 @@ async function loadFacets(boot) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     totals = data.totals ?? null;
+    formCounts = data.forms ?? null;
+    renderQuickPicks();
     renderCounts("form", data.forms);
     renderCounts("period", data.periods);
     renderCounts("furnishing", data.furnishing);
@@ -5108,6 +6090,7 @@ async function loadFacets(boot) {
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
       if (row?.neighborhood) counts.set(row.neighborhood, Number(row.n) || 0);
     }
+    hoodCounts = counts;
     // The known list arrives in postnummer order (NEIGHBORHOODS in src/schema.ts)
     // and the filter follows it, lowest first; anything only the URL knows about
     // goes last. Every option gets a box even at zero, because the counts see
@@ -5123,26 +6106,37 @@ async function loadFacets(boot) {
       return;
     }
 
-    // 40 of 46 options matched nothing and still cost a visual scan, 40 tab stops
-    // and ~1.200px that pushed sort and "Ryd filtre" out of the sticky panel.
-    // <details> keeps every box in the DOM, so a shared link still round-trips.
-    const live = names.filter((name) => (counts.get(name) ?? 0) > 0 || wanted.includes(name));
-    const rest = names.filter((name) => !live.includes(name));
-    for (const name of live) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
-    if (rest.length) {
-      const more = document.createElement("details");
-      more.append(el("summary", null, t("hoodsMore", { n: rest.length })));
-      for (const name of rest) more.append(hoodBox(name, counts.get(name) ?? 0, false));
-      // Opening the fold can grow the panel's content while its box stays
-      // put — the one growth neither the scroll listener nor the
-      // ResizeObserver sees, so the fade state is recomputed here.
-      box.append(more);
+    // One fold per part of town, in the order a reader would name them. A group
+    // the corpus knows no name in at all is left out rather than standing
+    // empty; every name that IS known keeps its box even at zero, because the
+    // counts see neither expired nor out-of-scope rows — without one,
+    // currentParams() could not read the value back and the first replaceState
+    // would strip a shared link's filter. A closed <details> keeps its children
+    // in the DOM, so the fold costs the scan and not the round trip.
+    for (const group of HOOD_GROUPS) {
+      const mine = names.filter((name) => hoodGroupOf(name) === group.key);
+      if (!mine.length) continue;
+      const fold = document.createElement("details");
+      fold.className = "hood-group";
+      fold.dataset.group = group.key;
+      const cap = el("summary");
+      cap.append(svgIcon("chev"), el("span", "hood-group-name"), el("span", "hood-group-n"));
+      fold.append(cap);
+      for (const name of mine) fold.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+      box.append(fold);
     }
+    // The labels, the three numbers and which folds stand open: one writer, so a
+    // fold repainted by a language change says the same as one repainted by a
+    // tick.
+    syncHoods({ reopen: true });
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(tEl("p", "hint", "hoodsLoadFailed"));
     for (const name of wanted) box.append(hoodBox(name, null, true));
+    // The chips above are the only thing still saying what the filter holds
+    // when the folds could not be built.
+    renderHoodChips();
     // The form rows are static, so the filter itself survives the outage —
     // only the counts go quiet.
   }
@@ -5166,9 +6160,8 @@ addEventListener("pageshow", () => refreshAges());
 
 /* ---------- prisudvikling ---------- */
 
+const chartEl = $("#chart");
 const chartBoxEl = $("#chartBox");
-const priceFromEl = $("#priceFrom");
-const priceToEl = $("#priceTo");
 const pricePresetsEl = $("#pricePresets");
 
 /** false is the card grid, true the price curve — the same filters either way. */
@@ -5177,19 +6170,37 @@ let chartView = false;
 let series = null;
 let priceKey = null;
 let priceInflight = null;
-/** Set the moment the user edits a date: until then the period follows the payload. */
-let priceCustom = false;
-/** Today as the server counts it — the payload's own default `to`, never a local clock. */
+/**
+ * Which of the card's four steps is lit: a number of whole days back from
+ * today, or "all" for the corpus' own first day. `null` is the one window no
+ * step can claim — a from/to an older link carries — and it still draws, so a
+ * shared address keeps meaning what it meant before the date fields went.
+ */
+const PRICE_STEP_DAYS = [90, 180, 365];
+/** Six months is the step the card opens on, so it alone writes nothing to the URL. */
+const DEFAULT_PRICE_STEP = 180;
+let priceStep = DEFAULT_PRICE_STEP;
+/** The window `priceStep === null` means. Only ever written from the URL. */
+let priceFrom = "";
+let priceTo = "";
+/** Today as the server counts it — the payload's own `to`, never a local clock. */
 let priceToday = "";
-/** The default the server opens on, so clicking it clears the period from the URL. */
-const DEFAULT_PERIOD_DAYS = 7;
 /**
  * The server counts today in Europe/Copenhagen and the payload carries the
- * answer, so that is what a preset measures back from. The local fallback only
- * covers the first press before any payload has landed, which the chart view
- * makes very hard to reach: entering it always fires a request.
+ * answer, so that is what a step measures back from. The local fallback only
+ * covers the first request, before any payload has landed.
  */
 const chartToday = () => priceToday || new Date().toISOString().slice(0, 10);
+
+/** The two dates the lit step means, in /api/prices' own spelling. */
+function priceRange() {
+  if (priceStep === null) return { from: priceFrom, to: priceTo };
+  const to = chartToday();
+  // No `from` at all is what the server reads as "the whole span", so "Alt"
+  // works before the first payload has said where the corpus begins.
+  if (priceStep === "all") return { from: series?.span?.first ?? "", to };
+  return { from: new Date(Date.parse(to) - (priceStep - 1) * DAY).toISOString().slice(0, 10), to };
+}
 /** Where the grid was left, so switching back is not a jump to the top. */
 let scrollInGrid = 0;
 
@@ -5261,63 +6272,36 @@ const bucketNoun = () =>
   t(({ day: "nounDay", week: "nounWeek", month: "nounMonth" })[series.bucket] ?? "nounPeriod");
 
 /**
- * One tile: a caption, the figure, the unit beside it and a line of context
- * under them. The figure stays ink, so it reads on both surfaces and under any
- * colour vision.
+ * The one figure the curve is evidence for, and the one thing a reader opens
+ * Prisudvikling to learn. It comes from the payload rather than from the buckets
+ * on purpose: an unweighted mean of the bucket means would give a day with one
+ * opslag the same say as a day with forty. `period` is measured on the rows
+ * themselves, in the same query the buckets come from.
+ *
+ * The badge beside it is the first bucket against the last, which is a
+ * different measurement from the level and says so by carrying the period it
+ * spans. First and last are the buckets that HAVE data — a period opening on
+ * three silent days is not the same thing — and the note under the graph is
+ * where how thin they are gets said.
  */
-function statTile(caption, value, unit, note) {
-  const tile = el("div", "stat");
-  tile.append(el("dt", null, caption));
-  const figure = el("span", "stat-num");
-  figure.append(value);
-  if (unit) figure.append(el("small", null, unit));
-  const dd = el("dd");
-  dd.append(figure, el("p", "stat-note", note));
-  tile.append(dd);
-  return tile;
-}
-
-/**
- * The figures the curve is evidence for. Level is the whole period, and it comes
- * from the payload rather than from the buckets on purpose: an unweighted mean
- * of the bucket means would give a day with one opslag the same say as a day
- * with forty. `period` is measured on the rows themselves, in the same query the
- * buckets come from.
- */
-function statsPanel(points, typical, basis) {
-  const period = series.period;
+function priceHead(points) {
   const first = points[0];
   const last = points[points.length - 1];
+  const head = el("div", "price-head");
+  head.append(el("h2", null, t("chartHead")));
 
-  const stats = el("dl", "stats");
-  stats.append(
-    statTile(t("statLevel"), kr(period.avg), t("unitAvg"),
-      t("statLevelNote", { count: nListings(period.n) })),
-    // First and last are the buckets that HAVE data, which a period opening on
-    // three empty days is not the same as — hence the caption and the dates
-    // under it. Both endpoint counts, because this figure is the first bucket
-    // against the last one and nothing else on the tile says how thin either
-    // is: a period that opens on a single 4.000 kr. opslag reads "+202 %" and
-    // is not wrong, only worthless without the 1 beside it.
-    statTile(t("statChange"),
-      `${krSigned.format(last.avg - first.avg)} ${t("unitKr")}`,
-      first.avg ? pctSigned.format((last.avg - first.avg) / first.avg) : "",
-      t("statChangeNote", {
-        first: bucketLabel(first.date), firstCount: nListings(first.n),
-        last: bucketLabel(last.date), lastCount: nListings(last.n),
-      })),
-    // Where the count deleted from the summary line lands, with the period it
-    // covers beside it and the per-point thinness under it.
-    statTile(t("statBasis"), nf.format(basis), t("basisUnit"),
-      t("statBasisNote", { points: points.length, count: nListings(typical) })),
-  );
-
-  const panel = el("section", "panel");
-  const head = el("div", "panel-head");
-  head.append(el("h2", null, t("statsHead")),
-    el("p", "panel-range", `${shortDate(series.from)} – ${shortDate(series.to)}`));
-  panel.append(head, stats);
-  return panel;
+  const figure = el("div", "price-figure");
+  figure.append(el("span", "price-avg", kr(series.period.avg)));
+  if (first.avg && last.avg !== first.avg) {
+    const move = (last.avg - first.avg) / first.avg;
+    const days = Math.round((Date.parse(series.to) - Date.parse(series.from)) / DAY) + 1;
+    const badge = el("span", `price-change ${move > 0 ? "up" : "down"}`);
+    badge.append(svgIcon("rise"),
+      el("span", null, t("priceChangeOver", { pct: pctSigned.format(move), n: nf.format(days) })));
+    figure.append(badge);
+  }
+  head.append(figure);
+  return head;
 }
 
 /**
@@ -5331,6 +6315,11 @@ function statsPanel(points, typical, basis) {
 function renderChart() {
   // Nothing to draw, or nowhere to draw it: a column that is display:none is 0.
   if (!series || !chartBoxEl.clientWidth) return;
+  // Park the step picker back above the box first. Every branch below ends in a
+  // replaceChildren() on the box, which would otherwise take the node out of
+  // the page along with the card it was standing in — and the states that draw
+  // no card are exactly the ones where a longer period is what to reach for.
+  chartEl.insertBefore(pricePresetsEl, chartBoxEl);
   const points = Array.isArray(series.points) ? series.points : [];
 
   // No span at all means the filters match no opslag whatsoever, which is the
@@ -5349,9 +6338,7 @@ function renderChart() {
       wider ? t("showWholePeriod") : undefined,
       wider
         ? () => {
-            priceCustom = true;
-            priceFromEl.value = series.span.first;
-            priceToEl.value = chartToday();
+            priceStep = "all";
             loadPrices();
             writeUrl();
           }
@@ -5375,19 +6362,18 @@ function renderChart() {
   const basis = points.reduce((sum, point) => sum + point.n, 0);
 
   const panel = el("section", "panel");
-  const head = el("div", "panel-head");
   // No legend beside the heading: one line needs no key to be told apart from,
-  // and a legend naming the only curve there is would be a second caption.
-  head.append(el("h2", null, t("chartHead")));
+  // and a legend naming the only curve there is would be a second caption. The
+  // figure stands ABOVE the curve now, where the three tiles under it used to
+  // stand: a reader opens Prisudvikling for one number, and three of them side
+  // by side read as competing measurements of the same thing.
   const plot = el("div", "chart-plot");
-  panel.append(head, plot);
-  // The curve first, the figures under it: they are the numbers behind the
-  // picture, not a headline it illustrates, and stacked above it on a phone the
-  // tiles pushed the thing the visitor pressed "Prisudvikling" for a whole
-  // screen down. In the DOM before anything is measured, because the svg is
-  // drawn at the PLOT's width — the panel's horizontal padding narrower than the
-  // box. Measuring the box instead draws it 40px too wide and it overflows.
-  chartBoxEl.replaceChildren(panel, statsPanel(points, typical, basis));
+  // The picker at the foot of the card, under the curve it reshapes.
+  panel.append(priceHead(points), plot, pricePresetsEl);
+  // In the DOM before anything is measured, because the svg is drawn at the
+  // PLOT's width — the panel's horizontal padding narrower than the box.
+  // Measuring the box instead draws it 40px too wide and it overflows.
+  chartBoxEl.replaceChildren(panel);
 
   const width = Math.round(plot.clientWidth);
   if (!width) return;
@@ -5609,7 +6595,8 @@ function renderChart() {
   // in Datagrundlag, with the period it covers beside it.
   const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
   const note = el("p", "hint",
-    t(beyondList ? "noteBeyondList" : "noteExpired")
+    `${t("noteBasisPeriod", { basis: nBasis(basis) })} `
+    + t(beyondList ? "noteBeyondList" : "noteExpired")
     + (typical < 5 ? ` ${t("noteThin", { count: nListings(typical) })}` : ""));
 
   // The numbers themselves, for anyone the svg is only an aria-label to. Still
@@ -5643,23 +6630,13 @@ function renderChart() {
   panel.append(note, offscreen);
 }
 
-/** The period the payload chose is the one the two inputs show and are bounded by. */
+/** Which step the drawn curve belongs to, and what "today" means from here on. */
 function syncPeriod() {
-  // The default `to` IS the server's today — the only date the page is told.
-  if (!priceCustom) priceToday = series.to;
-  priceFromEl.value = series.from;
-  priceToEl.value = series.to;
-  for (const input of [priceFromEl, priceToEl]) {
-    // The archive can start before the default week, so the floor is the corpus
-    // and not `from` — otherwise the presets could not reach further back.
-    input.min = series.span?.first ?? "";
-    input.max = priceToday || series.to;
-  }
-  // Lit against what is DRAWN, not against what was clicked: a preset whose
-  // window the server clamped or swapped must not keep claiming the period.
-  const span = (Date.parse(series.to) - Date.parse(series.from)) / 86_400_000 + 1;
-  for (const button of pricePresetsEl.querySelectorAll("button")) {
-    const on = series.to === chartToday() && span === Number(button.dataset.days);
+  // Every step ends today, so the payload's own `to` is the one date the page
+  // is told — a local clock drifts a day either side of midnight in Copenhagen.
+  if (priceStep !== null) priceToday = series.to;
+  for (const button of pricePresetsEl.querySelectorAll("button[data-days]")) {
+    const on = String(priceStep) === button.dataset.days;
     button.classList.toggle("on", on);
     button.setAttribute("aria-pressed", String(on));
   }
@@ -5667,10 +6644,9 @@ function syncPeriod() {
 
 async function loadPrices() {
   const params = filterParams();
-  if (priceCustom) {
-    if (priceFromEl.value) params.set("from", priceFromEl.value);
-    if (priceToEl.value) params.set("to", priceToEl.value);
-  }
+  const { from, to } = priceRange();
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
   const key = params.toString();
   // What is already drawn answers exactly this question, so returning from the
   // cards costs no request — and a filter change is a different key.
@@ -6369,12 +7345,13 @@ function composedAgentName() {
  * panel happened to show them would be a bug — and its key allowlist knows
  * nothing of view at all, so from the chart the whole submission would 422.
  * /api/prices wants the same set for its own reason: neither key can move a
- * price point, and both would only split its cache. from/to go too — they are
- * the chart's own period, which loadPrices() re-adds, and an agent has none.
+ * price point, and both would only split its cache. days and from/to go too —
+ * they are the chart's own period, which loadPrices() re-adds, and an agent has
+ * none.
  */
 function filterParams() {
   const p = currentParams();
-  for (const key of ["sort", "includeExpired", "view", "from", "to"]) p.delete(key);
+  for (const key of ["sort", "includeExpired", "view", "days", "from", "to"]) p.delete(key);
   return p;
 }
 
@@ -6710,6 +7687,9 @@ document.addEventListener("input", (event) => {
   // The naming row shares the panel: typing an agent name is not a filter
   // change and must not spend a request per keystroke.
   if (agentFormEl.contains(event.target)) return;
+  // Same for Område's søgefelt: it narrows which checkboxes are on screen, and
+  // the query only changes when one of them is ticked.
+  if (event.target.id === "hoodSearch") return;
   // A typed number is applied on change (blur/Enter) by the range control
   // itself, never mid-keystroke — "6" on the way to "6000" must not run as a
   // 3.000 kr. cap.
@@ -6719,6 +7699,9 @@ document.addEventListener("input", (event) => {
   for (const range of [rentRange, sqmRange]) {
     if (range.owns(event.target)) range.drag(event.target);
   }
+  // Same reason: the chip above the folds and the fold's own "3 / 13" are the
+  // feedback for the tick, and 250ms late they read as a lag in the checkbox.
+  if (event.target.name === "neighborhood") syncHoods();
   debounced();
 });
 
@@ -6744,6 +7727,10 @@ for (const id of ["#clearFilters", "#clearFiltersWide"]) {
 // The search circle opens the fritekst fieldset — the same node, in the same
 // sheet, as any other group. There is no second search surface to keep in step.
 $("#searchBtn").addEventListener("click", () => openSheet("q"));
+// On the field itself rather than in the delegated listener above: that one is
+// the query's, debounced to 250ms, and the forslag are the feedback for the
+// keystroke. renderSuggest() draws nothing unless its own sheet is open.
+$("#q").addEventListener("input", renderSuggest);
 /* The popover API does not mirror its own open state onto the trigger, so both
    triggers get the writer #userNav already has. */
 savedNavEl.addEventListener("toggle", (event) => {
@@ -6789,32 +7776,17 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
   });
 }
 
-// `change`, not `input`: a date field fires per keystroke while a year is being
-// typed, and each one would be a request.
-for (const input of [priceFromEl, priceToEl]) {
-  input.addEventListener("change", () => {
-    priceCustom = true;
-    loadPrices();
-    // The period is part of the link, so every change to it rewrites the URL.
-    writeUrl();
-  });
-}
-
-/* Whole days ending today, inclusive: 7 dage is the 9th through the 15th, the
-   same arithmetic resolvePeriod() and the admin bar both count with. Pressing
-   the default clears the period instead of pinning it, so the plain /?view=priser
-   link and the "7 dage" button are the same page rather than two spellings. */
+/* Whole days ending today, inclusive: "3 mdr." is the 90 days up to and
+   including today, the same arithmetic resolvePeriod() counts with. A step
+   always replaces a from/to an old link carried — the two cannot both be the
+   period, and the one the reader just pressed is the one they meant. */
 pricePresetsEl.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-days]");
   if (!button) return;
-  const days = Number(button.dataset.days);
-  const to = chartToday();
-  priceCustom = days !== DEFAULT_PERIOD_DAYS;
-  if (priceCustom) {
-    priceFromEl.value = new Date(Date.parse(to) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-    priceToEl.value = to;
-  }
+  priceStep = button.dataset.days === "all" ? "all" : Number(button.dataset.days);
+  priceFrom = priceTo = "";
   loadPrices();
+  // The period is part of the link, so every change to it rewrites the URL.
   writeUrl();
 });
 
@@ -6894,6 +7866,21 @@ for (const row of document.querySelectorAll("[data-optional-form]")) {
 if (boot.getAll("dwelling").some((v) => v === "kollektiv" || v === "kollegium")) {
   document.querySelector('input[name="shared"]').checked = true;
 }
+
+// Første besøg, og kun med et tomt filtersæt: et link der allerede bærer filtre
+// — eller den huskede søgning fra sidste gang — har svaret på spørgsmålet
+// hurtigvalgene stiller. Mærket sættes uanset om der blev trykket: spørgsmålet
+// stilles én gang, ikke indtil nogen svarer. Efter restore(), fordi det er
+// currentParams() der siger om der står noget i filtrene.
+const firstVisit = !remembered(SEEN_KEY);
+remember(SEEN_KEY, "1");
+// paintChrome() ovenfor har allerede tegnet fliserne; tallene lander med
+// /api/facets, og pladsen til dem står reserveret.
+if (firstVisit && !currentParams().toString()) {
+  $("#firstRun").hidden = false;
+  loadGroupCount();
+}
+$("#firstRunCity").addEventListener("click", () => openSheet(CITY));
 // A failed or cancelled OAuth round lands on /?login=fejl. Without a visible
 // line the most common case — pressing Annuller on the consent screen — reads
 // as "the button did nothing". currentParams() never writes the flag, so the

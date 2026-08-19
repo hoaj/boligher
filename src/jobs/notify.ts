@@ -3,7 +3,7 @@ import { describe } from "../runner";
 import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
 // src/i18n.ts and not src/web/server.ts: importing the server here would start
 // Bun.serve inside the cron container and the run would never exit.
-import { t, type Lang } from "../i18n";
+import { t, type Key, type Lang } from "../i18n";
 import { parseFilters, queryListings, type Filters } from "../web/query";
 import { FRESH_DAYS } from "../config";
 
@@ -32,6 +32,33 @@ const NF: Record<Lang, Intl.NumberFormat> = {
   en: new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }),
 };
 
+const DF: Record<Lang, Intl.DateTimeFormat> = {
+  da: new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" }),
+  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }),
+};
+
+/**
+ * Mail is not the web. No stylesheet, no custom properties, no flex or grid a
+ * client can be trusted with — so every colour here is the literal hex of the
+ * token it stands for in public/tokens.css, and spacing is table padding
+ * rather than gap. The two have to be kept in step by hand.
+ */
+const HEX = {
+  ink: "#1c1e1c",
+  muted: "#666b64",
+  faint: "#70746e",
+  line: "#e4e6e2",
+  bg: "#f5f5f2",
+  panel: "#ffffff",
+  accent: "#2e6b4f",
+  accentSoft: "#eaf0eb",
+} as const;
+
+// Single quotes inside: this string is interpolated into a double-quoted HTML
+// attribute. The stack is the site's own — no webfont, and no request.
+const FONT =
+  "font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;";
+
 interface AgentRow {
   id: string;
   name: string;
@@ -50,7 +77,9 @@ interface DigestListing {
   room_sqm?: unknown;
   home_sqm?: unknown;
   title?: unknown;
-  derived?: { title?: unknown; rent_all_in_dkk?: unknown };
+  available_from?: unknown;
+  images?: unknown;
+  derived?: { title?: unknown; rent_all_in_dkk?: unknown; move_in_asap?: unknown };
 }
 
 const asString = (value: unknown): string | null =>
@@ -69,23 +98,167 @@ const langOf = (agent: AgentRow): Lang => agent.lang ?? "da";
 const titleOf = (l: DigestListing, lang: Lang): string =>
   asString(l.derived?.title) ?? asString(l.title) ?? t(lang, "digestFallbackTitle");
 
-/** "Nørrebro · 6.500 kr. · 14 kvm" — same figures the card prints. */
-function detailsOf(l: DigestListing, lang: Lang): string {
-  const parts: string[] = [];
-  const hood = asString(l.neighborhood);
-  if (hood) parts.push(hood);
+/** Same rendering as index.html's shortDate(): the year only when it is not this one. */
+function shortDate(iso: string, lang: Lang): string {
+  const date = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return iso;
+  const text = DF[lang].format(date);
+  return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
+}
+
+/** "6.500 kr.", or null when no price was found — the row then says so in words. */
+function rentOf(l: DigestListing, lang: Lang): string | null {
   const rent = asNumber(l.derived?.rent_all_in_dkk);
-  if (rent !== null) parts.push(`${NF[lang].format(rent)} ${t(lang, "unitKr")}`);
+  return rent === null ? null : `${NF[lang].format(rent)} ${t(lang, "unitKr")}`;
+}
+
+/** "16 kvm · Nørrebro · ledig 1. sep." — the card's own third line, spelled out. */
+function metaOf(l: DigestListing, lang: Lang): string {
+  const parts: string[] = [];
   // A room offer's size is its room, never the whole home — see DISPLAYED_SQM.
   const sqm =
     l.record_type === "room_offer"
       ? asNumber(l.room_sqm)
       : (asNumber(l.room_sqm) ?? asNumber(l.home_sqm));
   if (sqm !== null) parts.push(`${NF[lang].format(sqm)} ${t(lang, "unitSqm")}`);
+  const hood = asString(l.neighborhood);
+  if (hood) parts.push(hood);
+  // An asap row prints no date, the same rule the card follows: move_in_asap
+  // also covers a post that named no move-in at all, so a date here would be a
+  // promise the landlord never made.
+  const from = asString(l.available_from);
+  if (from && l.derived?.move_in_asap !== true) {
+    parts.push(t(lang, "digestAvailable", { date: shortDate(from, lang) }));
+  }
   return parts.join(" · ");
 }
 
-async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<void> {
+// The chip spellings, keyed the way public/index.html keys them. An unmapped
+// value falls through to itself rather than to a blank: the wire tokens for
+// dwelling are Danish words already.
+const FORM_LABEL: Record<string, Key> = {
+  vaerelse: "chipRoom", lejlighed: "chipFlat", hus: "chipHouse",
+  anneks: "chipAnnex", kolonihave: "chipAllotment", unknown: "chipFormUnknown",
+};
+const TYPE_LABEL: Record<string, Key> = { room_offer: "chipRoom", home_offer: "chipWholeHome" };
+const FURNISHING_LABEL: Record<string, Key> = {
+  furnished: "chipFurnished", partly_furnished: "chipPartlyFurnished",
+  unfurnished: "chipUnfurnished", tenant_choice: "chipTenantChoice",
+  unknown: "chipFurnishingUnknown",
+};
+const CPR_LABEL: Record<string, Key> = {
+  allowed: "chipCprAllowed", not_allowed: "chipCprNot", unknown: "chipCprUnknown",
+};
+const GENDER_LABEL: Record<string, Key> = {
+  woman: "chipWoman", man: "chipMan", other: "chipOtherGender", unknown: "chipAnyGender",
+};
+const PERIOD_LABEL: Record<string, Key> = {
+  lt3: "chipPeriodLt3", "3to6": "chipPeriod3to6", "6to12": "chipPeriod6to12",
+  "12plus": "chipPeriod12plus", open: "chipPeriodOpen", unknown: "chipPeriodUnknown",
+};
+
+const label = (lang: Lang, map: Record<string, Key>, value: string): string => {
+  const key = map[value];
+  return key ? t(lang, key) : value;
+};
+
+/** One phrase for a range whose ends are both optional, spelled as the chip is. */
+function rangeLabel(min: number | null, max: number | null, unit: string, lang: Lang): string | null {
+  const from = min === null ? "" : NF[lang].format(min);
+  const to = max === null ? "" : NF[lang].format(max);
+  // Both thumbs on one stop is reachable by pushing, and "40-40 kvm" names it twice.
+  if (min !== null && min === max) return t(lang, "rangeExact", { from, unit });
+  if (min !== null && max !== null) return t(lang, "rangeBetween", { from, to, unit });
+  if (min !== null) return t(lang, "rangeAtLeast", { from, unit });
+  if (max !== null) return t(lang, "rangeAtMost", { to, unit });
+  return null;
+}
+
+/**
+ * What the search actually filters on, in the chips' order — the line under the
+ * heading. Three weeks after saving it nobody remembers what "Værelse på
+ * Nørrebro" covers, and without this a mail carrying an expensive lejemål reads
+ * as a fault rather than as the filter the reader set.
+ *
+ * ponytail: composed here rather than shared with defaultAgentName() in
+ * server.ts, which builds the same sentence from the same Filters. The worker
+ * container cannot import that file — Bun.serve would start inside the cron job
+ * — so the two live apart until the composer earns its own module.
+ */
+function criteriaOf(f: Filters, lang: Lang): string {
+  const parts: string[] = [];
+  if (f.search) parts.push(`“${f.search}”`);
+  for (const value of f.forms) parts.push(label(lang, FORM_LABEL, value));
+  const dwellings = [...new Set(f.dwellings)];
+  if (dwellings.length === 2 && dwellings.includes("kollektiv") && dwellings.includes("kollegium")) {
+    parts.push(t(lang, "chipShared"));
+  } else {
+    parts.push(...dwellings);
+  }
+  // One area named and the rest counted: the line has to survive an inbox
+  // preview, and the button below it opens the search with all of them.
+  const [first, ...rest] = f.neighborhoods;
+  if (first) parts.push(rest.length ? `${first} ${t(lang, "chipMore", { n: rest.length })}` : first);
+  for (const value of f.furnishing) parts.push(label(lang, FURNISHING_LABEL, value));
+  for (const value of f.cpr) parts.push(label(lang, CPR_LABEL, value));
+  for (const value of f.types) parts.push(label(lang, TYPE_LABEL, value));
+  for (const value of f.gender) parts.push(label(lang, GENDER_LABEL, value));
+  for (const value of f.periods) parts.push(label(lang, PERIOD_LABEL, value));
+  const rent = rangeLabel(f.rentMin, f.rentMax, t(lang, "unitKr"), lang);
+  if (rent) parts.push(rent);
+  const sqm = rangeLabel(f.roomSqmMin, f.roomSqmMax, t(lang, "unitSqm"), lang);
+  if (sqm) parts.push(sqm);
+  if (f.availableFrom) parts.push(t(lang, "chipMoveIn", { date: shortDate(f.availableFrom, lang) }));
+  if (f.qualityOnly) parts.push(t(lang, "chipQuality"));
+  return parts.join(", ");
+}
+
+/**
+ * The photo, at the card rendition the site already serves. Absolute URL and
+ * both dimensions on the tag, so a client with images off leaves the row the
+ * height it has with them on. 16% of listings have no photo, and they get the
+ * same tinted block rather than a broken glyph.
+ */
+function thumbHtml(l: DigestListing): string {
+  const box = "width: 108px; height: 80px; border-radius: 8px;";
+  const images = Array.isArray(l.images) ? (l.images as Array<Record<string, unknown>>) : [];
+  const first = images.find((i) => i && typeof i === "object");
+  const hash = asString(first?.thumb) ?? asString(first?.hash);
+  if (!hash) return `<div style="${box} line-height: 80px; background: ${HEX.accentSoft};">&nbsp;</div>`;
+  const src = escapeHtml(`${PUBLIC_ORIGIN}/img/${encodeURIComponent(hash)}`);
+  // Decorative: everything the row is decided on stands in the text beside it.
+  return `<img src="${src}" width="108" height="80" alt="" style="display: block; ${box} border: 0; object-fit: cover;">`;
+}
+
+/**
+ * One listing: the title as the link, then the price as the largest figure in
+ * the row — it is what the eye looks for and what settles whether the link is
+ * worth a click — then the same third line the card carries.
+ */
+function rowHtml(l: DigestListing, lang: Lang, last: boolean): string {
+  const edge = last ? "" : ` border-bottom: 1px solid ${HEX.line};`;
+  const href = escapeHtml(`${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`);
+  const rent = rentOf(l, lang);
+  const meta = metaOf(l, lang);
+  const price = rent
+    ? `<div style="padding-top: 4px; font-size: 17px; font-weight: 600; color: ${HEX.ink}; font-variant-numeric: tabular-nums;">${escapeHtml(rent)}</div>`
+    : `<div style="padding-top: 4px; font-size: 15px; color: ${HEX.muted};">${escapeHtml(t(lang, "digestNoPrice"))}</div>`;
+  return (
+    `<tr>` +
+    `<td valign="top" width="108" style="width: 108px; padding: 16px 14px 16px 0;${edge}">${thumbHtml(l)}</td>` +
+    `<td valign="top" style="padding: 16px 0;${edge}">` +
+    `<a href="${href}" style="font-size: 15px; font-weight: 600; line-height: 1.35; color: ${HEX.accent}; text-decoration: none;">${escapeHtml(titleOf(l, lang))}</a>` +
+    price +
+    (meta ? `<div style="padding-top: 4px; font-size: 13px; line-height: 1.5; color: ${HEX.faint};">${escapeHtml(meta)}</div>` : "") +
+    `</td></tr>`
+  );
+}
+
+/** One band of the mail's single 600px column. */
+const section = (padding: string, inner: string, extra = ""): string =>
+  `<tr><td style="padding: ${padding};${extra}">${inner}</td></tr>`;
+
+async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestListing[]): Promise<void> {
   const lang = langOf(agent);
   const n = listings.length;
   const subject =
@@ -98,42 +271,96 @@ async function sendDigest(agent: AgentRow, listings: DigestListing[]): Promise<v
   // The stored query is already URLSearchParams-serialized, so it embeds as-is;
   // only the HTML attribute context needs escaping.
   const matchUrl = `${PUBLIC_ORIGIN}/?${agent.query}`;
+  const criteria = criteriaOf(filters, lang);
+  const heading = n === 1 ? t(lang, "digestHeadingOne") : t(lang, "digestHeadingMany", { n });
+  const cta = n === 1 ? t(lang, "digestCtaOne") : t(lang, "digestCtaMany", { n });
 
-  const htmlRows = shown
-    .map((l) => {
-      const details = detailsOf(l, lang);
-      return (
-        `<p style="margin: 0 0 0.75rem">` +
-        `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`)}" style="font-weight: 600">${escapeHtml(titleOf(l, lang))}</a>` +
-        (details ? `<br>${escapeHtml(details)}` : "") +
-        `</p>`
-      );
-    })
-    .join("");
-  const htmlMore =
+  // The mark is the wordmark alone: an inline SVG does not render in Gmail, and
+  // a bitmap would be one more absolute asset to keep alive for years of
+  // archived mail. The two green syllables carry the same idea in text.
+  const wordmark =
+    `<span style="font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: ${HEX.ink};">` +
+    `<span style="color: ${HEX.accent};">bo</span>lig<span style="color: ${HEX.accent};">her</span></span>`;
+
+  const searchLine = t(lang, "digestInSearch", {
+    name: `<strong style="color: ${HEX.ink};">“${escapeHtml(agent.name)}”</strong>`,
+  });
+
+  const rows = shown.map((l, i) => rowHtml(l, lang, i === shown.length - 1)).join("");
+  const more =
     n > DIGEST_ROWS
-      ? `<p><a href="${escapeHtml(matchUrl)}">${escapeHtml(t(lang, "digestMore", { n: n - DIGEST_ROWS }))}</a></p>`
+      ? section(
+          "0 28px 4px",
+          `<a href="${escapeHtml(matchUrl)}" style="font-size: 13px; color: ${HEX.accent};">` +
+            `${escapeHtml(t(lang, "digestMore", { n: n - DIGEST_ROWS }))}</a>`,
+        )
       : "";
-  const html =
-    `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
-    `<p>${escapeHtml(subject)}:</p>` +
-    htmlRows +
-    htmlMore +
-    `<p style="margin-top: 2rem; font-size: 0.875rem; color: #666">` +
-    `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto`)}">${t(lang, "digestManage")}</a> · ` +
-    `<a href="${escapeHtml(unsubscribeUrl)}">${t(lang, "digestUnsubscribe")}</a></p></div>`;
 
+  const link = (href: string, text: string) =>
+    `<a href="${escapeHtml(href)}" style="color: ${HEX.accent};">${escapeHtml(text)}</a>`;
+
+  const html =
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1">` +
+    // Light only: dark-mode rewriting cannot be steered across clients, so the
+    // mail states its ground and keeps real text colours on light surfaces —
+    // an inverter then has nothing to make unreadable.
+    `<meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>` +
+    `<body style="margin: 0; padding: 0; background: ${HEX.bg}; color: ${HEX.ink}; ${FONT}">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: ${HEX.bg};">` +
+    `<tr><td align="center" style="padding: 24px 12px;">` +
+    `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" ` +
+    `style="width: 600px; max-width: 100%; background: ${HEX.panel}; border: 1px solid ${HEX.line}; ${FONT}">` +
+    section("22px 28px 18px", wordmark, ` border-bottom: 1px solid ${HEX.line};`) +
+    section(
+      "26px 28px 8px",
+      `<div style="font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums;">${escapeHtml(heading)}</div>` +
+        // The criteria go under the heading, not into a footnote: they are what
+        // makes an expensive lejemål read as the filter rather than as a fault.
+        `<div style="padding-top: 4px; font-size: 14px; line-height: 1.55; color: ${HEX.muted};">` +
+        `${searchLine}${criteria ? ` — ${escapeHtml(criteria)}` : ""}</div>`,
+    ) +
+    `<tr><td style="padding: 6px 28px 0;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr>` +
+    more +
+    section(
+      "22px 28px 26px",
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
+        `<td align="center" bgcolor="${HEX.accent}" style="border-radius: 999px;">` +
+        `<a href="${escapeHtml(matchUrl)}" style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: ${HEX.panel}; text-decoration: none;">${escapeHtml(cta)}</a>` +
+        `</td></tr></table>`,
+    ) +
+    section(
+      "20px 28px 24px",
+      `<div style="font-size: 12px; line-height: 1.55; color: ${HEX.faint};">${escapeHtml(t(lang, "digestWhy", { name: agent.name }))}</div>` +
+        // Unsubscribe in plain words and first of the three: an easy opt-out is
+        // cheaper than a spam report, which hits every mail from the domain.
+        `<div style="padding-top: 8px; font-size: 12px; line-height: 1.55; color: ${HEX.faint};">` +
+        `${link(unsubscribeUrl, t(lang, "digestUnsubscribe"))} &nbsp;·&nbsp; ` +
+        `${link(`${PUBLIC_ORIGIN}/konto`, t(lang, "digestAllSearches"))} &nbsp;·&nbsp; ` +
+        `${link(`${PUBLIC_ORIGIN}/privatliv`, t(lang, "digestPrivacy"))}</div>`,
+      ` border-top: 1px solid ${HEX.line}; background: ${HEX.bg};`,
+    ) +
+    `</table></td></tr></table></body></html>`;
+
+  // The text part carries the same four things in the same order: count, name,
+  // criteria, then price under every title.
   const textRows = shown
     .map((l) => {
-      const details = detailsOf(l, lang);
-      return `${titleOf(l, lang)}${details ? `\n${details}` : ""}\n${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`;
+      const rent = rentOf(l, lang) ?? t(lang, "digestNoPrice");
+      const meta = metaOf(l, lang);
+      return `${titleOf(l, lang)}\n${rent}${meta ? `\n${meta}` : ""}\n${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`;
     })
     .join("\n\n");
-  const textMore = n > DIGEST_ROWS ? `\n\n${t(lang, "digestMore", { n: n - DIGEST_ROWS })}: ${matchUrl}` : "";
+  const textMore = n > DIGEST_ROWS ? `\n\n${t(lang, "digestMore", { n: n - DIGEST_ROWS })}` : "";
   const text =
-    `${subject}:\n\n${textRows}${textMore}\n\n` +
-    `${t(lang, "digestManage")}: ${PUBLIC_ORIGIN}/konto\n` +
-    `${t(lang, "digestUnsubscribe")}: ${unsubscribeUrl}\n`;
+    `${heading} ${t(lang, "digestInSearch", { name: `“${agent.name}”` })}\n` +
+    (criteria ? `${t(lang, "digestCriteria")}: ${criteria}\n` : "") +
+    `\n${textRows}${textMore}\n\n` +
+    `${cta}: ${matchUrl}\n\n` +
+    `${t(lang, "digestWhy", { name: agent.name })}\n` +
+    `${t(lang, "digestUnsubscribe")}: ${unsubscribeUrl}\n` +
+    `${t(lang, "digestAllSearches")}: ${PUBLIC_ORIGIN}/konto\n`;
 
   await sendMail({
     to: agent.email,
@@ -177,7 +404,7 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
         continue;
       }
 
-      await sendDigest(agent, listings as DigestListing[]);
+      await sendDigest(agent, filters, listings as DigestListing[]);
 
       // Only after a successful send, and every returned id — the mail's row
       // cap is presentation only. A send failure tonight means a retry

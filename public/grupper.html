@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="De offentlige Facebook-grupper boligher henter boligopslag fra — og et sted at foreslå en gruppe, vi mangler.">
-<title>Facebook-grupperne — boligher</title>
+<title>Hvor kommer opslagene fra — boligher</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -16,7 +16,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -143,47 +143,174 @@
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
   }
 
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Every distance on this page is a gap on a flex parent rather than a margin
+     on a child: the page is four stacked blocks and each of them can gain a row
+     later without the spacing being re-tuned. */
   main {
+    display: flex; flex-direction: column; gap: 24px;
     max-width: 720px; margin: 0 auto;
     padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
   }
-  h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
-  h2 { margin: 30px 0 10px; font-size: 17px; letter-spacing: -0.01em; }
-  p, li { line-height: 1.6; }
+  main:focus { outline: none; }
+  .intro { display: flex; flex-direction: column; gap: 8px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(22px, 4vw, 26px); line-height: 1.2; font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .lead { margin: 0; font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+  .hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
   a { color: var(--accent); }
-  .lead { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
-  .hint { color: var(--muted); font-size: 14px; }
 
-  /* One row per group, each row a link. 11px of padding against a 24px line
-     box is 46px tall, so the whole row is a thumb target on a page that is
-     otherwise a wall of text. */
-  .grouplist { margin: 6px 0 0; padding: 0; list-style: none; }
-  .grouplist li { border-bottom: 1px solid var(--line); }
-  .grouplist li:last-child { border-bottom: 0; }
-  .grouplist a { display: block; padding: 11px 2px; text-decoration: none; }
-  .grouplist a:hover { text-decoration: underline; }
+  /* The two facts the page is the answer to, side by side. Both come from an
+     endpoint, and a tile whose number never arrived hides instead of standing
+     empty — nothing here is ever a figure the page made up. */
+  .stats { display: flex; gap: 12px; }
+  /* With both tiles hidden the row is nothing but the two gaps around it, and
+     the page reads as if a block failed to paint. Then it is not there either. */
+  .stats:not(:has(.stat:not([hidden]))) { display: none; }
+  .stat {
+    flex: 1 1 0;
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+  }
+  /* min-height rather than a skeleton: the box is already the size the number
+     needs before the fetch answers, so the count lands without moving the page. */
+  .stat-n {
+    min-height: 1.2em;
+    font-size: 21px; line-height: 1.2; font-weight: 600;
+    letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  }
+  /* The author display:flex above is what the UA's own [hidden] rule loses to,
+     so hiding a tile takes an author rule of its own — without this the failed
+     tile stays on screen as an empty box under a label. */
+  .stat[hidden] { display: none; }
+  .stat-l { font-size: 13px; line-height: 1.5; color: var(--faint); }
 
-  form { display: grid; gap: 4px; max-width: 34rem; margin-top: 12px; }
-  label { font-size: 14px; color: var(--muted); }
+  .block { display: flex; flex-direction: column; gap: 8px; }
+  .eyebrow {
+    margin: 0;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .glist { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  /* The whole row is the target, and 52px of it: this is a list of links a
+     thumb picks from, not a paragraph with links in it. */
+  .grow {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 58px; padding: 8px 14px;
+    border-top: 1px solid var(--line);
+    color: inherit; text-decoration: none;
+  }
+  .card > .glist:first-child > li:first-child > .grow { border-top: 0; }
+  /* A finger cannot leave a row again, so the tint belongs to the pointer. */
+  @media (hover: hover) {
+    .grow:hover { background: var(--accent-soft); }
+    .grow:hover .gname { color: var(--accent); }
+  }
+  .gchip {
+    flex: none;
+    display: flex; align-items: flex-end; justify-content: center;
+    width: 34px; height: 34px; overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft); color: var(--accent);
+  }
+  /* Name over count. No gap: two line boxes already sit apart, and a gap here
+     would push the row past the height the placeholder above reserves. */
+  .gtext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .gname {
+    font-size: 15px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .gcount { font-size: 12px; line-height: 1.4; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .grow .out { flex: none; color: var(--faint); }
+  .glist .hint { padding: 14px; }
+  /* The list's own placeholder, in the row height the names will take, so the
+     card does not resize under the reader when the fetch answers. */
+  .sk { flex: 1 1 auto; max-width: 62%; height: 11px; border-radius: var(--radius-pill); background: var(--line); }
+  .glist li:nth-child(2) .sk { max-width: 44%; }
+  .glist li:nth-child(3) .sk { max-width: 53%; }
+
+  /* <details>, not a JS toggle: the platform brings the open state, the
+     keyboard and the accessible name, and three rows are enough to say what
+     the list is. */
+  .more > summary {
+    display: flex; align-items: center; justify-content: center;
+    /* A row's own height, so the fourth placeholder below can stand in for it
+       and the card does not grow under the reader when the list lands. */
+    min-height: 58px; padding: 8px 14px;
+    border-top: 1px solid var(--line);
+    color: var(--accent); font-size: 13px; font-weight: 600;
+    list-style: none; cursor: pointer;
+  }
+  .more > summary::-webkit-details-marker { display: none; }
+  @media (hover: hover) {
+    .more > summary:hover { background: var(--accent-soft); }
+  }
+  .more[open] .more-show { display: none; }
+  .more:not([open]) .more-hide { display: none; }
+
+  /* The one green box on the page, because it is the one thing the page asks
+     the reader for. Accent, not ochre: a control, never a claim about a lejemål. */
+  .ask {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--accent); border-radius: var(--radius);
+    background: var(--accent-soft);
+  }
+  .ask h2 {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0;
+    font-size: 15px; font-weight: 600;
+  }
+  .ask h2 svg { flex: none; color: var(--accent); }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  label { font-size: 13px; line-height: 1.5; color: var(--muted); }
   input, textarea {
-    width: 100%; min-height: 44px; margin-bottom: 8px; padding: 10px 12px;
+    width: 100%; min-height: 46px; padding: 11px 13px;
     border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
     background: var(--panel); color: var(--ink); font: inherit;
   }
   textarea { min-height: 88px; resize: vertical; }
   button {
-    justify-self: start; min-height: 44px; padding: 10px 18px;
-    border: 1px solid var(--accent); border-radius: var(--radius-sm);
+    align-self: start; min-width: 180px; min-height: 46px; padding: 11px 22px;
+    border: 1px solid var(--accent); border-radius: var(--radius-pill);
     background: var(--accent); color: var(--panel);
     font: inherit; font-weight: 600; cursor: pointer;
   }
   button[disabled] { opacity: 0.6; cursor: default; }
+  /* Under the card's own width the pill takes the whole row: on a phone there
+     is nothing to put beside it. */
+  @media (max-width: 520px) {
+    button { align-self: stretch; }
+  }
   /* Reserves its own line so an answer does not shove the button up the page. */
-  .msg { margin: 6px 0 0; min-height: 1.6em; font-size: 14px; }
+  .msg { margin: 0; min-height: 1.6em; font-size: 13px; line-height: 1.5; }
   .msg.error { color: var(--warn); }
 </style>
 </head>
 <body>
+
+<a class="skip" href="#main" data-t="skipToContent">Spring til indholdet</a>
+
 <header class="site-header">
   <!-- The mark and the name, in that order and inside one link. The frame is a
        real SVG now rather than a border plus a ::before sliver faking a gap in
@@ -208,34 +335,98 @@
     <a href="/konto" data-t="navAccount">Konto</a>
   </div>
 </header>
-<main>
-  <h1 data-t="pageTitle">Facebook-grupperne bag boligher</h1>
 
-  <p class="lead" data-t="lede">Næsten alle lejemål på boligher er hentet fra
-  offentlige boliggrupper på Facebook. Vi ejer ikke grupperne og administrerer
-  dem ikke — vi samler opslagene ét sted, så du kan filtrere i dem i stedet for
-  at scrolle hver gruppe igennem for sig. Her er præcis dem, vi henter fra.</p>
-  <p class="hint" data-t="modelHint">Selve opslaget bliver på Facebook. Kortene
-  her på siden er en sprogmodels læsning af teksten, så det er altid det
-  originale opslag, der gælder — og det er også der, du skriver til udlejeren.</p>
+<main id="main" tabindex="-1">
+  <div class="intro">
+    <h1 data-t="pageTitle">Hvor kommer opslagene fra</h1>
+    <p class="lead" data-t="lede">Boligher læser offentlige boliggrupper på
+    Facebook flere gange i døgnet, fjerner gengangere og trækker pris, størrelse
+    og periode ud af teksten. Opslaget bliver hvor det er — vi linker altid
+    tilbage til det.</p>
+    <p class="hint" data-t="modelHint">Kortene her på siden er en sprogmodels
+    læsning af teksten, så det er altid det originale opslag, der gælder — og
+    det er også der, du skriver til udlejeren.</p>
+  </div>
 
-  <h2 data-t="groupsHeading">Grupper vi henter fra</h2>
-  <ul class="grouplist" id="groups"><li class="hint" data-t="loadingGroups">Henter listen…</li></ul>
+  <!-- Both numbers arrive from an endpoint, so both start empty rather than
+       carrying a placeholder figure a reader could take for data. The tiles are
+       here from the first paint at the size the number will need, and it is the
+       FAILING one that leaves — the answering path is the one that must not
+       move the page. -->
+  <div class="stats">
+    <div class="stat" id="statListings">
+      <span class="stat-n" id="statListingsN"></span>
+      <span class="stat-l" data-t="statListings">lejemål lige nu</span>
+    </div>
+    <div class="stat" id="statGroups">
+      <span class="stat-n" id="statGroupsN"></span>
+      <span class="stat-l" data-t="statGroups">offentlige grupper</span>
+    </div>
+  </div>
 
-  <h2 data-t="suggestHeading">Mangler der en gruppe?</h2>
-  <p data-t="suggestLede">Foreslå den her. Vi ser den igennem manuelt, og der går
-  noget tid, før en ny gruppe er med — hver gruppe koster penge at hente fra, så
-  vi tilføjer dem én ad gangen. Du behøver ikke en konto for at foreslå en.</p>
-  <form id="suggest">
-    <label for="groupUrl" data-t="labelGroupUrl">Link til gruppen</label>
-    <input id="groupUrl" name="url" type="url" inputmode="url" autocomplete="off"
-           spellcheck="false" required placeholder="https://www.facebook.com/groups/…">
-    <label for="groupNote" data-t="labelGroupNote">Hvorfor er den værd at have med? (valgfrit)</label>
-    <textarea id="groupNote" name="note" rows="3" maxlength="500"></textarea>
-    <button type="submit" id="suggestSend" data-t="suggestSend">Send forslag</button>
-    <p class="msg" id="suggestMsg" role="status" aria-live="polite"></p>
-  </form>
+  <section class="block">
+    <h2 class="eyebrow" data-t="groupsHeading">Grupper vi henter fra</h2>
+    <div class="card" id="groupCard">
+      <ul class="glist" id="groups" aria-busy="true">
+        <li><span class="grow"><span class="gchip"></span><span class="sk"></span></span></li>
+        <li><span class="grow"><span class="gchip"></span><span class="sk"></span></span></li>
+        <li><span class="grow"><span class="gchip"></span><span class="sk"></span></span></li>
+        <!-- The fourth is the disclosure row's place, held empty: the card is
+             already its final height before anyone knows how many groups there
+             are. -->
+        <li><span class="grow"></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="ask">
+    <h2>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true" focusable="false">
+        <path d="M4 19V6.5A1.5 1.5 0 0 1 5.5 5H10l1.6 2H19a1 1 0 0 1 1 1v11"/>
+        <path d="M4 19h16"/><path d="M12 11v5"/><path d="M9.5 13.5h5"/>
+      </svg>
+      <span data-t="suggestHeading">Kender du en gruppe vi mangler?</span>
+    </h2>
+    <form id="suggest">
+      <div class="field">
+        <label for="groupUrl" data-t="labelGroupUrl">Link til gruppen</label>
+        <input id="groupUrl" name="url" type="url" inputmode="url" autocomplete="off"
+               spellcheck="false" required data-t-placeholder="groupUrlPlaceholder"
+               placeholder="https://www.facebook.com/groups/…">
+      </div>
+      <div class="field">
+        <label for="groupNote" data-t="labelGroupNote">Hvorfor er den værd at have med? (valgfrit)</label>
+        <textarea id="groupNote" name="note" rows="3" maxlength="500"></textarea>
+      </div>
+      <button type="submit" id="suggestSend" data-t="suggestSend">Send forslag</button>
+      <p class="msg" id="suggestMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="hint" data-t="suggestHint">Kun offentlige grupper, og du behøver
+    ikke en konto. Vi kigger på den og skriver ikke tilbage — men den dukker op
+    her, hvis den kommer med.</p>
+  </section>
 </main>
+
+<!-- The icons live in templates and are cloned, never written as innerHTML: a
+     row's other content is a group name that came in over the wire. -->
+<template id="iconFacebook">
+  <!-- The one filled glyph on the page, and deliberately not from the 24x24
+       stroke set: it is Facebook's own mark, which is what tells the reader
+       which platform the row opens. -->
+  <svg viewBox="0 0 320 512" width="13" height="20" fill="currentColor" aria-hidden="true" focusable="false">
+    <path d="M80 299.3V512h116V299.3h86.5l18-97.8H196v-34.6c0-51.7 20.3-71.5 72.7-71.5 16.3 0 29.4.4 37 1.2V10.6C291.4 4 256.4 0 236.2 0 129.3 0 80 50.5 80 159.4v42.1H14v97.8h66z"/>
+  </svg>
+</template>
+<template id="iconExternal">
+  <svg class="out" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/>
+    <path d="M14 4h6v6"/><path d="m10.5 13.5 9-9"/>
+  </svg>
+</template>
+
 <script type="module">
   /**
    * Ordbogen. Samme form som public/konto.html, som er sidens forlæg:
@@ -260,16 +451,23 @@
       navAccount: "Konto",
       navView: "Visning",
       navMenu: "Menu",
-      docTitle: "Facebook-grupperne",
-      pageTitle: "Facebook-grupperne bag boligher",
-      lede: "Næsten alle lejemål på boligher er hentet fra offentlige boliggrupper på Facebook. Vi ejer ikke grupperne og administrerer dem ikke — vi samler opslagene ét sted, så du kan filtrere i dem i stedet for at scrolle hver gruppe igennem for sig. Her er præcis dem, vi henter fra.",
-      modelHint: "Selve opslaget bliver på Facebook. Kortene her på siden er en sprogmodels læsning af teksten, så det er altid det originale opslag, der gælder — og det er også der, du skriver til udlejeren.",
+      skipToContent: "Spring til indholdet",
+      docTitle: "Hvor kommer opslagene fra",
+      pageTitle: "Hvor kommer opslagene fra",
+      lede: "Boligher læser offentlige boliggrupper på Facebook flere gange i døgnet, fjerner gengangere og trækker pris, størrelse og periode ud af teksten. Opslaget bliver hvor det er — vi linker altid tilbage til det.",
+      modelHint: "Kortene her på siden er en sprogmodels læsning af teksten, så det er altid det originale opslag, der gælder — og det er også der, du skriver til udlejeren.",
+      statListings: "lejemål lige nu",
+      statGroups: "offentlige grupper",
       groupsHeading: "Grupper vi henter fra",
-      loadingGroups: "Henter listen…",
+      openOnFacebook: "Åbn gruppen på Facebook",
+      groupListings: "{n} lejemål herfra",
+      showAll: "Vis alle grupper",
+      showFewer: "Vis færre",
       groupsLoadFailed: "Listen kunne ikke hentes lige nu. Prøv at genindlæse siden.",
-      suggestHeading: "Mangler der en gruppe?",
-      suggestLede: "Foreslå den her. Vi ser den igennem manuelt, og der går noget tid, før en ny gruppe er med — hver gruppe koster penge at hente fra, så vi tilføjer dem én ad gangen. Du behøver ikke en konto for at foreslå en.",
+      suggestHeading: "Kender du en gruppe vi mangler?",
+      suggestHint: "Kun offentlige grupper, og du behøver ikke en konto. Vi kigger på den og skriver ikke tilbage — men den dukker op her, hvis den kommer med.",
       labelGroupUrl: "Link til gruppen",
+      groupUrlPlaceholder: "https://www.facebook.com/groups/…",
       labelGroupNote: "Hvorfor er den værd at have med? (valgfrit)",
       suggestSend: "Send forslag",
       suggestThanks: "Tak — vi kigger på gruppen.",
@@ -282,16 +480,23 @@
       navAccount: "Account",
       navView: "View",
       navMenu: "Menu",
-      docTitle: "The Facebook groups",
-      pageTitle: "The Facebook groups behind boligher",
-      lede: "Almost every listing on boligher comes from a public housing group on Facebook. We do not own the groups and we do not run them — we gather the posts in one place so you can filter them instead of scrolling through each group on its own. Here are exactly the ones we fetch from.",
-      modelHint: "The post itself stays on Facebook. The cards on this site are a language model's reading of the text, so the original post is always what counts — and it is also where you write to the landlord.",
+      skipToContent: "Skip to the content",
+      docTitle: "Where do the posts come from",
+      pageTitle: "Where do the posts come from",
+      lede: "Boligher reads public housing groups on Facebook several times a day, drops the duplicates and pulls rent, size and period out of the text. The post stays where it is — we always link back to it.",
+      modelHint: "The cards on this site are a language model's reading of the text, so the original post is always what counts — and it is also where you write to the landlord.",
+      statListings: "listings right now",
+      statGroups: "public groups",
       groupsHeading: "Groups we fetch from",
-      loadingGroups: "Loading the list…",
+      openOnFacebook: "Open the group on Facebook",
+      groupListings: "{n} listings from here",
+      showAll: "Show all groups",
+      showFewer: "Show fewer",
       groupsLoadFailed: "The list could not be loaded right now. Try reloading the page.",
-      suggestHeading: "Is a group missing?",
-      suggestLede: "Suggest it here. We look it over by hand, and it takes a while before a new group is in — every group costs money to fetch from, so we add them one at a time. You do not need an account to suggest one.",
+      suggestHeading: "Do you know a group we are missing?",
+      suggestHint: "Public groups only, and you do not need an account. We look it over and we do not write back — but it turns up here if it makes the cut.",
       labelGroupUrl: "Link to the group",
+      groupUrlPlaceholder: "https://www.facebook.com/groups/…",
       labelGroupNote: "Why is it worth having? (optional)",
       suggestSend: "Send suggestion",
       suggestThanks: "Thanks — we will look at the group.",
@@ -301,7 +506,14 @@
 
   /** The <head> script already resolved it; this is only how the module reads it. */
   const LANG = document.documentElement.lang === "en" ? "en" : "da";
-  const t = (key) => T[LANG]?.[key] ?? T.da[key] ?? key;
+  const t = (key, vars) => {
+    const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+    if (!vars) return template;
+    return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+  };
+  /* "1.240" læses som 1,24 af en engelsk læser, så tallet følger sproget og
+     ikke maskinen. Sproget vælges på /konto og når siden som en ny indlæsning. */
+  const nf = new Intl.NumberFormat(LANG === "en" ? "en-GB" : "da-DK", { maximumFractionDigits: 0 });
 
   /* Alt det siden ikke selv bygger, males herfra. En data-t på hvert element er
      kortere end en selektor pr. streng på en side der næsten kun er tekst.
@@ -310,6 +522,7 @@
   function paintChrome() {
     document.title = `${t("docTitle")} — boligher`;
     for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+    for (const node of document.querySelectorAll("[data-t-placeholder]")) node.placeholder = t(node.dataset.tPlaceholder);
     document.querySelector(".view-nav").setAttribute("aria-label", t("navView"));
     document.getElementById("burger").setAttribute("aria-label", t("navMenu"));
   }
@@ -331,36 +544,113 @@
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
 
-  const list = document.getElementById("groups");
-  const msg = document.getElementById("suggestMsg");
-  const send = document.getElementById("suggestSend");
-
-  const li = (className, node) => {
-    const item = document.createElement("li");
-    if (className) item.className = className;
-    item.append(node);
-    return item;
+  const el = (tag, className) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    return node;
   };
+  const icon = (id) => document.getElementById(id).content.firstElementChild.cloneNode(true);
 
-  // Read from /api/grupper rather than written into this page: the list lives in
-  // src/config.ts, and a copy here would quietly go out of date the first time
-  // a group is added or dropped.
-  try {
-    const response = await fetch("/api/grupper");
-    if (!response.ok) throw new Error(String(response.status));
-    const { groups } = await response.json();
-    list.replaceChildren(...groups.map((group) => {
-      const link = document.createElement("a");
-      link.href = group.url;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.textContent = group.name;
-      return li(null, link);
-    }));
-  } catch {
-    list.replaceChildren(li("hint", document.createTextNode(t("groupsLoadFailed"))));
+  /** One group, one row, and the whole row is the link. */
+  function groupRow(group) {
+    const link = el("a", "grow");
+    link.href = group.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    const chip = el("span", "gchip");
+    chip.append(icon("iconFacebook"));
+    const text = el("span", "gtext");
+    const name = el("span", "gname");
+    name.textContent = group.name;
+    text.append(name);
+    // What the group is carrying right now, on the same gate the list uses —
+    // and only when the server sent a number: a row that filled the line in
+    // itself would be a claim about the group rather than a count of it.
+    if (typeof group.listings === "number") {
+      const count = el("span", "gcount");
+      count.textContent = t("groupListings", { n: nf.format(group.listings) });
+      text.append(count);
+    }
+    // The two icons carry no meaning on their own: this is the word beside
+    // them, and it is also what keeps the link from being announced as a bare
+    // group name with no hint that it leaves the site.
+    const said = el("span", "sr-only");
+    said.textContent = ` — ${t("openOnFacebook")}`;
+    link.append(chip, text, said, icon("iconExternal"));
+    const item = document.createElement("li");
+    item.append(link);
+    return item;
   }
 
+  /* Three rows and a disclosure: the list is the footnote to the two numbers
+     above it, not the reason anyone opened the page. With one group over the
+     limit the disclosure would hide a single row behind a click, so it is only
+     built when it saves the reader more than it costs. */
+  const COLLAPSE_AFTER = 3;
+
+  function renderGroups(groups, list, card) {
+    list.setAttribute("aria-busy", "false");
+    if (groups.length <= COLLAPSE_AFTER + 1) {
+      list.replaceChildren(...groups.map(groupRow));
+      return;
+    }
+    list.replaceChildren(...groups.slice(0, COLLAPSE_AFTER).map(groupRow));
+    const more = el("details", "more");
+    const summary = document.createElement("summary");
+    const show = el("span", "more-show");
+    show.textContent = t("showAll");
+    const hide = el("span", "more-hide");
+    hide.textContent = t("showFewer");
+    summary.append(show, hide);
+    const rest = el("ul", "glist");
+    rest.append(...groups.slice(COLLAPSE_AFTER).map(groupRow));
+    more.append(summary, rest);
+    card.append(more);
+  }
+
+  const load = async (path) => {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  };
+
+  // The list is read from /api/grupper rather than written into this page: it
+  // lives in src/config.ts, and a copy here would quietly go out of date the
+  // first time a group is added or dropped. It carries the per-group count too,
+  // on the same gate /api/facets calls totals.visible — the tile above and the
+  // rows below are then the same pool counted two ways, not two measurements.
+  const [groupsResult, facetsResult] = await Promise.allSettled([
+    load("/api/grupper"),
+    load("/api/facets"),
+  ]);
+
+  const list = document.getElementById("groups");
+  // An empty list takes the failure path with it: the card would otherwise be
+  // left as a bare frame with neither rows nor a word in it. Unreachable while
+  // GROUP_URLS has entries, and it is the one state with nothing to show.
+  const groups = groupsResult.status === "fulfilled" ? groupsResult.value.groups ?? [] : [];
+  if (groups.length) {
+    renderGroups(groups, list, document.getElementById("groupCard"));
+    document.getElementById("statGroupsN").textContent = nf.format(groups.length);
+  } else {
+    list.setAttribute("aria-busy", "false");
+    const failed = el("li", "hint");
+    failed.textContent = t("groupsLoadFailed");
+    list.replaceChildren(failed);
+    document.getElementById("statGroups").hidden = true;
+  }
+
+  // A tile with no number is a tile that leaves: an empty box under a label
+  // reads as a broken count, and there is nothing honest to put in it.
+  const visible = facetsResult.status === "fulfilled" ? facetsResult.value?.totals?.visible : null;
+  if (typeof visible === "number") {
+    document.getElementById("statListingsN").textContent = nf.format(visible);
+  } else {
+    document.getElementById("statListings").hidden = true;
+  }
+
+  const msg = document.getElementById("suggestMsg");
+  const send = document.getElementById("suggestSend");
   document.getElementById("suggest").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;

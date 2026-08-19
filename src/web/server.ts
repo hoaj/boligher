@@ -36,6 +36,7 @@ import { moderateCreated, moderateEdited } from "../moderate";
 import {
   dataVersion,
   facets,
+  groupListingCounts,
   iso,
   listingById,
   ownerListingById,
@@ -1483,40 +1484,180 @@ async function handle(request: Request): Promise<Response> {
     }
     const token = url.searchParams.get("token") ?? "";
     const rows = token
-      ? await sql<Array<{ id: string; name: string; lang: Lang | null }>>`
-          SELECT a.id, a.name, u.lang
+      ? await sql<Array<{ id: string; name: string; query: string; active: boolean; lang: Lang | null }>>`
+          SELECT a.id, a.name, a.query, a.active, u.lang
           FROM agents a JOIN users u ON u.id = a.user_id
           WHERE a.unsubscribe_token = ${token}`
       : [];
     const agent = rows[0];
     // This page is only ever reached from a digest, and that digest was written
     // in the owner's language — so the confirmation answers in the same one
-    // rather than in whatever the mail client's browser happens to send.
+    // rather than in whatever the mail client's browser happens to send. That
+    // is also why the head carries the theme script but not the ?lang= one the
+    // static pages run: the language is already settled here.
     if (agent?.lang) lang = agent.lang;
-    // The one link in the sentence, so the account page keeps its own name in
-    // both languages instead of "Min konto" surviving inside an English line.
-    const accountLink = `<a href="/konto">${t(lang, "myAccount")}</a>`;
+
+    // 24x24, 1.9 stroke, round joins, no fill — the site's own set, lifted from
+    // public/index.html. The bookmark is the one filled glyph, because filled
+    // means saved there and this card is about a saved search.
+    const GLYPH = {
+      mailOff:
+        `<path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/>` +
+        `<path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/>`,
+      mailOn:
+        `<path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/>` +
+        `<path d="M10.3 20a2 2 0 0 0 3.4 0"/>`,
+      undo: `<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>`,
+      info: `<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>`,
+    };
+    const svg = (paths: string) =>
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ` +
+      `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+
+    /**
+     * The chrome is the site's header over one narrow column. The CSS is
+     * page-local rather than in tokens.css for the same reason privatliv.html's
+     * is: a token file every page links costs a ?v= bump on all of them, and
+     * this page is read once, from a mail client's browser.
+     */
+    const page = (status: number, glyph: string, title: string, lead: string, rest: string) =>
+      new Response(
+        `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
+          `<meta name="viewport" content="width=device-width, initial-scale=1">` +
+          `<meta name="color-scheme" content="light dark">` +
+          `<title>${escapeHtml(title)} — boligher</title>` +
+          `<link rel="icon" href="/logo.svg" type="image/svg+xml">` +
+          `<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>` +
+          `<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">` +
+          `<style>` +
+          `.site-header{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;` +
+          `padding:12px clamp(16px,3vw,28px);background:var(--panel);border-bottom:1px solid var(--line)}` +
+          `.wordmark{display:flex;align-items:center;gap:7px;padding:4px 2px;color:inherit;` +
+          `text-decoration:none;font-size:19px;line-height:1;font-weight:600;letter-spacing:-0.025em}` +
+          `.wordmark .mark{flex:none;width:24px;height:24px}` +
+          `.wordmark i{color:var(--accent);font-style:normal}` +
+          `main{display:flex;flex-direction:column;align-items:center;gap:18px;` +
+          `max-width:430px;margin:0 auto;padding:40px 20px 48px}` +
+          `.glyph{display:flex;align-items:center;justify-content:center;flex:none;width:66px;height:66px;` +
+          `border-radius:var(--radius-pill);background:var(--line);color:var(--muted)}` +
+          `.glyph svg{width:32px;height:32px}` +
+          `.head{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}` +
+          `.head h1{margin:0;font-size:21px;font-weight:600;letter-spacing:-0.015em;line-height:1.25}` +
+          `.head p{margin:0;font-size:14px;line-height:1.55;color:var(--muted);text-wrap:pretty}` +
+          `.head strong{color:var(--ink)}` +
+          `.head a{color:var(--accent)}` +
+          `.card{display:flex;flex-direction:column;gap:8px;width:100%;padding:15px 16px;` +
+          `border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}` +
+          `.card h2{display:flex;align-items:center;gap:9px;margin:0;font-size:14px;font-weight:600}` +
+          `.card h2 svg{flex:none;width:18px;height:18px;color:var(--accent)}` +
+          `.card p{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}` +
+          `.actions{display:flex;flex-direction:column;gap:9px;width:100%}` +
+          `.actions form{display:flex;margin:0}` +
+          // 48px, pill, and the filled one ends the round — the same pair the
+          // sheets and /konto use.
+          `.act{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;` +
+          `min-height:48px;padding:0 18px;border:1px solid var(--line-strong);border-radius:var(--radius-pill);` +
+          `background:var(--panel);color:var(--ink);font:inherit;font-size:15px;font-weight:600;` +
+          `text-decoration:none;cursor:pointer;text-align:center}` +
+          `.act svg{flex:none;width:17px;height:17px}` +
+          `.act:hover{border-color:var(--accent);color:var(--accent)}` +
+          `.act.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}` +
+          `.act.primary:hover{filter:brightness(1.08);color:var(--panel)}` +
+          `.textlink{display:flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;` +
+          `color:var(--accent);text-underline-offset:3px}` +
+          `.info{display:flex;gap:10px;width:100%;padding:13px 14px;border:1px solid var(--line);` +
+          `border-radius:var(--radius);background:var(--panel)}` +
+          `.info svg{flex:none;width:17px;height:17px;margin-top:2px;color:var(--faint)}` +
+          `.info p{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}` +
+          `</style></head><body>` +
+          // The same shell konto.html and opslag.html carry: the wordmark is a
+          // plain link here, not the h1, so the page's own answer takes it.
+          `<header class="site-header"><a class="wordmark" href="/">` +
+          `<svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">` +
+          `<path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" ` +
+          `stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>` +
+          `<circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>` +
+          `</svg><span class="wm-text"><i>bo</i>lig<i>her</i></span></a></header>` +
+          `<main><div class="glyph">${svg(glyph)}</div>` +
+          `<div class="head"><h1>${escapeHtml(title)}</h1><p>${lead}</p></div>${rest}</main>` +
+          `</body></html>`,
+        { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+      );
+
     if (!agent) {
+      // The one link in the sentence, so the account page keeps its own name in
+      // both languages instead of "Min konto" surviving inside an English line.
+      const accountLink = `<a href="/konto">${t(lang, "myAccount")}</a>`;
       // 200 on POST so a One-Click provider retrying a deleted agent's token
       // gets a terminal answer instead of hammering the endpoint.
-      return shellPage(
-        lang,
-        `<p>${t(lang, "unsubGone", { account: accountLink })}</p>`,
+      return page(
         request.method === "POST" ? 200 : 404,
+        GLYPH.mailOff,
+        t(lang, "unsubGoneTitle"),
+        t(lang, "unsubGone", { account: accountLink }),
+        `<div class="actions"><a class="act primary" href="/">${escapeHtml(t(lang, "toFrontPage"))}</a></div>`,
       );
     }
+
     const name = escapeHtml(agent.name);
+    const action = `/agent/afmeld?token=${escapeHtml(encodeURIComponent(token))}`;
+    const manage = `<a class="textlink" href="/konto">${escapeHtml(t(lang, "unsubManage"))}</a>`;
+    const seeListings =
+      `<a class="act primary" href="/?${escapeHtml(agent.query)}">${escapeHtml(t(lang, "unsubSeeListings"))}</a>`;
+    const noLogin =
+      `<div class="info">${svg(GLYPH.info)}<p>${escapeHtml(t(lang, "unsubNoLogin"))}</p></div>`;
+
     if (request.method === "POST") {
-      await sql`UPDATE agents SET active = false WHERE id = ${agent.id}`;
-      return shellPage(lang, `<p>${t(lang, "unsubDone", { name, account: accountLink })}</p>`, 200);
+      // Re-arming is the same POST with a flag rather than a second route: the
+      // token is what authenticates either direction, and turning a mail back
+      // on is the one state change a stranger holding the link cannot use for
+      // anything. It is deliberately not on the GET — a mail scanner's prefetch
+      // must not undo an unsubscribe it just triggered.
+      const on = url.searchParams.get("handling") === "til";
+      await sql`UPDATE agents SET active = ${on} WHERE id = ${agent.id}`;
+      if (on) {
+        return page(
+          200,
+          GLYPH.mailOn,
+          t(lang, "unsubOnTitle"),
+          t(lang, "unsubOnLead", { name: `<strong>${name}</strong>` }),
+          `<div class="actions">` +
+            `<form method="post" action="${action}">` +
+            `<button class="act" type="submit">${svg(GLYPH.mailOff)}${escapeHtml(t(lang, "unsubButton"))}</button>` +
+            `</form>${seeListings}</div>${manage}${noLogin}`,
+        );
+      }
     }
-    return shellPage(
-      lang,
-      `<p>${t(lang, "unsubAsk", { name })}</p>` +
-        `<form method="post" action="/agent/afmeld?token=${escapeHtml(encodeURIComponent(token))}">` +
-        `<button type="submit">${t(lang, "unsubButton")}</button></form>` +
-        `<p>${accountLink}</p>`,
+
+    // Already off — whether this request turned it off or an earlier one did.
+    // A GET landing here is a link pressed twice, and asking again would offer
+    // to do what is already done.
+    if (request.method === "POST" || !agent.active) {
+      return page(
+        200,
+        GLYPH.mailOff,
+        t(lang, "unsubDoneTitle"),
+        t(lang, "unsubDoneLead", { name: `<strong>${name}</strong>` }),
+        `<div class="card"><h2>` +
+          `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">` +
+          `<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>` +
+          `${escapeHtml(t(lang, "unsubKeptTitle"))}</h2>` +
+          `<p>${escapeHtml(t(lang, "unsubKeptBody"))}</p></div>` +
+          `<div class="actions">` +
+          `<form method="post" action="${action}&amp;handling=til">` +
+          `<button class="act" type="submit">${svg(GLYPH.undo)}${escapeHtml(t(lang, "unsubUndo"))}</button>` +
+          `</form>${seeListings}</div>${manage}${noLogin}`,
+      );
+    }
+
+    return page(
       200,
+      GLYPH.mailOff,
+      t(lang, "unsubAskTitle"),
+      t(lang, "unsubAsk", { name: `<strong>${name}</strong>` }),
+      `<div class="actions"><form method="post" action="${action}">` +
+        `<button class="act primary" type="submit">${escapeHtml(t(lang, "unsubButton"))}</button>` +
+        `</form></div>${manage}${noLogin}`,
     );
   }
 
@@ -1532,10 +1673,23 @@ async function handle(request: Request): Promise<Response> {
       // Rendered from the config rather than from a copy in the HTML: the URL
       // is the group's identity everywhere else, so a list that can drift away
       // from GROUP_URLS would be a page that lies about what the site reads.
+      // The count is the same pool /api/facets calls totals.visible, so the page
+      // can say what a group is carrying right now and not what it ever carried;
+      // a group with nothing visible answers 0 rather than dropping the key.
+      // That is also why the cache window is /api/facets' 300s and no longer an
+      // hour: the tile and the rows are one pool counted twice, and an hour of
+      // ingest between them would show the page disagreeing with itself.
+      const listingCounts = await groupListingCounts();
       return json(
-        { groups: GROUP_URLS.map((groupUrl) => ({ url: groupUrl, name: nameFor(groupUrl) })) },
+        {
+          groups: GROUP_URLS.map((groupUrl) => ({
+            url: groupUrl,
+            name: nameFor(groupUrl),
+            listings: listingCounts[groupUrl] ?? 0,
+          })),
+        },
         request,
-        { "cache-control": "public, max-age=3600" },
+        { "cache-control": "public, max-age=300" },
       );
     }
 
