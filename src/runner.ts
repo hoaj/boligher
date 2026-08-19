@@ -1,3 +1,5 @@
+import { APICallError } from "ai";
+
 /** Run async work over a list with bounded concurrency, preserving order. */
 export async function mapLimit<T, R>(
   items: T[],
@@ -17,6 +19,20 @@ export async function mapLimit<T, R>(
 
   await Promise.all(workers);
   return results;
+}
+
+/**
+ * Did the provider ever hand back a verdict? A timeout, a 429 or a 5xx means
+ * no: nothing was generated, nothing was billed, and the post itself is still
+ * unexamined. Callers use this to keep an outage out of a failure log that is
+ * meant to record "the model could not parse this text".
+ */
+export function providerNeverAnswered(error: unknown): boolean {
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+    return true;
+  }
+  const status = APICallError.isInstance(error) ? error.statusCode : undefined;
+  return status === 429 || (status !== undefined && status >= 500);
 }
 
 /**

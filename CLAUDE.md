@@ -82,6 +82,38 @@ temp dir and running `railway up -p <project> -e <environment>` from there;
 hash-compare the served file afterwards, because the wrong-tree failure mode
 looks exactly like success.
 
+**A worker deployment marked CRASHED is usually the extraction alarm, not a
+broken container.** `src/jobs/ingest.ts` ends with `if (extractionBroken)
+process.exit(1)` — `extractionBroken` is "posts came in and every single
+extraction failed" — so Railway paints the deployment CRASHED. That is the
+alarm working: it is how a silent LLM outage becomes visible at all. Two things
+that follow. The cron keeps firing regardless (`restartPolicy NEVER` does not
+stop a scheduled service, verified on 2026-08-19: the deployment sat CRASHED and
+still ran 10:00 and 11:00 UTC), so the pipeline is not down — check
+`railway logs` before assuming it is. And the status is sticky, so a service
+reading CRASHED tells you nothing about the *latest* run; read the `[done]` line
+instead, which prints `N extracted · M failed`.
+
+**When extraction fails, probe the provider before touching the prompt.**
+DeepInfra hung `google/gemma-4-31B-it` for hours on 2026-08-19 — every call
+timing out at Bun's fetch default, plain completions included, while
+`gemma-3-27b-it` on the same key answered in 15-22 s. Nothing in the repo was
+wrong. `BOLIGHER_MODEL` exists for exactly this: a Railway variable swaps the
+model with no deploy and no code change. Probe with a raw
+`POST https://api.deepinfra.com/v1/openai/chat/completions` before anything
+else, and test the alternative for `json_schema` support first —
+`gemma-4-31B-it-turbo` is fast and answers 405 to a structured request, which
+would fail every extraction in a subtler way than a timeout.
+
+**A call that timed out is not a verdict on the post.** `extraction_failures`
+carries a 7-day cooldown so an unparseable post is not re-paid for nightly, and
+a listing disappears after 14 days — so benching a good listing over a provider
+outage can drop it before it is ever read. `providerNeverAnswered()` in
+`src/runner.ts` (timeout, abort, 429, 5xx) is what keeps an outage out of that
+log; those posts stay pending and are picked up by the next healthy cycle
+instead. Extraction calls also carry an explicit `CALL_TIMEOUT_MS`, because
+without one a hung provider ate the whole 1800 s cron budget on four posts.
+
 **A deploy stuck in INITIALIZING and then FAILED is usually Railway, not you.**
 The failure carries no build log at all — `railway logs --build <id>` answers
 "Deployment does not have an associated build" — and the reason is only visible
