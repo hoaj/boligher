@@ -2,11 +2,20 @@ import { generateObject } from "ai";
 import { derive, repairNeighborhood, repairRestrictions } from "./derive";
 import { MODEL_ID, model } from "./llm";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
-import { describe, mapLimit, withRetry } from "./runner";
+import { describe, mapLimit, providerNeverAnswered, withRetry } from "./runner";
 import { listingSchema } from "./schema";
 import { pendingExtractions, saveExtractionFailure, saveListing, textHash } from "./store";
 
 const CONCURRENCY = Number(process.env.BOLIGHER_CONCURRENCY ?? 4);
+
+/**
+ * Ceiling on one model call. Bun's fetch default is no help here: when
+ * DeepInfra stopped answering on 2026-08-19 every attempt hung for ~255 s,
+ * three retries deep, and a single cron tick burned its whole 1800 s budget on
+ * four posts while images and the digest waited behind it. A call that
+ * succeeds takes 12-25 s, so this is generous and still bounded.
+ */
+const CALL_TIMEOUT_MS = 90_000;
 
 /**
  * Extract every listing whose text or schema version has moved since it was
@@ -38,6 +47,8 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
               postedAt: candidate.posted_at,
               listedAt: candidate.listed_at,
             }),
+            // Inside the retried closure, so each attempt gets its own clock.
+            abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
           }),
         { label: `extract ${label}` },
       );
@@ -56,9 +67,17 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
     } catch (error) {
       failed++;
       const message = describe(error);
+      // An outage is not a verdict on the post. Recording it would bench a
+      // good listing for the whole failure cooldown - long enough for a
+      // 14-day corpus to drop it - over one bad hour at the provider.
+      const outage = providerNeverAnswered(error);
       // saveExtractionFailure owns the length cap.
-      await saveExtractionFailure(candidate.listing_group, MODEL_ID, message, candidate.text);
-      console.error(`  FAIL ${label}: ${message.slice(0, 160)}`);
+      if (!outage) {
+        await saveExtractionFailure(candidate.listing_group, MODEL_ID, message, candidate.text);
+      }
+      console.error(
+        `  FAIL ${label}: ${message.slice(0, 160)}${outage ? "  [provider down - stays pending]" : ""}`,
+      );
     }
   });
 
