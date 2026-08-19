@@ -105,6 +105,21 @@ else, and test the alternative for `json_schema` support first —
 `gemma-4-31B-it-turbo` is fast and answers 405 to a structured request, which
 would fail every extraction in a subtler way than a timeout.
 
+**Live override, set 2026-08-19:** the worker runs `BOLIGHER_MODEL =
+google/gemma-3-27b-it`, so production is NOT on the model this file argues for
+above. Measured on the real schema that day it was 3/4 with every field correct,
+against 0/4 for the hung default. Revert once DeepInfra serves
+`google/gemma-4-31B-it` again — probe it first, then
+
+```sh
+railway variable delete BOLIGHER_MODEL --service worker \
+  -p bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc -e bce8702c-e104-47c3-ac15-b17c73940d87
+```
+
+which drops back to the `??` default in `src/llm.ts`. No `SCHEMA_VERSION` bump
+either way: the rows extracted by the fallback are ordinary rows, and the corpus
+turns over in `FRESH_DAYS` regardless.
+
 **A call that timed out is not a verdict on the post.** `extraction_failures`
 carries a 7-day cooldown so an unparseable post is not re-paid for nightly, and
 a listing disappears after 14 days — so benching a good listing over a provider
