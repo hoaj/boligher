@@ -82,6 +82,29 @@ temp dir and running `railway up -p <project> -e <environment>` from there;
 hash-compare the served file afterwards, because the wrong-tree failure mode
 looks exactly like success.
 
+**A deploy stuck in INITIALIZING and then FAILED is usually Railway, not you.**
+The failure carries no build log at all — `railway logs --build <id>` answers
+"Deployment does not have an associated build" — and the reason is only visible
+through the API:
+
+```sh
+TOKEN=$(python3 -c "import json;print(json.load(open('$HOME/.railway/config.json'))['user']['accessToken'])")
+curl -s https://backboard.railway.com/graphql/v2 -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"query":"query($id:String!){deployment(id:$id){status meta}}","variables":{"id":"<deployment-id>"}}' \
+  | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['deployment']['meta']['configErrors'])"
+```
+
+"Repository snapshot operation timed out … large repository size or network
+issues" is theirs: this tree is 1.7 MB and 94 files. **Check status.railway.com
+before debugging your own archive** — on 2026-08-18 five consecutive attempts
+failed against an open "Deployments are slow to progress" incident covering all
+four regions. Retrying is the whole remedy; nothing in the repo needed changing.
+
+Two things that are NOT the cause, both checked: the size of the upload, and
+running two `railway up` at once (that produces the same symptom and is worth
+avoiding anyway — deploy one service, wait for SUCCESS, then the next).
+
 **A domain that loads for you and not for the user is usually two authoritative
 nameservers, not propagation.** Moving `boligher.dk` to Cloudflare did not stop
 one.com answering: their zone still existed, so every resolver still holding the
