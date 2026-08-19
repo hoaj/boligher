@@ -4111,12 +4111,29 @@ function renderChips() {
       row.append(pill);
     }
   }
+  // After the pills are in: the rail was rebuilt in a new order — a group that
+  // just became set moves to the front — so whatever offset it held describes
+  // pills that are no longer there. Back to the start, where the set ones now
+  // are. Written after the append, because an empty box has nothing to scroll.
+  row.scrollLeft = 0;
   syncFilterBadge();
   renderAllRows();
   syncEditBar();
 }
 
 /* ---------- the sheet ---------- */
+
+/**
+ * Which way the reader is driving. Only the keyboard needs focus handed back
+ * when a surface closes — a pointer is already pointing — and handing it back
+ * anyway is what scrolled the pill rail out from under the finger. Capturing,
+ * so a handler that stops propagation cannot leave this stale.
+ */
+let keyboardNav = false;
+addEventListener("keydown", (event) => {
+  if (["Tab", "Enter", " ", "Escape", "ArrowUp", "ArrowDown"].includes(event.key)) keyboardNav = true;
+}, { capture: true });
+addEventListener("pointerdown", () => { keyboardNav = false; }, { capture: true });
 
 const sheetEl = $("#sheet");
 const scrimEl = $("#scrim");
@@ -4216,10 +4233,18 @@ function closeSheet(options = {}) {
   renderChips();
   updateToggle();
   if (!options.silent) {
+    // Only for a keyboard: focusing a pill scrolls the rail to it (preventScroll
+    // is advisory and WebKit ignores it), which for a finger meant closing the
+    // Pris sheet scrolled Boligform and Område off-screen left and cut Pris in
+    // half against the two circles. A pointer needs no focus handed back — it is
+    // already pointing — while a keyboard user has nowhere else to land. The
+    // rail itself resets: renderChips() replaces its children, so it reopens at
+    // the start, where the set pills sort to.
+    if (!keyboardNav) return;
     // The pill that opened it, looked up fresh: a set pill is a different node
     // from the unset one it replaced, so the old reference is already stale.
     const back = $(`#chips [data-group="${key}"]`) ?? sheetOpener;
-    if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
+    if (back instanceof HTMLElement && back.isConnected) back.focus();
   }
   sheetOpener = null;
 }
