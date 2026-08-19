@@ -1168,3 +1168,25 @@ export async function dataVersion(): Promise<string> {
 
   return new Bun.CryptoHasher("sha256").update(basis).digest("hex").slice(0, 16);
 }
+
+/**
+ * Lejemål per Facebook group, for the row under each group name on /grupper.
+ * The gate is the one facets() counts totals.visible with, verbatim: a row may
+ * not claim lejemål the site would refuse to show. posts.group_url is what ties
+ * a cluster back to the group it was fetched from, and a cluster crossposted to
+ * two groups counts in both — it really did come from both — so the column sums
+ * higher than the site's own total rather than splitting a listing in half.
+ */
+export async function groupListingCounts(): Promise<Record<string, number>> {
+  // sql.unsafe for the same reason facets() uses it: an interpolation inside
+  // sql`` is a bind parameter, so ${isFresh("l")} would compile to $1.
+  const rows = await sql.unsafe<Array<{ group_url: string; n: number }>>(`
+    SELECT p.group_url, count(DISTINCT l.listing_group)::int AS n
+    FROM posts p
+    JOIN listings l ON l.listing_group = p.listing_group
+    LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+    WHERE p.group_url IS NOT NULL
+      AND l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+    GROUP BY 1`);
+  return Object.fromEntries(rows.map((row) => [row.group_url, row.n]));
+}

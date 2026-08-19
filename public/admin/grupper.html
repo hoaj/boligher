@@ -10,14 +10,17 @@
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
-<link rel="stylesheet" href="/admin/admin.css?v=adm7">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/admin/admin.css?v=adm9">
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
-    <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
+    <div class="pagehead">
+      <h1>Grupper</h1>
+      <div class="picks" id="periodbar" role="group" aria-label="Periode"></div>
+    </div>
 
     <section class="panel">
       <div class="panel-head">
@@ -30,8 +33,10 @@
           <button data-value="costper" aria-pressed="false" type="button">Pr. brugbart</button>
         </div>
       </div>
-      <ul class="legend" id="dev-legend" aria-hidden="true"></ul>
-      <div id="dev-chart" class="chart"></div>
+      <div class="panel-body">
+        <ul class="legend" id="dev-legend" role="list" aria-label="Farvenøgle"></ul>
+        <div id="dev-chart" class="chart"></div>
+      </div>
       <details class="astable">
         <summary>Vis som tabel</summary>
         <div class="tablewrap"><table id="dev-table"></table></div>
@@ -39,19 +44,25 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>Udbytte pr. gruppe i perioden</h2></div>
+      <div class="panel-head">
+        <h2>Udbytte pr. gruppe i perioden</h2>
+        <span class="side">Fremhævet: over det dobbelte af sitets egen pris pr. brugbart opslag — eller en regning uden ét eneste</span>
+      </div>
       <div class="tablewrap"><table id="funnel-table"></table></div>
+      <p class="foot" id="foot"></p>
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>Foreslåede grupper</h2></div>
+      <div class="panel-head">
+        <h2>Foreslåede grupper</h2>
+        <span class="side" id="suggest-count"></span>
+      </div>
       <div class="tablewrap"><table id="suggest-table"></table></div>
-      <p class="foot">Knapperne markerer kun forslaget. En ny gruppe skal ind i GROUP_URLS i
-        src/config.ts og deployes — den kold-starter ca. 14 dage tilbage, op til 300 opslag,
-        mod et hårdt Apify-loft på $29 pr. måned.</p>
+      <p class="foot">Knapperne markerer kun forslaget. En ny gruppe skal ind i <span class="mono">GROUP_URLS</span>
+        i <span class="mono">src/config.ts</span> og deployes — den kold-starter ca. 14 dage tilbage, op til 300
+        opslag, mod et hårdt Apify-loft på $29 pr. måned. Et forslag om en ny by er også svaret på, hvornår
+        byen kan åbne: en by er en konfiguration af grupper, ikke et nyt filter.</p>
     </section>
-
-    <p class="foot" id="foot"></p>
   </div>
 </main>
 
@@ -61,35 +72,29 @@
      ended up in whatever was left. Below the min-width the wrap scrolls
      instead of squeezing nine columns into a phone. */
   #funnel-table { table-layout: fixed; min-width: 900px; }
-  /* A panel is a grid item and a grid item's min-width is auto, so without this
-     the wide table widens the whole board instead of scrolling inside its wrap. */
-  #board .panel { min-width: 0; }
   #funnel-table .c-name { width: 23%; }
   #funnel-table .c-count { width: 8.4%; }
   #funnel-table .c-price { width: 11.6%; }
 
-  /* Every row is exactly two lines: the URL is one line with an ellipsis (the
-     full one is in the title and in the link), and the numbers sit against the
-     middle of the name rather than the top of a ragged row. */
-  #funnel-table td { padding: 10px 10px 10px 0; vertical-align: middle; }
   /* A minimum, not a cap: rows stay the same height whether the name cell holds
      two lines, one, or a badge as well. */
   #funnel-table tbody tr { height: 52px; }
+  /* Every row is exactly two lines: the URL is one line with an ellipsis (the
+     full one is in the title and in the link). */
   #funnel-table .groupurl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
   /* "11,14 kr." broken across two lines reads as two numbers. */
   #funnel-table td.num { white-space: nowrap; }
 
   /* The band row labels the two halves; the labels below hang from its bottom
      edge so a two-line heading still lines up with a one-line one. */
-  #funnel-table thead th { vertical-align: bottom; padding-right: 10px; }
-  #funnel-table tr.band th {
+  #funnel-table thead th { vertical-align: bottom; }
+  #funnel-table tr.head-band th {
     padding-bottom: 2px;
     border-bottom: 0;
-    color: var(--muted);
     letter-spacing: 0.1em;
   }
   /* One rule down the whole table: left of it counts, right of it money. */
-  #funnel-table .divider { border-left: 1px solid var(--line); padding-left: 12px; }
+  #funnel-table .divider { border-left: 1px solid var(--line); }
 
   /* Same complaint in the day table below the chart: "16. aug." broke over two
      lines and made every second row taller than the one above it. */
@@ -97,23 +102,22 @@
 
   /* Fixed like the funnel table above, so the badge under a group name has a
      column wide enough to stay on one line. */
-  #suggest-table { table-layout: fixed; min-width: 720px; }
-  #suggest-table .c-group { width: 20%; }
-  #suggest-table .c-when { width: 14%; }
-  #suggest-table .c-note { width: 32%; }
-  #suggest-table .c-acts { width: 20%; }
-  #suggest-table td { padding: 10px 10px 10px 0; }
+  #suggest-table { table-layout: fixed; min-width: 760px; }
+  #suggest-table .c-group { width: 22%; }
+  #suggest-table .c-when { width: 13%; }
+  #suggest-table .c-note { width: 30%; }
+  #suggest-table .c-acts { width: 22%; }
   #suggest-table .note { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .rowacts { display: flex; gap: 8px; flex-wrap: wrap; }
-  /* The rest of this page is read-only, so these are the only touch targets on
-     it — and they get the 44px the site holds itself to. */
-  .rowacts .btn { min-height: 44px; }
+  #suggest-table .name a { display: inline-flex; align-items: center; gap: 7px; }
+  #suggest-table .name svg { flex: none; width: 15px; height: 15px; color: var(--faint); }
+  .rowacts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 </style>
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, timeFmt, moneyFormatter, svgEl, tooltip, segControl, periodBar,
-  } from "/admin/admin.js?v=adm7";
+    adminPage, setBadge, el, $, dayFmt, timeFmt, int, icon, moneyFormatter,
+    svgEl, tooltip, segControl, periodBar,
+  } from "/admin/admin.js?v=adm9";
 
   let payload = null;
   let metric = "stored";
@@ -378,31 +382,31 @@
     const COLUMNS = [
       { band: "opslag", label: "Hentet", dim: true,
         hint: "Opslag Apify returnerede og fakturerede — også dem der var kendt i forvejen",
-        read: (r) => (r.period.fetched == null ? "—" : String(r.period.fetched)) },
+        read: (r) => (r.period.fetched == null ? "—" : int(r.period.fetched)) },
       { band: "opslag", label: "Nye",
         hint: "Hentede opslag der ikke lå i arkivet i forvejen",
-        read: (r) => String(r.period.stored) },
+        read: (r) => int(r.period.stored) },
       { band: "opslag", label: "Brugbare opslag",
         hint: "Nye opslag der blev til en bolig i site'ets område",
-        read: (r) => String(r.period.usablePosts) },
+        read: (r) => int(r.period.usablePosts) },
       { band: "opslag", label: "Unikke boliger",
         hint: "Brugbare opslag efter klyngedannelse: genopslag, bumps og krydsposteringer tæller som én bolig",
-        read: (r) => String(r.period.usableListings) },
+        read: (r) => int(r.period.usableListings) },
       { band: "opslag", label: "Andel", dim: true,
         hint: "Brugbare opslag ud af nye opslag",
         read: (r) => (r.share == null ? "—" : `${r.share} %`) },
       { band: "pris", label: "I alt", divider: true,
         hint: "Hentede opslag × aktor-taksten plus startgebyret pr. kørsel",
         read: (r) => (r.usd == null ? "—" : fmt(r.usd)) },
-      { band: "pris", label: "Pr. brugbart opslag",
+      { band: "pris", label: "Pr. brugbart opslag", flag: true,
         hint: "Hele regningen delt med brugbare opslag — prisen før dubletter er slået sammen",
         read: (r) => per(r.usd, r.period.paidUsablePosts) },
-      { band: "pris", label: "Pr. unik bolig",
+      { band: "pris", label: "Pr. unik bolig", flag: true,
         hint: "Hele regningen delt med unikke boliger — prisen på ét kort på forsiden",
         read: (r) => per(r.usd, r.period.paidUsableListings) },
     ];
-    const cellClass = (col) =>
-      `num${col.dim ? " dim" : ""}${col.divider ? " divider" : ""}`;
+    const cellClass = (col, outlier) =>
+      `num${col.dim ? " dim" : ""}${col.divider ? " divider" : ""}${outlier && col.flag ? " flag" : ""}`;
 
     table.append(el("colgroup", {}, [
       el("col", { class: "c-name" }),
@@ -414,14 +418,14 @@
     // Left-aligned on purpose, though the columns under them are right-aligned:
     // a band label sits where its block begins, or it reads as a heading for
     // the last column it happens to end above.
-    const band = el("tr", { class: "band" }, [
+    const band = el("tr", { class: "head-band" }, [
       el("th", {}),
       el("th", { colspan: String(COLUMNS.filter((c) => c.band === "opslag").length), text: "Opslag" }),
       el("th", { class: "divider", colspan: String(COLUMNS.filter((c) => c.band === "pris").length), text: "Pris" }),
     ]);
     const head = el("tr", {}, [el("th", { text: "Gruppe" })]);
     for (const col of COLUMNS) {
-      head.append(el("th", { class: cellClass(col), title: col.hint, text: col.label }));
+      head.append(el("th", { class: cellClass(col, false), title: col.hint, text: col.label }));
     }
     table.append(el("thead", {}, [band, head]));
 
@@ -440,6 +444,19 @@
       .filter(({ group, period }) => group.configured || period.stored > 0 || period.fetched)
       // Best yield on top; a group with no posts has no share and sinks below 0 %.
       .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
+
+    // The line every row is read against: what the whole period cost, over what
+    // the whole period yielded. A group paying more than twice that is the one
+    // worth an eye — and a group that was billed and yielded nothing at all is
+    // the same finding with no ratio left to print.
+    const paidUsd = rows.reduce((sum, row) => sum + (row.usd ?? 0), 0);
+    const paidUsable = rows.reduce((sum, row) => sum + row.period.paidUsablePosts, 0);
+    const overall = paidUsable > 0 ? paidUsd / paidUsable : null;
+    const isOutlier = (row) =>
+      row.usd != null && row.usd > 0 &&
+      (row.period.paidUsablePosts === 0 ||
+        (overall != null && row.usd / row.period.paidUsablePosts > 2 * overall));
+
     for (const row of rows) {
       const nameCell = el("td", { class: "name" }, [
         el("a", { class: "grouplink", href: row.group.url, target: "_blank", rel: "noopener", text: row.group.name }),
@@ -452,8 +469,9 @@
         nameCell.append(el("div", { class: "groupurl", title: row.group.url, text: slug }));
       }
       if (!row.group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
-      const tr = el("tr", {}, [nameCell]);
-      for (const col of COLUMNS) tr.append(el("td", { class: cellClass(col), text: col.read(row) }));
+      const outlier = isOutlier(row);
+      const tr = el("tr", outlier ? { class: "attn" } : {}, [nameCell]);
+      for (const col of COLUMNS) tr.append(el("td", { class: cellClass(col, outlier), text: col.read(row) }));
       body.append(tr);
     }
     table.append(body);
@@ -466,7 +484,7 @@
     const since = payload.paidFrom;
     if (!since || since <= payload.period.from) return "";
     const day = dayFmt.format(new Date(since + "T12:00:00"));
-    return ` Kørselsloggen starter ${day}, så de to prisforhold deler med brugbare opslag og boliger fra og med den dag — kolonnerne før dem dækker hele perioden.`;
+    return ` Kørselsloggen starter ${day}, så de to prisforhold deler med brugbare opslag og boliger fra og med den dag — kolonnerne før dem dækker hele perioden med vilje: de er tal, ikke penge.`;
   }
 
   function render() {
@@ -486,7 +504,8 @@
 
   /* ---------- foreslåede grupper ---------- */
 
-  const SUGGEST_STATUS = { new: "Ny", handled: "Håndteret", rejected: "Afvist" };
+  const SUGGEST_STATUS = { new: "Afventer", handled: "Håndteret", rejected: "Afvist" };
+  const SUGGEST_PILL = { new: "pill-warn", handled: "pill-ok", rejected: "pill-mute" };
 
   /* Every visitor-authored string goes through el()'s textContent — a stored
      XSS here would exfiltrate the admin key from localStorage. */
@@ -508,19 +527,21 @@
     // buys is real money. They only record what a human decided.
     for (const [status, label] of [["handled", "Håndteret"], ["rejected", "Afvist"]]) {
       if (row.status === status) continue;
-      const button = el("button", { class: "btn", type: "button", text: label });
+      const button = el("button", {
+        class: status === "handled" ? "btn btn-primary" : "btn",
+        type: "button",
+        text: label,
+      });
       button.addEventListener("click", () => mark(status, button));
       acts.append(button);
     }
     acts.append(error);
 
     // The slug, not the whole URL — the same choice the funnel table above makes.
-    const name = el("td", { class: "name" }, [
-      el("a", {
-        class: "grouplink", href: row.url, target: "_blank", rel: "noopener",
-        title: row.url, text: row.url.split("/").filter(Boolean).pop() ?? row.url,
-      }),
-    ]);
+    const link = el("a", {
+      class: "grouplink", href: row.url, target: "_blank", rel: "noopener", title: row.url,
+    }, [icon("external"), el("span", { text: row.url.split("/").filter(Boolean).pop() ?? row.url })]);
+    const name = el("td", { class: "name" }, [link]);
     if (row.repeats > 1) {
       name.append(el("div", {}, [el("span", { class: "badge", text: `foreslået ${row.repeats} gange` })]));
     }
@@ -528,7 +549,10 @@
       name,
       el("td", { class: "dim", text: timeFmt.format(new Date(row.createdAt)) }),
       el("td", { class: "note", text: row.note ?? "—" }),
-      el("td", { class: "dim", text: SUGGEST_STATUS[row.status] ?? row.status }),
+      el("td", {}, [el("span", {
+        class: `pill ${SUGGEST_PILL[row.status] ?? "pill-mute"}`,
+        text: SUGGEST_STATUS[row.status] ?? row.status,
+      })]),
       el("td", {}, [acts]),
     ]);
   }
@@ -555,6 +579,11 @@
     const data = await fetcher("/api/admin/forslag");
     if (!data) return false;
     suggestTable(fetcher, data.suggestions);
+    const waiting = data.suggestions.filter((row) => row.status === "new").length;
+    setBadge("grupper", waiting);
+    $("#suggest-count").textContent = waiting
+      ? `${waiting} afventer`
+      : `${data.suggestions.length} i alt · ingen afventer`;
     return true;
   }
 

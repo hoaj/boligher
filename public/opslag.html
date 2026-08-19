@@ -15,8 +15,25 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
 <style>
+  /* The gallery's chrome floats on a photograph, so it cannot take a palette
+     colour: --glass is a surface that stays legible over whatever the landlord
+     photographed, and the scrim pair is the same in both schemes because it sits
+     on the picture and not on the page. Declared on bare :root and overridden in
+     both dark blocks — no colour here has its only definition inside a media
+     query. Page-local rather than in tokens.css: one page uses them, and a token
+     there costs a ?v= bump on all ten. */
+  :root {
+    --glass: rgba(255, 255, 255, 0.92);
+    --scrim: rgba(0, 0, 0, 0.55);
+    --scrim-ink: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --glass: rgba(37, 39, 37, 0.92); }
+  }
+  :root[data-theme="dark"] { --glass: rgba(37, 39, 37, 0.92); }
+
   .site-header {
     position: sticky; top: 0; z-index: 20;
     display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
@@ -142,16 +159,29 @@
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
   }
 
+  /* One column with one gap, so a block that is dropped (no chips, no gallery)
+     takes its space with it. Nothing below sets its own top or bottom margin. */
   main {
+    display: flex; flex-direction: column; gap: 16px;
     max-width: 860px; margin: 0 auto;
     padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
   }
 
-  h1 { margin: 0 0 18px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
+  .head { display: grid; gap: 6px; }
+  h1 { margin: 0; font-size: clamp(21px, 3.4vw, 26px); line-height: 1.2; letter-spacing: -0.02em; text-wrap: pretty; }
+  /* Where it is and how old it is, on one line under the title — the two facts
+     that decide whether the rest is worth reading. They used to be two tiles in
+     the key figures, competing with the price for the same glance. */
+  .meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    font-size: 13px; line-height: 1.5; color: var(--faint);
+  }
+  .meta svg { flex: none; width: 14px; height: 14px; }
+  .meta .dot { color: var(--line-strong); }
 
   /* ---------- gallery ---------- */
 
-  .gallery { display: grid; gap: 8px; margin: 0 0 22px; }
+  .gallery { display: grid; gap: 8px; }
   .gallery .lead {
     position: relative;
     aspect-ratio: 3 / 2;
@@ -159,6 +189,45 @@
     background: var(--accent-soft); border: 1px solid var(--line);
   }
   .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* No photos is still a gallery: the frame holds the back and del controls,
+     which a listing without pictures needs exactly as much. */
+  .lead.empty { display: grid; place-items: center; }
+  .lead.empty > svg { width: 46px; height: 46px; color: var(--line-strong); }
+  /* Rule one is 44px, and these are the controls a thumb reaches for first —
+     so 44 rather than the artboard's 38. */
+  .g-chrome {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .g-chrome .spacer { flex: 1 1 auto; }
+  .g-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: none; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: var(--radius-pill);
+    background: var(--glass); color: var(--ink);
+    cursor: pointer;
+  }
+  .g-btn svg { width: 20px; height: 20px; }
+  .g-btn:hover { color: var(--accent); }
+  .g-badge,
+  .g-count {
+    position: absolute; bottom: 8px;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: var(--radius-pill);
+    background: var(--scrim); color: var(--scrim-ink); font-size: 12px; line-height: 1.4;
+  }
+  .g-badge { left: 8px; }
+  .g-badge svg { flex: none; width: 13px; height: 13px; }
+  .g-count { right: 8px; font-variant-numeric: tabular-nums; }
+  /* The receipt for "del" when the platform has no share sheet and the link
+     went to the clipboard instead. Empty is invisible, so it reserves nothing. */
+  .toast {
+    position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%);
+    max-width: calc(100% - 24px);
+    padding: 7px 14px; border-radius: var(--radius-pill);
+    background: var(--scrim); color: var(--scrim-ink); font-size: 13px; text-align: center;
+  }
+  .toast:empty { display: none; }
   .lead.loading img { opacity: 0; }
   .lead.loading::after {
     content: ""; position: absolute; inset: 0; margin: auto;
@@ -185,38 +254,88 @@
 
   /* ---------- key figures ---------- */
 
-  /* Flex, not grid: with seven cells the last row is short, and flex stretches
-     its cells across the row where an auto-fit grid would leave a hole of
-     line-coloured background. */
-  .keys {
-    display: flex; flex-wrap: wrap;
-    gap: 1px; margin: 0 0 22px;
-    background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  /* Four figures a reader compares between lejemål, each behind its own glyph,
+     and the move-in total across both columns because it is one number with a
+     footnote rather than one of a pair. Two columns at every width: the tiles
+     are read in pairs — rent against size, move-in against how long. */
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kf {
+    display: flex; align-items: center; gap: 10px;
+    min-width: 0; padding: 11px 12px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   }
-  .keys div { flex: 1 1 172px; padding: 12px 14px; background: var(--panel); }
-  .keys dt { margin: 0 0 3px; font-size: 12px; color: var(--muted); }
-  .keys dd { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-  .keys dd.none { font-size: 14px; font-weight: 500; color: var(--faint); }
+  .kf.wide { grid-column: 1 / -1; }
+  .kf > svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
+  /* The deposit tile is a term, not an offer — muted, so the four green glyphs
+     above stay the ones the eye counts. */
+  .kf.wide > svg { color: var(--muted); }
+  .kf > span { min-width: 0; }
+  .kfl { display: block; font-size: 11px; line-height: 1.4; color: var(--faint); }
+  .kfv {
+    display: block; font-size: 15px; font-weight: 600; line-height: 1.35;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+  .kfv.none { font-weight: 500; color: var(--faint); }
+  .kfv .sub { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--faint); }
+  /* Past the phone the four tiles are one row: two of them stretched over 400px
+     each is a lot of panel around eleven characters. */
+  @media (min-width: 700px) {
+    .keys { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* ---------- chips ---------- */
+
+  /* One chip per thing the post states about living there. Green says the post
+     promised it, red that it forbade it, grey that it merely named it — three
+     tones, so a reader can skim the row for the one that would rule them out. */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--line); border-radius: var(--radius-pill);
+    background: var(--panel); font-size: 13px; line-height: 1.5;
+  }
+  .tag svg { flex: none; width: 14px; height: 14px; color: var(--muted); }
+  .tag.yes svg { color: var(--accent); }
+  .tag.no svg { color: var(--danger); }
 
   /* ---------- call to action ---------- */
 
   .cta {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-    padding: 14px 16px; margin: 0 0 24px;
+    display: grid; gap: 10px;
+    padding: 14px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   }
-  .cta p { margin: 0; font-size: 13px; color: var(--muted); flex: 1 1 220px; }
+  .cta p { margin: 0; font-size: 13px; color: var(--muted); }
   .cta a {
-    display: inline-flex; align-items: center; gap: 8px;
-    min-height: 44px; padding: 0 18px;
-    border-radius: var(--radius-sm); background: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 18px;
+    border-radius: var(--radius-pill); background: var(--accent);
     color: var(--panel); font-size: 15px; font-weight: 600; text-decoration: none;
   }
+  .cta a svg { flex: none; width: 17px; height: 17px; }
   .cta a:hover { filter: brightness(1.08); }
+  /* A second way to the same landlord is an alternative, not a second primary:
+     one filled pill per card, the rest outlined. */
+  .cta a + a {
+    background: var(--panel); color: var(--accent);
+    border: 1px solid var(--line-strong);
+  }
+
+  /* ---------- provenance, in one line ---------- */
+
+  /* The short version, where the numbers are: who read them, and one click to
+     the words they were read from. The long version stays at the foot of the
+     page, beside the author and the report box. */
+  .trust { display: flex; align-items: flex-start; gap: 9px; margin: 0; font-size: 13px; color: var(--muted); }
+  .trust > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--warn); }
+  .trust a { color: var(--accent); font-weight: 600; }
 
   /* ---------- sections ---------- */
 
-  section { margin: 0 0 26px; }
+  section { margin: 0; }
+  /* The anchor from the line above lands here, and the header is sticky. */
+  section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
   h2 .count { margin-left: 6px; font-weight: 400; color: var(--faint); }
 
@@ -280,7 +399,7 @@
 
   /* The owner's private preview of a hidden listing — quiet, but unmissable. */
   .owner-note {
-    padding: 10px 14px; margin: 0 0 16px;
+    padding: 10px 14px;
     border: 1px solid var(--accent); border-radius: var(--radius-sm);
     background: var(--accent-soft);
     font-size: 14px;
@@ -290,6 +409,10 @@
 </style>
 </head>
 <body>
+
+<!-- Same bypass as index.html: the header is five stops of chrome before the
+     one thing this page exists to show. -->
+<a class="skip" href="#main" id="skip">Spring til lejemålet</a>
 
 <header class="site-header">
   <!-- The mark and the name, in that order and inside one link, as index.html
@@ -319,6 +442,31 @@
   <p class="state" id="state">Henter lejemålet…</p>
 </main>
 
+<!-- One set, one grid: 24x24, 1.9 stroke, round caps and joins, no fill, and
+     stroke="currentColor" so every glyph follows the theme and its own context.
+     A template rather than createElementNS() calls: the shapes stay readable as
+     markup, and cloning one is a line. -->
+<template id="icons">
+  <svg data-i="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+  <svg data-i="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="17" cy="6" r="2.6"/><circle cx="7" cy="12" r="2.6"/><circle cx="17" cy="18" r="2.6"/><path d="m9.3 10.8 5.4-3.4"/><path d="m9.3 13.2 5.4 3.4"/></svg>
+  <svg data-i="photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg>
+  <svg data-i="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+  <svg data-i="rent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
+  <svg data-i="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg>
+  <svg data-i="calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>
+  <svg data-i="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+  <svg data-i="deposit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2V7"/><path d="M3 12h18"/></svg>
+  <svg data-i="bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>
+  <svg data-i="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+  <svg data-i="ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M4.5 12h15"/></svg>
+  <svg data-i="person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.4 2.9-6 6.5-6s6.5 2.6 6.5 6"/></svg>
+  <svg data-i="dinners" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5h16"/><path d="M6 19.5v-4a6 6 0 0 1 12 0v4"/><path d="M12 9.5V6"/></svg>
+  <svg data-i="external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M14 4h6v6"/><path d="m10.5 13.5 9-9"/></svg>
+  <svg data-i="mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 8.5 8 5.5 8-5.5"/></svg>
+  <svg data-i="phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3.5h2.8l1.4 3.9-2 1.4a12.5 12.5 0 0 0 6 6l1.4-2 3.9 1.4V17a3 3 0 0 1-3 3A16.5 16.5 0 0 1 4 6.5a3 3 0 0 1 3-3Z"/></svg>
+  <svg data-i="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z"/><path d="M9.5 12.2 11.3 14l3.4-3.6"/></svg>
+</template>
+
 <script type="module">
 const $ = (s) => document.querySelector(s);
 
@@ -335,12 +483,20 @@ if (from && from.origin === location.origin && from.pathname === "/" && history.
     history.back();
   });
 }
+/* The gallery's back arrow is the same idea one step wider: anywhere on this
+   site is somewhere worth returning to, not just the list. Opened in a fresh
+   tab there is nothing behind this page, and the arrow falls back to the list. */
+const canGoBack = Boolean(from && from.origin === location.origin && history.length > 1);
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
   if (text != null) node.textContent = text;
   return node;
 };
+
+/** A glyph from the one set in <template id="icons">, cloned per use. */
+const ICONS = $("#icons").content;
+const icon = (name) => ICONS.querySelector(`[data-i="${name}"]`).cloneNode(true);
 
 /**
  * Ordbogen. Samme form som public/konto.html, som er sidens forlæg:
@@ -367,6 +523,7 @@ const T = {
     navCreate: "Opret lejemål",
     navAccount: "Konto",
     navMenu: "Menu",
+    skipToListing: "Spring til lejemålet",
     unitKr: "kr.",
     unitSqm: "kvm",
     notStated: "Ikke oplyst",
@@ -436,11 +593,11 @@ const T = {
     rulePetsWelcome: "kæledyr er velkomne",
 
     /* --- lejeperioden --- */
-    leaseMonth: "1 måned",
-    leaseMonths: "{n} måneder",
+    leaseMonth: "1 md.",
+    leaseMonths: "{n} mdr.",
     leaseOpenMin: "Ubegrænset, mindst {span}",
     leaseAtLeast: "Mindst {span}",
-    leaseRange: "{min}-{max} måneder",
+    leaseRange: "{min}–{max} mdr.",
     leaseExtension: "{lease} med evt. forlængelse",
 
     /* --- nøgletal og faktarækker --- */
@@ -451,7 +608,6 @@ const T = {
     labelMoveIn: "Indflytning",
     labelLeasePeriod: "Lejeperiode",
     labelAtMoveIn: "Ved indflytning",
-    labelPosted: "Slået op",
     labelAddressInPost: "Adresse i opslaget",
     labelMunicipality: "Kommune",
     labelCouplePrice: "Pris for par",
@@ -477,6 +633,11 @@ const T = {
     priceUnknown: "(pris ikke oplyst)",
     depositMonth: "1 måneds husleje",
     depositMonths: "{n} måneders husleje",
+    /* Fodnoten på nøgletallet "Ved indflytning" — kort, fordi den står inde i
+       tallet. Faktatabellen bruger stadig de lange former ovenfor. */
+    depositShortMonth: "1 md. depositum",
+    depositShortMonths: "{n} mdr. depositum",
+    depositShortKr: "{amount} depositum",
     dinnerOnce: "1 gang om ugen",
     dinnersPerWeek: "{n} gange om ugen",
     ageBetween: "{min}–{max} år",
@@ -484,8 +645,21 @@ const T = {
     ageUpTo: "op til {max} år",
     ageSoft: "{span} (fleksibelt)",
 
-    /* --- billeder --- */
+    /* --- chips: hver sin sætning, fordi en chip står alene og ikke i en
+           tabel med en etiket ved siden af --- */
+    tagCprOk: "CPR mulig",
+    tagCprNo: "CPR ikke mulig",
+    tagSeeking: "Søger {what}",
+    tagDinnerOnce: "Fællesspisning 1× ugentligt",
+    tagDinners: "Fællesspisning {n}× ugentligt",
+
+    /* --- billeder og galleriets knapper --- */
     photoNofM: "Billede {n} af {total}",
+    photoCounter: "{n} / {total}",
+    galleryBack: "Tilbage",
+    galleryShare: "Del lejemålet",
+    shareCopied: "Linket er kopieret",
+    shareFailed: "Linket kunne ikke kopieres",
 
     /* --- vejen videre --- */
     ctaManualLede: "Lejemålet er oprettet af udlejeren her på boligher.",
@@ -493,11 +667,21 @@ const T = {
     ctaCallLandlord: "Ring til udlejeren",
     ctaNoContact: "Lejemålet har ingen kontaktoplysninger.",
     ctaFacebookLede: "Du ansøger på Facebook — boligher viser kun opslaget.",
-    ctaOpenPost: "Åbn opslaget på Facebook ↗",
+    /* Pilen er væk af strengen: knappen bærer nu ikonet, og to udgange på én
+       knap er én for meget. */
+    ctaOpenPost: "Åbn opslaget på Facebook",
     ctaNoPostLink: "Der er ikke noget link til det oprindelige opslag.",
+
+    /* --- den korte kildelinje, der står ved tallene; den lange bliver
+           stående nederst ved forfatteren og rapportfeltet --- */
+    trustAi: "Tallene ovenfor er læst af en model.",
+    trustManual: "Oplysningerne ovenfor er udlejerens egne.",
+    trustSeePost: "Se hele opslaget",
+    trustSeeDescription: "Se hele beskrivelsen",
 
     /* --- afsnit og kilde --- */
     sectionPost: "Opslaget",
+    sectionDescription: "Beskrivelsen",
     postNoText: "Opslaget har ingen tekst.",
     sectionDetails: "Detaljer",
     sectionAiRead: "Læst af AI",
@@ -528,6 +712,7 @@ const T = {
     navCreate: "Post a listing",
     navAccount: "Account",
     navMenu: "Menu",
+    skipToListing: "Skip to the listing",
     unitKr: "kr.",
     unitSqm: "sqm",
     notStated: "Not stated",
@@ -595,7 +780,7 @@ const T = {
     leaseMonths: "{n} months",
     leaseOpenMin: "Open-ended, at least {span}",
     leaseAtLeast: "At least {span}",
-    leaseRange: "{min}-{max} months",
+    leaseRange: "{min}–{max} months",
     leaseExtension: "{lease}, extension possible",
 
     labelRentalUnit: "Type of home",
@@ -605,7 +790,6 @@ const T = {
     labelMoveIn: "Move-in",
     labelLeasePeriod: "Rental period",
     labelAtMoveIn: "Due at move-in",
-    labelPosted: "Posted",
     labelAddressInPost: "Address in the post",
     labelMunicipality: "Municipality",
     labelCouplePrice: "Price for a couple",
@@ -631,6 +815,9 @@ const T = {
     priceUnknown: "(price not stated)",
     depositMonth: "1 month's rent",
     depositMonths: "{n} months' rent",
+    depositShortMonth: "1 month's deposit",
+    depositShortMonths: "{n} months' deposit",
+    depositShortKr: "{amount} deposit",
     dinnerOnce: "once a week",
     dinnersPerWeek: "{n} times a week",
     ageBetween: "{min}–{max} years",
@@ -638,17 +825,34 @@ const T = {
     ageUpTo: "up to {max} years",
     ageSoft: "{span} (flexible)",
 
+    tagCprOk: "CPR registration possible",
+    tagCprNo: "CPR registration not possible",
+    tagSeeking: "Looking for {what}",
+    tagDinnerOnce: "Shared dinner once a week",
+    tagDinners: "Shared dinners {n}× a week",
+
     photoNofM: "Photo {n} of {total}",
+    photoCounter: "{n} / {total}",
+    galleryBack: "Back",
+    galleryShare: "Share the listing",
+    shareCopied: "Link copied",
+    shareFailed: "The link could not be copied",
 
     ctaManualLede: "The listing was posted by the landlord here on boligher.",
     ctaEmailLandlord: "Email the landlord",
     ctaCallLandlord: "Call the landlord",
     ctaNoContact: "The listing has no contact details.",
     ctaFacebookLede: "You apply on Facebook — boligher only shows the post.",
-    ctaOpenPost: "Open the post on Facebook ↗",
+    ctaOpenPost: "Open the post on Facebook",
     ctaNoPostLink: "There is no link to the original post.",
 
+    trustAi: "The figures above were read by a model.",
+    trustManual: "The details above are the landlord's own.",
+    trustSeePost: "Read the whole post",
+    trustSeeDescription: "Read the whole description",
+
     sectionPost: "The post",
+    sectionDescription: "Description",
     postNoText: "The post has no text.",
     sectionDetails: "Details",
     sectionAiRead: "Read by AI",
@@ -685,11 +889,12 @@ const t = (key, vars) => {
 /* Tal og datoer følger sproget og ikke maskinen: "8.500" læses som 8,5 af en
    engelsk læser, og "1. sep." er ikke engelsk. Ingen setLang her — sprogvælgeren
    ligger på /konto, så et skifte når denne side som en ny indlæsning. */
-let nf, longFmt;
+let nf, longFmt, longFmtYear;
 function buildFormats() {
   const locale = LANG === "en" ? "en-GB" : "da-DK";
   nf = new Intl.NumberFormat(locale);
-  longFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
+  longFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  longFmtYear = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 buildFormats();
 
@@ -706,6 +911,7 @@ function paintChrome() {
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
+  $("#skip").textContent = t("skipToListing");
   $("#state").textContent = t("loadingListing");
 }
 paintChrome();
@@ -719,10 +925,14 @@ const labelOf = (map, value) => (map[value] ? cap(t(map[value])) : null);
 
 const kr = (n) => (n == null ? null : `${nf.format(Math.round(n))} ${t("unitKr")}`);
 
-/** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day. */
+/** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day.
+    The year is printed only when it is not the current one: a move-in date is
+    weeks away, and the year on it reads as a document rather than a date. */
 function longDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
-  return m ? longFmt.format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+  if (!m) return null;
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return (date.getFullYear() === new Date().getFullYear() ? longFmt : longFmtYear).format(date);
 }
 
 /** Local midnight, so the day count below is calendar days and not 24h periods. */
@@ -855,51 +1065,133 @@ function postBody(text) {
   return p;
 }
 
-function gallery(images) {
+/**
+ * The two controls that float on the photo: back where the thumb rests, del in
+ * the far corner. Both carry an aria-label — a glyph is never the only bearer
+ * of its meaning. No bookmark: there is no table, endpoint or page behind a
+ * "gemt lejemål", and the same glyph in the header already means gemte
+ * søgninger.
+ */
+function galleryChrome(say) {
+  const bar = el("div", "g-chrome");
+
+  const back = el("button", "g-btn");
+  back.type = "button";
+  back.setAttribute("aria-label", t("galleryBack"));
+  back.append(icon("back"));
+  back.addEventListener("click", () => (canGoBack ? history.back() : location.assign("/")));
+
+  const share = el("button", "g-btn");
+  share.type = "button";
+  share.setAttribute("aria-label", t("galleryShare"));
+  share.append(icon("share"));
+  share.addEventListener("click", () => shareListing(say));
+
+  bar.append(back, el("div", "spacer"), share);
+  return bar;
+}
+
+/**
+ * The platform's share sheet where there is one, the clipboard where there is
+ * not. A cancelled sheet throws exactly like a failure does, so only the
+ * clipboard branch reports anything — nobody needs telling they pressed cancel.
+ */
+async function shareListing(say) {
+  if (navigator.share) {
+    try { await navigator.share({ title: document.title, url: location.href }); } catch { /* cancelled */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(location.href);
+    say(t("shareCopied"));
+  } catch {
+    say(t("shareFailed"));
+  }
+}
+
+function gallery(images, l, d) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
-  const img = document.createElement("img");
-  img.alt = "";
-  img.decoding = "async";
-  // Spinner while the full-size image is in flight — on first load and on
-  // every thumbnail swap. Cleared on error too, or it would spin forever.
-  const setLead = (hash) => {
-    const src = `/img/${encodeURIComponent(hash)}`;
-    // Re-selecting the current image fires no load event — don't spin for it.
-    if (img.src.endsWith(src)) return;
-    lead.classList.add("loading");
-    img.src = src;
-  };
-  img.addEventListener("load", () => lead.classList.remove("loading"));
-  img.addEventListener("error", () => lead.classList.remove("loading"));
-  setLead(images[0].hash);
-  lead.append(img);
-  wrap.append(lead);
 
-  if (images.length > 1) {
-    const strip = el("div", "strip");
-    images.forEach((image, i) => {
-      const button = el("button");
-      button.type = "button";
-      button.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
-      if (i === 0) button.setAttribute("aria-current", "true");
-      // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
-      const thumb = document.createElement("img");
-      // The strip shows the card rendition; the lead always gets the original.
-      thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
-      thumb.alt = "";
-      thumb.loading = "lazy";
-      thumb.decoding = "async";
-      button.append(thumb);
-      button.addEventListener("click", () => {
-        setLead(image.hash);
-        for (const other of strip.children) other.removeAttribute("aria-current");
-        button.setAttribute("aria-current", "true");
+  // In the DOM before anything is said, so a screen reader hears the receipt as
+  // a change inside a live region rather than as markup it may never revisit.
+  const toast = el("p", "toast");
+  toast.setAttribute("role", "status");
+  let clearAt;
+  const say = (text) => {
+    toast.textContent = text;
+    clearTimeout(clearAt);
+    clearAt = setTimeout(() => { toast.textContent = ""; }, 2600);
+  };
+
+  // A photo counter only where there is more than one to count.
+  const count = images.length > 1 ? el("span", "g-count") : null;
+  const setCount = (i) => {
+    if (count) count.textContent = t("photoCounter", { n: nf.format(i + 1), total: nf.format(images.length) });
+  };
+
+  if (images.length) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    // Spinner while the full-size image is in flight — on first load and on
+    // every thumbnail swap. Cleared on error too, or it would spin forever.
+    const setLead = (hash) => {
+      const src = `/img/${encodeURIComponent(hash)}`;
+      // Re-selecting the current image fires no load event — don't spin for it.
+      if (img.src.endsWith(src)) return;
+      lead.classList.add("loading");
+      img.src = src;
+    };
+    img.addEventListener("load", () => lead.classList.remove("loading"));
+    img.addEventListener("error", () => lead.classList.remove("loading"));
+    setLead(images[0].hash);
+    lead.append(img);
+    setCount(0);
+
+    if (images.length > 1) {
+      const strip = el("div", "strip");
+      images.forEach((image, i) => {
+        const button = el("button");
+        button.type = "button";
+        button.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
+        if (i === 0) button.setAttribute("aria-current", "true");
+        // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
+        const thumb = document.createElement("img");
+        // The strip shows the card rendition; the lead always gets the original.
+        thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
+        thumb.alt = "";
+        thumb.loading = "lazy";
+        thumb.decoding = "async";
+        button.append(thumb);
+        button.addEventListener("click", () => {
+          setLead(image.hash);
+          setCount(i);
+          for (const other of strip.children) other.removeAttribute("aria-current");
+          button.setAttribute("aria-current", "true");
+        });
+        strip.append(button);
       });
-      strip.append(button);
-    });
-    wrap.append(strip);
+      wrap.append(lead, strip);
+    } else {
+      wrap.append(lead);
+    }
+  } else {
+    lead.classList.add("empty");
+    lead.append(icon("photo"));
+    wrap.append(lead);
   }
+
+  // What is on offer, said once and said here: the title above says where and
+  // how big, and repeating "værelse" in both is one word too many.
+  const unit = rentalUnitText(l, d);
+  if (unit) {
+    const badge = el("span", "g-badge");
+    badge.append(icon("bed"), el("span", null, unit));
+    lead.append(badge);
+  }
+  if (count) lead.append(count);
+  lead.append(galleryChrome(say), toast);
   return wrap;
 }
 
@@ -914,32 +1206,105 @@ function rentalUnitText(l, d) {
   return specific ?? labelOf(TYPE, l.record_type);
 }
 
-/** The facts a card could not carry, in full: what, where, price, and the move-in terms. */
+/**
+ * The age the post asks for, as one span. Shared by the chip and the facts row
+ * so the two can never phrase the same range differently.
+ */
+function ageSpan(range) {
+  if (!range || (range.min == null && range.max == null)) return null;
+  const { min, max, is_soft } = range;
+  const span = min != null && max != null ? t("ageBetween", { min, max })
+    : min != null ? t("ageFrom", { min }) : t("ageUpTo", { max });
+  return is_soft ? t("ageSoft", { span }) : span;
+}
+
+/** The footnote on "Ved indflytning": the deposit the total is mostly made of,
+    in the unit the post gave it in. */
+function depositNote(l, d) {
+  if (l.deposit?.months != null) {
+    return l.deposit.months === 1 ? t("depositShortMonth") : t("depositShortMonths", { n: l.deposit.months });
+  }
+  // The months branch always names a second unit; kroner do not, so a deposit
+  // that IS the whole move-in total would print the same figure twice.
+  const amount = kr(d.deposit_dkk);
+  return amount && amount !== kr(d.move_in_cost_dkk) ? t("depositShortKr", { amount }) : null;
+}
+
+/**
+ * The four figures a reader compares between lejemål, and the move-in total
+ * under them. What it is moved onto the gallery's badge and where it is onto
+ * the line under the title — a tile each is a tile spent on something the eye
+ * does not compare. An unread figure keeps its tile and says "Ikke oplyst":
+ * a missing number is never a hidden one.
+ */
 function keyFigures(l, d) {
-  const dl = el("dl", "keys");
-  const add = (label, value) => {
-    const cell = el("div");
-    cell.append(el("dt", null, label));
-    cell.append(el("dd", value ? null : "none", value ?? t("notStated")));
-    dl.append(cell);
+  const grid = el("div", "keys");
+  const add = (name, label, value, sub) => {
+    const cell = el("div", "kf");
+    cell.append(icon(name));
+    const box = el("span");
+    box.append(el("span", "kfl", label));
+    const figure = el("span", value ? "kfv" : "kfv none", value ?? t("notStated"));
+    if (sub) figure.append(el("span", "sub", ` · ${sub}`));
+    box.append(figure);
+    cell.append(box);
+    grid.append(cell);
+    return cell;
   };
-  // Most important first: what it is, where it is, what it costs — the rest after.
-  add(t("labelRentalUnit"), rentalUnitText(l, d));
-  add(t("labelArea"), l.neighborhood ?? d.kommune);
-  add(t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
+  add("rent", t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
   // room. The facts table below still carries that figure as "Hele lejemålet".
   const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
-  add(t("labelSize"), sqm != null ? `${nf.format(sqm)} ${t("unitSqm")}` : null);
+  add("size", t("labelSize"), sqm != null ? `${nf.format(sqm)} ${t("unitSqm")}` : null);
   // An asap row's available_from is the model echoing the post's own date, so
   // it must not print; null renders the tile's usual "Ikke oplyst".
-  add(t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
-  add(t("labelLeasePeriod"), leaseText(d));
-  add(t("labelAtMoveIn"), kr(d.move_in_cost_dkk));
-  // Same stamp as the card and the provenance line below: the latest repost.
-  add(t("labelPosted"), ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt));
-  return dl;
+  add("calendar", t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
+  add("clock", t("labelLeasePeriod"), leaseText(d));
+  add("deposit", t("labelAtMoveIn"), kr(d.move_in_cost_dkk), depositNote(l, d)).classList.add("wide");
+  return grid;
+}
+
+/**
+ * Everything the post says about living there, as chips. Three tones, and they
+ * are the reader's shortcut: green is something the post promised, red
+ * something it forbade, grey something it merely named. Nothing is invented —
+ * a value the model could not read has no chip, because the facts table below
+ * is where absence is listed and a chip row is where presence is skimmed.
+ */
+function tags(l) {
+  const row = el("div", "tags");
+  const add = (name, text, tone) => {
+    if (!text) return;
+    const chip = el("span", tone ? `tag ${tone}` : "tag");
+    chip.append(icon(name), el("span", null, text));
+    row.append(chip);
+  };
+
+  // "Umøbleret" is a fact, not an offer, so it stays grey while the other three
+  // furnishing answers are something the landlord provides.
+  add("bed", labelOf(FURNISH, l.furnishing), l.furnishing === "unfurnished" ? null : "yes");
+  if (l.cpr_registration === "allowed") add("check", t("tagCprOk"), "yes");
+  else if (l.cpr_registration === "not_allowed") add("ban", t("tagCprNo"), "no");
+
+  const who = GENDER[l.seeking_gender] ? t(GENDER[l.seeking_gender]) : null;
+  const age = ageSpan(l.age_range);
+  if (who || age) add("person", t("tagSeeking", { what: [who, age].filter(Boolean).join(", ") }));
+
+  for (const rule of Array.isArray(l.restrictions) ? l.restrictions : []) {
+    const label = labelOf(RESTRICTION, rule);
+    if (!label) continue;
+    const welcome = String(rule).endsWith("_welcome");
+    add(welcome ? "check" : "ban", label, welcome ? "yes" : "no");
+  }
+
+  if (l.shared_dinners_per_week != null) {
+    add("dinners", l.shared_dinners_per_week === 1
+      ? t("tagDinnerOnce")
+      : t("tagDinners", { n: nf.format(l.shared_dinners_per_week) }));
+  }
+
+  return row.children.length ? row : null;
 }
 
 /** Everything the model read, labelled. Omits what it could not read. */
@@ -984,12 +1349,7 @@ function aiFacts(l, d) {
   row(t("labelFurnishing"), labelOf(FURNISH, l.furnishing));
   row(t("labelCpr"), labelOf(CPR, l.cpr_registration));
   row(t("labelSeeking"), labelOf(GENDER, l.seeking_gender));
-  if (l.age_range && (l.age_range.min != null || l.age_range.max != null)) {
-    const { min, max, is_soft } = l.age_range;
-    const span = min != null && max != null ? t("ageBetween", { min, max })
-      : min != null ? t("ageFrom", { min }) : t("ageUpTo", { max });
-    row(t("labelAge"), is_soft ? t("ageSoft", { span }) : span);
-  }
+  row(t("labelAge"), ageSpan(l.age_range));
   if (Array.isArray(l.restrictions) && l.restrictions.length) {
     row(t("labelRules"), l.restrictions.map((r) => labelOf(RESTRICTION, r) ?? r).filter(Boolean).join(" · "));
   }
@@ -1101,52 +1461,80 @@ function render(l) {
     main.append(el("p", "owner-note", t("ownerOnly", { status: t(ownStatus) })));
   }
 
-  // No place line under the title: Område lives in the key figures, where the
-  // reader can see it next to what it is and what it costs.
-  main.append(el("h1", null, d.title || l.title || t("untitledListing")));
-
+  // The picture first, the way the card the reader came from led with it, and
+  // the gallery is where back and del live — so it is rendered even when
+  // there is no photograph to put in it.
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
-  if (images.length) main.append(gallery(images));
+  main.append(gallery(images, l, d));
+
+  const head = el("div", "head");
+  head.append(el("h1", null, d.title || l.title || t("untitledListing")));
+  // Where and how old, on one line: the two facts that decide whether the rest
+  // is worth reading. Set is what keeps "Nørrebro, Nørrebro" from happening
+  // when the model read the same name into both fields.
+  const meta = el("div", "meta");
+  const place = [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
+  const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
+  if (place) meta.append(el("span", null, place));
+  if (place && age) meta.append(el("span", "dot", "·"));
+  if (age) meta.append(el("span", null, age));
+  if (meta.children.length) {
+    meta.prepend(icon("pin"));
+    head.append(meta);
+  }
+  main.append(head);
 
   main.append(keyFigures(l, d));
 
+  const chips = tags(l);
+  if (chips) main.append(chips);
+
   const cta = el("div", "cta");
+  const action = (iconName, text) => {
+    const a = el("a");
+    a.append(icon(iconName), el("span", null, text));
+    cta.append(a);
+    return a;
+  };
   if (l.source === "manual") {
     // The landlord posted here, not on Facebook — so the contact details ARE
     // the way to apply, and there is no outbound link to defer to.
     cta.append(el("p", null, t("ctaManualLede")));
     const email = typeof l.contact_email === "string" && l.contact_email ? l.contact_email : null;
     const phone = typeof l.contact_phone === "string" && l.contact_phone ? l.contact_phone : null;
-    if (email) {
-      const a = el("a", null, t("ctaEmailLandlord"));
-      a.href = `mailto:${email}`;
-      cta.append(a);
-    }
-    if (phone) {
-      const a = el("a", null, t("ctaCallLandlord"));
-      // tel: wants digits and + only — spaces and dashes are for humans.
-      a.href = `tel:${phone.replace(/[^\d+]/g, "")}`;
-      cta.append(a);
-    }
+    if (email) action("mail", t("ctaEmailLandlord")).href = `mailto:${email}`;
+    // tel: wants digits and + only — spaces and dashes are for humans.
+    if (phone) action("phone", t("ctaCallLandlord")).href = `tel:${phone.replace(/[^\d+]/g, "")}`;
     if (!email && !phone) {
       cta.append(el("p", null, t("ctaNoContact")));
     }
   } else {
     cta.append(el("p", null, t("ctaFacebookLede")));
     if (/^https?:\/\//i.test(String(l.url ?? ""))) {
-      const a = el("a", null, t("ctaOpenPost"));
+      const a = action("external", t("ctaOpenPost"));
       a.href = l.url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      cta.append(a);
     } else {
       cta.append(el("p", null, t("ctaNoPostLink")));
     }
   }
   main.append(cta);
 
+  // Who read the numbers, right where the numbers are, with one click to the
+  // words they were read from. The long version stays at the foot of the page.
+  const trust = el("p", "trust");
+  const claim = el("span");
+  const manual = l.source === "manual";
+  const jump = el("a", null, t(manual ? "trustSeeDescription" : "trustSeePost"));
+  jump.href = "#opslaget";
+  claim.append(t(manual ? "trustManual" : "trustAi"), " ", jump);
+  trust.append(icon("shield"), claim);
+  main.append(trust);
+
   const postSection = el("section");
-  postSection.append(el("h2", null, t("sectionPost")));
+  postSection.id = "opslaget";
+  postSection.append(el("h2", null, t(manual ? "sectionDescription" : "sectionPost")));
   postSection.append(postBody(l.text || l.excerpt || t("postNoText")));
   main.append(postSection);
 
@@ -1166,8 +1554,7 @@ function render(l) {
   const prov = el("section", "provenance");
   const bits = [];
   if (l.author) bits.push(t(l.source === "manual" ? "provCreatedBy" : "provPostedBy", { author: l.author }));
-  // Same stamp as the card: the latest repost, not the first outing.
-  const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
+  // Same stamp as the line under the title and as the card: the latest repost.
   if (age) bits.push(age);
   if (l.copies > 1) bits.push(t("provCopies", { n: l.copies }));
   prov.append(el("p", null, `${bits.join(" · ")}.`));

@@ -15,7 +15,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
 <style>
   /* ---------- header ---------- */
 
@@ -148,7 +148,7 @@
 
   main {
     max-width: 720px; margin: 0 auto;
-    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 112px;
   }
   h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
   .lede { margin: 0 0 20px; max-width: 62ch; font-size: 14px; color: var(--muted); }
@@ -165,6 +165,11 @@
 
   fieldset {
     margin: 0;
+    /* showErrors() scrolls the offending fieldset to block:"start", and two
+       sticky bars stand there — the header and the trinlinje. Without this the
+       first error line lands underneath them. 66px is the trinlinje's own
+       height; the header measures itself into --header-h. */
+    scroll-margin-top: calc(var(--header-h) + 66px);
     padding: 8px 14px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -196,6 +201,9 @@
   input[type="text"], input[type="email"], input[type="tel"], input[type="number"],
   input[type="date"], select, textarea {
     width: 100%;
+    /* 44px is the tap minimum the rest of the site holds to; the padding alone
+       leaves a select at 38px and an input at 43px. */
+    min-height: 44px;
     padding: 8px 10px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
@@ -207,6 +215,31 @@
     font-size: 16px;
   }
   textarea { min-height: 190px; resize: vertical; line-height: 1.55; }
+
+  /* The design puts a field's icon and its unit INSIDE the box. Both hang off
+     the wrapper rather than off a rebuilt control, so what the finger meets is
+     still the native input the browser knows how to open. */
+  .fi { position: relative; display: block; }
+  .fi > svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; color: var(--accent); pointer-events: none;
+  }
+  .fi > svg ~ input, .fi > svg ~ select { padding-left: 38px; }
+  .fi > .unit {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 14px; color: var(--muted); pointer-events: none;
+  }
+  .fi:has(> .unit) input { padding-right: 46px; }
+  /* The unit stands where the spinner would draw, and a size is typed, not stepped. */
+  .fi input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+  .fi input[type="number"]::-webkit-outer-spin-button,
+  .fi input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* flex, not two grid columns: when record_type hides the room field, the one
+     left takes the whole row instead of sitting in a half-width column. */
+  .row2 { display: flex; gap: 8px; }
+  /* .field + .field's 12px would otherwise drop the second field half a line. */
+  .row2 > .field { flex: 1; margin-top: 0; }
 
   .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
@@ -223,6 +256,21 @@
   @media (max-width: 480px) {
     .extra-row { grid-template-columns: minmax(0, 1fr) 96px auto; }
   }
+  /* Icon-only, so it stays a square at the tap minimum; the aria-label carries
+     the word the visible text used to. */
+  .extra-row .btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; padding: 0; color: var(--danger);
+  }
+  .extra-row .btn:hover { border-color: var(--danger); color: var(--danger); }
+  .extra-row .btn svg { width: 18px; height: 18px; }
+  /* An add that reads as an empty slot rather than as a second solid button. */
+  .btn.dashed {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-style: dashed; border-radius: var(--radius-pill);
+    color: var(--muted); font-weight: 600;
+  }
+  .btn.dashed svg { width: 16px; height: 16px; }
 
   /* The card's headline figure, confirmed before it is published: a landlord
      who typed 5.000 must not later think the site inflated the price. */
@@ -231,16 +279,39 @@
 
   /* ---------- billeder ---------- */
 
-  .previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .previews:empty { display: none; }
-  .previews img {
-    display: block;
-    width: 92px; height: 92px;
-    object-fit: cover;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+  /* aspect-ratio sits on the tile, not on the img: the grid holds its height
+     from the first paint, so picking a photo cannot shove the fields below it
+     down while the file decodes. */
+  .photogrid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    margin-top: 10px;
   }
-  input[type="file"] { font-size: 14px; color: var(--muted); }
+  .photo {
+    position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+    border-radius: var(--radius-sm); background: var(--accent-soft);
+  }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Not a token: this rides on top of an unknown photograph, so it needs its
+     own ground rather than the palette's. */
+  .cover {
+    position: absolute; left: 5px; top: 5px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: rgba(0, 0, 0, 0.6); color: #fff;
+    font-size: 11px; font-weight: 700;
+  }
+  /* The picker is sr-only rather than display:none so it keeps its place in
+     the tab order; the tile beside it is what the eye and the thumb get. */
+  .addtile { display: block; cursor: pointer; }
+  .addtile > span {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    aspect-ratio: 4 / 3;
+    border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+  }
+  .addtile svg { width: 20px; height: 20px; }
+  .addtile:hover > span { border-color: var(--accent); color: var(--accent); }
+  .addtile input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
   #clearPhotos { margin-top: 10px; }
 
   /* ---------- buttons, notices, states ---------- */
@@ -270,8 +341,6 @@
   .btn:disabled:hover { border-color: var(--line-strong); color: var(--ink); filter: none; }
   .btn.primary:disabled:hover { color: var(--panel); }
 
-  .actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-
   .notice {
     padding: 40px 24px;
     border: 1px dashed var(--line-strong);
@@ -290,6 +359,208 @@
 
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
 
+  /* ---------- trinlinjen ---------- */
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+
+  /* Sticky under the header, because which of the four steps you are standing
+     in is the one thing a long form hides from you. */
+  .stepbar {
+    position: sticky; top: var(--header-h); z-index: 10;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px 0 10px;
+    background: var(--bg);
+  }
+  .stepbar .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .stepbar h2 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
+  .stepbar .count { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .segs { display: flex; gap: 5px; }
+  /* The bar is 4px tall; the button around it is the page's own chrome and may
+     come down to 32, so the target is 32 and the negative block margins hand
+     the extra 28 back to the row rather than to the band's height. */
+  .segs button {
+    flex: 1;
+    display: flex; align-items: center;
+    height: 32px; margin-block: -14px;
+    padding: 0; border: 0; background: none; cursor: pointer;
+  }
+  .segs button > span {
+    display: block; width: 100%; height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+  }
+  .segs button[data-on] > span { background: var(--accent); }
+
+  .step { display: grid; gap: 14px; }
+
+  /* ---------- valgfliser, valgraekker og regelpiller ---------- */
+
+  /* Label wraps input + span, and every visual sits on the span: input:checked
+     + span is the one selected-state selector that needs no :has(). */
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Below 360 the four 12px labels stop fitting; at 375 and 390 they do, and
+     the design shows them on one row there. */
+  @media (max-width: 359px) {
+    .tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .tile { display: block; cursor: pointer; }
+  .tile > span {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 76px;
+    padding: 12px 6px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+    font-size: 13px; font-weight: 600; text-align: center;
+  }
+  .tiles.four .tile > span { font-size: 12px; }
+  .tile svg { width: 24px; height: 24px; }
+  .tile:hover > span { border-color: var(--accent); }
+  /* The padding shrinks by the extra border pixel, so nothing moves when a
+     tile is picked. */
+  .tile input:checked + span {
+    padding: 11px 5px;
+    border: 2px solid var(--accent);
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .tile input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .opt { display: block; cursor: pointer; }
+  .opt > span {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    background: var(--panel);
+    font-size: 14px;
+  }
+  /* The dot is drawn rather than the native control, because the native one
+     cannot sit inside a box that also has to react to it. */
+  .opt > span::before {
+    content: ""; flex: none;
+    width: 18px; height: 18px;
+    border: 2px solid var(--line-strong); border-radius: var(--radius-pill);
+  }
+  .opt:hover > span { border-color: var(--accent); }
+  .opt input:checked + span {
+    padding: 9px 11px;
+    border: 2px solid var(--accent);
+    background: var(--accent-soft); color: var(--accent); font-weight: 600;
+  }
+  .opt input:checked + span::before {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--accent-soft);
+  }
+  .opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: block; cursor: pointer; }
+  .chip > span {
+    display: flex; align-items: center;
+    min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+    background: var(--panel);
+    font-size: 13px;
+  }
+  .chip:hover > span { border-color: var(--accent); }
+  .chip input:checked + span {
+    padding: 0 13px;
+    border: 2px solid var(--accent);
+    background: var(--accent-soft); color: var(--accent); font-weight: 600;
+  }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- indflytningssummen og notitsen ---------- */
+
+  .movein {
+    display: flex; flex-direction: column; gap: 6px;
+    margin: 12px 0 0; padding: 14px;
+    border-radius: var(--radius); background: var(--accent-soft);
+  }
+  .movein .sum { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; color: var(--accent); }
+  .movein .sum svg { flex: none; width: 18px; height: 18px; }
+  .movein strong { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .movein p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+  .info {
+    display: flex; gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .info svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--muted); }
+  .info p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+  /* Reserved width, so the count cannot reflow the line under the textarea. */
+  .countrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .count { flex: none; min-width: 11ch; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------- bundbjaelken ---------- */
+
+  .formfoot {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .formfoot .inner {
+    display: flex; align-items: center; gap: 10px;
+    max-width: 720px; margin: 0 auto;
+    padding: 10px clamp(16px, 3vw, 24px);
+  }
+  .btn.pill { padding: 12px 20px; border-radius: var(--radius-pill); font-size: 15px; font-weight: 600; }
+  .btn.pill.grow { flex: 1 1 auto; }
+
+  /* ---------- kvitteringen ---------- */
+
+  .receipt { display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 8px; text-align: center; }
+  .rmark {
+    display: flex; align-items: center; justify-content: center;
+    width: 68px; height: 68px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .rmark svg { width: 34px; height: 34px; }
+  .receipt h2 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; }
+  .receipt .sub { margin: 6px 0 0; font-size: 14px; color: var(--muted); text-wrap: pretty; }
+  .timeline {
+    width: 100%; padding: 18px 16px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+    text-align: left;
+  }
+  .tstep { display: flex; gap: 12px; }
+  .trail { display: flex; flex-direction: column; align-items: center; }
+  .tdot {
+    flex: none;
+    display: flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px;
+    border: 2px solid var(--line); border-radius: var(--radius-pill);
+  }
+  .tdot svg { width: 14px; height: 14px; }
+  .tstep[data-state="done"] .tdot { border-color: var(--accent); background: var(--accent); color: var(--panel); }
+  .tstep[data-state="now"] .tdot { border-color: var(--accent); background: var(--accent-soft); }
+  .tpip { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--accent); }
+  .tline { width: 2px; flex: 1 1 auto; min-height: 20px; margin: 2px 0; background: var(--line); }
+  .tstep[data-state="done"] .tline { background: var(--accent); }
+  .tstep:last-child .tline { display: none; }
+  .tbody { padding-bottom: 16px; }
+  .tstep:last-child .tbody { padding-bottom: 0; }
+  .tbody b { display: block; font-size: 14px; font-weight: 600; }
+  .tstep[data-state="todo"] .tbody b { color: var(--muted); }
+  .tbody span { font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .ractions { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+  .ractions .btn { justify-content: center; gap: 8px; }
+  .receipt .info { text-align: left; }
+  .ractions svg { width: 18px; height: 18px; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -300,6 +571,8 @@
 </style>
 </head>
 <body>
+
+<a class="skip" href="#opret" data-t="skipToForm"></a>
 
 <header class="site-header">
   <!-- The mark and the name, in that order and inside one link. Currentcolor is
@@ -313,7 +586,7 @@
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
   <nav class="view-nav" aria-label="Visning">
-    <a href="/">Opslag</a>
+    <a href="/">Lejemål</a>
     <a href="/?view=priser">Prisudvikling</a>
   </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
@@ -341,269 +614,446 @@
   <form id="opret" novalidate hidden>
     <p class="notice slim" id="formNotice" role="status" hidden></p>
 
-    <fieldset disabled>
-      <legend data-t="legendWhat"></legend>
-      <label class="check"><input type="radio" name="record_type" value="room_offer"><span data-t="typeRoom"></span></label>
-      <label class="check"><input type="radio" name="record_type" value="home_offer"><span data-t="typeWholeHome"></span></label>
-      <p class="err" data-err="record_type"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendDwelling"></legend>
-      <label class="check"><input type="radio" name="dwelling" value="lejlighed"><span data-t-cap="chipFlat"></span></label>
-      <label class="check"><input type="radio" name="dwelling" value="hus"><span data-t-cap="chipHouse"></span></label>
-      <label class="check"><input type="radio" name="dwelling" value="kollektiv"><span data-t="dwellingShared"></span></label>
-      <label class="check"><input type="radio" name="dwelling" value="kollegium"><span data-t="dwellingHall"></span></label>
-      <p class="err" data-err="dwelling"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendArea"></legend>
-      <label class="field">
-        <span data-t="legendArea"></span>
-        <!-- The 32 METRO områder from src/derive.ts, in NEIGHBORHOODS'
-             postnummer order (src/schema.ts) — the same order the forsidens
-             områdefilter uses. Anything outside the list derives in_scope=0
-             and would publish into a void, so the dropdown IS the validation. -->
-        <select id="neighborhood" required>
-          <option value="" data-t="chooseArea"></option>
-          <option>Indre By</option>
-          <option>Christianshavn</option>
-          <option>Vesterbro</option>
-          <option>Frederiksberg</option>
-          <option>Østerbro</option>
-          <option>Nordhavn</option>
-          <option>Nørrebro</option>
-          <option>Amager</option>
-          <option>Islands Brygge</option>
-          <option>Ørestad</option>
-          <option>Bispebjerg / Nordvest</option>
-          <option>Sydhavn</option>
-          <option>Valby</option>
-          <option>Glostrup</option>
-          <option>Brøndby</option>
-          <option>Rødovre</option>
-          <option>Albertslund</option>
-          <option>Vallensbæk</option>
-          <option>Høje-Taastrup</option>
-          <option>Ishøj</option>
-          <option>Hvidovre</option>
-          <option>Brønshøj-Husum</option>
-          <option>Vanløse</option>
-          <option>Herlev</option>
-          <option>Skovlunde</option>
-          <option>Ballerup</option>
-          <option>Tårnby</option>
-          <option>Dragør</option>
-          <option>Lyngby-Taarbæk</option>
-          <option>Gentofte</option>
-          <option>Gladsaxe</option>
-          <option>Hellerup</option>
-        </select>
-      </label>
-      <p class="hint" data-t="areaHint"></p>
-      <p class="err" data-err="neighborhood"></p>
-      <label class="field">
-        <span data-t="fieldStreet"></span>
-        <input type="text" id="neighborhoodRaw" maxlength="120" data-t-placeholder="streetPlaceholder">
-      </label>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendSize"></legend>
-      <label class="field" id="roomSqmField">
-        <span data-t="fieldRoomSqm"></span>
-        <input type="number" id="roomSqm" min="1" max="2000" inputmode="numeric">
-      </label>
-      <p class="err" data-err="room_sqm"></p>
-      <label class="field">
-        <span><span data-t="fieldHomeSqm"></span> <span id="homeSqmOptional" data-t="optional" hidden></span></span>
-        <input type="number" id="homeSqm" min="1" max="2000" inputmode="numeric">
-      </label>
-      <p class="err" data-err="home_sqm"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendRent"></legend>
-      <label class="field">
-        <span data-t="fieldRent"></span>
-        <input type="number" id="rent" min="500" max="150000" inputmode="numeric" required>
-      </label>
-      <p class="err" data-err="rent_dkk"></p>
-      <div class="field">
-        <span data-t="fieldExtras"></span>
-        <div id="extras"></div>
-        <div><button type="button" class="btn" id="addExtra" data-t="addExtra"></button></div>
+    <!-- Where you are, and the way back. The segments are buttons rather than
+         bars: going back must not cost a walk through Videre four times. -->
+    <div class="stepbar">
+      <div class="row">
+        <h2 id="stepTitle"></h2>
+        <span class="count" id="stepCount"></span>
       </div>
-      <p class="err" data-err="monthly_extras"></p>
-      <p class="allin" id="allin" hidden><span data-t="shownAs"></span> <strong id="allinAmount"></strong></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendDeposit"></legend>
-      <label class="field">
-        <span data-t="fieldDeposit"></span>
-        <select id="depositMonths">
-          <option value="" data-t="depositNone"></option>
-          <option value="1" data-t="months1"></option>
-          <option value="2" data-t="months2"></option>
-          <option value="3" data-t="months3"></option>
-        </select>
-      </label>
-      <p class="err" data-err="deposit_months"></p>
-      <label class="field">
-        <span data-t="fieldDepositDkk"></span>
-        <input type="number" id="depositDkk" min="0" inputmode="numeric">
-      </label>
-      <p class="err" data-err="deposit_dkk"></p>
-      <label class="field">
-        <span data-t="fieldPrepaid"></span>
-        <select id="prepaidMonths">
-          <option value="" data-t="prepaidNone"></option>
-          <option value="1" data-t="months1"></option>
-          <option value="2" data-t="months2"></option>
-          <option value="3" data-t="months3"></option>
-        </select>
-      </label>
-      <p class="err" data-err="prepaid_months"></p>
-      <label class="field">
-        <span data-t="fieldPrepaidDkk"></span>
-        <input type="number" id="prepaidDkk" min="0" inputmode="numeric">
-      </label>
-      <p class="err" data-err="prepaid_dkk"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendPeriod"></legend>
-      <label class="field">
-        <span data-t="fieldAvailableFrom"></span>
-        <input type="date" id="availableFrom" required>
-      </label>
-      <p class="err" data-err="available_from"></p>
-      <label class="check"><input type="radio" name="tenancy_term" value="open_ended"><span data-t="termOpenEnded"></span></label>
-      <label class="check"><input type="radio" name="tenancy_term" value="fixed_term"><span data-t="termFixed"></span></label>
-      <p class="err" data-err="tenancy_term"></p>
-      <label class="field" id="endDateField" hidden>
-        <span data-t="fieldEndDate"></span>
-        <input type="date" id="tenancyEnd">
-      </label>
-      <p class="err" data-err="tenancy_end_date"></p>
-      <label class="field">
-        <span data-t="fieldMinStay"></span>
-        <input type="number" id="minStay" min="1" max="120" inputmode="numeric">
-      </label>
-      <p class="err" data-err="min_stay_months"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendFurnishing"></legend>
-      <label class="field">
-        <span data-t="fieldFurnishing"></span>
-        <select id="furnishing">
-          <option value="" data-t="ratherNotSay"></option>
-          <option value="furnished" data-t-cap="chipFurnished"></option>
-          <option value="partly_furnished" data-t-cap="chipPartlyFurnished"></option>
-          <option value="unfurnished" data-t-cap="chipUnfurnished"></option>
-          <option value="tenant_choice" data-t-cap="chipTenantChoice"></option>
-        </select>
-      </label>
-      <p class="err" data-err="furnishing"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendCpr"></legend>
-      <label class="field">
-        <span data-t="fieldCpr"></span>
-        <select id="cprRegistration">
-          <option value="" data-t="ratherNotSay"></option>
-          <option value="allowed" data-t="yes"></option>
-          <option value="not_allowed" data-t="no"></option>
-        </select>
-      </label>
-      <p class="err" data-err="cpr_registration"></p>
-    </fieldset>
-
-    <!-- Only a room chooses its lejer; a whole home is let to whoever signs. -->
-    <fieldset id="roomOnly" hidden disabled>
-      <legend data-t="legendTenant"></legend>
-      <label class="field">
-        <span data-t="fieldGender"></span>
-        <select id="gender">
-          <option value="any" data-t="genderAny"></option>
-          <option value="woman" data-t-cap="chipWoman"></option>
-          <option value="man" data-t-cap="chipMan"></option>
-          <option value="nonbinary" data-t-cap="chipNonbinary"></option>
-          <option value="woman_or_nonbinary" data-t-cap="chipWomanOrNonbinary"></option>
-          <option value="man_or_nonbinary" data-t-cap="chipManOrNonbinary"></option>
-        </select>
-      </label>
-      <p class="err" data-err="seeking_gender"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendRules"></legend>
-      <label class="check"><input type="checkbox" name="restrictions" value="no_children"><span data-t="ruleNoChildren"></span></label>
-      <label class="check"><input type="checkbox" name="restrictions" value="no_pets"><span data-t="ruleNoPets"></span></label>
-      <label class="check"><input type="checkbox" name="restrictions" value="no_smoking_indoors"><span data-t="ruleNoSmokingIndoors"></span></label>
-      <label class="check"><input type="checkbox" name="restrictions" value="no_couples"><span data-t="ruleNoCouples"></span></label>
-      <label class="check"><input type="checkbox" name="restrictions" value="couples_welcome"><span data-t="ruleCouplesWelcome"></span></label>
-      <label class="check"><input type="checkbox" name="restrictions" value="children_welcome"><span data-t="ruleChildrenWelcome"></span></label>
-      <label class="check"><input type="checkbox" name="restrictions" value="pets_welcome"><span data-t="rulePetsWelcome"></span></label>
-      <p class="err" data-err="restrictions"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="theListing"></legend>
-      <label class="field">
-        <span data-t="fieldHeadline"></span>
-        <input type="text" id="title" maxlength="70" required data-t-placeholder="headlinePlaceholder">
-      </label>
-      <p class="hint" data-t="headlineHint"></p>
-      <p class="err" data-err="title"></p>
-      <label class="field">
-        <span data-t="fieldDescription"></span>
-        <textarea id="description" maxlength="10000"></textarea>
-      </label>
-      <p class="hint" data-t="descriptionHint"></p>
-      <p class="err" data-err="description"></p>
-    </fieldset>
-
-    <fieldset disabled>
-      <legend data-t="legendPhotos"></legend>
-      <div id="currentPhotosWrap" hidden>
-        <div class="previews" id="currentPhotos"></div>
-        <p class="hint" data-t="photosReplaceHint"></p>
+      <div class="segs" id="segs">
+        <button type="button" data-goto="1"><span></span></button>
+        <button type="button" data-goto="2"><span></span></button>
+        <button type="button" data-goto="3"><span></span></button>
+        <button type="button" data-goto="4"><span></span></button>
       </div>
-      <label class="field">
-        <span data-t="fieldPhotos"></span>
-        <input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple>
-      </label>
-      <p class="hint" id="photosHint"></p>
-      <p class="err" data-err="photos"></p>
-      <div class="previews" id="previews"></div>
-      <button type="button" class="btn" id="clearPhotos" data-t="clearPhotos" hidden></button>
-    </fieldset>
+    </div>
 
-    <fieldset disabled>
-      <legend data-t="legendContact"></legend>
-      <!-- Neither field is required alone, so the "mindst én" rule has to be
-           read before the two unmarked labels, not after them. -->
-      <p class="hint" data-t="contactHint"></p>
-      <label class="field">
-        <span data-t="fieldEmail"></span>
-        <input type="email" id="contactEmail" autocomplete="email">
-      </label>
-      <p class="err" data-err="contact_email"></p>
-      <label class="field">
-        <span data-t="fieldPhone"></span>
-        <input type="tel" id="contactPhone" autocomplete="tel">
-      </label>
-      <p class="err" data-err="contact_phone"></p>
-      <p class="err" data-err="contact"></p>
-    </fieldset>
+    <!-- Every step stays in the DOM and is only [hidden]: that is what makes
+         "nothing is lost between steps" a property of the markup rather than a
+         thing the script has to remember. buildPayload() reads all four. -->
+    <section class="step" data-step="1">
+      <fieldset disabled>
+        <legend data-t="legendWhat"></legend>
+        <div class="tiles">
+          <label class="tile">
+            <input type="radio" name="record_type" value="room_offer" class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>
+              </svg><span data-t="typeRoom"></span>
+            </span>
+          </label>
+          <label class="tile">
+            <input type="radio" name="record_type" value="home_offer" class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>
+              </svg><span data-t="typeWholeHome"></span>
+            </span>
+          </label>
+        </div>
+        <p class="err" data-err="record_type"></p>
+      </fieldset>
 
-    <div class="actions">
-      <button type="submit" class="btn primary" id="submitBtn" disabled></button>
+      <fieldset disabled>
+        <legend data-t="legendDwelling"></legend>
+        <div class="tiles four">
+          <label class="tile">
+            <input type="radio" name="dwelling" value="lejlighed" class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 21V8l8-5 8 5v13"/><path d="M4 13h16"/><path d="M12 3v18"/>
+              </svg><span data-t-cap="chipFlat"></span>
+            </span>
+          </label>
+          <label class="tile">
+            <input type="radio" name="dwelling" value="hus" class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>
+              </svg><span data-t-cap="chipHouse"></span>
+            </span>
+          </label>
+          <label class="tile">
+            <input type="radio" name="dwelling" value="kollektiv" class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="9" cy="8" r="2.8"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>
+              </svg><span data-t="dwellingShared"></span>
+            </span>
+          </label>
+          <label class="tile">
+            <input type="radio" name="dwelling" value="kollegium" class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 21V9l8-4 8 4v12"/><path d="M9 21v-5h6v5"/><path d="M8 12h2"/><path d="M14 12h2"/>
+              </svg><span data-t="dwellingHall"></span>
+            </span>
+          </label>
+        </div>
+        <p class="err" data-err="dwelling"></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendArea"></legend>
+        <label class="field">
+          <span data-t="legendArea"></span>
+          <!-- The 32 METRO områder from src/derive.ts, in NEIGHBORHOODS'
+               postnummer order (src/schema.ts) — the same order the forsidens
+               områdefilter uses. Anything outside the list derives in_scope=0
+               and would publish into a void, so the dropdown IS the validation. -->
+          <span class="fi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>
+            </svg>
+          <select id="neighborhood" required>
+            <option value="" data-t="chooseArea"></option>
+            <option>Indre By</option>
+            <option>Christianshavn</option>
+            <option>Vesterbro</option>
+            <option>Frederiksberg</option>
+            <option>Østerbro</option>
+            <option>Nordhavn</option>
+            <option>Nørrebro</option>
+            <option>Amager</option>
+            <option>Islands Brygge</option>
+            <option>Ørestad</option>
+            <option>Bispebjerg / Nordvest</option>
+            <option>Sydhavn</option>
+            <option>Valby</option>
+            <option>Glostrup</option>
+            <option>Brøndby</option>
+            <option>Rødovre</option>
+            <option>Albertslund</option>
+            <option>Vallensbæk</option>
+            <option>Høje-Taastrup</option>
+            <option>Ishøj</option>
+            <option>Hvidovre</option>
+            <option>Brønshøj-Husum</option>
+            <option>Vanløse</option>
+            <option>Herlev</option>
+            <option>Skovlunde</option>
+            <option>Ballerup</option>
+            <option>Tårnby</option>
+            <option>Dragør</option>
+            <option>Lyngby-Taarbæk</option>
+            <option>Gentofte</option>
+            <option>Gladsaxe</option>
+            <option>Hellerup</option>
+          </select>
+          </span>
+        </label>
+        <p class="hint" data-t="areaHint"></p>
+        <p class="err" data-err="neighborhood"></p>
+        <label class="field">
+          <span data-t="fieldStreet"></span>
+          <input type="text" id="neighborhoodRaw" maxlength="120" data-t-placeholder="streetPlaceholder">
+        </label>
+        <p class="hint" data-t="streetHint"></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendSize"></legend>
+        <div class="row2">
+          <label class="field" id="roomSqmField">
+            <span data-t="fieldRoomSqm"></span>
+            <span class="fi">
+              <input type="number" id="roomSqm" min="1" max="2000" inputmode="numeric">
+              <span class="unit" data-t="unitSqm"></span>
+            </span>
+          </label>
+          <label class="field">
+            <span><span data-t="fieldHomeSqm"></span> <span id="homeSqmOptional" data-t="optional" hidden></span></span>
+            <span class="fi">
+              <input type="number" id="homeSqm" min="1" max="2000" inputmode="numeric">
+              <span class="unit" data-t="unitSqm"></span>
+            </span>
+          </label>
+        </div>
+        <p class="err" data-err="room_sqm"></p>
+        <p class="err" data-err="home_sqm"></p>
+      </fieldset>
+
+      <div class="info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>
+        </svg>
+        <p data-t="fieldsAreFilters"></p>
+      </div>
+    </section>
+
+    <section class="step" data-step="2" hidden>
+      <fieldset disabled>
+        <legend data-t="legendRent"></legend>
+        <label class="field">
+          <span data-t="fieldRent"></span>
+          <input type="number" id="rent" min="500" max="150000" inputmode="numeric" required>
+        </label>
+        <p class="hint" data-t="rentHint"></p>
+        <p class="err" data-err="rent_dkk"></p>
+        <div class="field">
+          <span data-t="fieldExtras"></span>
+          <div id="extras"></div>
+          <div>
+            <button type="button" class="btn dashed" id="addExtra">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" aria-hidden="true" focusable="false">
+                <path d="M12 5v14"/><path d="M5 12h14"/>
+              </svg><span data-t="addExtra"></span>
+            </button>
+          </div>
+        </div>
+        <p class="err" data-err="monthly_extras"></p>
+        <p class="allin" id="allin" hidden><span data-t="shownAs"></span> <strong id="allinAmount"></strong></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendDeposit"></legend>
+        <label class="field">
+          <span data-t="fieldDeposit"></span>
+          <select id="depositMonths">
+            <option value="" data-t="depositNone"></option>
+            <option value="1" data-t="months1"></option>
+            <option value="2" data-t="months2"></option>
+            <option value="3" data-t="months3"></option>
+          </select>
+        </label>
+        <p class="err" data-err="deposit_months"></p>
+        <label class="field">
+          <span data-t="fieldDepositDkk"></span>
+          <input type="number" id="depositDkk" min="0" inputmode="numeric">
+        </label>
+        <p class="err" data-err="deposit_dkk"></p>
+        <label class="field">
+          <span data-t="fieldPrepaid"></span>
+          <select id="prepaidMonths">
+            <option value="" data-t="prepaidNone"></option>
+            <option value="1" data-t="months1"></option>
+            <option value="2" data-t="months2"></option>
+            <option value="3" data-t="months3"></option>
+          </select>
+        </label>
+        <p class="err" data-err="prepaid_months"></p>
+        <label class="field">
+          <span data-t="fieldPrepaidDkk"></span>
+          <input type="number" id="prepaidDkk" min="0" inputmode="numeric">
+        </label>
+        <p class="err" data-err="prepaid_dkk"></p>
+
+        <!-- The one sum every commenter under a Facebook post asks for. Shown
+             only once a depositum or forudbetalt leje exists, because without
+             one it is the månedlige figure again under a second name. -->
+        <div class="movein" id="movein" hidden>
+          <span class="sum">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2V7"/><path d="M3 12h18"/>
+            </svg>
+            <span data-t="moveInLabel"></span> <strong id="moveinAmount"></strong>
+          </span>
+          <p data-t="moveInHint"></p>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="step" data-step="3" hidden>
+      <fieldset disabled>
+        <legend data-t="legendPeriod"></legend>
+        <label class="field">
+          <span data-t="fieldAvailableFrom"></span>
+          <span class="fi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/>
+            </svg>
+            <input type="date" id="availableFrom" required>
+          </span>
+        </label>
+        <p class="err" data-err="available_from"></p>
+        <div class="field">
+          <span data-t="fieldTerm"></span>
+          <div class="opts">
+            <label class="opt">
+              <input type="radio" name="tenancy_term" value="open_ended" class="sr-only">
+              <span data-t="termOpenEnded"></span>
+            </label>
+            <label class="opt">
+              <input type="radio" name="tenancy_term" value="fixed_term" class="sr-only">
+              <span data-t="termFixed"></span>
+            </label>
+          </div>
+        </div>
+        <p class="err" data-err="tenancy_term"></p>
+        <label class="field" id="endDateField" hidden>
+          <span data-t="fieldEndDate"></span>
+          <input type="date" id="tenancyEnd">
+        </label>
+        <p class="err" data-err="tenancy_end_date"></p>
+        <label class="field">
+          <span data-t="fieldMinStay"></span>
+          <input type="number" id="minStay" min="1" max="120" inputmode="numeric">
+        </label>
+        <p class="err" data-err="min_stay_months"></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendFurnishing"></legend>
+        <div class="field">
+          <span data-t="fieldFurnishing"></span>
+          <!-- "Vil du ikke oplyse" is a tick of its own, not a missing answer:
+               the filter counts it under "Ikke oplyst" and never folds it into
+               one of the four real ones. -->
+          <div class="opts">
+            <label class="opt"><input type="radio" name="furnishing" value="" class="sr-only" checked><span data-t="ratherNotSay"></span></label>
+            <label class="opt"><input type="radio" name="furnishing" value="furnished" class="sr-only"><span data-t-cap="chipFurnished"></span></label>
+            <label class="opt"><input type="radio" name="furnishing" value="partly_furnished" class="sr-only"><span data-t-cap="chipPartlyFurnished"></span></label>
+            <label class="opt"><input type="radio" name="furnishing" value="unfurnished" class="sr-only"><span data-t-cap="chipUnfurnished"></span></label>
+            <label class="opt"><input type="radio" name="furnishing" value="tenant_choice" class="sr-only"><span data-t-cap="chipTenantChoice"></span></label>
+          </div>
+        </div>
+        <p class="err" data-err="furnishing"></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendCpr"></legend>
+        <div class="field">
+          <span data-t="fieldCpr"></span>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="cpr_registration" value="allowed" class="sr-only"><span data-t="yes"></span></label>
+            <label class="opt"><input type="radio" name="cpr_registration" value="not_allowed" class="sr-only"><span data-t="no"></span></label>
+            <label class="opt"><input type="radio" name="cpr_registration" value="" class="sr-only" checked><span data-t="ratherNotSay"></span></label>
+          </div>
+        </div>
+        <p class="hint" data-t="cprHint"></p>
+        <p class="err" data-err="cpr_registration"></p>
+      </fieldset>
+
+      <!-- Only a room chooses its lejer; a whole home is let to whoever signs. -->
+      <fieldset id="roomOnly" hidden disabled>
+        <legend data-t="legendTenant"></legend>
+        <label class="field">
+          <span data-t="fieldGender"></span>
+          <select id="gender">
+            <option value="any" data-t="genderAny"></option>
+            <option value="woman" data-t-cap="chipWoman"></option>
+            <option value="man" data-t-cap="chipMan"></option>
+            <option value="nonbinary" data-t-cap="chipNonbinary"></option>
+            <option value="woman_or_nonbinary" data-t-cap="chipWomanOrNonbinary"></option>
+            <option value="man_or_nonbinary" data-t-cap="chipManOrNonbinary"></option>
+          </select>
+        </label>
+        <p class="err" data-err="seeking_gender"></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendRules"></legend>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="restrictions" value="no_children" class="sr-only"><span data-t="ruleNoChildren"></span></label>
+          <label class="chip"><input type="checkbox" name="restrictions" value="children_welcome" class="sr-only"><span data-t="ruleChildrenWelcome"></span></label>
+          <label class="chip"><input type="checkbox" name="restrictions" value="no_pets" class="sr-only"><span data-t="ruleNoPets"></span></label>
+          <label class="chip"><input type="checkbox" name="restrictions" value="pets_welcome" class="sr-only"><span data-t="rulePetsWelcome"></span></label>
+          <label class="chip"><input type="checkbox" name="restrictions" value="no_smoking_indoors" class="sr-only"><span data-t="ruleNoSmokingIndoors"></span></label>
+          <label class="chip"><input type="checkbox" name="restrictions" value="no_couples" class="sr-only"><span data-t="ruleNoCouples"></span></label>
+          <label class="chip"><input type="checkbox" name="restrictions" value="couples_welcome" class="sr-only"><span data-t="ruleCouplesWelcome"></span></label>
+        </div>
+        <p class="hint" data-t="rulesHint"></p>
+        <p class="err" data-err="restrictions"></p>
+      </fieldset>
+    </section>
+
+    <section class="step" data-step="4" hidden>
+      <fieldset disabled>
+        <legend data-t="legendPhotos"></legend>
+        <div id="currentPhotosWrap" hidden>
+          <div class="photogrid" id="currentPhotos"></div>
+          <p class="hint" data-t="photosReplaceHint"></p>
+        </div>
+        <div class="photogrid" id="photogrid">
+          <label class="addtile" id="addPhoto">
+            <input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 5v14"/><path d="M5 12h14"/>
+              </svg><span data-t="addPhotos"></span>
+            </span>
+          </label>
+        </div>
+        <p class="hint" data-t="coverHint"></p>
+        <p class="hint" id="photosHint"></p>
+        <p class="err" data-err="photos"></p>
+        <button type="button" class="btn" id="clearPhotos" data-t="clearPhotos" hidden></button>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="theListing"></legend>
+        <label class="field">
+          <span data-t="fieldHeadline"></span>
+          <input type="text" id="title" maxlength="70" required data-t-placeholder="headlinePlaceholder">
+        </label>
+        <p class="hint" data-t="headlineHint"></p>
+        <p class="err" data-err="title"></p>
+        <label class="field">
+          <span data-t="fieldDescription"></span>
+          <textarea id="description" maxlength="10000"></textarea>
+        </label>
+        <div class="countrow">
+          <p class="hint" data-t="descriptionHint"></p>
+          <span class="count" id="descCount"></span>
+        </div>
+        <p class="err" data-err="description"></p>
+      </fieldset>
+
+      <fieldset disabled>
+        <legend data-t="legendContact"></legend>
+        <!-- Neither field is required alone, so the "mindst én" rule has to be
+             read before the two unmarked labels, not after them. -->
+        <p class="hint" data-t="contactHint"></p>
+        <label class="field">
+          <span data-t="fieldEmail"></span>
+          <span class="fi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m21 7-8.2 5.2a1.8 1.8 0 0 1-1.9 0L3 7"/>
+            </svg>
+            <input type="email" id="contactEmail" autocomplete="email">
+          </span>
+        </label>
+        <p class="err" data-err="contact_email"></p>
+        <label class="field">
+          <span data-t="fieldPhone"></span>
+          <span class="fi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M6.5 3.5h4l2 5-2.5 1.5a12 12 0 0 0 4 4L15.5 11.5l5 2v4a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/>
+            </svg>
+            <input type="tel" id="contactPhone" autocomplete="tel">
+          </span>
+        </label>
+        <p class="err" data-err="contact_phone"></p>
+        <p class="err" data-err="contact"></p>
+      </fieldset>
+    </section>
+
+    <!-- Fixed rather than in flow: the primary action of a four-step form is
+         never allowed to be below the fold. It lives inside the <form>, so
+         form.hidden takes it away with the rest on the kvittering. -->
+    <div class="formfoot">
+      <div class="inner">
+        <a class="btn pill" id="cancelBtn" href="/"></a>
+        <button type="button" class="btn pill" id="backBtn" hidden></button>
+        <button type="button" class="btn pill primary grow" id="nextBtn"></button>
+        <button type="submit" class="btn pill primary grow" id="submitBtn" disabled hidden></button>
+      </div>
     </div>
   </form>
 </main>
@@ -629,6 +1079,30 @@
 
 const $ = (sel) => document.querySelector(sel);
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The page's one icon shape: 24x24, stroke 1.9, currentColor so it follows
+    the theme. Markup writes these inline; only the receipt builds them. */
+const icon = (...paths) => {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  for (const [name, value] of Object.entries({
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.9",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+    focusable: "false",
+  })) svg.setAttribute(name, value);
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+};
+
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -650,6 +1124,15 @@ const MAX_RENT = 150000;
 const MAX_DESCRIPTION = 10000;
 
 const editId = new URLSearchParams(location.search).get("id");
+
+/* The four steps in order. STEP_KEYS is the one list the trinlinje, the step
+   title and the per-step validation all read, and data-step in the markup is
+   its index — a fifth step is a fifth entry plus a fifth <section>. */
+const STEP_KEYS = ["stepHome", "stepPrice", "stepTerms", "stepListing"];
+const NEXT_KEYS = ["nextToPrice", "nextToTerms", "nextToListing"];
+let step = 1;
+/** Kept from the accepted payload, because the receipt names what was sent. */
+let sentTitle = "";
 
 /**
  * Sidens ordbog, samme form som public/konto.html (referencesiden) og
@@ -681,11 +1164,11 @@ const T = {
     navMenu: "Menu",
     genericError: "Noget gik galt. Prøv igen.",
     retry: "Prøv igen",
-    myAccount: "Min konto",
     sending: "Sender…",
     continueWithGoogle: "Fortsæt med Google",
     theListing: "Lejemålet",
     unitKr: "kr.",
+    unitSqm: "kvm",
 
     /* --- ordret fra serverens ordbog, src/i18n.ts --- */
     mustBeLoggedIn: "Du skal være logget ind",
@@ -731,8 +1214,8 @@ const T = {
 
     /* --- størrelse --- */
     legendSize: "Størrelse",
-    fieldRoomSqm: "Værelsets størrelse (kvm)",
-    fieldHomeSqm: "Boligens størrelse (kvm)",
+    fieldRoomSqm: "Værelsets størrelse",
+    fieldHomeSqm: "Boligens størrelse",
     errRoomSqmMissing: "Angiv værelsets størrelse i kvm",
     errHomeSqmMissing: "Angiv boligens størrelse i kvm",
     errSqm: "Det ligner ikke en størrelse i kvm",
@@ -820,7 +1303,6 @@ const T = {
     /* --- billeder --- */
     legendPhotos: "Billeder",
     photosReplaceHint: "Vælger du nye billeder, erstatter de alle de nuværende.",
-    fieldPhotos: "Vælg billeder (valgfrit)",
     photosHint: "Højst {n} billeder på op til 5 MB hver — JPEG, PNG eller WebP.",
     clearPhotos: "Fjern valgte billeder",
     errPhotoType: "Brug billeder i JPEG, PNG eller WebP",
@@ -836,14 +1318,51 @@ const T = {
     /* --- kvittering --- */
     saveChanges: "Gem ændringer",
     doneLiveTitle: "Dit lejemål er online.",
-    doneFlaggedTitle: "Dit lejemål bliver lige tjekket, før det vises.",
     doneSavedTitle: "Dine ændringer er gemt.",
     seeListing: "Se lejemålet",
-    doneStatusPre: "Du kan se status under ",
-    doneEditLivePre: "Lejemålet er online. ",
-    doneEditFlaggedPre: "Lejemålet bliver lige tjekket, før det vises. Du kan se status under ",
     photosFailedWithReason: "Ændringerne er gemt, men billederne kunne ikke uploades: {reason}",
     photosFailed: "Ændringerne er gemt, men billederne kunne ikke uploades. Prøv igen.",
+
+    /* --- trinnene --- */
+    skipToForm: "Spring til formularen",
+    stepHome: "Boligen",
+    stepPrice: "Pris",
+    stepTerms: "Vilkår",
+    /* Trin 4 hedder lejemålet og ikke opslaget: et opslag er den
+       Facebook-post, et lejemål kan komme fra — det her er lejemålet selv. */
+    stepListing: "Lejemålet",
+    stepOf: "Trin {n} af {total}",
+    stepAria: "Trin {n}: {name}",
+    back: "Tilbage",
+    cancel: "Fortryd",
+    nextToPrice: "Videre til pris",
+    nextToTerms: "Videre til vilkår",
+    nextToListing: "Videre til lejemålet",
+    publish: "Udgiv lejemålet",
+    fieldsAreFilters: "Alt du skriver her, bliver til filtre, folk kan søge på. Derfor er felterne de samme, som listen filtrerer efter — intet oversættes bagefter.",
+    streetHint: "Kvarteret vises på lejemålet — ikke din adresse.",
+    rentHint: "Det beløb, lejeren betaler hver måned, uden depositum.",
+    moveInLabel: "Ved indflytning:",
+    moveInHint: "Depositum, forudbetalt leje og første måneds husleje og faste udgifter lagt sammen. Vi regner den ud, så lejeren ikke selv skal.",
+    fieldTerm: "Hvor længe kan man bo der?",
+    cprHint: "“Vil du ikke oplyse” er et rigtigt svar — lejemålet lander i filtrets “Ikke oplyst” og bliver ikke gættet til noget.",
+    rulesHint: "Kun det, du faktisk kræver. En regel, du ikke sætter, vises ikke som “tilladt” — den vises slet ikke.",
+    addPhotos: "Tilføj",
+    coverPhoto: "Forside",
+    coverHint: "Det første billede er det, folk ser på listen.",
+
+    /* --- kvitteringens statuslinje --- */
+    receiptSent: "Dit lejemål er sendt",
+    tReceived: "Modtaget",
+    tReceivedNow: "Lige nu",
+    tReview: "Bliver læst igennem",
+    tReviewBody: "Vi tjekker for svindel og bureauopslag. Som regel samme dag, altid inden for et døgn.",
+    tLive: "Synligt på listen",
+    tLiveBody: "Du får en mail. Derefter ligger det i 14 dage ad gangen — forny med ét tryk.",
+    tLiveBodyNow: "Det ligger på listen nu — i 14 dage ad gangen, forny med ét tryk.",
+    myListings: "Se mine lejemål",
+    createAnother: "Opret et mere",
+    receiptNote: "Dine tal står, som du skrev dem. Et lejemål oprettet her går aldrig gennem den model, der læser Facebook-opslag — den ville skrive oveni dine egne oplysninger.",
 
     /* --- chip-stavemåder: ordret fra public/konto.html --- */
     chipFlat: "lejlighed",
@@ -867,11 +1386,11 @@ const T = {
     navMenu: "Menu",
     genericError: "Something went wrong. Try again.",
     retry: "Try again",
-    myAccount: "My account",
     sending: "Sending…",
     continueWithGoogle: "Continue with Google",
     theListing: "The listing",
     unitKr: "kr.",
+    unitSqm: "sqm",
 
     mustBeLoggedIn: "You need to be logged in",
     notAnEmail: "That does not look like an email address",
@@ -911,8 +1430,8 @@ const T = {
     streetPlaceholder: "e.g. Jagtvej or Islands Brygge Syd",
 
     legendSize: "Size",
-    fieldRoomSqm: "Room size (sqm)",
-    fieldHomeSqm: "Home size (sqm)",
+    fieldRoomSqm: "Room size",
+    fieldHomeSqm: "Home size",
     errRoomSqmMissing: "Enter the size of the room in sqm",
     errHomeSqmMissing: "Enter the size of the home in sqm",
     errSqm: "That does not look like a size in sqm",
@@ -991,7 +1510,6 @@ const T = {
 
     legendPhotos: "Photos",
     photosReplaceHint: "New photos replace all the current ones.",
-    fieldPhotos: "Choose photos (optional)",
     photosHint: "At most {n} photos of up to 5 MB each — JPEG, PNG or WebP.",
     clearPhotos: "Remove the chosen photos",
     errPhotoType: "Use photos in JPEG, PNG or WebP",
@@ -1005,14 +1523,47 @@ const T = {
 
     saveChanges: "Save changes",
     doneLiveTitle: "Your listing is online.",
-    doneFlaggedTitle: "Your listing is being reviewed before it is shown.",
     doneSavedTitle: "Your changes are saved.",
     seeListing: "See the listing",
-    doneStatusPre: "You can see the status under ",
-    doneEditLivePre: "The listing is online. ",
-    doneEditFlaggedPre: "The listing is being reviewed before it is shown. You can see the status under ",
     photosFailedWithReason: "The changes are saved, but the photos could not be uploaded: {reason}",
     photosFailed: "The changes are saved, but the photos could not be uploaded. Try again.",
+
+    skipToForm: "Skip to the form",
+    stepHome: "The home",
+    stepPrice: "Price",
+    stepTerms: "Terms",
+    stepListing: "The listing",
+    stepOf: "Step {n} of {total}",
+    stepAria: "Step {n}: {name}",
+    back: "Back",
+    cancel: "Cancel",
+    nextToPrice: "Next: price",
+    nextToTerms: "Next: terms",
+    nextToListing: "Next: the listing",
+    publish: "Publish the listing",
+    fieldsAreFilters: "Everything you write here becomes a filter people can search on. That is why the fields are the ones the list filters by — nothing is translated afterwards.",
+    streetHint: "The neighbourhood is shown on the listing — not your address.",
+    rentHint: "What the tenant pays every month, deposit not included.",
+    moveInLabel: "At move-in:",
+    moveInHint: "Deposit, prepaid rent and the first month's rent and fixed costs added up. We work it out so the tenant does not have to.",
+    fieldTerm: "How long can someone live there?",
+    cprHint: "“Rather not say” is a real answer — the listing lands in the filter's “Not stated” and is never guessed into something else.",
+    rulesHint: "Only what you actually require. A rule you do not set is not shown as “allowed” — it is not shown at all.",
+    addPhotos: "Add",
+    coverPhoto: "Cover",
+    coverHint: "The first photo is the one people see in the list.",
+
+    receiptSent: "Your listing has been sent",
+    tReceived: "Received",
+    tReceivedNow: "Just now",
+    tReview: "Being read through",
+    tReviewBody: "We check for fraud and agency listings. Usually the same day, always within 24 hours.",
+    tLive: "Visible in the list",
+    tLiveBody: "You get an email. After that it stays up for 14 days at a time — renew with one tap.",
+    tLiveBodyNow: "It is in the list now — for 14 days at a time, renew with one tap.",
+    myListings: "See my listings",
+    createAnother: "Post another",
+    receiptNote: "Your figures stand as you wrote them. A listing created here never goes through the model that reads Facebook posts — it would write over your own information.",
 
     chipFlat: "flat",
     chipHouse: "house",
@@ -1069,11 +1620,16 @@ function paintChrome() {
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
   $("#pageTitle").textContent = t(editId ? "editTitle" : "navCreate");
   $("#lede").textContent = t(editId ? "editLede" : "createLede");
-  $("#submitBtn").textContent = t(editId ? "saveChanges" : "navCreate");
+  $("#submitBtn").textContent = t(editId ? "saveChanges" : "publish");
+  $("#cancelBtn").href = editId ? "/konto" : "/";
   $("#photosHint").textContent = t("photosHint", { n: MAX_PHOTOS });
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-cap]")) node.textContent = cap(t(node.dataset.tCap));
   for (const node of document.querySelectorAll("[data-t-placeholder]")) node.placeholder = t(node.dataset.tPlaceholder);
+  // Both are built rather than declared, so a language change has to repaint
+  // them too; hoisted declarations, so this call may stand above them.
+  renderStepChrome();
+  renderDescCount();
 }
 
 /* Sproget ligger på KONTOEN, ikke i localStorage som temaet; localStorage er
@@ -1156,10 +1712,86 @@ function showErrors(errors) {
     if (slot && typeof message === "string") slot.textContent = message;
     else if (typeof message === "string") unplaced.push(message);
   }
+  const first = [...document.querySelectorAll(".err")].find((slot) => slot.textContent);
+  // A 422 can name a field two steps back, and a message under a field nobody
+  // can see is not an error message — it is a dead end. Jump first, scroll
+  // after, or the scroll would target a [hidden] section.
+  const target = Number(first?.closest(".step")?.dataset.step);
+  if (target && target !== step) goTo(target, false);
   topNotice(unplaced.length ? unplaced.join(" ") : t("fixFieldsBelow"));
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  const first = [...document.querySelectorAll(".err")].find((slot) => slot.textContent);
   first?.closest("fieldset")?.scrollIntoView({ block: "start", behavior: smooth });
+}
+
+/* ---------- trinnene ---------- */
+
+/**
+ * The fourteen fieldsets are grouped into four steps, and a step is the whole
+ * unit of validation: Videre runs the same buildPayload() the submit runs and
+ * keeps only the errors whose slot sits in the step on screen. Nothing is ever
+ * removed from the DOM — a step is [hidden] and no more — so every value
+ * survives a walk back and forth, and the payload is built from all four
+ * whichever one the reader is standing in.
+ */
+function goTo(n, scroll = true) {
+  step = Math.min(Math.max(1, n), STEP_KEYS.length);
+  for (const section of document.querySelectorAll(".step")) {
+    section.hidden = Number(section.dataset.step) !== step;
+  }
+  renderStepChrome();
+  if (scroll) {
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }
+}
+
+function renderStepChrome() {
+  const total = STEP_KEYS.length;
+  const last = step === total;
+  $("#stepTitle").textContent = t(STEP_KEYS[step - 1]);
+  $("#stepCount").textContent = t("stepOf", { n: step, total });
+  for (const seg of document.querySelectorAll("#segs button")) {
+    const n = Number(seg.dataset.goto);
+    seg.toggleAttribute("data-on", n <= step);
+    // Rule 2: a bar is not a word, so the word is the accessible name.
+    seg.setAttribute("aria-label", t("stepAria", { n, name: t(STEP_KEYS[n - 1]) }));
+    if (n === step) seg.setAttribute("aria-current", "step");
+    else seg.removeAttribute("aria-current");
+  }
+  $("#cancelBtn").hidden = step !== 1;
+  $("#cancelBtn").textContent = t("cancel");
+  $("#backBtn").hidden = step === 1;
+  $("#backBtn").textContent = t("back");
+  $("#nextBtn").hidden = last;
+  $("#nextBtn").textContent = last ? "" : t(NEXT_KEYS[step - 1]);
+  $("#submitBtn").hidden = !last;
+}
+
+/** Only the errors the reader can currently see; the rest are not yet due. */
+function stepErrors(all, n) {
+  const out = {};
+  for (const [key, message] of Object.entries(all)) {
+    if (Number(fieldErr(key)?.closest(".step")?.dataset.step) === n) out[key] = message;
+  }
+  return out;
+}
+
+function tryGoTo(target) {
+  if (target === step) return;
+  // Backwards is always free; forwards has to clear every step it skips over,
+  // so a tap on segment four from segment one cannot smuggle an empty step two
+  // past the validation.
+  for (let n = step; n < target; n++) {
+    const errors = stepErrors(buildPayload().errors, n);
+    if (Object.keys(errors).length) {
+      showErrors(errors);
+      return;
+    }
+  }
+  clearErrors();
+  goTo(target);
 }
 
 /* ---------- conditional fields ---------- */
@@ -1198,8 +1830,10 @@ function addExtraRow(label = "", dkk = null) {
   dkkInput.placeholder = t("unitKr");
   dkkInput.setAttribute("aria-label", t("extraAmountAria"));
   if (dkk != null) dkkInput.value = String(dkk);
-  const remove = el("button", "btn", t("remove"));
+  const remove = el("button", "btn");
   remove.type = "button";
+  remove.setAttribute("aria-label", t("remove"));
+  remove.append(icon("M4 6h16", "M18 6v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"));
   remove.addEventListener("click", () => {
     row.remove();
     renderExtrasButton();
@@ -1234,21 +1868,63 @@ function renderAllIn() {
   line.hidden = false;
 }
 
+/**
+ * Depositum + forudbetalt leje + first month's rent and fixed costs. Shown
+ * only once one of the two upfront amounts exists: without them it is the
+ * monthly figure again under a second name, and two names for one number is
+ * worse than no number. Months and kroner are added rather than chosen
+ * between — filling in both is an error the field beside it already carries.
+ */
+function renderMoveIn() {
+  const box = $("#movein");
+  const rent = numOf($("#rent"));
+  if (rent === null || Number.isNaN(rent) || rent <= 0) {
+    box.hidden = true;
+    return;
+  }
+  const asMonths = (select) => (select.value === "" ? 0 : Number(select.value) * rent);
+  const asKroner = (input) => {
+    const n = numOf(input);
+    return n === null || Number.isNaN(n) || n < 0 ? 0 : n;
+  };
+  const upfront =
+    asMonths($("#depositMonths")) + asKroner($("#depositDkk")) +
+    asMonths($("#prepaidMonths")) + asKroner($("#prepaidDkk"));
+  if (upfront <= 0) {
+    box.hidden = true;
+    return;
+  }
+  let extras = 0;
+  for (const row of extraRows()) extras += asKroner(row.querySelector(".extra-dkk"));
+  $("#moveinAmount").textContent = `${nf.format(upfront + rent + extras)} ${t("unitKr")}`;
+  box.hidden = false;
+}
+
+function renderDescCount() {
+  $("#descCount").textContent = `${nf.format($("#description").value.length)} / ${nf.format(MAX_DESCRIPTION)}`;
+}
+
 /* ---------- billeder ---------- */
 
 function renderPreviews() {
   for (const objectUrl of previewUrls) URL.revokeObjectURL(objectUrl);
   previewUrls = [];
-  const box = $("#previews");
-  box.replaceChildren();
-  for (const file of photoFiles) {
+  const grid = $("#photogrid");
+  const addTile = $("#addPhoto");
+  for (const tile of grid.querySelectorAll(".photo")) tile.remove();
+  photoFiles.forEach((file, index) => {
     const objectUrl = URL.createObjectURL(file);
     previewUrls.push(objectUrl);
+    const tile = el("div", "photo");
     const img = document.createElement("img");
     img.src = objectUrl;
     img.alt = "";
-    box.append(img);
-  }
+    tile.append(img);
+    // The order the picker handed them over is the order the server stores, so
+    // the badge names the card's photo rather than promising a reorder.
+    if (index === 0) tile.append(el("span", "cover", t("coverPhoto")));
+    grid.insertBefore(tile, addTile);
+  });
   $("#clearPhotos").hidden = photoFiles.length === 0;
 }
 
@@ -1284,12 +1960,14 @@ function renderCurrentPhotos(images) {
   const box = $("#currentPhotos");
   box.replaceChildren();
   for (const image of list) {
+    const tile = el("div", "photo");
     const img = document.createElement("img");
     img.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
     img.alt = "";
     img.loading = "lazy";
     img.decoding = "async";
-    box.append(img);
+    tile.append(img);
+    box.append(tile);
   }
   $("#currentPhotosWrap").hidden = false;
 }
@@ -1403,9 +2081,10 @@ function buildPayload() {
     }
   }
 
-  // "" is the server's cue for its 'unknown' default.
-  payload.furnishing = $("#furnishing").value;
-  payload.cpr_registration = $("#cprRegistration").value;
+  // "" is the server's cue for its 'unknown' default, and it is a tick of its
+  // own in both groups — never a missing answer folded into a real one.
+  payload.furnishing = radioValue("furnishing") ?? "";
+  payload.cpr_registration = radioValue("cpr_registration") ?? "";
 
   if (recordType === "room_offer") {
     payload.seeking_gender = $("#gender").value;
@@ -1481,45 +2160,75 @@ function renderLoadError() {
   gate.hidden = false;
 }
 
-/** A p that mixes plain text and links without ever touching innerHTML. */
-function pWith(...parts) {
-  const p = el("p");
-  for (const part of parts) p.append(part);
-  return p;
+/** One row of the status line: a dot, the rail below it, and the words. */
+function timelineStep(state, title, body) {
+  const row = el("div", "tstep");
+  row.dataset.state = state;
+  const trail = el("div", "trail");
+  const dot = el("span", "tdot");
+  if (state === "done") dot.append(icon("m5 12.5 4.5 4.5L19 7.5"));
+  else if (state === "now") dot.append(el("span", "tpip"));
+  trail.append(dot, el("span", "tline"));
+  const text = el("div", "tbody");
+  text.append(el("b", null, title), el("span", null, body));
+  row.append(trail, text);
+  return row;
 }
 
-function link(text, href) {
-  const a = el("a", null, text);
-  a.href = href;
-  return a;
+function receiptAction(label, href, primary, glyph) {
+  const action = el("a", primary ? "btn pill primary" : "btn pill");
+  action.href = href;
+  if (glyph) action.append(icon(...glyph));
+  action.append(document.createTextNode(label));
+  return action;
 }
 
+/**
+ * The receipt answers the one question a landlord has after pressing Udgiv:
+ * what happens now. 'flagged' is the ordinary path — everything manual is read
+ * before it is shown — so the status line names all three stops and marks the
+ * one the listing is standing at, rather than saying "afventer godkendelse"
+ * and leaving the rest to guesswork.
+ */
 function renderSuccess(status, id) {
   form.hidden = true;
   $("#gate").hidden = true;
   stateEl.hidden = true;
+  $("#pageTitle").hidden = true;
+  $("#lede").hidden = true;
+  const live = status === "live";
   const done = $("#done");
   done.replaceChildren();
-  const box = el("div", "notice");
+
+  const box = el("div", "receipt");
   box.setAttribute("role", "status");
-  if (!editId) {
-    if (status === "live") {
-      box.append(el("strong", null, t("doneLiveTitle")));
-      box.append(pWith(link(t("seeListing"), `/opslag/${encodeURIComponent(id)}`), " · ", link(t("myAccount"), "/konto")));
-    } else {
-      box.append(el("strong", null, t("doneFlaggedTitle")));
-      box.append(pWith(t("doneStatusPre"), link(t("myAccount"), "/konto"), "."));
-    }
-  } else if (status === "live") {
-    box.append(el("strong", null, t("doneSavedTitle")));
-    box.append(pWith(t("doneEditLivePre"), link(t("seeListing"), `/opslag/${encodeURIComponent(id)}`), " · ", link(t("myAccount"), "/konto")));
-  } else if (status === "flagged") {
-    box.append(el("strong", null, t("doneSavedTitle")));
-    box.append(pWith(t("doneEditFlaggedPre"), link(t("myAccount"), "/konto"), "."));
-  } else {
-    box.append(el("strong", null, t("doneSavedTitle")));
-    box.append(pWith(t("doneStatusPre"), link(t("myAccount"), "/konto"), "."));
-  }
+  const mark = el("div", "rmark");
+  mark.append(icon("m5 12.5 4.5 4.5L19 7.5"));
+  box.append(mark);
+
+  const head = el("div");
+  head.append(el("h2", null, editId ? t("doneSavedTitle") : live ? t("doneLiveTitle") : t("receiptSent")));
+  if (sentTitle) head.append(el("p", "sub", sentTitle));
+  box.append(head);
+
+  const timeline = el("div", "timeline");
+  timeline.append(timelineStep("done", t("tReceived"), t("tReceivedNow")));
+  timeline.append(timelineStep(live ? "done" : "now", t("tReview"), t("tReviewBody")));
+  timeline.append(timelineStep(live ? "done" : "todo", t("tLive"), live ? t("tLiveBodyNow") : t("tLiveBody")));
+  box.append(timeline);
+
+  const actions = el("div", "ractions");
+  const canSee = live && id;
+  if (canSee) actions.append(receiptAction(t("seeListing"), `/opslag/${encodeURIComponent(id)}`, true));
+  actions.append(receiptAction(t("myListings"), "/konto", !canSee, ["M4 21V8l8-5 8 5v13", "M9 21v-6h6v6"]));
+  if (!editId) actions.append(receiptAction(t("createAnother"), "/opret", false));
+  box.append(actions);
+
+  const note = el("div", "info");
+  note.append(icon("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", "M12 11v5", "M12 7.8h.01"));
+  note.append(el("p", null, t("receiptNote")));
+  box.append(note);
+
   done.append(box);
   done.hidden = false;
   window.scrollTo(0, 0);
@@ -1539,6 +2248,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
   clearErrors();
+  sentTitle = payload.title ?? "";
 
   submitBtn.dataset.busy = "1";
   const label = submitBtn.textContent;
@@ -1622,9 +2332,24 @@ form.addEventListener("change", (event) => {
   if (event.target.name === "tenancy_term") renderTerm();
 });
 
-// The preview must track every keystroke in rent and the extras; recomputing
-// on any input is cheaper than telling the events apart.
-form.addEventListener("input", renderAllIn);
+// The three readouts must track every keystroke in rent, the extras and the
+// description; recomputing all of them is cheaper than telling the events
+// apart, and none of them touches the network.
+form.addEventListener("input", () => {
+  renderAllIn();
+  renderMoveIn();
+  renderDescCount();
+});
+
+$("#nextBtn").addEventListener("click", () => tryGoTo(step + 1));
+$("#backBtn").addEventListener("click", () => {
+  clearErrors();
+  goTo(step - 1);
+});
+$("#segs").addEventListener("click", (event) => {
+  const seg = event.target.closest("button[data-goto]");
+  if (seg) tryGoTo(Number(seg.dataset.goto));
+});
 
 /* ---------- prefill (edit mode) ---------- */
 
@@ -1654,9 +2379,11 @@ function prefill(listing) {
   setRadio("tenancy_term", listing.tenancy?.term);
   setValue("#tenancyEnd", listing.tenancy?.end_date);
   setValue("#minStay", listing.tenancy?.min_stay_months);
-  $("#furnishing").value = listing.furnishing && listing.furnishing !== "unknown" ? listing.furnishing : "";
-  $("#cprRegistration").value =
-    listing.cpr_registration && listing.cpr_registration !== "unknown" ? listing.cpr_registration : "";
+  setRadio("furnishing", listing.furnishing && listing.furnishing !== "unknown" ? listing.furnishing : "");
+  setRadio(
+    "cpr_registration",
+    listing.cpr_registration && listing.cpr_registration !== "unknown" ? listing.cpr_registration : "",
+  );
   $("#gender").value = listing.seeking_gender ?? "any";
   const restrictions = Array.isArray(listing.restrictions) ? listing.restrictions : [];
   for (const box of document.querySelectorAll('input[name="restrictions"]')) {
@@ -1670,6 +2397,8 @@ function prefill(listing) {
   renderRecordType();
   renderTerm();
   renderAllIn();
+  renderMoveIn();
+  renderDescCount();
 }
 
 /* ---------- boot ---------- */

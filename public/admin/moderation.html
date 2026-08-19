@@ -10,50 +10,122 @@
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
-<link rel="stylesheet" href="/admin/admin.css?v=adm7">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/admin/admin.css?v=adm9">
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
-    <section class="panel">
-      <div class="panel-head"><h2>Afventer kontrol</h2></div>
-      <div id="pending"></div>
-    </section>
+    <div class="pagehead">
+      <h1>Moderation</h1>
+      <span class="hint">Afvisning er endelig — lejemålet kan ikke komme tilbage</span>
+    </div>
 
-    <p class="foot">Godkend gælder kun opslag, der afventer kontrol. Afvis er en nedtagning og er endelig.
-      Har udlejeren selv sat opslaget på pause, er det deres valg — det kan kun de selv ophæve.</p>
+    <div class="cols cols-2">
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Afventer kontrol</h2>
+            <span class="side" id="pending-count"></span>
+          </div>
+          <div id="pending" class="panel-rows"></div>
+          <p class="foot"><strong>Modellen læser kun overskrift og tekst.</strong> Billederne i hver række er
+            ikke gennemgået af noget — hverken nu eller når de skiftes ud efter en godkendelse. Godkend
+            gælder kun et lejemål der afventer kontrol; har udlejeren selv sat det på pause, er det deres
+            valg, og kun de kan ophæve det.</p>
+        </section>
+      </div>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Rapporterede lejemål</h2></div>
-      <div id="reports"></div>
-      <p class="foot">Skjul tager lejemålet af listen, søgningen og agent-mails med det samme — prishistorikken
-        bliver liggende, så kurven stadig kender den husleje, der blev bedt om dengang. Afvis lukker
-        rapporterne uden at ændre noget, og er også måden at vise et skjult lejemål igen. Opslaget kan ikke
-        hentes igen fra Facebook: aktøren tager kun gruppe-URL'er, ikke enkelte opslag.</p>
-    </section>
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Rapporterede lejemål</h2>
+            <span class="side" id="reports-count"></span>
+          </div>
+          <div id="reports" class="panel-rows"></div>
+          <p class="foot"><strong>Én rapport er ikke en dom.</strong> Antallet står ved hver begrundelse,
+            fordi tre uafhængige "findes ikke længere" er noget andet end én irriteret læser — og "forkert
+            pris" er lige så tit modellens fejl som opslagets. Ret prisen i pipelinen frem for at skjule
+            lejemålet, når det er dét, det er. Skjul tager lejemålet af listen, søgningen og agent-mails med
+            det samme; prishistorikken bliver liggende, så kurven stadig kender den husleje, der blev bedt
+            om dengang. Afvis lukker rapporterne uden at ændre noget og er også måden at vise et skjult
+            lejemål igen. Opslaget kan ikke hentes igen fra Facebook: aktøren tager kun gruppe-URL'er.</p>
+        </section>
+
+        <aside class="callout">
+          <span class="ico" id="callout-icon" aria-hidden="true"></span>
+          <p><strong>Det åbne hul, denne side eksisterer for.</strong> Billeder passerer aldrig et filter.
+            En udlejer kan få et pænt opslag godkendt og bagefter skifte alle billederne ud med hvad som
+            helst — moderationen kører kun på overskrift og tekst, både ved oprettelse og ved billedskift.
+            Køen herover viser kun det, der stadig afventer kontrol, så et godkendt lejemåls billeder ses
+            aldrig igen. Den rigtige løsning er billedmoderation med en model.</p>
+        </aside>
+      </div>
+    </div>
   </div>
 </main>
 
 <style>
-  .modcard { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
-  .modcard h3 { margin: 0 0 4px; font-size: 15px; }
-  .modmeta { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
-  .modverdict { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
-  .modverdict.bad { color: var(--bad); }
-  .modphotos { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
-  .modphotos img { width: 104px; height: 78px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
-  .modtext { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; max-height: 14rem; overflow-y: auto; }
-  .modactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .modactions .warntext { margin-left: 4px; }
-  /* The reported reasons, one line each with the visitor's own words under it. */
-  .reasons { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; }
-  .reasons li + li { margin-top: 4px; }
-  .reasons .modtext { margin: 2px 0 0; }
-  /* The 44px the site holds itself to. Scoped to this section rather than to
-     .modcard: the kontrol queue above is older and not mine to restyle. */
-  #reports .btn { min-height: 44px; }
+  /* One row per lejemål: photos, then the words, then the model's verdict. The
+     verdict hangs at the top right because that is where the eye lands after
+     the title, and it is the one thing that decides whether to read on. */
+  .modrow { display: flex; gap: 14px; align-items: flex-start; }
+  .modbody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .modbody h3 { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+  .modmeta { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; margin: 0; font-size: 13px; color: var(--faint); }
+
+  /* Fixed boxes, reserved before the image loads: a queue that reflows as ten
+     photos arrive is a queue where the button moves under the cursor. */
+  .modphotos { flex: none; display: flex; gap: 6px; }
+  .modphotos img,
+  .modphotos .noimg {
+    width: 88px;
+    height: 66px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--accent-soft);
+    object-fit: cover;
+  }
+  .modphotos img + img { width: 46px; }
+  .modphotos .noimg { display: flex; align-items: center; justify-content: center; color: var(--line-strong); }
+  .modphotos .noimg svg { width: 24px; height: 24px; }
+  .modphotos .more { align-self: flex-end; font-size: 12px; color: var(--faint); }
+
+  /* The landlord's own words, in the serif the rest of the site gives a poster's
+     text. Scrolls rather than clamps: the moderator has to be able to read all
+     of it, and a "vis mere" is one click between them and the decision. */
+  .modtext {
+    margin: 0;
+    max-height: 12rem;
+    overflow-y: auto;
+    font-family: var(--serif);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .modactions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+
+  /* The reasons, one pill each with its own count — three independent "findes
+     ikke længere" is a different fact from one. */
+  .reasons { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+  .reasonnotes { margin: 0; display: grid; gap: 6px; }
+  .reasonnotes .modtext { max-height: 7rem; font-size: 13px; }
+
+  .callout {
+    display: flex;
+    gap: 11px;
+    padding: 15px 16px;
+    border-radius: var(--radius);
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  .callout p { margin: 0; font-size: 13px; line-height: 1.55; }
+  .callout strong { color: var(--ink); font-weight: 600; }
+  .callout .ico { flex: none; display: block; width: 20px; height: 20px; margin-top: 2px; }
+  .callout .ico svg { width: 20px; height: 20px; }
 
   /* Native <dialog>: top layer, focus trap, Esc and an inert page behind it are
      the browser's job. Kept here rather than in admin.js because this is the
@@ -61,23 +133,34 @@
      when a second one needs it. */
   dialog.confirm {
     padding: 0;
-    width: min(400px, calc(100vw - 32px));
+    width: min(420px, calc(100vw - 32px));
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: var(--panel);
     color: var(--ink);
   }
   dialog.confirm::backdrop { background: rgba(10, 12, 14, 0.5); }
-  .confirm-body { display: grid; gap: 8px; padding: 18px; }
-  .confirm-body h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
-  .confirm-body p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .confirm-body { display: grid; gap: 8px; padding: 20px; }
+  .confirm-body h3 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+  .confirm-body p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); }
   .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-  /* --panel, not #fff: dark mode lightens --bad, and white on it reads at 2.6:1. */
-  .btn-danger { border-color: var(--bad); background: var(--bad); color: var(--panel); font-weight: 600; }
+
+  /* Below the two-column break the photo strip and the words stop being
+     side by side long before the columns do. Stacked, source order would put
+     the model's verdict UNDER the two buttons it exists to inform, so the
+     photos and the verdict are pulled back above the words. */
+  @media (max-width: 560px) {
+    .modrow { flex-direction: column; }
+    .modrow > .modphotos { order: -2; }
+    .modrow > .modverdict { order: -1; }
+    .modphotos img + img { width: 88px; }
+  }
 </style>
 
 <script type="module">
-  import { adminPage, el, $, timeFmt } from "/admin/admin.js?v=adm7";
+  import { adminPage, setBadge, el, $, timeFmt, int, icon } from "/admin/admin.js?v=adm9";
+
+  $("#callout-icon").append(icon("warning"));
 
   /**
    * Resolves true only if the confirm button was pressed — Esc, the backdrop
@@ -88,7 +171,7 @@
    */
   function confirmDialog({ title, body, confirmLabel }) {
     const cancel = el("button", { class: "btn", value: "", text: "Annuller" });
-    const ok = el("button", { class: "btn btn-danger", value: "ok", text: confirmLabel });
+    const ok = el("button", { class: "btn btn-danger solid", value: "ok", text: confirmLabel });
     const dialog = el("dialog", { class: "confirm", "aria-label": title }, [
       el("form", { method: "dialog" }, [
         el("div", { class: "confirm-body" }, [
@@ -122,20 +205,43 @@
     rejected: "Afvist",
     deactivated: "Deaktiveret",
   };
+  const STATUS_PILL = {
+    live: "pill-ok",
+    flagged: "pill-warn",
+    rejected: "pill-bad",
+    deactivated: "pill-mute",
+  };
+
+  /* Up to three photos, the rest counted: the strip is a glance, not a gallery,
+     and this is the only pair of eyes the images ever get. */
+  function photoStrip(photos) {
+    const strip = el("div", { class: "modphotos" });
+    if (!photos.length) {
+      const box = el("span", { class: "noimg", role: "img", "aria-label": "Ingen billeder" });
+      box.append(icon("image"));
+      strip.append(box);
+      return strip;
+    }
+    for (const photo of photos.slice(0, 3)) {
+      strip.append(el("img", {
+        src: `/img/${encodeURIComponent(photo.thumb ?? photo.hash)}`,
+        alt: "", loading: "lazy", width: "88", height: "66",
+      }));
+    }
+    if (photos.length > 3) strip.append(el("span", { class: "more", text: `+${photos.length - 3}` }));
+    return strip;
+  }
 
   /* Every landlord- and model-authored string goes through el()'s textContent —
      a stored XSS on this page would exfiltrate the admin key from localStorage. */
   function card(api, row) {
-    const meta = [
-      STATUS_LABEL[row.status] ?? row.status,
-      row.createdAt ? timeFmt.format(new Date(row.createdAt)) : "",
-      row.contactEmail ?? "",
-      row.contactPhone ?? "",
-    ].filter(Boolean);
-
-    const verdictLine = row.verdict
-      ? `Automatisk kontrol: ${row.verdict.ok ? "ok" : "afvist"}${row.verdict.reason ? ` — ${row.verdict.reason}` : ""}`
-      : "Automatisk kontrol: intet svar endnu";
+    const verdict = row.verdict
+      ? el("span", {
+          class: `pill modverdict ${row.verdict.ok ? "pill-ok" : "pill-bad"}`,
+          title: row.verdict.reason ?? "",
+          text: row.verdict.ok ? "Model: ok" : "Model: afvist",
+        })
+      : el("span", { class: "pill modverdict pill-mute", text: "Model: intet svar" });
 
     const error = el("span", { class: "warntext" });
     const act = async (action) => {
@@ -158,7 +264,7 @@
     }
     // Afvis is a takedown: available for anything not already rejected.
     if (row.status !== "rejected") {
-      const reject = el("button", { class: "btn", type: "button", text: "Afvis" });
+      const reject = el("button", { class: "btn btn-danger", type: "button", text: "Afvis" });
       reject.addEventListener("click", async () => {
         const yes = await confirmDialog({
           title: `Afvis “${row.title || "(uden overskrift)"}”?`,
@@ -169,23 +275,34 @@
       });
       actions.push(reject);
     }
-    // Only live listings render publicly — for anything else /opslag/:id answers
-    // the "sandsynligvis udlejet" tombstone, misinformation about a listing the
-    // admin is reviewing. The card above already shows text, photos and contact.
-    if (row.status === "live") {
-      actions.push(el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis på sitet" }));
-    }
+    // No "Vis lejemålet" here, unlike the report card: the queue holds nothing
+    // but 'flagged' (moderationQueue in src/manual-listings.ts), and for those
+    // /opslag/:id answers the "sandsynligvis udlejet" tombstone — a link that
+    // would misinform about the very listing being reviewed. The card above
+    // already carries the text, the photos and the contact.
     actions.push(error);
 
-    return el("article", { class: "modcard" }, [
-      el("h3", { text: row.title || "(uden overskrift)" }),
-      el("p", { class: "modmeta" }, meta.map((text) => el("span", { text }))),
-      el("p", { class: `modverdict${row.verdict && !row.verdict.ok ? " bad" : ""}`, text: verdictLine }),
-      el("div", { class: "modphotos" },
-        (row.photos ?? []).map((p) =>
-          el("img", { src: `/img/${encodeURIComponent(p.thumb ?? p.hash)}`, alt: "", loading: "lazy" }))),
-      el("p", { class: "modtext", text: row.text }),
-      el("div", { class: "modactions" }, actions),
+    const meta = [
+      row.createdAt ? timeFmt.format(new Date(row.createdAt)) : "",
+      row.contactEmail ?? "",
+      row.contactPhone ?? "",
+    ].filter(Boolean);
+
+    return el("article", { class: "modrow" }, [
+      photoStrip(row.photos ?? []),
+      el("div", { class: "modbody" }, [
+        el("h3", { text: row.title || "(uden overskrift)" }),
+        el("p", { class: "modmeta" }, [
+          el("span", {
+            class: `pill ${STATUS_PILL[row.status] ?? "pill-mute"}`,
+            text: STATUS_LABEL[row.status] ?? row.status,
+          }),
+          ...meta.map((text) => el("span", { text })),
+        ]),
+        el("p", { class: "modtext", text: row.text }),
+        el("div", { class: "modactions" }, actions),
+      ]),
+      verdict,
     ]);
   }
 
@@ -235,31 +352,50 @@
       dismiss.addEventListener("click", () => act("afvis"));
       actions.push(hide, dismiss);
     }
-    actions.push(el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis opslaget" }));
+    actions.push(el("a", { class: "btn", href: `/opslag/${encodeURIComponent(row.id)}`, text: "Vis lejemålet" }));
     if (row.url) {
-      actions.push(el("a", { href: row.url, target: "_blank", rel: "noopener", text: "Facebook ↗" }));
+      const fb = el("a", { class: "btn", href: row.url, target: "_blank", rel: "noopener" },
+        [icon("external"), el("span", { text: "Åbn opslaget" })]);
+      actions.push(fb);
     }
     actions.push(error);
 
-    const meta = [
-      row.reports === 1 ? "1 rapport" : `${row.reports} rapporter`,
-      row.lastAt ? `sidst ${timeFmt.format(new Date(row.lastAt))}` : "",
-    ].filter(Boolean);
+    const items = row.items ?? [];
+    // One pill per reason with its own count, sorted by weight: the count is
+    // the whole point of grouping them, and a reason two people gave should
+    // not sit below one that a single reader picked.
+    const counts = new Map();
+    for (const item of items) counts.set(item.reason, (counts.get(item.reason) ?? 0) + 1);
+    const reasons = el("ul", { class: "reasons" },
+      [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([reason, count]) => el("li", {}, [
+          el("span", {
+            // Two independent readers agreeing is the signal this card is for;
+            // one is a note, and stays mute rather than shouting.
+            class: `pill ${count > 1 ? "pill-bad" : "pill-mute"}`,
+            text: `${REPORT_REASON[reason] ?? reason} × ${count}`,
+          }),
+        ])));
 
+    const notes = items.filter((item) => item.note);
     const head = el("h3", { text: row.title || row.id });
     if (row.hidden) head.append(" ", el("span", { class: "badge", text: "skjult" }));
 
-    return el("article", { class: "modcard" }, [
+    const body = el("div", { class: "modbody" }, [
       head,
-      el("p", { class: "modmeta" }, meta.map((text) => el("span", { text }))),
-      el("ul", { class: "reasons" }, (row.items ?? []).map((item) =>
-        el("li", {}, [
-          el("span", { text: REPORT_REASON[item.reason] ?? item.reason }),
-          el("span", { class: "subcell", text: item.at ? ` · ${timeFmt.format(new Date(item.at))}` : "" }),
-          ...(item.note ? [el("p", { class: "modtext", text: item.note })] : []),
-        ]))),
-      el("div", { class: "modactions" }, actions),
+      reasons,
+      el("p", { class: "modmeta" }, [
+        el("span", { text: row.reports === 1 ? "1 rapport" : `${int(row.reports)} rapporter` }),
+        ...(row.lastAt ? [el("span", { text: `sidst ${timeFmt.format(new Date(row.lastAt))}` })] : []),
+      ]),
     ]);
+    if (notes.length) {
+      body.append(el("div", { class: "reasonnotes" },
+        notes.map((item) => el("p", { class: "modtext", text: item.note }))));
+    }
+    body.append(el("div", { class: "modactions" }, actions));
+    return el("article", { class: "modrow" }, [body]);
   }
 
   function renderList(host, rows, emptyText, build) {
@@ -275,9 +411,17 @@
     const data = await api("/api/admin/moderation");
     if (!data) return false;
     renderList($("#pending"), data.pending, "Intet afventer kontrol.", (row) => card(api, row));
+    $("#pending-count").textContent = data.pending.length
+      ? `${int(data.pending.length)} i kø`
+      : "køen er tom";
+    setBadge("moderation", data.pending.length);
+
     const reported = await api("/api/admin/rapporter");
     if (!reported) return false;
     renderList($("#reports"), reported.reports, "Ingen rapporter.", (row) => reportCard(api, row));
+    $("#reports-count").textContent = reported.reports.length
+      ? `${int(reported.reports.length)} åbne`
+      : "ingen åbne";
   }
 
   adminPage({ current: "moderation", onLoad: refresh });

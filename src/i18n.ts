@@ -81,12 +81,27 @@ const DA = {
   unknownFilter: "Ukendt filter: {key}",
   agentCap: "Du kan højst have {n} gemte søgninger — slet en, før du gemmer en ny",
   agentNeedsFilter: "Vælg mindst ét filter, før du gemmer søgningen",
+
+  // --- afmeldingssiden ---
+  // Three states of /agent/afmeld: a spent link, the question, and the answer.
+  unsubGoneTitle: "Linket virker ikke længere",
   unsubGone: "Linket virker ikke længere. Dine gemte søgninger kan du administrere under {account}.",
-  unsubDone:
-    "Den gemte søgning “{name}” sender ikke flere mails. Søgningen er der stadig — slå mailen til igen under {account}.",
+  unsubAskTitle: "Slå mailen fra?",
   unsubAsk:
     "Vil du slå mailen fra for den gemte søgning “{name}”? Søgningen bliver liggende på din konto.",
   unsubButton: "Slå mailen fra",
+  unsubDoneTitle: "Mailen er slået fra",
+  unsubDoneLead: "Du får ikke flere mails om “{name}”.",
+  unsubKeptTitle: "Søgningen er der stadig",
+  unsubKeptBody:
+    "Vi har kun slukket mailen. Filtrene ligger under bogmærket, og du kan slå mailen til igen med ét tryk.",
+  unsubUndo: "Fortryd — slå mailen til igen",
+  unsubSeeListings: "Se lejemålene",
+  unsubManage: "Styr alle mine gemte søgninger",
+  unsubNoLogin:
+    "Linket i mailen virker uden login — ellers ville en afmelding kræve en adgangskode, man ikke har ved hånden. Det slukker kun denne ene søgnings mail og kan ikke slette noget.",
+  unsubOnTitle: "Mailen er slået til igen",
+  unsubOnLead: "Du får igen mail om “{name}”, højst én gang i døgnet.",
 
   // --- udlejerens egne lejemål ---
   listingCap: "Du kan højst have {n} lejemål på boligher",
@@ -132,10 +147,63 @@ const DA = {
 
   digestSubjectOne: "1 nyt lejemål i din gemte søgning “{name}”",
   digestSubjectMany: "{n} nye lejemål i din gemte søgning “{name}”",
+  digestHeadingOne: "1 nyt lejemål",
+  digestHeadingMany: "{n} nye lejemål",
+  // The name arrives already quoted and marked up, so the sentence stays one
+  // string instead of three fragments the translator cannot see the order of.
+  digestInSearch: "i din søgning {name}",
   digestMore: "…og {n} mere",
-  digestManage: "Administrér dine gemte søgninger",
+  digestCtaOne: "Se lejemålet på boligher",
+  digestCtaMany: "Se alle {n} på boligher",
+  digestCriteria: "Kriterier",
+  digestWhy:
+    "Du får denne mail, fordi du har gemt søgningen “{name}” med mail slået til. Højst én mail i døgnet, og kun når der er noget nyt.",
+  digestAllSearches: "Alle mine søgninger",
+  digestPrivacy: "Privatliv",
   digestUnsubscribe: "Slå mailen fra for denne søgning",
   digestFallbackTitle: "Lejemål",
+  // Same wording as the card: what we know is that we did not find a price,
+  // not that the post left it out.
+  digestNoPrice: "Ingen pris fundet",
+  digestAvailable: "ledig {date}",
+
+  // --- kriterielinjen i mailen ---
+  // The chip spellings from public/index.html, so the line under the heading
+  // reads exactly like the filter chips the search was saved from. The site
+  // composes these in the browser; the worker cannot reach that dictionary.
+  rangeExact: "{from} {unit}",
+  rangeBetween: "{from}-{to} {unit}",
+  rangeAtLeast: "mindst {from} {unit}",
+  rangeAtMost: "maks. {to} {unit}",
+  chipMore: "+{n}",
+  chipRoom: "værelse",
+  chipFlat: "lejlighed",
+  chipHouse: "hus",
+  chipAnnex: "anneks",
+  chipAllotment: "kolonihavehus",
+  chipFormUnknown: "boligform ikke oplyst",
+  chipShared: "kollektiv/kollegie",
+  chipWholeHome: "helt lejemål",
+  chipFurnished: "møbleret",
+  chipPartlyFurnished: "delvist møbleret",
+  chipUnfurnished: "umøbleret",
+  chipTenantChoice: "møblering valgfri",
+  chipFurnishingUnknown: "møblering ikke oplyst",
+  chipCprAllowed: "cpr-registrering mulig",
+  chipCprNot: "cpr-registrering ikke mulig",
+  chipCprUnknown: "cpr-registrering ikke oplyst",
+  chipWoman: "kvinde",
+  chipMan: "mand",
+  chipOtherGender: "andet køn",
+  chipAnyGender: "alle køn / ikke oplyst",
+  chipPeriodLt3: "under 3 mdr.",
+  chipPeriod3to6: "3-6 mdr.",
+  chipPeriod6to12: "6-12 mdr.",
+  chipPeriod12plus: "mere end 1 år",
+  chipPeriodOpen: "ubegrænset",
+  chipPeriodUnknown: "periode ikke oplyst",
+  chipMoveIn: "indflytning senest {date}",
+  chipQuality: "kun lejemål med pris, boligform og område",
 
   staleMailSubject: "Dit lejemål “{title}” vises ikke længere på boligher",
   staleMailTitleFallback: "dit lejemål",
@@ -143,7 +211,7 @@ const DA = {
   staleMailFix: "Tryk Forny under {account}, så kommer det frem igen.",
 } as const;
 
-type Key = keyof typeof DA;
+export type Key = keyof typeof DA;
 
 /** Danish is the source; a key missing here falls back to it. */
 const EN: Partial<Record<Key, string>> = {
@@ -181,12 +249,25 @@ const EN: Partial<Record<Key, string>> = {
   unknownFilter: "Unknown filter: {key}",
   agentCap: "You can keep at most {n} saved searches — delete one before saving a new one",
   agentNeedsFilter: "Choose at least one filter before saving the search",
+
+  unsubGoneTitle: "This link no longer works",
   unsubGone: "This link no longer works. You can manage your saved searches under {account}.",
-  unsubDone:
-    "The saved search “{name}” sends no more mail. The search itself is still there — turn the mail back on under {account}.",
+  unsubAskTitle: "Turn off the mail?",
   unsubAsk:
     "Turn off the mail for the saved search “{name}”? The search stays on your account.",
   unsubButton: "Turn off the mail",
+  unsubDoneTitle: "The mail is off",
+  unsubDoneLead: "You get no more mail about “{name}”.",
+  unsubKeptTitle: "The search is still there",
+  unsubKeptBody:
+    "We only turned off the mail. The filters are under the bookmark, and you can turn the mail back on with one tap.",
+  unsubUndo: "Undo — turn the mail back on",
+  unsubSeeListings: "See the listings",
+  unsubManage: "Manage all my saved searches",
+  unsubNoLogin:
+    "The link in the mail works without a login — otherwise unsubscribing would need a password you do not have to hand. It only turns off this one search's mail, and it cannot delete anything.",
+  unsubOnTitle: "The mail is back on",
+  unsubOnLead: "You get mail about “{name}” again, at most once a day.",
 
   listingCap: "You can have at most {n} listings on boligher",
   tooManyImages: "You can upload at most {n} photos",
@@ -229,10 +310,55 @@ const EN: Partial<Record<Key, string>> = {
 
   digestSubjectOne: "1 new listing in your saved search “{name}”",
   digestSubjectMany: "{n} new listings in your saved search “{name}”",
+  digestHeadingOne: "1 new listing",
+  digestHeadingMany: "{n} new listings",
+  digestInSearch: "in your search {name}",
   digestMore: "…and {n} more",
-  digestManage: "Manage your saved searches",
+  digestCtaOne: "See the listing on boligher",
+  digestCtaMany: "See all {n} on boligher",
+  digestCriteria: "Criteria",
+  digestWhy:
+    "You get this mail because you saved the search “{name}” with mail turned on. At most one mail a day, and only when there is something new.",
+  digestAllSearches: "All my searches",
+  digestPrivacy: "Privacy",
   digestUnsubscribe: "Turn off the mail for this search",
   digestFallbackTitle: "Listing",
+  digestNoPrice: "No price found",
+  digestAvailable: "available {date}",
+
+  rangeExact: "{from} {unit}",
+  rangeBetween: "{from}-{to} {unit}",
+  rangeAtLeast: "at least {from} {unit}",
+  rangeAtMost: "at most {to} {unit}",
+  chipMore: "+{n}",
+  chipRoom: "room",
+  chipFlat: "flat",
+  chipHouse: "house",
+  chipAnnex: "annex",
+  chipAllotment: "allotment house",
+  chipFormUnknown: "type of home not stated",
+  chipShared: "shared flat/hall of residence",
+  chipWholeHome: "whole home",
+  chipFurnished: "furnished",
+  chipPartlyFurnished: "partly furnished",
+  chipUnfurnished: "unfurnished",
+  chipTenantChoice: "furnishing optional",
+  chipFurnishingUnknown: "furnishing not stated",
+  chipCprAllowed: "CPR registration possible",
+  chipCprNot: "CPR registration not possible",
+  chipCprUnknown: "CPR registration not stated",
+  chipWoman: "woman",
+  chipMan: "man",
+  chipOtherGender: "another gender",
+  chipAnyGender: "any gender / not stated",
+  chipPeriodLt3: "under 3 months",
+  chipPeriod3to6: "3-6 months",
+  chipPeriod6to12: "6-12 months",
+  chipPeriod12plus: "more than 1 year",
+  chipPeriodOpen: "open-ended",
+  chipPeriodUnknown: "lease period not stated",
+  chipMoveIn: "move in by {date}",
+  chipQuality: "only listings with price, type of home and area",
 
   staleMailSubject: "Your listing “{title}” is no longer shown on boligher",
   staleMailTitleFallback: "your listing",

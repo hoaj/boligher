@@ -38,9 +38,29 @@
     --accent-soft: #eaf0eb;
     --warn: #7a5c12;
     --warn-bg: #fbf3dd;
+    /* Destructive only - delete, reject, "kan ikke fortrydes". Never a state. */
+    --danger: #b3383d;
+    --danger-bg: #f7e3e3;
+    /* The boligher mark's own ochre. A statement about a listing, never a
+       control state - green is what "active control" means everywhere here. */
+    --brand-ochre: #e3ad3c;
     --shadow: 0 1px 2px rgba(26, 34, 28, 0.05);
+    /* The type scale, one step per role. It lives here rather than per page
+       because the design system is one scale, and konto.html already reads all
+       of it. --fs-field is the odd one out at 16px: iOS zooms the viewport on
+       focus for anything smaller, which throws the whole page off centre. */
+    --fs-title: 26px;  /* page title, 1.2 / 600 / -0.02em */
+    --fs-sheet: 18px;  /* a sheet's own title, 1.35 / 600 */
+    --fs-num: 17px;    /* figures on a card, 600, tabular */
+    --fs-field: 16px;  /* anything typed into */
+    --fs-body: 15px;   /* the base everything else is reckoned from */
+    --fs-meta: 13px;   /* secondary: help text, counts, chips, labels */
+    --fs-cap: 11px;    /* group heading, 700 / 0.08em / uppercase */
+    /* Four radii, one per role: field, card, sheet, pill. */
     --radius: 12px;
     --radius-sm: 8px;
+    --radius-lg: 20px;
+    --radius-pill: 999px;
     /* The poster's own words — the letter cards and the full post — render in
        this stack. Our UI is sans; their words are serif. One rule, both pages. */
     --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
@@ -62,6 +82,8 @@
       --accent-soft: #263229;
       --warn: #d7bd73;
       --warn-bg: #2c2718;
+      --danger: #e06c65;
+      --danger-bg: #3a2422;
       --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
     }
   }
@@ -78,6 +100,8 @@
     --accent-soft: #263229;
     --warn: #d7bd73;
     --warn-bg: #2c2718;
+    --danger: #e06c65;
+    --danger-bg: #3a2422;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   }
 

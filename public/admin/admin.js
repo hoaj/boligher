@@ -1,15 +1,80 @@
-/* Shared shell for the /admin/ pages: header + nav, the key gate, the fetch
-   helper and the chart primitives. Pages import this module and stay thin.
-   Bump the ?v= where pages import it when this changes (Cloudflare edge). */
+/* Shared shell for the /admin/ pages: header + tabs, the key gate, the fetch
+   helper, the icon set and the chart primitives. Pages import this module and
+   stay thin. Bump the ?v= where pages import it when this changes (Cloudflare
+   edge caches /admin/ assets the same way it caches CSS). */
 
 const KEY_STORE = "boligher-admin-key";
 
+/* Tab order is the operator's own reading order: what it cost, what came in,
+   which groups it came from, what still needs a human. `badge` marks the two
+   tabs that carry a queue count — see setBadge below. */
 export const PAGES = [
-  ["forbrug", "Forbrug"],
-  ["indhentning", "Scraping jobs"],
-  ["grupper", "Grupper"],
-  ["moderation", "Moderation"],
+  { page: "forbrug", label: "Forbrug", icon: "money" },
+  { page: "indhentning", label: "Indhentning", icon: "download" },
+  { page: "grupper", label: "Grupper", icon: "folder", badge: true },
+  { page: "moderation", label: "Moderation", icon: "shield", badge: true },
 ];
+
+/* One set: 24x24 box, stroke 1.9, round caps and joins, no fill, and
+   stroke="currentColor" so every icon takes the theme and the colour of
+   whatever it sits in. Shapes as [tag, attrs] so they are built through the
+   SVG namespace rather than parsed from a string. */
+const ICONS = {
+  money: [
+    ["circle", { cx: 12, cy: 12, r: 8.5 }],
+    ["path", { d: "M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2" }],
+    ["path", { d: "M12 6.4v11.2" }],
+  ],
+  download: [
+    ["path", { d: "M12 3v12" }],
+    ["path", { d: "m7 10 5 5 5-5" }],
+    ["path", { d: "M4 21h16" }],
+  ],
+  folder: [
+    ["path", { d: "M4 19V6.5A1.5 1.5 0 0 1 5.5 5H10l1.6 2H19a1 1 0 0 1 1 1v11" }],
+    ["path", { d: "M4 19h16" }],
+  ],
+  shield: [
+    ["path", { d: "M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z" }],
+    ["path", { d: "M9.5 12.2 11.3 14l3.4-3.6" }],
+  ],
+  refresh: [
+    ["path", { d: "M20.5 12a8.5 8.5 0 1 1-2.5-6" }],
+    ["path", { d: "M20.5 4v5h-5" }],
+  ],
+  external: [
+    ["path", { d: "M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5" }],
+    ["path", { d: "M14 4h6v6" }],
+    ["path", { d: "m10.5 13.5 9-9" }],
+  ],
+  warning: [
+    ["path", { d: "M10.3 4.3 2.5 18a1.6 1.6 0 0 0 1.4 2.4h16.2A1.6 1.6 0 0 0 21.5 18L13.7 4.3a1.6 1.6 0 0 0-2.8 0Z" }],
+    ["path", { d: "M12 10v4" }],
+    ["path", { d: "M12 17.2h.01" }],
+  ],
+  image: [
+    ["rect", { x: 3, y: 4, width: 18, height: 16, rx: 2 }],
+    ["circle", { cx: 8.5, cy: 9.5, r: 1.8 }],
+    ["path", { d: "m4 17 5-5 4.5 4.5L17 13l3 3" }],
+  ],
+};
+
+/** An icon never carries meaning alone: every caller pairs it with a label, or
+    gives the element around it an aria-label. */
+export function icon(name) {
+  const svg = svgEl("svg", {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.9",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+    focusable: "false",
+  });
+  for (const [tag, attrs] of ICONS[name] ?? []) svg.append(svgEl(tag, attrs));
+  return svg;
+}
 
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -29,6 +94,8 @@ export const timeFmt = new Intl.DateTimeFormat("da-DK", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
 });
 export const clockFmt = new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit" });
+
+export const int = (n) => Number(n ?? 0).toLocaleString("da-DK");
 
 /* ---------- money, shared with the forbrug meters ---------- */
 
@@ -56,19 +123,49 @@ export function setCurrencyPreference(currency) {
 
 /* ---------- page shell ---------- */
 
-/* The mark and the name, one link, same markup as the public pages carry: a
-   house whose dot is the "her" in the name, in the same green the two
-   syllables take. Static markup, so innerHTML — el() cannot build SVG, whose
-   className is read-only. */
+/* The house from the public pages plus the panel's own name. Not a link: an
+   anchor reading "Admin" that lands on the public front page is a mislabelled
+   link, and the tabs beside it are all the navigation this chrome owes.
+   Static markup, so innerHTML — el() cannot build SVG, whose className is
+   read-only. */
 function wordmark() {
-  const link = el("a", { class: "wordmark", href: "/" });
-  link.innerHTML =
+  const brand = el("div", { class: "wordmark" });
+  brand.innerHTML =
     '<svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">' +
     '<path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"' +
     ' stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>' +
     '<circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>' +
-    '</svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>';
-  return link;
+    '</svg><span class="wm-text">Admin</span>';
+  return brand;
+}
+
+/* Pages that own a queue count set their own badge from data they already
+   hold, so it stays true the moment an approve or a reject lands. The rest are
+   filled once from the two count endpoints — a tab is worth nothing as a
+   reminder if it only counts on the page you are already standing on. */
+const ownedBadges = new Set();
+
+export function setBadge(page, count) {
+  ownedBadges.add(page);
+  paintBadge(page, count);
+}
+
+function paintBadge(page, count) {
+  const node = document.querySelector(`.adminnav [data-badge="${page}"]`);
+  if (node) node.textContent = count > 0 ? String(count) : "";
+}
+
+async function fillBadges(api) {
+  if (!ownedBadges.has("moderation")) {
+    const data = await api("/api/admin/moderation").catch(() => null);
+    if (data && !ownedBadges.has("moderation")) paintBadge("moderation", data.pending.length);
+  }
+  if (!ownedBadges.has("grupper")) {
+    const data = await api("/api/admin/forslag").catch(() => null);
+    if (data && !ownedBadges.has("grupper")) {
+      paintBadge("grupper", data.suggestions.filter((row) => row.status === "new").length);
+    }
+  }
 }
 
 /**
@@ -88,34 +185,38 @@ export function adminPage({ current, onLoad }) {
   }
   let adminKey = localStorage.getItem(KEY_STORE) ?? "";
 
-  // The h1 is for screen readers only: a visible title between the wordmark
-  // and the nav made the tabs shift sideways on every page switch, because
-  // each page name has a different width. The highlighted tab is the visible
-  // page identity.
+  // Each page carries its own visible <h1> in its page head, which is why the
+  // header holds none: a title between the mark and the tabs made the tabs
+  // shift sideways on every page switch, each page name having its own width.
   document.body.prepend(
     el("header", { class: "site-header" }, [
       wordmark(),
-      el("h1", { class: "sr-only", text: PAGES.find(([p]) => p === current)?.[1] ?? current }),
       el("nav", { class: "adminnav", "aria-label": "Admin" },
-        PAGES.map(([page, label]) =>
-          el("a", {
+        PAGES.map(({ page, label, icon: name, badge }) => {
+          const tab = el("a", {
             href: `/admin/${page}`,
-            text: label,
-            "data-label": label,
             ...(page === current ? { "aria-current": "page" } : {}),
-          }))),
+          }, [icon(name), el("span", { class: "lbl", "data-label": label, text: label })]);
+          if (badge) tab.append(el("span", { class: "tabbadge", "data-badge": page }));
+          return tab;
+        })),
+      el("span", { class: "hdrnote", text: "Kun dansk · én operatør" }),
     ]),
   );
 
   const main = $("main");
   const gate = el("section", { id: "gate", class: "panel", hidden: "" }, [
-    el("h2", { text: "Adgangsnøgle" }),
-    el("p", { text: "Admin-siderne kræver nøglen BOLIGHER_ADMIN_KEY fra miljøet." }),
-    el("form", { id: "gate-form" }, [
-      el("input", { id: "gate-key", type: "password", autocomplete: "current-password", "aria-label": "Adgangsnøgle" }),
-      el("button", { class: "btn btn-primary", type: "submit", text: "Lås op" }),
+    // h1, not h2: while the gate is up it is the whole page, and the page's own
+    // heading sits inside the board it is hiding.
+    el("div", { class: "panel-head" }, [el("h1", { text: "Adgangsnøgle" })]),
+    el("div", { class: "panel-body" }, [
+      el("p", { text: "Admin-siderne kræver nøglen BOLIGHER_ADMIN_KEY fra miljøet." }),
+      el("form", { id: "gate-form" }, [
+        el("input", { id: "gate-key", type: "password", autocomplete: "current-password", "aria-label": "Adgangsnøgle" }),
+        el("button", { class: "btn btn-primary", type: "submit", text: "Lås op" }),
+      ]),
+      el("span", { id: "gate-error", class: "warntext" }),
     ]),
-    el("span", { id: "gate-error", class: "warntext" }),
   ]);
   main.prepend(gate);
   document.body.append(el("div", { id: "tooltip", hidden: "" }));
@@ -146,6 +247,7 @@ export function adminPage({ current, onLoad }) {
       if (done !== false) {
         gate.hidden = true;
         board.hidden = false;
+        fillBadges(api);
       }
     } catch (error) {
       showGate(String(error.message ?? error));
@@ -235,24 +337,18 @@ export const dayKey = (date) => dayKeyFmt.format(date);
 const today = () => dayKey(new Date());
 
 /**
- * Fills a `.panel.filterbar` section with the shared period controls: the
- * preset buttons and free Fra/Til dates. onChange(from, to) fires on every
- * choice; the returned set({from, to}) syncs the controls to the period the
- * server actually answered with, so a preset only stays lit while it matches
- * the shown data exactly.
+ * Fills a `.picks` row with the shared period controls: the preset pills and
+ * two free dates. onChange(from, to) fires on every choice; the returned
+ * set({from, to}) syncs the controls to the period the server actually
+ * answered with, so a preset only stays lit while it matches the shown data.
  */
 export function periodBar(section, onChange) {
   const seg = el("div", { class: "seg", role: "group", "aria-label": "Faste perioder" },
     PERIOD_PRESETS.map((days) =>
       el("button", { type: "button", "data-value": String(days), "aria-pressed": "false", text: `${days} dage` })));
-  const fromInput = el("input", { type: "date" });
-  const toInput = el("input", { type: "date" });
-  section.append(
-    el("h2", { text: "Periode" }),
-    seg,
-    el("label", {}, [document.createTextNode("Fra"), fromInput]),
-    el("label", {}, [document.createTextNode("Til"), toInput]),
-  );
+  const fromInput = el("input", { type: "date", "aria-label": "Fra dato" });
+  const toInput = el("input", { type: "date", "aria-label": "Til dato" });
+  section.append(seg, fromInput, el("span", { class: "dash", "aria-hidden": "true", text: "–" }), toInput);
 
   for (const button of seg.querySelectorAll("button")) {
     button.addEventListener("click", () => {

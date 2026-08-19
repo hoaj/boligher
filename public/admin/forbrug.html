@@ -10,8 +10,8 @@
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
-<link rel="stylesheet" href="/admin/admin.css?v=adm7">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/admin/admin.css?v=adm9">
 <style>
   /* Spend chart series, validated (dataviz six checks) against --panel in
      both modes. Fixed identity: a provider keeps its hue. */
@@ -33,91 +33,89 @@
     --s-railway: #5b87e0;
   }
 
-  .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-  #status { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  /* Fixed, so the amounts land in the same column whatever the providers
+     happen to have billed for this month. */
+  #meters-table { table-layout: fixed; min-width: 780px; }
+  #meters-table .c-what { width: 22%; }
+  #meters-table .c-qty { width: 15%; }
+  #meters-table .c-unit { width: 15%; }
+  #meters-table .c-sum { width: 14%; }
+  #meters-table td.detail { color: var(--faint); overflow-wrap: anywhere; }
+  #meters-table td.num { white-space: nowrap; }
+  #chart-table { min-width: 420px; }
 
-  .meters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
-    gap: 14px;
+  /* The account state each provider band carries: how much free credit is
+     left, which is the one number that is NOT periodised and would be a lie
+     inside a column that is. */
+  .gauge { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+  /* Both spans are blockified by hand: the track is a flex item and would be,
+     but the fill inside it is not, and an inline span ignores the width that
+     is the whole reading. */
+  .gauge .track {
+    display: block;
+    width: 72px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    overflow: hidden;
   }
-  .meter { display: grid; gap: 10px; align-content: start; }
-  .meter.err { border-color: var(--warn); }
-  .who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .who .name {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .who .role { font-size: 12px; color: var(--faint); text-align: right; }
-
-  /* The reading: one large, quiet figure. The meter language lives in the
-     copy and the gauges — the number itself needs no costume. */
-  .reading { display: flex; align-items: baseline; gap: 7px; min-height: 40px; }
-  .reading .amount {
-    font-size: 31px;
-    font-weight: 650;
-    line-height: 1.1;
-    letter-spacing: -0.015em;
-  }
-  .reading .unit { font-size: 13px; color: var(--faint); }
-  .reading.quiet .amount { color: var(--faint); font-weight: 500; }
-
-  .meter .period { font-size: 12px; color: var(--faint); }
-  .meter .note { font-size: 12px; color: var(--muted); }
-
-  .gauge { display: grid; gap: 5px; }
-  .gauge .track { height: 6px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
-  .gauge .fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .gauge .fill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
   .gauge.low .track { background: var(--warn-bg); }
   .gauge.low .fill { background: var(--warn); }
-  .gauge .label { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: no-preference) {
     .gauge .fill { transition: width 0.4s ease; }
   }
-
-  .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 14px; }
 </style>
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
-    <div class="toolbar"></div>
+    <div class="pagehead">
+      <h1>Dagligt forbrug</h1>
+      <div class="picks" id="periodbar" role="group" aria-label="Periode"></div>
+      <div class="picks" id="toolbar"></div>
+    </div>
+    <p class="leadnote" id="leadnote"></p>
 
-    <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
-
-    <section class="meters" aria-label="Målere"></section>
+    <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
 
     <section class="panel">
       <div class="panel-head">
-        <h2>Dagligt forbrug</h2>
-        <ul class="legend" aria-hidden="true">
+        <h2>Forbrug pr. dag</h2>
+        <ul class="legend" role="list" aria-label="Farvenøgle">
           <li><span class="swatch" style="background: var(--s-apify)"></span>Apify</li>
           <li><span class="swatch" style="background: var(--s-deepinfra)"></span>DeepInfra</li>
           <li><span class="swatch" style="background: var(--s-railway)"></span>Railway</li>
         </ul>
+        <span class="side" id="chart-side"></span>
       </div>
-      <div id="chart" class="chart"></div>
+      <div class="panel-body">
+        <div id="chart" class="chart"></div>
+      </div>
       <details class="astable">
         <summary>Vis som tabel</summary>
         <div class="tablewrap"><table id="chart-table"></table></div>
       </details>
+      <p class="foot" id="chart-foot"></p>
     </section>
 
-    <section class="details" aria-label="Detaljer"></section>
-
-    <p class="foot" id="foot"></p>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Målere</h2>
+        <span class="side">Udbydernes egne opgørelser for deres egen betalingsperiode — de følger ikke den valgte periode</span>
+      </div>
+      <div class="tablewrap"><table id="meters-table"></table></div>
+      <p class="foot" id="meters-foot"></p>
+    </section>
   </div>
 </main>
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, clockFmt, moneyFormatter, setCurrencyPreference,
+    adminPage, el, $, dayFmt, clockFmt, dayKey, int, icon, moneyFormatter, setCurrencyPreference,
     svgEl, topRoundedPath, tooltip, segControl, periodBar,
-  } from "/admin/admin.js?v=adm7";
+  } from "/admin/admin.js?v=adm9";
 
   const PROVIDERS = [
     { key: "apify", label: "Apify", role: "scraping af opslag" },
@@ -145,22 +143,26 @@
   let mf = moneyFormatter(null);
   const money = (n) => mf.fmt(n);
   const fxRate = () => Number(payload?.latest.fx?.data.usdToDkk) || null;
-  // Unit price for one post: fractions of a krone read best in øre.
-  const perPost = (usd) => {
+  /* A cell with no reading behind it. Never a zero: the providers do bill
+     zero, and a rate nobody reported is a different fact. */
+  const NO_READING = "—";
+  // Unit price for one unit: fractions of a krone read best in øre.
+  const unitPrice = (usd) => {
     const v = usd * mf.factor;
     return mf.currency === "dkk" && v < 1
       ? `${(v * 100).toLocaleString("da-DK", { maximumFractionDigits: 1 })} øre`
       : `${v.toLocaleString("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${mf.unit}`;
   };
 
-  /* ---------- toolbar controls ---------- */
+  /* ---------- toolbar ---------- */
 
   const statusEl = el("span", { id: "status", "aria-live": "polite" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "Valuta" }, [
     el("button", { "data-value": "dkk", type: "button", "aria-pressed": "false", text: "DKK" }),
     el("button", { "data-value": "usd", type: "button", "aria-pressed": "false", text: "USD" }),
   ]);
-  const refreshButton = el("button", { class: "btn btn-primary", text: "Aflæs nu" });
+  const refreshButton = el("button", { class: "btn btn-primary", type: "button" },
+    [icon("refresh"), el("span", { text: "Aflæs nu" })]);
 
   function syncSeg() {
     const dkkButton = seg.querySelector('[data-value="dkk"]');
@@ -173,118 +175,43 @@
     }
   }
 
-  /* ---------- meter cards ---------- */
+  /* ---------- key figures ---------- */
 
-  function reading(value, { quiet = false } = {}) {
-    const text = (Number(value) * mf.factor).toLocaleString("da-DK", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return el("span", { class: quiet ? "reading quiet" : "reading" }, [
-      el("span", { class: "amount", text }),
-      el("span", { class: "unit", text: mf.unit }),
-    ]);
+  function kpi(host, value, label, attn = false) {
+    host.append(el("div", { class: attn ? "kpi attn" : "kpi" }, [
+      el("span", { class: "kn", text: value }),
+      el("span", { class: "kl", text: label }),
+    ]));
   }
 
-  function gauge(left, total, label) {
-    const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
-    return el("div", { class: share < 0.2 ? "gauge low" : "gauge" }, [
-      el("div", { class: "track" }, [
-        el("div", { class: "fill", style: `width: ${(share * 100).toFixed(1)}%` }),
-      ]),
-      el("div", { class: "label", text: label }),
-    ]);
+  // Spend divided by the posts Apify actually billed, both summed over the
+  // chosen period — the only honest unit price, and why apify_runs exists.
+  function scrapeTotals() {
+    const rows = payload.scrape ?? [];
+    return {
+      posts: rows.reduce((sum, row) => sum + row.posts, 0),
+      usd: rows.reduce((sum, row) => sum + row.usd, 0),
+      runs: rows.reduce((sum, row) => sum + row.runs, 0),
+    };
   }
 
-  // The big figure is the period's spend, summed from the same series the
-  // chart draws — card, chart and table can never disagree. The gauges are
-  // account state (credit, saldo, plan) and do not periodise.
-  function meterCard(provider, snapshot, error, periodUsd) {
-    const card = el("article", { class: "meter panel" });
-    card.append(
-      el("div", { class: "who" }, [
-        el("span", { class: "name", text: provider.label }),
-        el("span", { class: "role", text: provider.role }),
-      ]),
-    );
+  function drawKpis(totals) {
+    const host = $("#kpis");
+    host.textContent = "";
+    const scrape = scrapeTotals();
+    const periodUsd = CHART_KEYS.reduce((sum, key) => sum + totals[key], 0);
+    const apify = payload.latest.apify?.data;
+    const credit = Number(apify?.creditUsd ?? 0);
+    const used = Number(apify?.totalUsd ?? 0);
+    const pct = credit > 0 ? Math.round((used / credit) * 100) : null;
 
-    if (!snapshot) {
-      card.classList.add("err");
-      card.append(
-        el("span", { class: "reading quiet" }, [el("span", { class: "amount", text: "—" })]),
-        el("p", { class: "warntext", text: error ?? "Ingen aflæsning endnu — tryk på Aflæs nu." }),
-      );
-      return card;
-    }
-
-    const data = snapshot.data;
-    const quiet = provider.key === "cloudflare";
-    card.append(reading(quiet ? Number(data.totalUsd ?? 0) : periodUsd, { quiet }));
-    if (!quiet) card.append(el("p", { class: "period", text: "I den valgte periode" }));
-
-    if (provider.key === "apify") {
-      const credit = Number(data.creditUsd ?? 0);
-      const left = Math.max(0, credit - Number(data.totalUsd ?? 0));
-      card.append(gauge(left, credit, `Fri kredit tilbage: ${money(left)} af ${money(credit)}`));
-      card.append(
-        el("p", {
-          class: "note",
-          text: `Betalingsperiode ${cycleFmt.format(new Date(data.cycleStart))} – ${cycleFmt.format(new Date(data.cycleEnd))}`,
-        }),
-      );
-      if (left <= 0) card.append(el("p", { class: "warntext", text: "Kreditten er brugt — scraping står stille til næste periode." }));
-    }
-
-    if (provider.key === "deepinfra") {
-      const prepaid = Number(data.prepaidUsd ?? 0);
-      const balance = Math.max(0, Number(data.balanceUsd ?? 0));
-      card.append(gauge(balance, prepaid, `Saldo: ${money(balance)} af ${money(prepaid)} indbetalt`));
-    }
-
-    if (provider.key === "railway") {
-      const left = Number(data.creditLeftUsd ?? 0);
-      const total = left + Number(data.totalUsd ?? 0);
-      card.append(gauge(left, total, `Kredit tilbage: ${money(left)} af ${money(total)}`));
-      card.append(
-        el("p", {
-          class: "note",
-          text: data.isTrialing
-            ? `Prøveperiode · ${data.trialDaysRemaining ?? "?"} dage tilbage`
-            : "Betalende plan",
-        }),
-      );
-    }
-
-    if (provider.key === "cloudflare") {
-      // Traffic, not money: the zone is free, so the meter reads requests.
-      // The snapshot holds ~30 days of daily sums; older periods fall back.
-      const daily = (data.daily ?? []).filter(
-        (entry) => entry.date >= payload.period.from && entry.date <= payload.period.to,
-      );
-      const requests = daily.reduce((sum, entry) => sum + entry.requests, 0);
-      if (requests > 0) {
-        const cached = daily.reduce((sum, entry) => sum + entry.cachedRequests, 0);
-        const gb = daily.reduce((sum, entry) => sum + entry.bytes, 0) / 1e9;
-        card.append(el("p", {
-          class: "note",
-          text: `${requests.toLocaleString("da-DK")} forespørgsler · ${Math.round((cached / requests) * 100)} % fra cache · ${gb.toLocaleString("da-DK", { maximumFractionDigits: 1 })} GB i den valgte periode`,
-        }));
-      }
-      card.append(el("p", { class: "note", text: "Gratis plan — ingen udgift at aflæse." }));
-    }
-
-    // A reading older than a missed cron night deserves a flag, not silence.
-    const age = Date.now() - Date.parse(snapshot.capturedAt);
-    if (age > 26 * 3600_000) {
-      card.append(
-        el("p", { class: "warntext", text: `Sidst aflæst ${dayFmt.format(new Date(snapshot.capturedAt))}` }),
-      );
-    }
-    if (error) {
-      card.classList.add("err");
-      card.append(el("p", { class: "warntext", text: error }));
-    }
-    return card;
+    kpi(host, scrape.posts ? int(scrape.posts) : "—", "opslag scrapet i perioden");
+    kpi(host, scrape.posts ? unitPrice(scrape.usd / scrape.posts) : NO_READING, "pris pr. opslag");
+    kpi(host, money(scrape.usd), "betalt for scraping");
+    kpi(host, money(periodUsd), "i alt i perioden");
+    // The cap is Apify's own monthly credit, not a number this page invents:
+    // over it, scraping simply stops until the cycle turns.
+    kpi(host, pct == null ? "—" : `${pct} %`, `af Apifys loft på ${money(credit)}`, pct != null && pct >= 75);
   }
 
   /* ---------- daily series ---------- */
@@ -391,9 +318,14 @@
     const barW = Math.min(24, band * 0.6);
     const GAP = 2; // the surface gap between stacked segments
 
+    const today = dayKey(new Date());
+
     disp.forEach((row, i) => {
       const x = m.left + band * i + (band - barW) / 2;
       const stack = CHART_KEYS.map((key) => ({ key, value: row[key] })).filter((s) => s.value > 0);
+      // Today is still being spent, and the counters are read once a night:
+      // its bar is a part day, and a paler one says so before the tooltip is.
+      const partial = row.day === today;
 
       // Each segment owns its value-proportional span; the gap above a lower
       // segment is carved out of the upper one's bottom, so totals stay true.
@@ -404,9 +336,10 @@
         const inset = j > 0 ? GAP : 0;
         const height = Math.max(0.5, h - inset);
         const isTopmost = j === stack.length - 1;
+        const attrs = { fill: `var(--s-${segment.key})`, ...(partial ? { "fill-opacity": 0.45 } : {}) };
         const mark = isTopmost
-          ? svgEl("path", { d: topRoundedPath(x, top, barW, height, 4), fill: `var(--s-${segment.key})` })
-          : svgEl("rect", { x, y: top, width: barW, height, fill: `var(--s-${segment.key})` });
+          ? svgEl("path", { d: topRoundedPath(x, top, barW, height, 4), ...attrs })
+          : svgEl("rect", { x, y: top, width: barW, height, ...attrs });
         svg.append(mark);
         cursor = top;
       });
@@ -417,7 +350,8 @@
       });
       const d = new Date(row.day + "T12:00:00");
       const every = Math.max(1, Math.ceil(disp.length / 10));
-      if (i % every === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
+      if (partial) label.textContent = "i dag";
+      else if (i % every === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
       svg.append(label);
 
       // Hover target: the whole day band, comfortably bigger than the marks.
@@ -467,118 +401,166 @@
     for (const key of CHART_KEYS) {
       head.append(el("th", { class: "num", text: PROVIDERS.find((p) => p.key === key).label }));
     }
+    head.append(el("th", { class: "num", text: "I alt" }));
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
     for (const row of [...series].reverse()) {
-      const tr = el("tr", {}, [el("td", { text: dayFmt.format(new Date(row.day + "T12:00:00")) })]);
+      const tr = el("tr", {}, [el("td", { class: "dim", text: dayFmt.format(new Date(row.day + "T12:00:00")) })]);
       for (const key of CHART_KEYS) tr.append(el("td", { class: "num", text: money(row[key]) }));
+      tr.append(el("td", { class: "num", text: money(CHART_KEYS.reduce((sum, key) => sum + row[key], 0)) }));
       body.append(tr);
     }
     table.append(body);
   }
 
-  /* ---------- detail tables ---------- */
+  /* ---------- the meters ---------- */
 
-  function detailPanel(title, headers, rows, note, empty = "Ingen aflæsning endnu.") {
-    const panel = el("section", { class: "panel" }, [el("h2", { text: title })]);
-    if (rows.length) {
-      const table = el("table");
-      const head = el("tr");
-      headers.forEach((h, i) => head.append(el("th", { class: i > 0 ? "num" : "", text: h })));
-      table.append(el("thead", {}, [head]), el("tbody", {}, rows));
-      panel.append(table);
-    } else {
-      panel.append(el("p", { class: "note", text: empty }));
-    }
-    if (note) panel.append(el("p", { class: "foot", text: note }));
-    return panel;
+  /** Free credit, prepaid balance, whatever the provider calls what is left.
+      A bar rather than a number alone: the ratio is the reading, and 20 % is
+      the point where the colour has to say so before the digits are read. */
+  function gauge(left, total, label) {
+    const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+    return el("span", { class: share < 0.2 ? "gauge low" : "gauge" }, [
+      el("span", { class: "track" }, [
+        el("span", { class: "fill", style: `width: ${(share * 100).toFixed(1)}%` }),
+      ]),
+      el("span", { text: label }),
+    ]);
   }
 
-  function renderDetails() {
-    const host = $(".details");
-    host.textContent = "";
-
-    const months = payload.latest.deepinfra?.data.months ?? [];
-    const items = months.length ? months[months.length - 1].items ?? [] : [];
-    host.append(
-      detailPanel(
-        "DeepInfra · pr. model",
-        ["Model", "Tokens", "Beløb"],
-        items.slice(0, 6).map((item) =>
-          el("tr", {}, [
-            el("td", { text: `${item.model.split("/").pop()} · ${TOKEN_TYPES[item.type] ?? item.type}` }),
-            el("td", { class: "num dim", text: `${(item.units / 1e6).toLocaleString("da-DK", { maximumFractionDigits: 2 })} mio.` }),
-            el("td", { class: "num", text: money(item.usd) }),
-          ]),
-        ),
-        "Udbyderens egen månedsopgørelse — følger ikke den valgte periode.",
-      ),
-    );
-
-    const services = payload.latest.railway?.data.services ?? [];
-    host.append(
-      detailPanel(
-        "Railway · pr. tjeneste",
-        ["Tjeneste", "Beløb"],
-        services.map((service) =>
-          el("tr", {}, [
-            el("td", { text: service.name }),
-            el("td", { class: "num", text: money(service.usd) }),
-          ]),
-        ),
-        "Railways egen cirka-fordeling af de seneste 30 dage — følger ikke den valgte periode.",
-      ),
-    );
-
-    const apifyServices = payload.latest.apify?.data.services ?? [];
-    host.append(
-      detailPanel(
-        "Apify · pr. ydelse",
-        ["Ydelse", "Beløb"],
-        apifyServices.slice(0, 6).map((service) =>
-          el("tr", {}, [
-            el("td", { text: APIFY_SERVICES[service.name] ?? service.name.toLowerCase() }),
-            el("td", { class: "num", text: money(service.usd) }),
-          ]),
-        ),
-        "Udbyderens egen opgørelse for betalingsperioden — følger ikke den valgte periode.",
-      ),
-    );
-
-    // Spend divided by the posts Apify actually billed, both summed over the
-    // chosen period — the only honest unit price, and why apify_runs exists.
-    const scrape = payload.scrape ?? [];
-    const scrapedPosts = scrape.reduce((sum, row) => sum + row.posts, 0);
-    const scrapedUsd = scrape.reduce((sum, row) => sum + row.usd, 0);
-    const scrapedRuns = scrape.reduce((sum, row) => sum + row.runs, 0);
-    let scrapeNote = "Fakturerede opslag og beløb fra Apifys run-log, summeret over den valgte periode.";
-    if (payload.scrapeSince && payload.period.from < payload.scrapeSince) {
-      scrapeNote += ` Loggen rækker tilbage til ${dayFmt.format(new Date(payload.scrapeSince + "T12:00:00"))}.`;
+  /* The account state a provider band carries. It is NOT periodised — credit,
+     balance and plan are what the account holds right now — which is why it
+     sits in the band and never in a column beside the period's amounts. */
+  function accountState(key, data) {
+    if (key === "apify") {
+      const credit = Number(data.creditUsd ?? 0);
+      const left = Math.max(0, credit - Number(data.totalUsd ?? 0));
+      const cycle = `${cycleFmt.format(new Date(data.cycleStart))} – ${cycleFmt.format(new Date(data.cycleEnd))}`;
+      return gauge(left, credit, `Fri kredit: ${money(left)} af ${money(credit)} · ${cycle}`);
     }
-    host.append(
-      detailPanel(
-        "Scraping · valgt periode",
-        ["Nøgletal", "Værdi"],
-        scrapedPosts > 0
-          ? [
-              el("tr", {}, [
-                el("td", { text: "Opslag scrapet" }),
-                el("td", { class: "num", text: `${scrapedPosts.toLocaleString("da-DK")} (${scrapedRuns.toLocaleString("da-DK")} kørsler)` }),
-              ]),
-              el("tr", {}, [
-                el("td", { text: "Betalt for scraping" }),
-                el("td", { class: "num", text: money(scrapedUsd) }),
-              ]),
-              el("tr", {}, [
-                el("td", { text: "Pris pr. opslag" }),
-                el("td", { class: "num", text: perPost(scrapedUsd / scrapedPosts) }),
-              ]),
-            ]
-          : [],
-        scrapeNote,
-        "Ingen scraping i den valgte periode.",
-      ),
+    if (key === "deepinfra") {
+      const prepaid = Number(data.prepaidUsd ?? 0);
+      const balance = Math.max(0, Number(data.balanceUsd ?? 0));
+      return gauge(balance, prepaid, `Saldo: ${money(balance)} af ${money(prepaid)} indbetalt`);
+    }
+    if (key === "railway") {
+      const left = Number(data.creditLeftUsd ?? 0);
+      const total = left + Number(data.totalUsd ?? 0);
+      const plan = data.isTrialing ? `prøveperiode, ${data.trialDaysRemaining ?? "?"} dage tilbage` : "betalende plan";
+      return gauge(left, total, `Kredit: ${money(left)} af ${money(total)} · ${plan}`);
+    }
+    // Traffic, not money: the zone is free, so the meter reads requests. The
+    // snapshot holds ~30 days of daily sums; older periods fall back to silence.
+    const daily = (data.daily ?? []).filter(
+      (entry) => entry.date >= payload.period.from && entry.date <= payload.period.to,
     );
+    const requests = daily.reduce((sum, entry) => sum + entry.requests, 0);
+    if (!requests) return el("span", { text: "Gratis plan — ingen udgift at aflæse" });
+    const cached = daily.reduce((sum, entry) => sum + entry.cachedRequests, 0);
+    const gb = daily.reduce((sum, entry) => sum + entry.bytes, 0) / 1e9;
+    return el("span", {
+      text: `${int(requests)} forespørgsler · ${Math.round((cached / requests) * 100)} % fra cache · ${gb.toLocaleString("da-DK", { maximumFractionDigits: 1 })} GB`,
+    });
+  }
+
+  /**
+   * One billed line: { what, qty, unit, usd, detail } in the provider's own
+   * words. `qty` and `unit` are only filled where the SAME reading carries
+   * both the quantity and the amount — DeepInfra is the only one that does.
+   * Apify meters its scraper in dollars alone (quantity == USD at $1/unit,
+   * see syncApifyRuns in src/usage.ts) and Railway hands over dollars per
+   * service with the minutes already priced in, so those cells stay a dash.
+   * The scraper's post and run counts are the run log's, over the CHOSEN
+   * period rather than the provider's cycle, which is why they belong in the
+   * detail sentence that names the period and not in a column beside a
+   * cycle-to-date amount.
+   */
+  function meterLines(key, data) {
+    if (key === "apify") {
+      const scrape = scrapeTotals();
+      return (data.services ?? []).slice(0, 8).map((service) => ({
+        what: APIFY_SERVICES[service.name] ?? service.name.toLowerCase(),
+        usd: service.usd,
+        detail: service.name === "PAID_ACTORS_PER_EVENT"
+          ? `${int(scrape.posts)} opslag og ${int(scrape.runs)} kørsler i den valgte periode`
+          : "",
+      }));
+    }
+    if (key === "deepinfra") {
+      const months = data.months ?? [];
+      const items = months.length ? months[months.length - 1].items ?? [] : [];
+      return items.slice(0, 8).map((item) => ({
+        what: `${item.model.split("/").pop()} · ${TOKEN_TYPES[item.type] ?? item.type}`,
+        qty: `${(item.units / 1e6).toLocaleString("da-DK", { maximumFractionDigits: 2 })} mio. tokens`,
+        unit: item.units > 0 ? `${unitPrice((item.usd / item.units) * 1e6)} / mio.` : "",
+        usd: item.usd,
+      }));
+    }
+    if (key === "railway") {
+      return (data.services ?? []).map((service) => ({ what: service.name, usd: service.usd }));
+    }
+    return [{ what: "Proxy og DNS", usd: 0, detail: "Gratis plan" }];
+  }
+
+  function metersTable() {
+    const table = $("#meters-table");
+    table.textContent = "";
+    table.append(el("colgroup", {}, [
+      el("col", { class: "c-what" }), el("col", { class: "c-qty" }),
+      el("col", { class: "c-unit" }), el("col", { class: "c-sum" }), el("col"),
+    ]));
+    table.append(el("thead", {}, [
+      el("tr", {}, [
+        el("th", { text: "Ydelse" }),
+        el("th", { class: "num", text: "Mængde" }),
+        el("th", { class: "num", text: "Enhedspris" }),
+        el("th", { class: "num", text: "Beløb" }),
+        el("th", { text: "Detaljer" }),
+      ]),
+    ]));
+    const body = el("tbody");
+    const errorFor = (key) => payload.errors?.find((e) => e.provider === key)?.error;
+
+    for (const provider of PROVIDERS) {
+      const snapshot = payload.latest[provider.key];
+      const bandCell = el("td", { colspan: "5" }, [
+        document.createTextNode(`${provider.label} · ${provider.role}`),
+      ]);
+      if (snapshot) {
+        bandCell.append(el("span", { class: "side" }, [accountState(provider.key, snapshot.data)]));
+      }
+      body.append(el("tr", { class: "band" }, [bandCell]));
+
+      const error = errorFor(provider.key);
+      if (error) {
+        body.append(el("tr", {}, [el("td", { class: "warntext", colspan: "5", text: error })]));
+      }
+      if (!snapshot) {
+        body.append(el("tr", {}, [
+          el("td", { class: "dim", colspan: "5", text: "Ingen aflæsning endnu — tryk på Aflæs nu." }),
+        ]));
+        continue;
+      }
+      // A reading older than a missed cron night deserves a flag, not silence.
+      if (Date.now() - Date.parse(snapshot.capturedAt) > 26 * 3600_000) {
+        body.append(el("tr", {}, [
+          el("td", {
+            class: "warntext", colspan: "5",
+            text: `Sidst aflæst ${dayFmt.format(new Date(snapshot.capturedAt))} — tallene herunder er ældre end et døgn.`,
+          }),
+        ]));
+      }
+      for (const line of meterLines(provider.key, snapshot.data)) {
+        body.append(el("tr", {}, [
+          el("td", { text: line.what }),
+          el("td", { class: "num dim", text: line.qty || NO_READING }),
+          el("td", { class: "num dim", text: line.unit || NO_READING }),
+          el("td", { class: "num", text: money(line.usd) }),
+          el("td", { class: "detail", text: line.detail ?? "" }),
+        ]));
+      }
+    }
+    table.append(body);
   }
 
   /* ---------- assembly ---------- */
@@ -592,27 +574,47 @@
     const totals = { apify: 0, deepinfra: 0, railway: 0 };
     for (const row of series) for (const key of CHART_KEYS) totals[key] += row[key];
 
-    const errorFor = (key) => payload.errors?.find((e) => e.provider === key)?.error;
-    const meters = $(".meters");
-    meters.textContent = "";
-    for (const provider of PROVIDERS) {
-      meters.append(meterCard(provider, payload.latest[provider.key], errorFor(provider.key), totals[provider.key] ?? 0));
-    }
-
+    drawKpis(totals);
     drawChart(series);
     chartTable(series);
-    renderDetails();
+    metersTable();
+
+    const scrape = scrapeTotals();
+    $("#chart-side").textContent = `${int(scrape.runs)} kørsler i perioden`;
 
     const newest = Object.values(payload.latest)
       .map((snapshot) => Date.parse(snapshot.capturedAt))
       .sort((a, b) => b - a)[0];
-    statusEl.textContent = newest ? `Aflæst ${clockFmt.format(new Date(newest))}` : "";
+    // "kl.", because Danish writes a clock with a period between the digits and
+    // "Sidst aflæst 15.10" reads as the fifteenth of October without it.
+    statusEl.textContent = newest ? `Sidst aflæst kl. ${clockFmt.format(new Date(newest))}.` : "Endnu ikke aflæst.";
+    $("#leadnote").textContent = "";
+    $("#leadnote").append(
+      statusEl,
+      document.createTextNode(
+        mf.currency === "dkk"
+          ? ` Tallene kommer fra udbydernes egne målere, omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
+          : " Tallene kommer fra udbydernes egne målere, i de dollars de fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.",
+      ),
+    );
 
-    $("#foot").textContent =
-      (mf.currency === "dkk"
-        ? `Omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
-        : "Beløb i amerikanske dollars, som udbyderne fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.") +
-      " Målernes store tal, grafen og scraping-panelet følger den valgte periode; kredit-bjælkerne og de øvrige detaljetabeller er udbydernes egne opgørelser.";
+    $("#chart-foot").textContent =
+      "Nøgletallene, grafen og denne tabel følger den valgte periode. Apify melder eksakte dagstal; " +
+      "de øvrige udbydere har kun en løbende tæller, så deres dage er forskellen mellem to aflæsninger — " +
+      "en manglende nat lægger sit forbrug oven i den næste dag i stedet for at forsvinde. " +
+      "Den lyse søjle yderst er i dag: dagen er ikke gået endnu, og den vokser til næste aflæsning.";
+
+    let metersFoot =
+      "Prisen pr. opslag er $0,005 plus $0,001 pr. kørsel. Ved 16 cyklusser i døgnet er startgebyret den " +
+      "største halvdel for en gruppe, der henter få opslag — derfor står kørslerne med her og ikke kun som " +
+      "et antal. Scraping-tallene er de fakturerede opslag fra Apifys run-log, summeret over den valgte periode. " +
+      `${NO_READING} i mængde eller enhedspris betyder, at udbyderen ikke oplyser den: Apify måler sin scraper ` +
+      "i dollars alene, og Railway leverer kun et beløb pr. tjeneste.";
+    if (payload.scrapeSince && payload.period.from < payload.scrapeSince) {
+      // No sentence period of its own: the Danish month abbreviation ends in one.
+      metersFoot += ` Loggen rækker kun tilbage til ${dayFmt.format(new Date(payload.scrapeSince + "T12:00:00"))}`;
+    }
+    $("#meters-foot").textContent = metersFoot;
   }
 
   const { api } = adminPage({
@@ -632,7 +634,7 @@
       render();
     }
   });
-  $(".toolbar").append(statusEl, seg, refreshButton);
+  $("#toolbar").append(seg, refreshButton);
   segControl(seg, (value) => {
     setCurrencyPreference(value);
     if (payload) render();

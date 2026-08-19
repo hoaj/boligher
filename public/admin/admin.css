@@ -1,14 +1,24 @@
-/* Shared shell for the /admin/ pages: header, nav, key gate, panels, tables
-   and chart chrome. Page-specific styles stay inline in each page. Bump the
-   ?v= where pages link this file when it changes — Cloudflare edge-caches
-   assets regardless of origin headers, same trap as tokens.css. */
+/* Shared shell for the /admin/ pages: header, tabs, page head, cards, tables,
+   pills, buttons and chart chrome. Page-specific styles stay inline in each
+   page. Bump the ?v= where pages link this file when it changes — Cloudflare
+   edge-caches assets regardless of origin headers, same trap as tokens.css.
 
-/* Chart status pair and the six group series slots — validated (dataviz six
-   checks) against --panel in both modes. Fixed identity: a group keeps its
-   slot in GROUP_URLS order. */
+   The four admin pages stay Danish and carry no T dictionary: an internal
+   panel for one operator, and translating it is work nobody reads. */
+
+/* Status pair and the six group series slots — validated (dataviz six checks)
+   against --panel in both modes. Fixed identity: a group keeps its slot in
+   GROUP_URLS order.
+
+   --ok/--bad are STATES (a run failed, a group is unreachable) and are kept
+   apart from tokens.css's --danger, which is reserved for destructive controls
+   — afvis, skjul, "kan ikke fortrydes". They happen to share a hue; they must
+   not share a token, or the next restyle of one silently restyles the other. */
 :root {
   --ok: #0f7a4c;
+  --ok-bg: #eaf0eb;
   --bad: #b3383d;
+  --bad-bg: #f7e3e3;
   --g1: #2a78d6;
   --g2: #eb6834;
   --g3: #1baf7a;
@@ -22,7 +32,9 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ok: #2f9e69;
+    --ok-bg: #1a251f;
     --bad: #e06c65;
+    --bad-bg: #2e1d1b;
     --g1: #3987e5;
     --g2: #d95926;
     --g3: #199e70;
@@ -33,7 +45,9 @@
 }
 :root[data-theme="dark"] {
   --ok: #2f9e69;
+  --ok-bg: #1a251f;
   --bad: #e06c65;
+  --bad-bg: #2e1d1b;
   --g1: #3987e5;
   --g2: #d95926;
   --g3: #199e70;
@@ -44,6 +58,10 @@
 
 [hidden] { display: none !important; }
 
+/* Every number on these pages, without exception — a column of figures that
+   does not line up is a column you have to read twice. */
+.kn, .num, td.num, th.num, .tabbadge, .pill, time { font-variant-numeric: tabular-nums; }
+
 /* ---------- header ---------- */
 
 .site-header {
@@ -52,14 +70,13 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 10px 12px;
+  gap: 10px 16px;
   flex-wrap: wrap;
-  padding: 12px clamp(16px, 3vw, 28px);
+  padding: 10px clamp(16px, 3vw, 28px);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
-/* Mark and name in one link, as on the public pages. Here .wordmark is the
-   anchor itself, so the flex box sits on it rather than on an inner <a>. */
+/* The public pages' house mark, here beside the panel's own name. */
 .wordmark {
   display: flex;
   align-items: center;
@@ -70,43 +87,28 @@
   font-weight: 600;
   letter-spacing: -0.025em;
   color: inherit;
-  text-decoration: none;
 }
 .wordmark .mark { flex: none; width: 24px; height: 24px; }
-/* <i> carries no emphasis here, only the accent, which is why it is reset. */
-.wordmark i { color: var(--accent); font-style: normal; }
-/* The page h1 is spoken, not shown — a visible title here would push the nav
-   a different distance on each page and make the tabs jump underfoot. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+.hdrnote { margin-left: auto; font-size: 13px; color: var(--faint); }
 
-/* Equal-width tabs: every column takes the widest label, so the row reads as
-   one unit and nothing shifts when the current page changes. */
-.adminnav {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 6px;
-  margin-left: 4px;
-}
+/* The tabs are the site's own chrome, so they may sit at 34px rather than 44 —
+   the rule the actions on these pages still keep. */
+.adminnav { display: flex; flex-wrap: wrap; gap: 4px; }
 .adminnav a {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
   color: var(--muted);
   text-decoration: none;
-  padding: 3px 10px;
-  text-align: center;
 }
+.adminnav svg { flex: none; width: 16px; height: 16px; }
 /* Every tab reserves its bold width, so the active tab's weight cannot push
    its neighbours sideways. data-label is set alongside the link text. */
-.adminnav a::after {
+.adminnav .lbl::after {
   content: attr(data-label);
   display: block;
   height: 0;
@@ -114,19 +116,37 @@
   visibility: hidden;
   font-weight: 600;
 }
-.adminnav a:hover { color: var(--ink); }
+.adminnav a:hover { background: var(--accent-soft); color: var(--ink); }
 .adminnav a[aria-current="page"] {
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--accent);
 }
+
+/* Green, not red: a queue with three items in it is an active control saying
+   there is work here, and --danger on these pages means an action that cannot
+   be undone. The box is in the DOM from first paint and only its content
+   arrives, so the count landing cannot shift the tab beside it. */
+.tabbadge {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--panel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+}
+.tabbadge:empty { visibility: hidden; }
 
 /* ---------- layout ---------- */
 
 main {
-  max-width: 1060px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: clamp(20px, 2.8vw, 32px) clamp(16px, 3vw, 28px) 56px;
+  padding: clamp(18px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 56px;
 }
 
 /* Every page's sections sit inside the #board show/hide wrapper, so the grid
@@ -134,129 +154,283 @@ main {
 main,
 #board {
   display: grid;
-  gap: clamp(20px, 2.4vw, 28px);
+  gap: 16px;
   align-content: start;
 }
+/* A grid item's min-width is auto, so without this a wide table widens the
+   whole board instead of scrolling inside its own wrap. */
+#board > *,
+#board .panel { min-width: 0; }
 
+.pagehead {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+.pagehead h1 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.pagehead .hint { font-size: 13px; line-height: 1.5; color: var(--faint); }
+.leadnote { margin: -6px 0 0; font-size: 13px; line-height: 1.5; color: var(--faint); }
+
+/* Two columns where the artboards put two, one column once the narrower of
+   them would stop being a column. */
+.cols {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.cols-2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+@media (max-width: 940px) {
+  .cols-2 { grid-template-columns: minmax(0, 1fr); }
+}
+.stack { display: grid; gap: 16px; align-content: start; }
+
+/* ---------- cards ---------- */
+
+/* No padding of its own: a table inside a card reaches its edges, and every
+   other block states its own inset. */
 .panel {
-  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 13px 16px 11px;
+}
+/* h1 as well as h2: the key gate is the whole page while it is up, and the
+   page's own <h1> is inside the board it hides. */
+.panel-head h1,
+.panel-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--ink);
+}
+.panel-head .side { font-size: 13px; color: var(--faint); }
+.panel-body { padding: 0 16px 16px; }
+.panel-rows > * { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.panel-rows > *:last-child { border-bottom: 0; }
+
+/* The note that explains what the card above cannot say for itself. Always the
+   last child of a card, never loose on the page — a footnote with no card to
+   belong to is a footnote nobody reads. */
+.foot {
+  margin: 0;
+  padding: 11px 16px 13px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.foot strong { color: var(--ink); font-weight: 600; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 4px; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.legend .swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+
+.empty { padding: 26px 16px 22px; font-size: 15px; color: var(--muted); text-align: center; }
+.warntext { font-size: 13px; line-height: 1.5; color: var(--warn); }
+
+/* ---------- key figures ---------- */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
   box-shadow: var(--shadow);
 }
-.panel h2 {
-  margin: 0;
-  font-size: 12px;
+.kn {
+  min-height: 28px;
+  font-size: 23px;
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  letter-spacing: -0.02em;
 }
-.panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px 16px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
-.legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.legend .swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
-
-.foot { margin: 4px 2px 0; font-size: 12px; color: var(--faint); }
-.empty { padding: 24px 0 16px; font-size: 14px; color: var(--muted); text-align: center; }
+.kl { font-size: 13px; line-height: 1.4; color: var(--muted); }
+/* Attention, not danger: the figure is high, nothing has been destroyed. */
+.kpi.attn { border-color: var(--warn); background: var(--warn-bg); }
+.kpi.attn .kn,
+.kpi.attn .kl { color: var(--warn); }
 
 /* ---------- controls ---------- */
 
+/* 44px, because everything here acts: approves, rejects, hides, re-reads a
+   meter. The page's own chrome — the tabs above and the pills below — is what
+   may go to 34. */
 .btn {
-  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--panel);
   color: inherit;
   font: inherit;
   font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
+.btn svg { flex: none; width: 17px; height: 17px; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
 .btn-primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--panel);
-  font-weight: 600;
 }
+.btn-primary:hover { color: var(--panel); border-color: var(--accent); filter: brightness(1.08); }
+/* Outline by default: a takedown button should be findable, not loud. The
+   filled variant is for the one button inside the confirm dialog, where it is
+   the emphasised half of a pair. */
+.btn-danger { border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.btn-danger.solid { background: var(--danger); color: var(--panel); }
+.btn-danger.solid:hover { color: var(--panel); filter: brightness(1.06); }
 .btn[disabled] { opacity: 0.6; cursor: default; }
 
-.filterbar { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
-.filterbar label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
-.filterbar input {
-  padding: 6px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-}
-
-.seg { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.seg button {
-  padding: 7px 10px;
-  border: 0;
+.picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Weight is constant and only colour changes on the current choice: a button
+   that turns bold when picked widens, and the row of them shuffles underfoot. */
+.seg button,
+.picks input {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
   background: var(--panel);
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
-.seg button + button { border-left: 1px solid var(--line-strong); }
-.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.picks input { cursor: text; font-weight: 400; }
+.seg button:hover { border-color: var(--line-strong); color: var(--ink); }
+.seg button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .seg button:disabled { opacity: 0.5; cursor: default; }
+.picks .dash { color: var(--faint); }
 
 /* ---------- tables ---------- */
 
-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th {
-  padding: 4px 8px 4px 0;
+  padding: 8px 16px;
   text-align: left;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  /* --muted, not --faint: 11px bold is not "large text", and --faint on the
+     header's own --bg band lands at 4.36:1. */
+  color: var(--muted);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
-td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: top; }
-tr:last-child td { border-bottom: 0; }
-th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: 0; }
+th.num, td.num { text-align: right; }
 td.dim { color: var(--muted); }
 td.warn { color: var(--warn); }
+/* A row the numbers single out — an outlier price, a group that costs and
+   yields nothing. Attention, never danger. */
+tr.attn td { background: var(--warn-bg); }
+tr.attn td.flag { color: var(--warn); font-weight: 600; }
 .tablewrap { overflow-x: auto; }
 
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
-.dot.ok { background: var(--ok); }
-.dot.bad { background: var(--bad); }
-.dot.wait { background: var(--line-strong); }
+/* A band across the table naming the block of rows under it. */
+tr.band td {
+  padding: 6px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+tr.band td .side {
+  float: right;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
 
 .grouplink { color: inherit; text-decoration: none; }
 .grouplink:hover { text-decoration: underline; }
 .groupurl { font-size: 12px; color: var(--faint); word-break: break-all; }
 .subcell { font-size: 12px; color: var(--faint); }
+
+details.astable { border-top: 1px solid var(--line); }
+details.astable summary { padding: 9px 16px; font-size: 13px; color: var(--faint); cursor: pointer; }
+details.astable[open] summary { border-bottom: 1px solid var(--line); }
+
+/* ---------- pills ---------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-bad { background: var(--bad-bg); color: var(--bad); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-mute { background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+/* Same shape, half a step down, for a chip that annotates a name in a cell. */
 .badge {
   display: inline-block;
-  padding: 1px 7px;
-  border-radius: 999px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
   background: var(--warn-bg);
   color: var(--warn);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
-
-details.astable { margin-top: 10px; }
-details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer; }
 
 /* ---------- charts ---------- */
 
@@ -271,7 +445,7 @@ details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer;
   border-radius: var(--radius-sm);
   background: var(--panel);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-  font-size: 12px;
+  font-size: 13px;
   pointer-events: none;
 }
 #tooltip .day { font-weight: 600; margin-bottom: 4px; }
@@ -283,17 +457,19 @@ details.astable summary { font-size: 12px; color: var(--faint); cursor: pointer;
 
 /* ---------- key gate ---------- */
 
-#gate { max-width: 380px; margin: 10vh auto 0; display: grid; gap: 10px; width: 100%; }
-#gate p { margin: 0; font-size: 13px; color: var(--muted); }
+#gate { max-width: 420px; margin: 8vh auto 0; width: 100%; }
+#gate .panel-body { display: grid; gap: 12px; }
+#gate p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); }
 #gate form { display: flex; gap: 8px; }
 #gate input {
   flex: 1;
-  padding: 8px 10px;
+  min-width: 0;
+  padding: 0 14px;
+  min-height: 44px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--panel);
   color: inherit;
   font: inherit;
 }
-#gate .warntext { font-size: 12px; color: var(--warn); min-height: 1em; }
-.warntext { font-size: 12px; color: var(--warn); }
+#gate .warntext { min-height: 1.5em; }

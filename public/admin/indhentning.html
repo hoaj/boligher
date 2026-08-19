@@ -5,55 +5,113 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>boligher — scraping jobs</title>
+<title>boligher — indhentning</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen4">
-<link rel="stylesheet" href="/admin/admin.css?v=adm7">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/admin/admin.css?v=adm9">
 </head>
 <body>
 
 <main>
   <div id="board" hidden>
-    <section class="panel filterbar" id="periodbar" aria-label="Periode"></section>
+    <div class="pagehead">
+      <h1>Indhentning</h1>
+      <div class="picks" id="periodbar" role="group" aria-label="Periode"></div>
+    </div>
+
+    <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
 
     <section class="panel">
       <div class="panel-head">
         <h2>Kørsler pr. dag</h2>
-        <ul class="legend" aria-hidden="true">
+        <ul class="legend" role="list" aria-label="Farvenøgle">
           <li><span class="swatch" style="background: var(--ok)"></span>OK</li>
+          <li><span class="swatch" style="background: var(--warn)"></span>Under 16 kørsler</li>
           <li><span class="swatch" style="background: var(--bad)"></span>Fejlet</li>
         </ul>
+        <span class="side">Plan: <span class="mono">0 7-22 * * *</span> UTC — 16 i døgnet</span>
       </div>
-      <p id="last-run" class="lastrun" hidden></p>
-      <div id="chart" class="chart"></div>
-      <details class="astable">
-        <summary>Vis som tabel</summary>
+      <div class="panel-body">
+        <p id="last-run" class="lastrun" hidden></p>
+        <div id="chart" class="chart"></div>
+      </div>
+      <p class="foot">Falder en dag under 16, er en cyklus ikke kørt, og dagens søjle står gul.
+        Den lyse søjle yderst er i dag, som har sine sidste cyklusser til gode. Genstartspolitikken er
+        <span class="mono">NEVER</span> med vilje: en kørsel der fejler, må ikke starte igen af sig selv og
+        betale for de samme opslag to gange — derfor bliver hullet stående, til nogen ser det her.</p>
+    </section>
+
+    <div class="cols cols-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Seneste kørsler</h2>
+          <span class="side" id="runs-count"></span>
+        </div>
         <div class="tablewrap"><table id="runs-table"></table></div>
-      </details>
-    </section>
+        <details class="astable">
+          <summary>Vis alle kørsler i perioden</summary>
+          <div class="tablewrap"><table id="all-runs-table"></table></div>
+        </details>
+        <p class="foot">"Udtræk 0 / 0" er ikke en fejl: et udtræk koster kun penge, når der er noget nyt at
+          læse. En kørsel uden nye opslag laver nul modelkald.</p>
+      </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Gruppernes driftsstatus</h2></div>
-      <div class="tablewrap"><table id="groups-table"></table></div>
-    </section>
-
-    <p class="foot">Én kørsel i timen mellem 07 og 22 UTC. Grupperne hentes parallelt, så en enkelt gruppe kan
-      fejle uden at kørslen gør. Gruppernes udbytte står under Grupper.</p>
+      <section class="panel">
+        <div class="panel-head"><h2>Gruppernes driftsstatus</h2></div>
+        <div class="tablewrap"><table id="groups-table"></table></div>
+        <p class="foot"><strong>En gruppe der fejler, er som regel lukket eller omdøbt.</strong> Grupperne
+          hentes parallelt, så én kan fejle uden at kørslen gør. Bemærk at gruppens identitet er dens URL:
+          en omdøbning forlader vandmærket og starter forfra, og med koldstartsgrænsen kommer kun de nyeste
+          ti opslag med — resten af baglandet er tabt, ikke genkøbt. Gruppernes udbytte står under Grupper.</p>
+      </section>
+    </div>
   </div>
 </main>
 
 <style>
-  .lastrun { margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+  .lastrun { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--muted); }
   .lastrun strong { font-weight: 600; color: var(--ink); }
+  /* Fixed, so the six columns land in the same place whatever period is
+     loaded; below the min-width the wrap scrolls instead of squeezing. */
+  /* Auto layout here, unlike the group table below: seven columns of very
+     different word lengths, and an even seventh pushed "BRUGBARE" straight
+     into the STATUS heading beside it. Every cell is nowrap, so the browser
+     sizes each column to its own longest line and the wrap scrolls only if
+     the sum genuinely will not fit. */
+  #runs-table, #all-runs-table { min-width: 480px; }
+  #runs-table th, #all-runs-table th,
+  #runs-table td, #all-runs-table td { padding-left: 10px; padding-right: 10px; }
+  #runs-table th:first-child, #all-runs-table th:first-child,
+  #runs-table td:first-child, #all-runs-table td:first-child { padding-left: 16px; }
+  #runs-table th:last-child, #all-runs-table th:last-child,
+  #runs-table td:last-child, #all-runs-table td:last-child { padding-right: 16px; }
+  #groups-table { table-layout: fixed; min-width: 460px; }
+  /* "I dag 22:00" and "14 / 0" broken over two lines read as two values. */
+  #runs-table td, #all-runs-table td, #groups-table td { white-space: nowrap; }
+  #groups-table .c-name { width: 38%; }
+  #groups-table .c-when { width: 26%; }
+  #groups-table .c-seen { width: 12%; }
+  /* Wide enough for the longest status pill, which is nowrap and would
+     otherwise be cut off by the table's own edge. */
+  #groups-table .c-status { width: 24%; }
+  #groups-table td.name { white-space: normal; }
 </style>
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, timeFmt, dayKey, svgEl, topRoundedPath, tooltip, periodBar,
-  } from "/admin/admin.js?v=adm7";
+    adminPage, el, $, dayFmt, timeFmt, clockFmt, dayKey, int, svgEl, topRoundedPath, tooltip, periodBar,
+  } from "/admin/admin.js?v=adm9";
+
+  // How many runs the card shows before the rest go behind the disclosure: one
+  // working day of cycles, which is the question the card answers.
+  const RECENT = 8;
+
+  // The worker's own plan, 0 7-22 * * * UTC — the number the page head and the
+  // KPI already print. A finished day below it is a cycle that never ran.
+  const CYCLES_PER_DAY = 16;
 
   // A run without finished_at was begun and never finalized. Recent enough,
   // it is still going; past any plausible runtime the process was killed —
@@ -70,6 +128,48 @@
     if (state === "afbrudt") return "Afbrudt — processen døde undervejs";
     return `Fejlet${run.error ? ` — ${run.error}` : ""}`;
   }
+
+  const RUN_PILL = { ok: "pill-ok", kører: "pill-warn", afbrudt: "pill-bad", fejlet: "pill-bad" };
+
+  function runPill(run) {
+    const state = runState(run);
+    // The full reason rides in the title: a pill wide enough to hold a stack
+    // trace would decide the width of the whole table.
+    const short = state === "ok" ? "OK" : state === "kører" ? "Kører…" : state === "afbrudt" ? "Afbrudt" : "Fejlet";
+    return el("span", { class: `pill ${RUN_PILL[state]}`, title: runLabel(run), text: short });
+  }
+
+  /* ---------- key figures ---------- */
+
+  function kpi(host, value, label, attn = false) {
+    host.append(el("div", { class: attn ? "kpi attn" : "kpi" }, [
+      el("span", { class: "kn", text: value }),
+      el("span", { class: "kl", text: label }),
+    ]));
+  }
+
+  function drawKpis() {
+    const host = $("#kpis");
+    host.textContent = "";
+    const runs = payload.runs;
+    const today = dayKey(new Date());
+    const ranToday = runs.filter((run) => dayKey(new Date(run.startedAt)) === today).length;
+    const last = runs.length ? runs[runs.length - 1] : null;
+    const active = payload.groups.filter((group) => group.configured).length;
+    // A group whose last run carries any status other than "ok" — a group that
+    // has never run has no verdict yet and is not a failure.
+    const failing = payload.groups.filter(
+      (group) => group.configured && group.status && group.status !== "ok",
+    ).length;
+
+    kpi(host, `${ranToday} / ${CYCLES_PER_DAY}`, "kørsler i dag");
+    kpi(host, int(active), active === 1 ? "gruppe i drift" : "grupper i drift");
+    kpi(host, last ? int(last.fetched) : "—", "hentet i seneste kørsel");
+    kpi(host, last ? int(last.usablePosts) : "—", "brugbare i seneste kørsel");
+    kpi(host, int(failing), failing === 1 ? "gruppe med fejl" : "grupper med fejl", failing > 0);
+  }
+
+  /* ---------- chart ---------- */
 
   // Every day in the chosen period, empty ones included — a gap in the data
   // must not compress the time axis.
@@ -114,7 +214,7 @@
     const svg = svgEl("svg", {
       viewBox: `0 0 ${W} ${H}`,
       role: "img",
-      "aria-label": "Kørsler pr. dag, OK og fejlede — tallene står i tabellen nedenfor",
+      "aria-label": "Kørsler pr. dag, OK og fejlede — den enkelte kørsel står i tabellen nedenfor",
     });
 
     for (let v = 0; v <= yMax; v += step) {
@@ -124,7 +224,7 @@
       }));
       const tick = svgEl("text", {
         x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end",
-        "font-size": 11, fill: "var(--faint)",
+        "font-size": 11, fill: "var(--faint)", style: "font-variant-numeric: tabular-nums",
       });
       tick.textContent = String(v);
       svg.append(tick);
@@ -133,11 +233,18 @@
     const band = plotW / days.length;
     const barW = Math.min(24, band * 0.6);
     const GAP = 2; // the surface gap between stacked segments
+    const today = dayKey(new Date());
 
     days.forEach((entry, i) => {
       const x = m.left + band * i + (band - barW) / 2;
+      // Today has its remaining cycles ahead of it, so it is short by design
+      // and pale rather than yellow; a finished day that ran fewer than the
+      // plan is the hole the card exists to show, and the bar itself has to
+      // carry it — a cycle that never started leaves no row to colour.
+      const partial = entry.day === today;
+      const short = !partial && entry.okCount + entry.failCount < CYCLES_PER_DAY;
       const stack = [
-        { value: entry.okCount, color: "var(--ok)" },
+        { value: entry.okCount, color: short ? "var(--warn)" : "var(--ok)" },
         { value: entry.failCount, color: "var(--bad)" },
       ].filter((s) => s.value > 0);
 
@@ -147,9 +254,10 @@
         const top = cursor - h;
         const inset = j > 0 ? GAP : 0;
         const height = Math.max(0.5, h - inset);
+        const attrs = { fill: segment.color, ...(partial ? { "fill-opacity": 0.45 } : {}) };
         const mark = j === stack.length - 1
-          ? svgEl("path", { d: topRoundedPath(x, top, barW, height, 4), fill: segment.color })
-          : svgEl("rect", { x, y: top, width: barW, height, fill: segment.color });
+          ? svgEl("path", { d: topRoundedPath(x, top, barW, height, 4), ...attrs })
+          : svgEl("rect", { x, y: top, width: barW, height, ...attrs });
         svg.append(mark);
         cursor = top;
       });
@@ -159,7 +267,8 @@
         "font-size": 11, fill: "var(--faint)",
       });
       const d = new Date(entry.day + "T12:00:00");
-      if (i % Math.max(1, Math.ceil(days.length / 10)) === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
+      if (partial) label.textContent = "i dag";
+      else if (i % Math.max(1, Math.ceil(days.length / 10)) === 0) label.textContent = `${d.getDate()}.${d.getMonth() + 1}`;
       svg.append(label);
 
       const hit = svgEl("rect", {
@@ -177,9 +286,15 @@
 
   function showDayTip(event, entry) {
     const content = el("div", {}, [el("div", { class: "day", text: dayFmt.format(new Date(entry.day + "T12:00:00")) })]);
+    if (entry.runs.length) {
+      content.append(el("div", { class: "row" }, [
+        el("span", { class: "k", text: "Kørsler" }),
+        el("span", { class: "num", text: `${entry.okCount + entry.failCount} / ${CYCLES_PER_DAY}` }),
+      ]));
+    }
     for (const run of entry.runs) {
       content.append(el("div", { class: "row" }, [
-        el("span", { class: "k", text: new Date(run.startedAt).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) }),
+        el("span", { class: "k", text: clockFmt.format(new Date(run.startedAt)) }),
         el("span", { text: runState(run) === "ok" ? `OK · ${run.fetched} hentet · ${run.usablePosts} brugbare` : runLabel(run) }),
       ]));
     }
@@ -202,32 +317,38 @@
     }
     host.append(
       document.createTextNode(`Sidste kørsel ${timeFmt.format(new Date(last.startedAt))}: hentede `),
-      el("strong", { text: `${last.fetched} opslag` }),
-      document.createTextNode(`, ${last.newPosts} nye, `),
-      el("strong", { text: `${last.usablePosts} brugbare` }),
+      el("strong", { text: `${int(last.fetched)} opslag` }),
+      document.createTextNode(`, ${int(last.newPosts)} nye, `),
+      el("strong", { text: `${int(last.usablePosts)} brugbare` }),
       document.createTextNode(last.groupsFailed ? ` — ${last.groupsFailed} gruppe${last.groupsFailed === 1 ? "" : "r"} fejlede.` : "."),
     );
   }
 
-  function runsTable(runs) {
-    const table = $("#runs-table");
+  /* ---------- tables ---------- */
+
+  const RUN_COLUMNS = [
+    { label: "Tidspunkt", read: (run) => timeFmt.format(new Date(run.startedAt)), cls: "dim" },
+    { label: "Grupper ok/fejl", num: true, cls: "num dim", read: (run) => `${run.groupsOk} / ${run.groupsFailed}` },
+    { label: "Udtræk ok/fejl", num: true, cls: "num dim", read: (run) => `${run.extracted} / ${run.extractFailed}` },
+    { label: "Hentet", num: true, cls: "num", read: (run) => int(run.fetched) },
+    { label: "Nye", num: true, cls: "num", read: (run) => int(run.newPosts) },
+    { label: "Brugbare", num: true, cls: "num", read: (run) => int(run.usablePosts) },
+  ];
+
+  function runsTable(table, runs) {
     table.textContent = "";
     const head = el("tr");
-    for (const [i, h] of ["Tidspunkt", "Status", "Hentet", "Nye", "Brugbare", "Udtræk ok/fejl", "Grupper ok/fejl"].entries()) {
-      head.append(el("th", { class: i >= 2 ? "num" : "", text: h }));
-    }
+    for (const col of RUN_COLUMNS) head.append(el("th", { class: col.num ? "num" : "", text: col.label }));
+    head.append(el("th", { text: "Status" }));
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
-    for (const run of [...runs].reverse()) {
-      body.append(el("tr", {}, [
-        el("td", { class: "dim", text: timeFmt.format(new Date(run.startedAt)) }),
-        el("td", { class: runState(run) === "ok" ? "" : runState(run) === "kører" ? "dim" : "warn", text: runLabel(run) }),
-        el("td", { class: "num", text: String(run.fetched) }),
-        el("td", { class: "num", text: String(run.newPosts) }),
-        el("td", { class: "num", text: String(run.usablePosts) }),
-        el("td", { class: "num dim", text: `${run.extracted} / ${run.extractFailed}` }),
-        el("td", { class: "num dim", text: `${run.groupsOk} / ${run.groupsFailed}` }),
-      ]));
+    if (!runs.length) {
+      body.append(el("tr", {}, [el("td", { class: "empty", colspan: String(RUN_COLUMNS.length + 1), text: "Ingen kørsler i den valgte periode." })]));
+    }
+    for (const run of runs) {
+      const tr = el("tr", {}, RUN_COLUMNS.map((col) => el("td", { class: col.cls, text: col.read(run) })));
+      tr.append(el("td", {}, [runPill(run)]));
+      body.append(tr);
     }
     table.append(body);
   }
@@ -235,33 +356,48 @@
   function groupsTable(groups) {
     const table = $("#groups-table");
     table.textContent = "";
-    const head = el("tr");
-    for (const h of ["Gruppe", "Status", "Sidste kørsel"]) head.append(el("th", { text: h }));
+    table.append(el("colgroup", {}, [
+      el("col", { class: "c-name" }), el("col", { class: "c-when" }),
+      el("col", { class: "c-seen" }), el("col", { class: "c-status" }),
+    ]));
+    const head = el("tr", {}, [
+      el("th", { text: "Gruppe" }),
+      el("th", { text: "Sidste kørsel" }),
+      el("th", { class: "num", text: "Set" }),
+      el("th", { text: "Status" }),
+    ]);
     table.append(el("thead", {}, [head]));
     const body = el("tbody");
     for (const group of groups) {
-      const nameCell = el("td", {}, [
+      const nameCell = el("td", { class: "name" }, [
         el("a", { class: "grouplink", href: group.url, target: "_blank", rel: "noopener", text: group.name }),
-        el("div", { class: "groupurl", text: group.url }),
       ]);
-      if (!group.configured) nameCell.append(el("span", { class: "badge", text: "ude af konfigurationen" }));
+      if (!group.configured) {
+        nameCell.append(el("div", {}, [el("span", { class: "badge", text: "ude af konfigurationen" })]));
+      }
 
       let statusCell;
       if (group.status === "ok") {
-        statusCell = el("td", {}, [el("span", { class: "dot ok" }), document.createTextNode("OK")]);
+        statusCell = el("td", {}, [el("span", { class: "pill pill-ok", text: "OK" })]);
       } else if (group.status) {
-        statusCell = el("td", { class: "warn" }, [el("span", { class: "dot bad" }), document.createTextNode(group.status)]);
+        // The whole reason in the title, a short word in the pill — the column
+        // must not be as wide as the longest error Facebook has ever returned.
+        statusCell = el("td", {}, [el("span", { class: "pill pill-bad", title: group.status, text: "Utilgængelig" })]);
       } else {
-        statusCell = el("td", { class: "dim" }, [el("span", { class: "dot wait" }), document.createTextNode("venter på første kørsel")]);
+        statusCell = el("td", {}, [el("span", { class: "pill pill-mute", text: "Venter" })]);
       }
 
       const lastRunCell = el("td", { class: "dim", text: group.lastRunAt ? timeFmt.format(new Date(group.lastRunAt)) : "—" });
-      if (group.lastRunAt) {
-        const newest = group.lastPostAt ? ` · nyeste ${dayFmt.format(new Date(group.lastPostAt))}` : "";
-        lastRunCell.append(el("div", { class: "subcell", text: `${group.postsSeen} set${newest}` }));
+      if (group.lastPostAt) {
+        lastRunCell.append(el("div", { class: "subcell", text: `nyeste ${dayFmt.format(new Date(group.lastPostAt))}` }));
       }
 
-      body.append(el("tr", {}, [nameCell, statusCell, lastRunCell]));
+      body.append(el("tr", {}, [
+        nameCell,
+        lastRunCell,
+        el("td", { class: "num dim", text: int(group.postsSeen) }),
+        statusCell,
+      ]));
     }
     table.append(body);
   }
@@ -270,9 +406,13 @@
 
   function render() {
     periodControls.set(payload.period);
+    drawKpis();
     lastRunSummary(payload.runs);
     drawChart(byDay(payload.runs, payload.period));
-    runsTable(payload.runs);
+    const newestFirst = [...payload.runs].reverse();
+    $("#runs-count").textContent = `${int(newestFirst.length)} i perioden`;
+    runsTable($("#runs-table"), newestFirst.slice(0, RECENT));
+    runsTable($("#all-runs-table"), newestFirst);
     groupsTable(payload.groups);
   }
 
