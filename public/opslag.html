@@ -189,6 +189,17 @@
     background: var(--accent-soft); border: 1px solid var(--line);
   }
   .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Every copy sits side by side in one snap-scrolling row: a swipe is the
+     native way through them on touch, the two arrows the pointer's way. The
+     scrollbar is hidden — the counter and the strip already say where you are. */
+  .g-track {
+    display: flex; height: 100%;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .g-track::-webkit-scrollbar { display: none; }
+  .g-track img { flex: none; scroll-snap-align: start; scroll-snap-stop: always; }
   /* No photos is still a gallery: the frame holds the back and del controls,
      which a listing without pictures needs exactly as much. */
   .lead.empty { display: grid; place-items: center; }
@@ -209,6 +220,10 @@
   }
   .g-btn svg { width: 20px; height: 20px; }
   .g-btn:hover { color: var(--accent); }
+  .g-btn:disabled { opacity: 0.35; color: var(--ink); cursor: default; }
+  .g-nav { position: absolute; top: 50%; translate: 0 -50%; }
+  .g-nav.prev { left: 8px; }
+  .g-nav.next { right: 8px; }
   .g-badge,
   .g-count {
     position: absolute; bottom: 8px;
@@ -228,7 +243,6 @@
     background: var(--scrim); color: var(--scrim-ink); font-size: 13px; text-align: center;
   }
   .toast:empty { display: none; }
-  .lead.loading img { opacity: 0; }
   .lead.loading::after {
     content: ""; position: absolute; inset: 0; margin: auto;
     width: 44px; height: 44px;
@@ -243,6 +257,7 @@
      ring (2px outline, 1px offset) needs 3px of padding to render; the
      negative margin keeps the thumbs aligned with the lead image. */
   .strip {
+    position: relative; /* offsetLeft of a thumb is then strip-relative */
     display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 8px;
     overflow-x: auto; padding: 3px 3px 7px; margin: -3px;
   }
@@ -450,6 +465,8 @@
   <svg data-i="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
   <svg data-i="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="17" cy="6" r="2.6"/><circle cx="7" cy="12" r="2.6"/><circle cx="17" cy="18" r="2.6"/><path d="m9.3 10.8 5.4-3.4"/><path d="m9.3 13.2 5.4 3.4"/></svg>
   <svg data-i="photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg>
+  <svg data-i="prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg>
+  <svg data-i="next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6 6 6-6 6"/></svg>
   <svg data-i="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
   <svg data-i="rent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
   <svg data-i="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg>
@@ -658,6 +675,8 @@ const T = {
     photoCounter: "{n} / {total}",
     galleryBack: "Tilbage",
     galleryShare: "Del lejemålet",
+    galleryPrev: "Forrige billede",
+    galleryNext: "Næste billede",
     shareCopied: "Linket er kopieret",
     shareFailed: "Linket kunne ikke kopieres",
 
@@ -835,6 +854,8 @@ const T = {
     photoCounter: "{n} / {total}",
     galleryBack: "Back",
     galleryShare: "Share the listing",
+    galleryPrev: "Previous photo",
+    galleryNext: "Next photo",
     shareCopied: "Link copied",
     shareFailed: "The link could not be copied",
 
@@ -1131,25 +1152,68 @@ function gallery(images, l, d) {
   };
 
   if (images.length) {
-    const img = document.createElement("img");
-    img.alt = "";
-    img.decoding = "async";
-    // Spinner while the full-size image is in flight — on first load and on
-    // every thumbnail swap. Cleared on error too, or it would spin forever.
-    const setLead = (hash) => {
-      const src = `/img/${encodeURIComponent(hash)}`;
-      // Re-selecting the current image fires no load event — don't spin for it.
-      if (img.src.endsWith(src)) return;
-      lead.classList.add("loading");
-      img.src = src;
+    const track = el("div", "g-track");
+    const slides = images.map((image, i) => {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      if (i) img.loading = "lazy";
+      // The strip shows the card rendition; the track always gets the original.
+      img.src = `/img/${encodeURIComponent(image.hash)}`;
+      track.append(img);
+      return img;
+    });
+    lead.append(track);
+
+    const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    let cur = 0;
+    const marks = []; // the strip's buttons, when there is a strip
+    let syncNav = () => {};
+    // Spinner while the copy on screen is still in flight. `complete` is true
+    // after an error too, so a dead image cannot spin forever.
+    const spin = () => lead.classList.toggle("loading", !slides[cur].complete);
+    slides.forEach((img) => {
+      img.addEventListener("load", spin);
+      img.addEventListener("error", spin);
+    });
+    // The scroll position is the one source of truth for which copy is on
+    // screen — a swipe, an arrow and a thumb all funnel through here.
+    const setCurrent = (i) => {
+      if (i === cur) return;
+      cur = i;
+      setCount(i);
+      marks.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+      const mark = marks[i];
+      if (mark) mark.parentElement.scrollTo({ left: mark.offsetLeft - (mark.parentElement.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
+      syncNav();
+      spin();
     };
-    img.addEventListener("load", () => lead.classList.remove("loading"));
-    img.addEventListener("error", () => lead.classList.remove("loading"));
-    setLead(images[0].hash);
-    lead.append(img);
+    track.addEventListener("scroll", () => {
+      setCurrent(Math.max(0, Math.min(images.length - 1, Math.round(track.scrollLeft / track.clientWidth))));
+    }, { passive: true });
+    spin();
     setCount(0);
 
     if (images.length > 1) {
+      const goTo = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth });
+
+      const navBtn = (dir, step) => {
+        const button = el("button", `g-btn g-nav ${dir}`);
+        button.type = "button";
+        button.setAttribute("aria-label", t(dir === "prev" ? "galleryPrev" : "galleryNext"));
+        button.append(icon(dir));
+        button.addEventListener("click", () => goTo(cur + step));
+        return button;
+      };
+      const prev = navBtn("prev", -1);
+      const next = navBtn("next", 1);
+      syncNav = () => {
+        prev.disabled = cur === 0;
+        next.disabled = cur === images.length - 1;
+      };
+      syncNav();
+      lead.append(prev, next);
+
       const strip = el("div", "strip");
       images.forEach((image, i) => {
         const button = el("button");
@@ -1158,18 +1222,13 @@ function gallery(images, l, d) {
         if (i === 0) button.setAttribute("aria-current", "true");
         // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
         const thumb = document.createElement("img");
-        // The strip shows the card rendition; the lead always gets the original.
         thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
         thumb.alt = "";
         thumb.loading = "lazy";
         thumb.decoding = "async";
         button.append(thumb);
-        button.addEventListener("click", () => {
-          setLead(image.hash);
-          setCount(i);
-          for (const other of strip.children) other.removeAttribute("aria-current");
-          button.setAttribute("aria-current", "true");
-        });
+        button.addEventListener("click", () => goTo(i));
+        marks.push(button);
         strip.append(button);
       });
       wrap.append(lead, strip);
