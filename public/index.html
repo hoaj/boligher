@@ -1018,6 +1018,11 @@
     cursor: pointer;
   }
   .fb-reset[hidden] { display: none; }
+  /* The view switch's desktop seat: seatViewNav() moves the one .view-nav node
+     in here above 861px, and the auto margin gathers the bar's slack ahead of
+     it so it lands at the right end. Inert below the breakpoint, where the node
+     sits in .listhead instead. */
+  .filterbar .view-nav { margin-left: auto; }
   /* Full width, so it lands under the pills rather than beside them. */
   .editbar { flex: 1 0 100%; }
 
@@ -2696,11 +2701,13 @@
          keep the search. -->
     <div class="listhead">
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
-      <!-- The two views beside the count they both describe. Icon plus word
-           where there is room — the word is what says the two swap — and the
-           word folds away on a phone, where aria-label and title keep the
-           name. This row is identical in both views: nothing around the grid
-           or the curve may change with the switch. -->
+      <!-- The two views. Icon plus word where there is room — the word is what
+           says the two swap — and the word folds away on a phone, where
+           aria-label and title keep the name. Parked here for the narrow tier;
+           above 861px seatViewNav() MOVES the node into #filterBar, so on a
+           desktop the switch stands at the bar's right end, above its hairline.
+           The row is identical in both views: nothing around the grid or the
+           curve may change with the switch. -->
       <nav class="view-nav" aria-label="Visning" data-t-aria="navView">
         <button type="button" id="viewList" aria-pressed="true"
                 aria-label="Lejemål" data-t-aria="navListings" title="Lejemål">
@@ -7179,6 +7186,19 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
     writeUrl();
   });
 }
+
+/* Above 861px the switch rides the filter bar, at the right end and above its
+   hairline; below, beside the count, where the thumb finds it in the flow.
+   MOVED, never cloned — the same rule as #apply and #pricePresets: paintChrome
+   and the click wiring above hold the two buttons by id, and a twin would
+   answer for a node no longer on screen. */
+const viewNavEl = $(".view-nav");
+function seatViewNav() {
+  if (wideFilters.matches) $("#filterBar").append(viewNavEl);
+  else $(".listhead").append(viewNavEl);
+}
+seatViewNav();
+wideFilters.addEventListener("change", seatViewNav);
 
 /* Whole days ending today, inclusive: "7 dage" is the 7 days up to and
    including today, the same arithmetic resolvePeriod() counts with. A preset
