@@ -2091,39 +2091,36 @@
      caption names. */
   .price-head { display: grid; gap: 8px; margin-bottom: 14px; }
 
-  /* The step picker, at the foot of the price card. A track with the lit step
-     riding in it as a raised pill: it sits UNDER the curve rather than beside a
-     heading, so a bordered bar would read as a second panel edge two pixels
-     from the card's own. Four equal steps, each taking a quarter of the card,
-     so none of them can push the row off a 320px screen. */
-  .seg {
-    display: flex;
-    gap: 4px;
-    /* Capped: across a 1.200px results column four steps are 300px each and the
-       row reads as the page's subject rather than as the curve's footnote. */
-    max-width: 420px;
-    padding: 3px;
+  /* The admin pages' period bar (periodBar in admin.js, styled in admin.css):
+     the same presets, the same two free dates, the same 34px pills. Copied
+     rather than shared, because this page makes no external requests. */
+  .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  /* Weight is constant and only colour changes on the current choice: a button
+     that turns bold when picked widens, and the row of them shuffles underfoot. */
+  .seg button,
+  .picks input {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
     border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-  }
-  .seg button {
-    /* 44, not the artboard's 34: this is a filter control in the page body, not
-       chrome, and a thumb is what presses it. */
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    padding: 7px 6px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
+    background: var(--panel);
     color: var(--muted);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
   }
-  .seg button.on { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
-  .seg button:focus-visible { outline-offset: -2px; }
+  /* width: the page's own input[type=date] rule says 100%, which admin has no
+     equivalent of — content-sized is what keeps the bar one row. */
+  .picks input { width: auto; cursor: text; font-weight: 400; }
+  .seg button:hover { border-color: var(--line-strong); color: var(--ink); }
+  .seg button.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .picks .dash { color: var(--faint); }
 
   /* The numbers the curve is evidence for. auto-fit, so the tiles are one row in
      the results column and stack on a phone with no media query. */
@@ -2923,21 +2920,25 @@
          markup — the chart itself has nothing to draw until /api/prices answers,
          and it is redrawn at the box's pixel width on every resize. -->
     <div id="chart" tabindex="-1">
-      <!-- Four windows, and they belong at the FOOT of the card the curve is
-           drawn in: the period is a property of that curve, not a second panel
-           standing above it. renderChart() MOVES this node into the card, the
-           way #apply moves into the sheet — one node, one writer, so the lit
-           step and the drawn line cannot disagree. It is parked here whenever
+      <!-- The admin pages' period bar: their four presets plus two free dates,
+           and it belongs at the FOOT of the card the curve is drawn in: the
+           period is a property of that curve, not a second panel standing
+           above it. renderChart() MOVES this node into the card, the way
+           #apply moves into the sheet — one node, one writer, so the lit
+           preset and the drawn line cannot disagree. It is parked here whenever
            there is no card to hold it, because the empty and the "ingen priser"
-           states are exactly when a longer period is the thing to reach for.
-           No date fields: a period no step can name is only ever carried in by
-           an old link, and it still draws. -->
-      <div class="seg" id="pricePresets" role="group"
+           states are exactly when a longer period is the thing to reach for. -->
+      <div class="picks" id="pricePresets" role="group"
            aria-label="Periode for grafen" data-t-aria="chartPeriodAria">
-        <button type="button" data-days="90" data-t="period3m" aria-pressed="false">3 mdr.</button>
-        <button type="button" data-days="180" data-t="period6m" aria-pressed="false">6 mdr.</button>
-        <button type="button" data-days="365" data-t="period1y" aria-pressed="false">1 år</button>
-        <button type="button" data-days="all" data-t="periodAll" aria-pressed="false">Alt</button>
+        <div class="seg">
+          <button type="button" data-days="7" data-t="period7d" aria-pressed="false">7 dage</button>
+          <button type="button" data-days="14" data-t="period14d" aria-pressed="false">14 dage</button>
+          <button type="button" data-days="30" data-t="period30d" aria-pressed="false">30 dage</button>
+          <button type="button" data-days="90" data-t="period90d" aria-pressed="false">90 dage</button>
+        </div>
+        <input type="date" id="priceFromInput" aria-label="Fra dato" data-t-aria="periodFromAria">
+        <span class="dash" aria-hidden="true">–</span>
+        <input type="date" id="priceToInput" aria-label="Til dato" data-t-aria="periodToAria">
       </div>
       <div class="chart-box" id="chartBox"></div>
     </div>
@@ -3386,10 +3387,12 @@ const T = {
     /* --- prisudvikling --- */
     chartPeriodAria: "Periode for grafen",
     period: "Periode",
-    period3m: "3 mdr.",
-    period6m: "6 mdr.",
-    period1y: "1 år",
-    periodAll: "Alt",
+    period7d: "7 dage",
+    period14d: "14 dage",
+    period30d: "30 dage",
+    period90d: "90 dage",
+    periodFromAria: "Fra dato",
+    periodToAria: "Til dato",
     bucketWeek: "ugen fra {date}",
     nounDay: "dag",
     nounWeek: "uge",
@@ -3729,10 +3732,12 @@ const T = {
 
     chartPeriodAria: "Chart period",
     period: "Period",
-    period3m: "3 mo.",
-    period6m: "6 mo.",
-    period1y: "1 yr",
-    periodAll: "All",
+    period7d: "7 days",
+    period14d: "14 days",
+    period30d: "30 days",
+    period90d: "90 days",
+    periodFromAria: "From date",
+    periodToAria: "To date",
     bucketWeek: "week of {date}",
     nounDay: "day",
     nounWeek: "week",
@@ -4229,9 +4234,9 @@ function currentParams() {
   // Only a period the reader set themselves is state a link has to carry.
   if (chartView) {
     p.set("view", "priser");
-    // A step is one word and stays true tomorrow; the two dates are only ever
-    // written back out when they came in that way, so an older link survives a
-    // reload without being rounded to the nearest step.
+    // A preset is one word and stays true tomorrow; the two dates are written
+    // only when they ARE the period — typed in the fields or carried in by a
+    // link — so a preset is never frozen into the dates it happened to mean.
     if (priceStep === null) {
       if (priceFrom) p.set("from", priceFrom);
       if (priceTo) p.set("to", priceTo);
@@ -6163,6 +6168,8 @@ addEventListener("pageshow", () => refreshAges());
 const chartEl = $("#chart");
 const chartBoxEl = $("#chartBox");
 const pricePresetsEl = $("#pricePresets");
+const priceFromEl = $("#priceFromInput");
+const priceToEl = $("#priceToInput");
 
 /** false is the card grid, true the price curve — the same filters either way. */
 let chartView = false;
@@ -6171,16 +6178,17 @@ let series = null;
 let priceKey = null;
 let priceInflight = null;
 /**
- * Which of the card's four steps is lit: a number of whole days back from
- * today, or "all" for the corpus' own first day. `null` is the one window no
- * step can claim — a from/to an older link carries — and it still draws, so a
- * shared address keeps meaning what it meant before the date fields went.
+ * Which preset is lit: a number of whole days back from today — the admin
+ * pages' presets, the same days — or "all", which no button claims any more
+ * but the empty state's "Vis hele perioden" still sets. `null` is a free
+ * from/to, from the two date fields or a shared link.
  */
-const PRICE_STEP_DAYS = [90, 180, 365];
-/** Six months is the step the card opens on, so it alone writes nothing to the URL. */
-const DEFAULT_PRICE_STEP = 180;
+const PRICE_STEP_DAYS = [7, 14, 30, 90];
+/** The week the card opens on — the server's own default, and the admin
+    pages' — so it alone writes nothing to the URL. */
+const DEFAULT_PRICE_STEP = 7;
 let priceStep = DEFAULT_PRICE_STEP;
-/** The window `priceStep === null` means. Only ever written from the URL. */
+/** The window `priceStep === null` means: the date fields, or the URL. */
 let priceFrom = "";
 let priceTo = "";
 /** Today as the server counts it — the payload's own `to`, never a local clock. */
@@ -6635,6 +6643,11 @@ function syncPeriod() {
   // Every step ends today, so the payload's own `to` is the one date the page
   // is told — a local clock drifts a day either side of midnight in Copenhagen.
   if (priceStep !== null) priceToday = series.to;
+  // The date fields always show the period the server answered with — the
+  // admin bar's set() does the same, so a lit preset and the two dates can
+  // never disagree about what is drawn.
+  priceFromEl.value = series.from;
+  priceToEl.value = series.to;
   for (const button of pricePresetsEl.querySelectorAll("button[data-days]")) {
     const on = String(priceStep) === button.dataset.days;
     button.classList.toggle("on", on);
@@ -7776,10 +7789,10 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
   });
 }
 
-/* Whole days ending today, inclusive: "3 mdr." is the 90 days up to and
-   including today, the same arithmetic resolvePeriod() counts with. A step
-   always replaces a from/to an old link carried — the two cannot both be the
-   period, and the one the reader just pressed is the one they meant. */
+/* Whole days ending today, inclusive: "7 dage" is the 7 days up to and
+   including today, the same arithmetic resolvePeriod() counts with. A preset
+   always replaces a from/to the date fields carried — the two cannot both be
+   the period, and the one the reader just pressed is the one they meant. */
 pricePresetsEl.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-days]");
   if (!button) return;
@@ -7789,6 +7802,20 @@ pricePresetsEl.addEventListener("click", (event) => {
   // The period is part of the link, so every change to it rewrites the URL.
   writeUrl();
 });
+
+/* The two free dates, as the admin bar reads them: both filled is a period,
+   one alone is a half-typed thought and asks for nothing. syncPeriod() keeps
+   them filled with the answered period, so editing either one fires. */
+const onPriceDates = () => {
+  if (!priceFromEl.value || !priceToEl.value) return;
+  priceStep = null;
+  priceFrom = priceFromEl.value;
+  priceTo = priceToEl.value;
+  loadPrices();
+  writeUrl();
+};
+priceFromEl.addEventListener("change", onPriceDates);
+priceToEl.addEventListener("change", onPriceDates);
 
 /* The svg is drawn at the box's pixel width, so every width change is a
    redraw: a rotation, a window resize, and the mobile filter overlay taking the
