@@ -55,9 +55,10 @@ group("linksToBlockedDomain", () => {
     expect(linksToBlockedDomain(post({ text: "Værelse i kollektiv på Nørrebro, 4.500 kr." }))).toBe(false);
   });
 
-  test("findroommate.dk and akutbolig.dk are blocked", () => {
+  test("findroommate.dk, akutbolig.dk and grenesrental.com are blocked", () => {
     expect(linksToBlockedDomain(post({ link: "https://findroommate.dk/bolig/123" }))).toBe(true);
     expect(linksToBlockedDomain(post({ link: "https://akutbolig.dk/bolig/123" }))).toBe(true);
+    expect(linksToBlockedDomain(post({ link: "https://grenesrental.com/bolig/123" }))).toBe(true);
   });
 
   // The corpus case: a poster whose photos were screenshots of findroommate.dk,

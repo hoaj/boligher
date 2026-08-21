@@ -67,65 +67,19 @@
      emphasis, only the colour, which is why it is reset. */
   .wordmark i { color: var(--accent); font-style: normal; }
 
-  /* The glyph buttons in the header — bookmark today, and the shape any other
-     would take. A full 44px thumb target, with the block margins handing the
-     12px back to the row so the band stays 32px tall the way every other
-     control in it does. */
-  .hdr-btn {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    height: 44px;
-    margin-block: -6px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .hdr-btn svg { width: 22px; height: 22px; }
-  .hdr-btn:hover,
-  .hdr-btn[aria-expanded="true"] { color: var(--ink); }
-  /* Sits on the glyph rather than beside it: the row has no width to spare, and
-     a count that pushed the burger sideways when /api/me landed would be the
-     exact layout shift the rest of this page reserves space to avoid. */
-  .hdr-badge {
-    position: absolute;
-    top: 4px;
-    right: 3px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border: 2px solid var(--panel);
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--panel);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 12px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-  .hdr-badge[hidden] { display: none; }
-  /* All the row's slack gathers ahead of the bookmark, so it, the burger and
-     the account cluster land together at the RIGHT edge on every width. */
-  #savedBtn { margin-left: auto; }
   /* Two clusters, and the header holds nothing else: what the site shows
-     (.view-nav) and what the visitor owns (.user-nav). Above 860px the auto
-     margin sits on the first of them, so all the slack gathers ahead of the
-     pair and the two land together at the right end with the hairline between
-     them. Below 860px .view-nav keeps its place beside the mark: there the
-     burger owns the auto margin, and .user-nav is not on the row at all — it is
-     the burger's popover — so the wrapper that existed only to force the two
-     clusters onto a second band is gone with the band. Four items in all —
-     Opslag, Prisudvikling, Opret lejemål, Konto — because those are the four
+     (.view-nav, seated here by seatViewNav above 860px) and what the visitor
+     owns (.user-nav). The auto margin sits on the first of them, so all the
+     slack gathers ahead of the pair and the two land together at the right end
+     with the hairline between them. Below 860px .view-nav sits in .listhead
+     instead: there the burger owns the auto margin, and .user-nav is not on
+     the row at all — it is the burger's popover. Four items in all — Lejemål,
+     Prisudvikling, Opret lejemål, Konto — because those are the four
      destinations that exist on every page. Anything that acts on the opslag
-     currently on screen (Filtre, Gem søgning) belongs to the page, not to the
-     chrome, and lives in the panel and the chip row. The hairline is what makes
-     the right pair read as one group without a second row or a frame around
-     it. */
+     currently on screen (filtre, gemte søgninger, the order) belongs to the
+     page, not to the chrome, and lives in the filter bar. The hairline is what
+     makes the right pair read as one group without a second row or a frame
+     around it. */
   .user-nav { display: flex; gap: 8px; }
   /* The two views as a segmented pair in the toolbar, sharing one track. Icons
      only: the row they joined already carries the count and the sorting, and
@@ -139,6 +93,12 @@
     border-radius: 999px;
     background: var(--bg);
   }
+  /* The switch's desktop seat: seatViewNav() moves it in here above 861px,
+     ahead of the account cluster, and the auto margin gathers the row's slack
+     so the pair lands together at the right edge with #userNav's hairline
+     between them. Below the breakpoint the node sits in .listhead and the
+     burger carries the auto margin instead. */
+  .site-header .view-nav { margin-left: auto; }
   .view-nav button {
     display: inline-flex;
     align-items: center;
@@ -751,13 +711,15 @@
 
   /* ---------- gemte søgninger ---------- */
 
-  /* The panel behind the header's bookmark. A popover for the same reason
-     #userNav is one: the top layer keeps it out of the header's border box, so
-     the --header-h observer cannot shove the page down when it opens. */
+  /* The panel behind the filter bar's bookmark. A popover, so the top layer
+     keeps it out of every border box and above the bar it opens from. */
   /* A top-layer popover has no containing block to hang off, so it is placed
-     against the viewport: under the header, at the right-hand edge where its
-     button is. .popover's own absolute placement belongs to the account menu,
-     which sits inside a position:relative box; this one overrides it. */
+     against the viewport — by the beforetoggle listener, at the bookmark that
+     opened it: under the chip where the bar is stuck under the header, above
+     it where the bar is fixed to a phone's bottom edge. The inset here is only
+     the pre-JS fallback. .popover's own absolute placement belongs to the
+     account menu, which sits inside a position:relative box; this one
+     overrides it. */
   .saved-nav {
     z-index: 30;
     border: 1px solid var(--line-strong);
@@ -1032,11 +994,11 @@
     cursor: pointer;
   }
   .fb-reset[hidden] { display: none; }
-  /* The view switch's desktop seat: seatViewNav() moves the one .view-nav node
-     in here above 861px, and the auto margin gathers the bar's slack ahead of
-     it so it lands at the right end. Inert below the breakpoint, where the node
+  /* The order's desktop seat: seatViewNav() moves the one .sort-group node in
+     here above 861px, and the auto margin gathers the bar's slack ahead of it
+     so it lands at the right end. Inert below the breakpoint, where the node
      sits in .listhead instead. */
-  .filterbar .view-nav { margin-left: auto; }
+  .filterbar .sort-group { margin-left: auto; }
   /* Full width, so it lands under the pills rather than beside them. */
   .editbar { flex: 1 0 100%; }
 
@@ -2182,10 +2144,11 @@
     .fb-circle svg { width: 19px; height: 19px; }
     .fb-badge { border-color: var(--panel); }
     /* The bar's controls rise to the 44px thumb floor, and the search field is
-       uncapped: on a phone the row is the whole width. 6px gaps, because the
-       four controls want 336 of a 360px row at 8. */
+       uncapped: on a phone the row is the whole width. */
     .filterbar { gap: 6px; }
     .fb-search { height: 44px; max-width: none; min-width: 96px; }
+    /* The sorting sits in the row above the grid here, not in the bar — but it
+       is a thumb's control wherever it stands, so it keeps the thumb floor. */
     #sort { min-height: 44px; }
     #sortDir { min-width: 40px; height: 44px; }
     /* Icons alone in the view switch: the words do not fit beside the count on
@@ -2315,20 +2278,11 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a></h1>
-  <!-- The gemte søgninger, out of the filter panel and into the chrome: they are
-       a place you go, not a filter you set. popover for the same reason #userNav
-       is one — the top layer keeps the open panel out of the header's border box,
-       so the --header-h observer cannot shove the page down when it opens. The
-       badge is me.counts.agents, which /api/me has always sent. -->
-  <button type="button" class="hdr-btn" id="savedBtn" popovertarget="savedNav"
-          aria-controls="savedNav" aria-expanded="false"
-          aria-label="Gemte søgninger" data-t-aria="savedSearches">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-      <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>
-    </svg>
-    <span class="hdr-badge" id="savedBadge" hidden></span>
-  </button>
+  <!-- The gemte søgninger. Their trigger is the bookmark chip in the results
+       toolbar (#agentSave) — one bookmark on the page, beside the filters it
+       stores — but the panel stays a top-layer popover: the top layer keeps it
+       out of every border box, and the beforetoggle listener seats it under
+       the chip that opened it. Parked here in the header only as markup. -->
   <div class="saved-nav" id="savedNav" popover aria-labelledby="savedNavHead">
     <div class="saved-head">
       <span id="savedNavHead" data-t="savedSearches">Gemte søgninger</span>
@@ -2603,10 +2557,12 @@
     <!-- Row A: everything that ACTS on the search. Fixed to the bottom edge on
          a phone, where the thumb already is and where the modal it opens comes
          up from; sticky under the header above 861px, where there is no thumb
-         and the mouse is already at the top. Four things, always the same four:
-         the search field, the way into all the filters, the order, and the
+         and the mouse is already at the top. Three things, always the same
+         three: the search field, the way into all the filters, and the
          bookmark that keeps the search — so the bar never changes shape with
-         the filters or the login state. -->
+         the filters or the login state. Above 861px seatViewNav() moves the
+         order in from .listhead, at the bar's right end; on a phone it stays
+         in the row above the grid, where a fixed bottom bar has no room. -->
     <div class="filterbar" id="filterBar">
       <!-- A real input, not a circle that opened a sheet: typing here IS the
            fritekst filter. The one #q node on the page — groupDefs and
@@ -2632,32 +2588,19 @@
         </svg>
         <span class="fb-badge" id="filterBadge" hidden></span>
       </button>
-      <!-- Sorting rides the bar rather than the list head, so the row around
-           the results is identical on the grid and the curve. Field first,
-           then the direction. -->
-      <div class="sort-group">
-        <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
-          <option value="date" data-t="sortDate">Dato</option>
-          <option value="rent" data-t="sortRent">Husleje</option>
-          <option value="sqm" data-t="sortSqm">Størrelse</option>
-        </select>
-        <button type="button" id="sortDir" data-dir="desc"
-                aria-label="Faldende rækkefølge — skift til stigende"
-                title="Faldende rækkefølge — skift til stigende">
-          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
-            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
-                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
-      <!-- Gem søgning as the bar's bookmark: always rendered, whatever the
-           filters and whoever is logged in, so the bar never jumps. -->
-      <button type="button" class="fb-circle" id="agentSave" aria-controls="agentForm" aria-expanded="false"
-              aria-label="Gem søgning" data-t-aria="saveSearch">
+      <!-- The bar's bookmark: always rendered, whatever the filters and
+           whoever is logged in, so the bar never jumps. It opens the gemte
+           søgninger, and "Gem den søgning du står i" is that panel's own first
+           action — one bookmark on the page, one place both things happen.
+           The badge is the count of saved søgninger. -->
+      <button type="button" class="fb-circle" id="agentSave" popovertarget="savedNav"
+              aria-controls="savedNav" aria-expanded="false"
+              aria-label="Gemte søgninger" data-t-aria="savedSearches">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8v6"/><path d="M9 11h6"/>
+          <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>
         </svg>
+        <span class="fb-badge" id="savedBadge" hidden></span>
       </button>
     </div>
 
@@ -2711,10 +2654,11 @@
       <!-- The two views. Icon plus word where there is room — the word is what
            says the two swap — and the word folds away on a phone, where
            aria-label and title keep the name. Parked here for the narrow tier;
-           above 861px seatViewNav() MOVES the node into #filterBar, so on a
-           desktop the switch stands at the bar's right end, above its hairline.
-           The row is identical in both views: nothing around the grid or the
-           curve may change with the switch. -->
+           above 861px seatViewNav() MOVES the node into the header, ahead of
+           the account cluster's hairline, so the site's two destinations stand
+           in the chrome and not in the row around the results. The row is
+           identical in both views: nothing around the grid or the curve may
+           change with the switch. -->
       <nav class="view-nav" aria-label="Visning" data-t-aria="navView">
         <button type="button" id="viewList" aria-pressed="true"
                 aria-label="Lejemål" data-t-aria="navListings" title="Lejemål">
@@ -2733,6 +2677,26 @@
           <span class="view-word" data-t="navPrices">Prisudvikling</span>
         </button>
       </nav>
+      <!-- The order, parked here for the narrow tier like the switch above it:
+           on a phone the bar is fixed to the bottom edge and has no room, so
+           the sorting sits in the flow above the grid it orders. Above 861px
+           seatViewNav() MOVES both nodes into #filterBar. Field first, then
+           the direction. -->
+      <div class="sort-group">
+        <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
+          <option value="date" data-t="sortDate">Dato</option>
+          <option value="rent" data-t="sortRent">Husleje</option>
+          <option value="sqm" data-t="sortSqm">Størrelse</option>
+        </select>
+        <button type="button" id="sortDir" data-dir="desc"
+                aria-label="Faldende rækkefølge — skift til stigende"
+                title="Faldende rækkefølge — skift til stigende">
+          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
+            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
+                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
@@ -3261,9 +3225,9 @@ const T = {
     savedMailOn: "Daglig mail",
     savedMailOff: "Ingen mail",
     deleteSearchNamed: "Slet søgningen {name}",
-    confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket i toppen, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
+    confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
     deleteSearchFailed: "den gemte søgning kunne ikke slettes — prøv igen",
-    agentScopeNote: "Søgningen gemmer de filtre, du står med, så du kan hente dem frem igen fra bogmærket i toppen.",
+    agentScopeNote: "Søgningen gemmer de filtre, du står med, så du kan hente dem frem igen fra bogmærket ved filtrene.",
     agentEmptyBefore: "Vælg ",
     agentEmptyStrong: "mindst ét filter",
     agentEmptyAfter: ", før du kan gemme søgningen.",
@@ -3273,7 +3237,7 @@ const T = {
     save: "Gem",
     saving: "Gemmer…",
     agentSaveFailed: "Søgningen kunne ikke gemmes lige nu. Prøv igen.",
-    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu under bogmærket i toppen og på ",
+    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu under bogmærket ved filtrene og på ",
     agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet — tilføj den under ",
     agentMailPending: "Mailen sender, når din adresse er bekræftet.",
     close: "Luk",
@@ -3606,9 +3570,9 @@ const T = {
     savedMailOn: "Daily email",
     savedMailOff: "No email",
     deleteSearchNamed: "Delete the search {name}",
-    confirmDeleteAgentBody: "The search disappears from the bookmark at the top, and you get no more mail about new listings that match. The listings themselves are untouched.",
+    confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves are untouched.",
     deleteSearchFailed: "the saved search could not be deleted — try again",
-    agentScopeNote: "The search stores the filters you are holding, so you can bring them back from the bookmark at the top.",
+    agentScopeNote: "The search stores the filters you are holding, so you can bring them back from the bookmark next to the filters.",
     agentEmptyBefore: "Choose ",
     agentEmptyStrong: "at least one filter",
     agentEmptyAfter: " before you can save the search.",
@@ -3618,7 +3582,7 @@ const T = {
     save: "Save",
     saving: "Saving…",
     agentSaveFailed: "The search could not be saved right now. Try again.",
-    agentSavedNote: "The search “{name}” is saved — it now sits under the bookmark at the top and on ",
+    agentSavedNote: "The search “{name}” is saved — it now sits under the bookmark next to the filters and on ",
     agentMailPendingAdd: "The mail sends once your address is confirmed — add it under ",
     agentMailPending: "The mail sends once your address is confirmed.",
     close: "Close",
@@ -4710,19 +4674,11 @@ function syncFilterBadge() {
   $("#filterToggle").toggleAttribute("data-on", n > 0);
 }
 
+/* The bookmark stays on the bar whatever the filters hold: a control that came
+   and went was a bar that changed shape under the thumb. It opens the gemte
+   søgninger via popovertarget — no click wiring — and its aria-expanded is
+   written by the panel's own beforetoggle listener. */
 const agentSaveEl = $("#agentSave");
-
-/**
- * The bookmark stays on the bar whatever the filters hold: a control that came
- * and went was a bar that changed shape under the thumb. Pressed with nothing
- * set, the naming row itself explains why Gem waits — the same rule
- * syncAgentForm() and POST /api/agents already enforce.
- */
-function syncListheadActions() {
-  agentSaveEl.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
-}
-
-agentSaveEl.addEventListener("click", openSaveForm);
 
 /* ---------- text ---------- */
 
@@ -6733,14 +6689,12 @@ savedListEl.addEventListener("keydown", (event) => {
 }, { capture: true });
 
 /**
- * The dropdown's selection and the toolbar's save chip both follow the filters,
- * so they are settled in one call — /api/agents answers after the first load(),
- * and a dropdown that had found its search while the toolbar still showed the
- * page unfiltered was the shape of that race.
+ * The list's marked row follows the filters — /api/agents answers after the
+ * first load(), and a dropdown that had found its search while the page still
+ * showed itself unfiltered was the shape of that race.
  */
 function syncSaved() {
   syncSavedSelect();
-  syncListheadActions();
 }
 
 /**
@@ -6807,7 +6761,7 @@ async function deleteSavedSearch(agent) {
   // gone, and a delete must not drop focus on the body: the button that opens
   // the list is the one place it can honestly land.
   syncSaved();
-  $("#savedBtn").focus();
+  agentSaveEl.focus();
 }
 
 /** Rename in place. A prompt, deliberately: one field, one answer, no surface. */
@@ -7107,9 +7061,6 @@ function closeAgentForm() {
     $("#sheetReset").hidden = false;
     sheetKey = null;
   }
-  // One writer for the chip's presence and its aria, so a close can never leave
-  // an aria-expanded="true" behind on the button that opened the row.
-  syncListheadActions();
   agentOpener?.focus();
   agentOpener = null;
 }
@@ -7140,7 +7091,6 @@ function openAgentForm() {
   agentFormEl.dataset.mode = "name";
   agentFormEl.hidden = false;
   openAgentSheet();
-  syncListheadActions();
   agentFormEl.replaceChildren();
   const field = el("label", "field");
   field.append(el("span", null, t("agentNameLabel")));
@@ -7261,14 +7211,32 @@ $("#clearFilters").addEventListener("click", () => { openSaved = null; clearAll(
 // listener above watches, so this is the only path from a typed word to a
 // request.
 $("#q").addEventListener("input", debounced);
-/* The popover API does not mirror its own open state onto the trigger, so both
-   triggers get the writer #userNav already has. */
-savedNavEl.addEventListener("toggle", (event) => {
-  $("#savedBtn").setAttribute("aria-expanded", String(event.newState === "open"));
+/* The popover API does not mirror its own open state onto the trigger, and a
+   top-layer popover has no containing block — so one listener writes both the
+   trigger's aria and the panel's place: right edges against the bookmark's,
+   clamped inside the viewport, and opening upward where the bar is fixed to a
+   phone's bottom edge. beforetoggle, so the box is seated before first paint. */
+savedNavEl.addEventListener("beforetoggle", (event) => {
+  agentSaveEl.setAttribute("aria-expanded", String(event.newState === "open"));
+  if (event.newState !== "open") return;
+  const r = agentSaveEl.getBoundingClientRect();
+  const width = Math.min(420, innerWidth - 24);
+  savedNavEl.style.right =
+    `${Math.min(Math.max(8, innerWidth - r.right), innerWidth - width - 8)}px`;
+  if (r.top > innerHeight / 2) {
+    savedNavEl.style.top = "auto";
+    savedNavEl.style.bottom = `${innerHeight - r.top + 6}px`;
+  } else {
+    savedNavEl.style.bottom = "auto";
+    savedNavEl.style.top = `${r.bottom + 6}px`;
+  }
 });
 
 $("#savedAdd").addEventListener("click", () => {
   savedNavEl.hidePopover();
+  // Closing the popover dropped focus with it; the bookmark is where the sheet
+  // that opens next should hand focus back to.
+  agentSaveEl.focus();
   openSaveForm();
 });
 
@@ -7304,15 +7272,22 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
   });
 }
 
-/* Above 861px the switch rides the filter bar, at the right end and above its
-   hairline; below, beside the count, where the thumb finds it in the flow.
-   MOVED, never cloned — the same rule as #apply and #pricePresets: paintChrome
-   and the click wiring above hold the two buttons by id, and a twin would
-   answer for a node no longer on screen. */
+/* Above 861px the switch rides the header, ahead of the account cluster's
+   hairline, and the order rides the filter bar's right end; below, both sit
+   beside the count, where the thumb finds them in the flow — a bar fixed to a
+   phone's bottom edge has no room for them. MOVED, never cloned — the same
+   rule as #apply and #pricePresets: paintChrome, fitSort and the click wiring
+   hold these nodes by id, and a twin would answer for a node no longer on
+   screen. */
 const viewNavEl = $(".view-nav");
+const sortGroupEl = $(".sort-group");
 function seatViewNav() {
-  if (wideFilters.matches) $("#filterBar").append(viewNavEl);
-  else $(".listhead").append(viewNavEl);
+  if (wideFilters.matches) {
+    $(".site-header").insertBefore(viewNavEl, $("#userNav"));
+    $("#filterBar").append(sortGroupEl);
+  } else {
+    $(".listhead").append(viewNavEl, sortGroupEl);
+  }
 }
 seatViewNav();
 wideFilters.addEventListener("change", seatViewNav);
