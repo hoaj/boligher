@@ -269,21 +269,16 @@
 
   /* ---------- key figures ---------- */
 
-  /* Four figures a reader compares between lejemål, each behind its own glyph,
-     and the move-in total across both columns because it is one number with a
-     footnote rather than one of a pair. Two columns at every width: the tiles
-     are read in pairs — rent against size, move-in against how long. */
+  /* Up to eight figures a reader compares between lejemål, each behind its own
+     glyph. Two columns at every width: the tiles are read in pairs — rent
+     against size, move-in against how long. */
   .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .kf {
     display: flex; align-items: center; gap: 10px;
     min-width: 0; padding: 11px 12px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   }
-  .kf.wide { grid-column: 1 / -1; }
   .kf > svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
-  /* The deposit tile is a term, not an offer — muted, so the four green glyphs
-     above stay the ones the eye counts. */
-  .kf.wide > svg { color: var(--muted); }
   .kf > span { min-width: 0; }
   .kfl { display: block; font-size: 11px; line-height: 1.4; color: var(--faint); }
   .kfv {
@@ -292,8 +287,8 @@
   }
   .kfv.none { font-weight: 500; color: var(--faint); }
   .kfv .sub { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--faint); }
-  /* Past the phone the four tiles are one row: two of them stretched over 400px
-     each is a lot of panel around eleven characters. */
+  /* Past the phone the tiles sit four to a row: two of them stretched over
+     400px each is a lot of panel around eleven characters. */
   @media (min-width: 700px) {
     .keys { grid-template-columns: repeat(4, 1fr); }
   }
@@ -1292,12 +1287,16 @@ function depositNote(l, d) {
   return amount && amount !== kr(d.move_in_cost_dkk) ? t("depositShortKr", { amount }) : null;
 }
 
+/** Where it is, deduped: the model sometimes reads the same name into both
+    fields. Shared by the title's meta line and the key-figure tile. */
+const placeText = (l, d) => [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
+
 /**
- * The four figures a reader compares between lejemål, and the move-in total
- * under them. What it is moved onto the gallery's badge and where it is onto
- * the line under the title — a tile each is a tile spent on something the eye
- * does not compare. An unread figure keeps its tile and says "Ikke oplyst":
- * a missing number is never a hidden one.
+ * Up to eight figures a reader compares between lejemål. Seven are fixed and
+ * keep their tile even unread — "Ikke oplyst" on a missing number is never a
+ * hidden one — with the room count only on whole homes, where it describes the
+ * unit on offer. Any slots left go to the best of what the post actually
+ * states, in a fixed priority order: an unstated extra never spends a tile.
  */
 function keyFigures(l, d) {
   const grid = el("div", "keys");
@@ -1328,7 +1327,23 @@ function keyFigures(l, d) {
   // it must not print; null renders the tile's usual "Ikke oplyst".
   add("calendar", t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
   add("clock", t("labelLeasePeriod"), leaseText(d));
-  add("deposit", t("labelAtMoveIn"), kr(d.move_in_cost_dkk), depositNote(l, d)).classList.add("wide");
+  add("deposit", t("labelAtMoveIn"), kr(d.move_in_cost_dkk), depositNote(l, d));
+  add("pin", t("labelArea"), placeText(l, d) || null);
+  // The extras, best first. Deposit is not among them: it already rides the
+  // "Ved indflytning" tile as its footnote.
+  const extras = [
+    ["bed", "labelFurnishing", labelOf(FURNISH, l.furnishing)],
+    ["check", "labelCpr", labelOf(CPR, l.cpr_registration)],
+    ["calendar", "labelDeadline", longDate(l.application_deadline)],
+    ["calendar", "labelMoveOut", longDate(l.tenancy?.end_date)],
+    ["dinners", "labelSharedDinners", l.shared_dinners_per_week == null ? null
+      : l.shared_dinners_per_week === 1 ? t("dinnerOnce") : t("dinnersPerWeek", { n: l.shared_dinners_per_week })],
+    ["size", "labelPricePerSqm", d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} ${t("unitKr")}` : null],
+  ];
+  for (const [name, key, value] of extras) {
+    if (grid.children.length >= 8) break;
+    if (value) add(name, t(key), value);
+  }
   return grid;
 }
 
@@ -1538,10 +1553,9 @@ function render(l) {
   const head = el("div", "head");
   head.append(el("h1", null, d.title || l.title || t("untitledListing")));
   // Where and how old, on one line: the two facts that decide whether the rest
-  // is worth reading. Set is what keeps "Nørrebro, Nørrebro" from happening
-  // when the model read the same name into both fields.
+  // is worth reading.
   const meta = el("div", "meta");
-  const place = [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
+  const place = placeText(l, d);
   const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
   if (place) meta.append(el("span", null, place));
   if (place && age) meta.append(el("span", "dot", "·"));
