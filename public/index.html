@@ -67,20 +67,6 @@
      emphasis, only the colour, which is why it is reset. */
   .wordmark i { color: var(--accent); font-style: normal; }
 
-  /* One city, said as plain text. No border, no chevron, no hover: nothing may
-     suggest the city can be changed — Copenhagen is the coverage, full stop. */
-  .city {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 32px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .city svg { flex: none; width: 15px; height: 15px; }
-
   /* The glyph buttons in the header — bookmark today, and the shape any other
      would take. A full 44px thumb target, with the block margins handing the
      12px back to the row so the band stays 32px tall the way every other
@@ -394,11 +380,39 @@
   /* The list is empty until /api/facets answers, so the room is reserved rather
      than found — without it everything below jumped 208px on first paint. */
   #hoods { display: grid; gap: 2px; min-height: 208px; align-content: start; }
-  /* One flat list, no folds: områder are never categorised — the søgefelt above
-     is the short way to one, and the list is sorted by how much each name
-     holds, so the likely picks stand at the top. */
+  /* One row per kommune, sorted by how much each holds, so the likely picks
+     stand at the top and the søgefelt is the short way to the rest. */
   #hoods .check { padding: 9px 12px; border-bottom: 1px solid var(--line); }
   #hoods .check:last-child { border-bottom: 0; }
+  /* A kommune with several områder is a fold in the same list: its summary is
+     the kommune's row, "Hele kommunen" the first tick inside, its områder
+     under that. A closed <details> keeps its children in the DOM, so
+     currentParams() still reads a fold nobody opened. */
+  .hood-group { margin-block: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .hood-group[open] { border-color: var(--line-strong); }
+  .hood-group > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .hood-group > summary::-webkit-details-marker { display: none; }
+  .hood-group > summary::marker { content: ""; }
+  .hood-group > summary svg { flex: none; width: 16px; height: 16px; color: var(--muted); transition: transform 0.15s; }
+  .hood-group[open] > summary svg { transform: rotate(180deg); }
+  .hood-group-n {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  #hoods .hood-group .check { border-bottom: 0; border-top: 1px solid var(--line); }
+  .hood-all span:not(.count) { font-weight: 600; }
   /* The picked områder, above the list: they are the same checkboxes' state
      read back, and pressing a chip unticks the one box it names. */
   .hood-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
@@ -2232,7 +2246,6 @@
      the mark is its full size. */
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
-    .city { font-size: 13px; }
     /* The one cut this tier makes: the direction arrow leaves the bar so the
        field, the filter, the order and the bookmark hold one row down to
        320px. The order itself survives — the select still picks the field,
@@ -2293,8 +2306,8 @@
        two-colour idea, so it reads var(--accent) directly.
 
        Below 861px the letters go .sr-only rather than display:none: the link
-       keeps its accessible name while the city takes the width, which is what
-       the phone row can afford. -->
+       keeps its accessible name while the view switch and the burger take the
+       width, which is what the phone row can afford. -->
   <h1 class="wordmark"><a href="/">
     <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
       <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
@@ -2302,16 +2315,6 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a></h1>
-  <!-- One city, said as plain text: no chevron, no button, nothing that looks
-       like the city could be changed — only Copenhagen is covered. Where the
-       opslag come from is /grupper, linked in the footer. -->
-  <span class="city" aria-label="Storkøbenhavn — hvor boligher dækker" data-t-aria="cityAria">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-      <path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>
-    </svg>
-    <span data-t="cityName">København</span>
-  </span>
   <!-- The gemte søgninger, out of the filter panel and into the chrome: they are
        a place you go, not a filter you set. popover for the same reason #userNav
        is one — the top layer keeps the open panel out of the header's border box,
@@ -2928,8 +2931,6 @@ const T = {
     navView: "Visning",
     navListings: "Lejemål",
     navPrices: "Prisudvikling",
-    cityName: "København",
-    cityAria: "Storkøbenhavn — se hvor boligher dækker",
     cityHead: "Hvor leder du?",
     cityLede: "Byen er hele sidens ramme. Boligher dækker Storkøbenhavn i dag.",
     cityCurrent: "Storkøbenhavn",
@@ -3115,6 +3116,7 @@ const T = {
     hoodGroupRest: "Længere ude",
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
+    hoodAllMuni: "Hele kommunen",
     removeHood: "Fjern område: {name}",
     /* Ental til forslagsrækken, flertal til foldens egen linje. */
     nounHood: "Kvarter",
@@ -3284,8 +3286,6 @@ const T = {
     navView: "View",
     navListings: "Listings",
     navPrices: "Price trend",
-    cityName: "Copenhagen",
-    cityAria: "Greater Copenhagen — see where boligher covers",
     cityHead: "Where are you looking?",
     cityLede: "The city frames the whole site. Boligher covers Greater Copenhagen today.",
     cityCurrent: "Greater Copenhagen",
@@ -3467,6 +3467,7 @@ const T = {
     hoodGroupRest: "Further out",
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
+    hoodAllMuni: "Whole municipality",
     removeHood: "Remove area: {name}",
     nounHood: "Neighbourhood",
     nounMuni: "Municipality",
@@ -4114,6 +4115,13 @@ function writeUrl() {
 }
 
 function restore(p) {
+  // A gemt søgning can name an område whose kommune the list currently hides
+  // for want of data; the box must exist before the loop below can tick it.
+  const have = new Set(
+    Array.from(document.querySelectorAll('input[name="neighborhood"]'), (box) => box.value));
+  for (const name of p.getAll("neighborhood").filter(Boolean)) {
+    if (!have.has(name)) $("#hoods").append(hoodBox(name, hoodCounts.get(name) ?? null, false));
+  }
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) {
     box.checked = p.getAll(box.name).includes(box.value);
   }
@@ -5465,6 +5473,54 @@ const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name,
 /* ---------- områdelisten ---------- */
 
 /**
+ * Kommune per område, mirrored from KOMMUNE in src/derive.ts: only the names
+ * whose kommune differs from the name itself — every other name IS its
+ * kommune. The list groups on this, so "Hele kommunen" is a tick over the same
+ * neighborhood values the server already filters on: no new query parameter,
+ * and every stored søgning keeps matching.
+ */
+const KOMMUNE_OF = {
+  "Indre By": "København", "Christianshavn": "København", "Vesterbro": "København",
+  "Nørrebro": "København", "Østerbro": "København", "Nordhavn": "København",
+  "Bispebjerg / Nordvest": "København", "Brønshøj-Husum": "København",
+  "Vanløse": "København", "Valby": "København", "Sydhavn": "København",
+  "Amager": "København", "Islands Brygge": "København", "Ørestad": "København",
+  "Hellerup": "Gentofte", "Skovlunde": "Ballerup",
+};
+const kommuneOf = (name) => KOMMUNE_OF[name] ?? name;
+
+/**
+ * A kommune with more than one område folds out: "Hele kommunen" first, then
+ * its områder. The master tick carries NO name — currentParams() live-queries
+ * input[name="neighborhood"], and a named twin would append a bogus value — it
+ * only drives the child boxes, which stay the one copy every reader counts.
+ * Its state is derived back from the children in syncHoods(), so every path
+ * that ticks or clears an område settles it too.
+ */
+function kommuneFold(kommune, members, counts, wanted) {
+  const fold = document.createElement("details");
+  fold.className = "hood-group";
+  fold.dataset.kommune = kommune;
+  const cap = el("summary");
+  cap.append(svgIcon("chev"), el("span", "hood-group-name", kommune), el("span", "hood-group-n"));
+  fold.append(cap);
+
+  const all = el("label", "check hood-all");
+  const master = document.createElement("input");
+  master.type = "checkbox";
+  master.addEventListener("input", () => {
+    for (const box of fold.querySelectorAll('input[name="neighborhood"]')) box.checked = master.checked;
+    syncHoods();
+  });
+  all.append(master, tEl("span", null, "hoodAllMuni"),
+    el("span", "count", nf.format(members.reduce((sum, name) => sum + (counts.get(name) ?? 0), 0))));
+  fold.append(all);
+
+  for (const name of members) fold.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+  return fold;
+}
+
+/**
  * The picked områder as chips above the list. Not a fourth projection of the
  * filter state: each chip IS one checkbox read back, and pressing it unticks
  * that box. With five folds closed there is otherwise nothing on screen saying
@@ -5521,25 +5577,65 @@ function hoodSheetTop() {
 }
 
 /**
- * Narrow the flat list to the typed word. Rows, not names: hiding a checkbox
+ * Narrow the list to the typed word. Rows, not names: hiding a checkbox
  * leaves it checked and readable, so a filtered view can never drop an område
- * the URL or a chip is holding.
+ * the URL or a chip is holding. A kommune's own name matches for everything
+ * inside its fold — "københavn" must surface Nørrebro, not an empty list.
  */
 function filterHoods(term) {
   const needle = term.trim().toLowerCase();
   let any = false;
-  for (const box of document.querySelectorAll('#hoods input[name="neighborhood"]')) {
-    const hit = !needle || box.value.toLowerCase().includes(needle);
-    box.closest(".check").hidden = !hit;
-    any = any || hit;
+  for (const node of $("#hoods").children) {
+    if (node.classList.contains("hood-group")) {
+      const foldHit = !needle || node.dataset.kommune.toLowerCase().includes(needle);
+      let hits = 0;
+      for (const box of node.querySelectorAll('input[name="neighborhood"]')) {
+        const hit = foldHit || box.value.toLowerCase().includes(needle);
+        box.closest(".check").hidden = !hit;
+        if (hit) hits += 1;
+      }
+      // "Hele kommunen" ticks boxes a narrowed view may be hiding, so it only
+      // stands while the whole kommune is the match.
+      node.querySelector(".hood-all").hidden = Boolean(needle) && !foldHit;
+      node.hidden = Boolean(needle) && !hits;
+      // A typed word opens what it found; an emptied box leaves the fold as
+      // the reader had it rather than shutting one they opened by hand.
+      if (needle) node.open = true;
+      any = any || hits > 0;
+    } else {
+      const box = node.querySelector?.('input[name="neighborhood"]');
+      if (!box) continue;
+      const hit = !needle || box.value.toLowerCase().includes(needle);
+      node.hidden = !hit;
+      any = any || hit;
+    }
   }
   const none = hoodTopEl?.querySelector(".hood-none");
   if (none) none.hidden = !needle || any;
 }
 
-/** The chips above the list are the same boxes' state read back. */
-function syncHoods() {
+/**
+ * One writer for everything about the list that is not a place name: the chips
+ * above it, each fold's numbers and its master tick. The numbers are the
+ * fold's own boxes counted — ticked, present, and what they hold between them
+ * — so the line cannot drift from the boxes under it. `reopen` is only passed
+ * when the list was just built: a reader who opened a fold to look around must
+ * not have it shut under them by the next tick.
+ */
+function syncHoods(options = {}) {
   renderHoodChips();
+  for (const fold of document.querySelectorAll(".hood-group")) {
+    const boxes = Array.from(fold.querySelectorAll('input[name="neighborhood"]'));
+    const on = boxes.filter((input) => input.checked).length;
+    const total = boxes.reduce((sum, input) => sum + (hoodCounts.get(input.value) ?? 0), 0);
+    fold.querySelector(".hood-group-n").textContent = on
+      ? t("hoodGroupPicked", { on, n: boxes.length, total: nf.format(total) })
+      : t("hoodGroupCount", { n: boxes.length, noun: t("nounAreas"), total: nf.format(total) });
+    const master = fold.querySelector(".hood-all input");
+    master.checked = on > 0 && on === boxes.length;
+    master.indeterminate = on > 0 && on < boxes.length;
+    if (options.reopen) fold.open = on > 0;
+  }
 }
 
 /**
@@ -5648,15 +5744,32 @@ async function loadFacets(boot) {
       return;
     }
 
-    // One flat list, never categorised: sorted by how much each name holds, so
-    // the likely picks stand at the top and the søgefelt is the short way to
-    // the rest. Every name that IS known keeps its box even at zero, because
-    // the counts see neither expired nor out-of-scope rows — without one,
-    // currentParams() could not read the value back and the first replaceState
-    // would strip a shared link's filter.
-    names.sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, "da"));
-    for (const name of names) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
-    syncHoods();
+    // Grouped by kommune, and ONLY the kommuner the corpus currently holds
+    // opslag in — plus any the URL or a gemt søgning is holding an område of,
+    // because a box that vanished would strip that filter on the first
+    // replaceState. Kommuner sort by how much they hold, likely picks at the
+    // top; so do the områder inside a fold. A kommune with one område (most of
+    // them) is a plain row — the row IS "hele kommunen" — and one with several
+    // folds out with a master tick for the whole kommune.
+    const byKommune = new Map();
+    for (const name of names) {
+      const key = kommuneOf(name);
+      if (!byKommune.has(key)) byKommune.set(key, []);
+      byKommune.get(key).push(name);
+    }
+    const weight = (members) => members.reduce((sum, name) => sum + (counts.get(name) ?? 0), 0);
+    const shown = [...byKommune.entries()]
+      .filter(([, members]) => weight(members) > 0 || members.some((name) => wanted.includes(name)))
+      .sort((a, b) => weight(b[1]) - weight(a[1]) || a[0].localeCompare(b[0], "da"));
+    for (const [kommune, members] of shown) {
+      if (members.length === 1) {
+        box.append(hoodBox(members[0], counts.get(members[0]) ?? 0, wanted.includes(members[0])));
+        continue;
+      }
+      members.sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, "da"));
+      box.append(kommuneFold(kommune, members, counts, wanted));
+    }
+    syncHoods({ reopen: true });
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.

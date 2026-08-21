@@ -6,6 +6,9 @@ import { NEIGHBORHOODS, type ExtractedListing, type Neighborhood } from "./schem
  * project kept two key conventions for the same map and it caused bugs.
  * Only the entries that differ from the neighborhood itself: the lookup falls
  * back to the neighborhood, so Frederiksberg needs no row.
+ * Mirrored as KOMMUNE_OF in public/index.html, where the filter groups the
+ * område list by kommune — a new entry here needs the same entry there, or the
+ * filter shows the område under the wrong kommune.
  */
 const KOMMUNE: Partial<Record<Neighborhood, string>> = {
   "Indre By": "København", Christianshavn: "København", Vesterbro: "København",
