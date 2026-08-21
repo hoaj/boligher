@@ -98,7 +98,7 @@ export const ACTOR_USD_PER_RUN = 0.001;
  * Matching on the domain and not the bare word is deliberate - "boligskift"
  * is ordinary Danish for moving house.
  */
-export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "findroommate.dk"];
+export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "findroommate.dk", "grenesrental.com"];
 
 /**
  * Days without posting activity before a listing leaves the default view —
