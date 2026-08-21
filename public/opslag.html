@@ -224,16 +224,13 @@
   .g-nav { position: absolute; top: 50%; translate: 0 -50%; }
   .g-nav.prev { left: 8px; }
   .g-nav.next { right: 8px; }
-  .g-badge,
   .g-count {
-    position: absolute; bottom: 8px;
+    position: absolute; bottom: 8px; right: 8px;
     display: inline-flex; align-items: center; gap: 5px;
     padding: 4px 10px; border-radius: var(--radius-pill);
     background: var(--scrim); color: var(--scrim-ink); font-size: 12px; line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
-  .g-badge { left: 8px; }
-  .g-badge svg { flex: none; width: 13px; height: 13px; }
-  .g-count { right: 8px; font-variant-numeric: tabular-nums; }
   /* The receipt for "del" when the platform has no share sheet and the link
      went to the clipboard instead. Empty is invisible, so it reserves nothing. */
   .toast {
@@ -269,9 +266,10 @@
 
   /* ---------- key figures ---------- */
 
-  /* Up to eight figures a reader compares between lejemål, each behind its own
-     glyph. Two columns at every width: the tiles are read in pairs — rent
-     against size, move-in against how long. */
+  /* Six (room) or eight (whole home) fixed figures a reader compares between
+     lejemål, each behind its own glyph. Two columns at every width: even
+     counts, so the tiles are read in full pairs — rent against size, move-in
+     against how long. */
   .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .kf {
     display: flex; align-items: center; gap: 10px;
@@ -286,7 +284,6 @@
     font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
   }
   .kfv.none { font-weight: 500; color: var(--faint); }
-  .kfv .sub { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--faint); }
   /* Past the phone the tiles sit four to a row: two of them stretched over
      400px each is a lot of panel around eleven characters. */
   @media (min-width: 700px) {
@@ -644,11 +641,11 @@ const T = {
     leaseExtension: "{lease} med evt. forlængelse",
 
     /* --- nøgletal og faktarækker --- */
-    labelRentalUnit: "Lejemål",
+    labelRentalUnit: "Boligform",
     labelArea: "Område",
     labelRent: "Husleje",
     labelSize: "Størrelse",
-    labelRooms: "Værelser",
+    labelRooms: "Antal værelser",
     labelMoveIn: "Indflytning",
     labelLeasePeriod: "Lejeperiode",
     labelAtMoveIn: "Ved indflytning",
@@ -677,11 +674,6 @@ const T = {
     priceUnknown: "(pris ikke oplyst)",
     depositMonth: "1 måneds husleje",
     depositMonths: "{n} måneders husleje",
-    /* Fodnoten på nøgletallet "Ved indflytning" — kort, fordi den står inde i
-       tallet. Faktatabellen bruger stadig de lange former ovenfor. */
-    depositShortMonth: "1 md. depositum",
-    depositShortMonths: "{n} mdr. depositum",
-    depositShortKr: "{amount} depositum",
     dinnerOnce: "1 gang om ugen",
     dinnersPerWeek: "{n} gange om ugen",
     ageBetween: "{min}–{max} år",
@@ -863,9 +855,6 @@ const T = {
     priceUnknown: "(price not stated)",
     depositMonth: "1 month's rent",
     depositMonths: "{n} months' rent",
-    depositShortMonth: "1 month's deposit",
-    depositShortMonths: "{n} months' deposit",
-    depositShortKr: "{amount} deposit",
     dinnerOnce: "once a week",
     dinnersPerWeek: "{n} times a week",
     ageBetween: "{min}–{max} years",
@@ -1160,7 +1149,7 @@ async function shareListing(say) {
   }
 }
 
-function gallery(images, l, d) {
+function gallery(images) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
 
@@ -1271,23 +1260,16 @@ function gallery(images, l, d) {
     wrap.append(lead);
   }
 
-  // What is on offer, said once and said here: the title above says where and
-  // how big, and repeating "værelse" in both is one word too many.
-  const unit = rentalUnitText(l, d);
-  if (unit) {
-    const badge = el("span", "g-badge");
-    badge.append(icon("bed"), el("span", null, unit));
-    lead.append(badge);
-  }
   if (count) lead.append(count);
   lead.append(galleryChrome(say), toast);
   return wrap;
 }
 
 // One label, one question: what do you rent? Splitting it into "Type: Værelse"
-// and "Boligform: Lejlighed" read as a contradiction. The label here is
-// "Lejemål" — the thing on offer, e.g. "Værelse i lejlighed" — and the value
-// is shared by the key figures and the facts table so the two never disagree.
+// and "Boligform: Lejlighed" read as a contradiction, so one "Boligform" —
+// the filter panel's word — carries the whole answer, e.g. "Værelse i
+// lejlighed". The value is shared by the key figures and the facts table so
+// the two never disagree.
 function rentalUnitText(l, d) {
   const specific =
     l.record_type === "room_offer" ? labelOf(ROOM_IN_DWELLING, d.dwelling) :
@@ -1309,43 +1291,31 @@ function ageSpan(range) {
   return is_soft ? t("ageSoft", { span }) : span;
 }
 
-/** The footnote on "Ved indflytning": the deposit the total is mostly made of,
-    in the unit the post gave it in. */
-function depositNote(l, d) {
-  if (l.deposit?.months != null) {
-    return l.deposit.months === 1 ? t("depositShortMonth") : t("depositShortMonths", { n: l.deposit.months });
-  }
-  // The months branch always names a second unit; kroner do not, so a deposit
-  // that IS the whole move-in total would print the same figure twice.
-  const amount = kr(d.deposit_dkk);
-  return amount && amount !== kr(d.move_in_cost_dkk) ? t("depositShortKr", { amount }) : null;
-}
-
 /** Where it is, deduped: the model sometimes reads the same name into both
     fields. Shared by the title's meta line and the key-figure tile. */
 const placeText = (l, d) => [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
 
 /**
- * Up to eight figures a reader compares between lejemål. Seven are fixed and
- * keep their tile even unread — "Ikke oplyst" on a missing number is never a
- * hidden one — with the room count only on whole homes, where it describes the
- * unit on offer. Any slots left go to the best of what the post actually
- * states, in a fixed priority order: an unstated extra never spends a tile.
+ * The fixed figures a reader compares between lejemål: six for a room, eight
+ * for a whole home — the room count and the deposit are whole-unit facts.
+ * Every tile keeps its place even unread ("Ikke oplyst" on a missing number is
+ * never a hidden one), and the sets are fixed rather than filled with whatever
+ * the post states: everything else the model read lives in the chips and the
+ * facts table, and a tile that doubles a chip says the same thing twice.
  */
 function keyFigures(l, d) {
   const grid = el("div", "keys");
-  const add = (name, label, value, sub) => {
+  const add = (name, label, value) => {
     const cell = el("div", "kf");
     cell.append(icon(name));
     const box = el("span");
     box.append(el("span", "kfl", label));
-    const figure = el("span", value ? "kfv" : "kfv none", value ?? t("notStated"));
-    if (sub) figure.append(el("span", "sub", ` · ${sub}`));
-    box.append(figure);
+    box.append(el("span", value ? "kfv" : "kfv none", value ?? t("notStated")));
     cell.append(box);
     grid.append(cell);
-    return cell;
   };
+  const whole = l.record_type === "home_offer";
+  add("bed", t("labelRentalUnit"), rentalUnitText(l, d));
   add("rent", t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
@@ -1354,30 +1324,13 @@ function keyFigures(l, d) {
   add("size", t("labelSize"), sqm != null ? `${nf.format(sqm)} ${t("unitSqm")}` : null);
   // The room count is a whole-unit fact: a room offer's flat may be
   // "4-værelses", but its own key figures describe the room being let.
-  if (l.record_type === "home_offer") {
-    add("rooms", t("labelRooms"), l.rooms != null ? nf.format(l.rooms) : null);
-  }
+  if (whole) add("rooms", t("labelRooms"), l.rooms != null ? nf.format(l.rooms) : null);
   // An asap row's available_from is the model echoing the post's own date, so
   // it must not print; null renders the tile's usual "Ikke oplyst".
   add("calendar", t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
   add("clock", t("labelLeasePeriod"), leaseText(d));
-  add("deposit", t("labelAtMoveIn"), kr(d.move_in_cost_dkk), depositNote(l, d));
   add("pin", t("labelArea"), placeText(l, d) || null);
-  // The extras, best first. Deposit is not among them: it already rides the
-  // "Ved indflytning" tile as its footnote.
-  const extras = [
-    ["bed", "labelFurnishing", labelOf(FURNISH, l.furnishing)],
-    ["check", "labelCpr", labelOf(CPR, l.cpr_registration)],
-    ["calendar", "labelDeadline", longDate(l.application_deadline)],
-    ["calendar", "labelMoveOut", longDate(l.tenancy?.end_date)],
-    ["dinners", "labelSharedDinners", l.shared_dinners_per_week == null ? null
-      : l.shared_dinners_per_week === 1 ? t("dinnerOnce") : t("dinnersPerWeek", { n: l.shared_dinners_per_week })],
-    ["size", "labelPricePerSqm", d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} ${t("unitKr")}` : null],
-  ];
-  for (const [name, key, value] of extras) {
-    if (grid.children.length >= 8) break;
-    if (value) add(name, t(key), value);
-  }
+  if (whole) add("deposit", t("labelDeposit"), kr(d.deposit_dkk) ?? (l.deposit?.months != null ? depositMonths(l.deposit.months) : null));
   return grid;
 }
 
@@ -1447,6 +1400,9 @@ function aiFacts(l, d) {
   row(t("labelPricePerSqm"), d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} ${t("unitKr")}` : null);
   row(t("labelDeposit"), kr(d.deposit_dkk) ?? (l.deposit?.months != null ? depositMonths(l.deposit.months) : null));
   row(t("labelPrepaidRent"), kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? maaneder(l.prepaid_rent_months) : null));
+  // The move-in total lost its key-figure tile to the fixed sets; the table is
+  // where the summed figure lives now.
+  row(t("labelAtMoveIn"), kr(d.move_in_cost_dkk));
   row(t("labelSize"), l.room_sqm != null ? `${nf.format(l.room_sqm)} ${t("unitSqm")}` : null);
   row(
     t(HOME_SQM_LABEL[d.dwelling] ?? "labelWholeHome"),
@@ -1583,7 +1539,7 @@ function render(l) {
   // the gallery is where back and del live — so it is rendered even when
   // there is no photograph to put in it.
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
-  main.append(gallery(images, l, d));
+  main.append(gallery(images));
 
   const head = el("div", "head");
   head.append(el("h1", null, d.title || l.title || t("untitledListing")));
