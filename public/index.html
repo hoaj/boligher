@@ -1923,6 +1923,10 @@
      the same presets, the same two free dates, the same 34px pills. Copied
      rather than shared, because this page makes no external requests. */
   .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  /* Only when the bar sits inside the card, under the curve: the svg's x-labels
+     end at its bottom edge, so without this the pills stand on the axis. Parked
+     in #chart the grid's own gap already provides the air. */
+  .panel .picks { margin-top: 14px; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   /* Weight is constant and only colour changes on the current choice: a button
      that turns bold when picked widens, and the row of them shuffles underfoot. */
