@@ -243,6 +243,8 @@ export type GroupPeriod = {
    */
   paidUsablePosts: number;
   paidUsableListings: number;
+  /** Stored, clamped the same way — the numerator a new-share of `fetched` needs. */
+  paidStored: number;
 };
 
 type FunnelRow = {
@@ -315,6 +317,7 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
         runs: 0,
         paidUsablePosts: 0,
         paidUsableListings: 0,
+        paidStored: 0,
       };
       byUrl.set(url, entry);
     }
@@ -333,6 +336,7 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
     const window = clampedByUrl.get(row.group_url);
     entry.paidUsablePosts = window?.usable_posts ?? 0;
     entry.paidUsableListings = window?.usable_listings ?? 0;
+    entry.paidStored = window?.stored ?? 0;
   }
   return { groups: [...byUrl.values()], paidFrom };
 }

@@ -40,6 +40,19 @@ run fee cycles/day × 10 groups × $0.001 × 365           = $3.65/yr per cycle
 **One extra daily cycle across all 10 groups costs $3.65/yr.** That is the whole
 model. Everything below is arithmetic on that number.
 
+**The base term hides a second cadence-scaled cost: empty-run markers.** A run
+whose window holds nothing new still returns one dataset item — `{"error":
+"no_items"}` — and Apify bills it at the full $0.005 post rate (verified against
+`usageTotalUsd` per run, 2026-08-21: a marker-only run costs $0.006). One marker
+per quiet (group, cycle) pair means an extra daily cycle adds up to 10 markers a
+day, ~$18/yr — five times the run fee the model names. Measured 19–21 Aug, the
+markers are 63–83 of the daily `fetched` count, roughly $130/yr of the bill, and
+they are why the admin funnel's Hentet exceeds Nye: genuine re-buys of known
+posts are zero (1 post in three days), the gap is markers. They cannot be
+avoided from our side — knowing a window is empty is exactly what the run was
+started to find out — but any cadence arithmetic must count $0.006, not $0.001,
+as the price of a quiet cycle per group.
+
 There is no re-bill term any more. `FLOOR_MS` was 20 minutes until 2026-08-18
 and re-bought the ~6 minutes between itself and the actor's visibility horizon,
 about $0.93/yr per daily cycle; at zero the window opens at the watermark and
