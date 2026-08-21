@@ -452,22 +452,21 @@
   .check[hidden] { display: none; }
 
 
-  /* Sorting rides the filter bar now, so it wears the bar's own clothes: a
-     bordered pill like the circles beside it, not the quiet text box it was in
-     the list head. The width is fitted to the SELECTED option by fitSort() —
+  /* Sorting is quiet text in the count's own voice — 13px muted, no frame:
+     beside the count it reads as part of the same sentence, and in the bar a
+     third pill outranked the search it stood next to. The chevron is what says
+     it is a control. The width is fitted to the SELECTED option by fitSort() —
      a select is otherwise as wide as its widest option, which left "Dato"
      with a no-man's-land before the arrow. */
   #sort {
     min-height: 40px;
     margin: 0;
-    padding: 0 24px 0 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--ink);
+    padding: 0 18px 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
     font: inherit;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 13px;
     cursor: pointer;
     /* The UA arrow is drawn in the platform's own colour and sits too far from
        the text; this one is the token colour, tight against the word. */
@@ -476,10 +475,10 @@
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
                       linear-gradient(135deg, currentColor 50%, transparent 50%);
     background-size: 5px 5px, 5px 5px;
-    background-position: right 12px center, right 8px center;
+    background-position: right 8px center, right 4px center;
     background-repeat: no-repeat;
   }
-  #sort:hover { border-color: var(--accent); color: var(--accent); }
+  #sort:hover { color: var(--accent); }
   /* The options are painted by the platform, which does not inherit the page's
      transparent background — dark mode drew white-on-white without this. */
   #sort option { background: var(--panel); color: var(--ink); }
@@ -493,25 +492,26 @@
   /* The direction, split off the field beside it: one select carrying both axes
      could only offer the directions somebody had thought to enumerate, and it
      had a "Største først" with no smallest and a "Nyeste først" with no oldest.
-     Same quiet box as #sort — transparent until hover or focus. 44 wide against
-     the row's 36 tall, the trade the burger already makes: this is the one
-     control in the row a thumb aims at rather than reads, and both dimensions
-     clear WCAG 2.2 AA's 24px. */
+     Frameless like #sort beside it — the glyph in the count's muted voice — but
+     the box keeps 40x40: this is the one control here a thumb aims at rather
+     than reads, and both dimensions clear WCAG 2.2 AA's 24px. */
   #sortDir {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 40px;
     height: 40px;
-    margin: 0;
+    /* The glyph is centred in its 40px target, which parks it 14px inside the
+       box; the negative margin closes that dead air so the pair reads as one
+       phrase, while the target keeps its full width. */
+    margin: 0 0 0 -8px;
     padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--ink);
+    border: 0;
+    background: none;
+    color: var(--muted);
     cursor: pointer;
   }
-  #sortDir:hover { border-color: var(--accent); color: var(--accent); }
+  #sortDir:hover { color: var(--accent); }
   #sortDir svg { width: 12px; height: 14px; }
   /* The arrow points the way the list runs, so the state is on screen and not
      only in the button's name. */
@@ -3752,11 +3752,11 @@ function setSort(value) {
 function fitSort() {
   const label = sortEl.selectedOptions[0]?.textContent ?? "";
   const probe = el("span", null, label);
-  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:600 14px " +
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:400 13px " +
     getComputedStyle(sortEl).fontFamily;
   document.body.append(probe);
-  // Text plus the pill's own padding (14 left, 24 right for the arrow).
-  sortEl.style.width = `${Math.ceil(probe.getBoundingClientRect().width) + 40}px`;
+  // Text plus the box's own padding (2 left, 18 right for the arrow).
+  sortEl.style.width = `${Math.ceil(probe.getBoundingClientRect().width) + 20}px`;
   probe.remove();
 }
 
