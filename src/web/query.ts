@@ -1,10 +1,18 @@
 import { sql } from "../db/pg";
 import { FRESH_DAYS } from "../config";
+import { kommuneFor } from "../derive";
 import { sha256Hex } from "../runner";
 import { NEIGHBORHOODS } from "../schema";
 
 export interface Filters {
   neighborhoods: string[];
+  /**
+   * Whole municipalities, stored as ONE value each ("København") and expanded
+   * to their member områder at query time through kommuneFor() — so a søgning
+   * saved on the kommune starts matching a new bydel the day the schema gains
+   * one, which a stored list of neighborhood= values never could.
+   */
+  kommuner: string[];
   /** Legacy wire parameter; the panel writes `forms` now. Still honoured so old links keep filtering. */
   types: string[];
   /**
@@ -64,6 +72,7 @@ export interface Filters {
 
 export const DEFAULT_FILTERS: Filters = {
   neighborhoods: [],
+  kommuner: [],
   types: [],
   forms: [],
   dwellings: [],
@@ -149,6 +158,7 @@ export function parseFilters(url: URL): Filters {
   return {
     ...DEFAULT_FILTERS,
     neighborhoods: list("neighborhood"),
+    kommuner: list("kommune"),
     types: list("type"),
     forms: list("form"),
     // The panel's "Kollektiv/kollegie" tick is sugar for two dwelling values;
@@ -199,6 +209,7 @@ export function serializeFilters(f: Filters): string {
   } else {
     for (const value of dwellings) p.append("dwelling", value);
   }
+  for (const value of f.kommuner) p.append("kommune", value);
   for (const value of f.neighborhoods) p.append("neighborhood", value);
   for (const value of f.furnishing) p.append("furnishing", value);
   for (const value of f.cpr) p.append("cpr", value);
@@ -451,7 +462,17 @@ function listingWhere(
   };
   // Neighborhood and record_type have no unknown token: a listing with no
   // neighborhood is already out of scope, and record_type is the scope gate.
-  oneOf("l.neighborhood", f.neighborhoods);
+  // A kommune value expands to its member områder HERE, at query time, so the
+  // stored filter is one word and follows the schema. An unknown kommune
+  // expands to itself and matches nothing — the same answer an unknown
+  // neighborhood= gives.
+  oneOf("l.neighborhood", [...new Set([
+    ...f.neighborhoods,
+    ...f.kommuner.flatMap((kommune) => {
+      const members = NEIGHBORHOODS.filter((name) => kommuneFor(name) === kommune);
+      return members.length ? members : [kommune];
+    }),
+  ])]);
   oneOf("l.record_type", f.types);
   // No unknown escape: the sidebar prints a count beside "Kun kollektiv/
   // kollegie", and the escape made that 32 return 62 — every home whose
@@ -1051,7 +1072,9 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
   // twice with two different numbers, and neither could be delivered by the one
   // control that clears them together.
   { key: "forms", clear: () => ({ forms: [], types: [], dwellings: [] }) },
-  { key: "neighborhoods", clear: () => ({ neighborhoods: [] }) },
+  // One entry for the whole place axis: the panel's Område fieldset writes
+  // both kommune= and neighborhood=, so they relax as one.
+  { key: "neighborhoods", clear: () => ({ neighborhoods: [], kommuner: [] }) },
   { key: "rent", clear: () => ({ rentMin: null, rentMax: null }) },
   { key: "sqm", clear: () => ({ roomSqmMin: null, roomSqmMax: null }) },
   { key: "availableFrom", clear: () => ({ availableFrom: null }) },
@@ -1066,7 +1089,7 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
 export const isActive = (f: Filters, key: string): boolean => {
   switch (key) {
     case "forms": return f.forms.length > 0 || f.types.length > 0 || f.dwellings.length > 0;
-    case "neighborhoods": return f.neighborhoods.length > 0;
+    case "neighborhoods": return f.neighborhoods.length > 0 || f.kommuner.length > 0;
     case "rent": return f.rentMin !== null || f.rentMax !== null;
     case "sqm": return f.roomSqmMin !== null || f.roomSqmMax !== null;
     case "availableFrom": return f.availableFrom !== null;

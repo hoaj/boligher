@@ -1938,6 +1938,7 @@ function criteriaChips(query) {
   for (const value of p.getAll("type")) chips.push(chipOf(TYPE_LABEL, value));
   if (p.get("shared") === "1") chips.push(t("chipShared"));
   for (const value of p.getAll("dwelling")) chips.push(value);
+  for (const value of p.getAll("kommune")) chips.push(value);
   for (const value of p.getAll("neighborhood")) chips.push(value);
   for (const value of p.getAll("furnishing")) chips.push(chipOf(FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(CPR_LABEL, value));

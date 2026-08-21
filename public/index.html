@@ -344,35 +344,35 @@
      stand at the top and the søgefelt is the short way to the rest. */
   #hoods .check { padding: 9px 12px; border-bottom: 1px solid var(--line); }
   #hoods .check:last-child { border-bottom: 0; }
-  /* A kommune with several områder is a fold in the same list: its summary is
-     the kommune's row, "Hele kommunen" the first tick inside, its områder
-     under that. A closed <details> keeps its children in the DOM, so
-     currentParams() still reads a fold nobody opened. */
-  .hood-group { margin-block: 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-  .hood-group[open] { border-color: var(--line-strong); }
-  .hood-group > summary {
-    display: flex;
+  /* Every kommune is the SAME row — checkbox, name, count — whether it has
+     områder under it or not, and whatever state those områder are in. The one
+     with several carries a chevron button beside the row that unfolds them; the
+     button only shows the list, it says nothing about the row's own state. */
+  .hood-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+  #hoods .hood-row .check { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+  .hood-open {
+    flex: none;
+    display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 11px 12px;
-    font-size: 14px;
-    font-weight: 600;
+    justify-content: center;
+    width: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: none;
+    color: var(--muted);
     cursor: pointer;
-    list-style: none;
   }
-  .hood-group > summary::-webkit-details-marker { display: none; }
-  .hood-group > summary::marker { content: ""; }
-  .hood-group > summary svg { flex: none; width: 16px; height: 16px; color: var(--muted); transition: transform 0.15s; }
-  .hood-group[open] > summary svg { transform: rotate(180deg); }
-  .hood-group-n {
-    margin-left: auto;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--faint);
-    font-variant-numeric: tabular-nums;
-  }
-  #hoods .hood-group .check { border-bottom: 0; border-top: 1px solid var(--line); }
-  .hood-all span:not(.count) { font-weight: 600; }
+  .hood-open svg { width: 16px; height: 16px; transition: transform 0.15s; }
+  .hood-open:hover { color: var(--ink); }
+  .hood-open[aria-expanded="true"] svg { transform: rotate(180deg); }
+  /* The unfolded områder, indented one checkbox under their kommune. The
+     container carries the closing hairline, because its own last row gives
+     one up to #hoods .check:last-child. */
+  #hoods .hood-subs .check { padding-left: 37px; }
+  .hood-subs { border-bottom: 1px solid var(--line); }
+  .hood-subs[hidden] { display: none; }
   /* The picked områder, above the list: they are the same checkboxes' state
      read back, and pressing a chip unticks the one box it names. */
   .hood-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
@@ -5433,9 +5433,9 @@ const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name,
 /**
  * Kommune per område, mirrored from KOMMUNE in src/derive.ts: only the names
  * whose kommune differs from the name itself — every other name IS its
- * kommune. The list groups on this, so "Hele kommunen" is a tick over the same
- * neighborhood values the server already filters on: no new query parameter,
- * and every stored søgning keeps matching.
+ * kommune. The list groups on this, and a multi-område kommune's own tick is
+ * stored as ONE `kommune=` value, which the server expands to its member
+ * områder at query time (see kommuneFor in src/derive.ts).
  */
 const KOMMUNE_OF = {
   "Indre By": "København", "Christianshavn": "København", "Vesterbro": "København",
@@ -5447,35 +5447,44 @@ const KOMMUNE_OF = {
 };
 const kommuneOf = (name) => KOMMUNE_OF[name] ?? name;
 
+const kommuneBox = (name, count, isChecked) => facetBox("kommune", name, name, count, isChecked);
+
 /**
- * A kommune with more than one område folds out: "Hele kommunen" first, then
- * its områder. The master tick carries NO name — currentParams() live-queries
- * input[name="neighborhood"], and a named twin would append a bogus value — it
- * only drives the child boxes, which stay the one copy every reader counts.
- * Its state is derived back from the children in syncHoods(), so every path
- * that ticks or clears an område settles it too.
+ * A kommune with more than one område: the same row every kommune gets — its
+ * OWN checkbox, one stored kommune= value — plus a chevron that unfolds the
+ * member områder for narrower picks. The row never changes with what is ticked
+ * below it: the kommune box is a filter of its own, not a readout of its
+ * children. A single-område kommune needs none of this — its plain
+ * neighborhood row IS the whole kommune, and stays the wire value old links
+ * and gemte søgninger carry.
  */
-function kommuneFold(kommune, members, counts, wanted) {
-  const fold = document.createElement("details");
-  fold.className = "hood-group";
-  fold.dataset.kommune = kommune;
-  const cap = el("summary");
-  cap.append(svgIcon("chev"), el("span", "hood-group-name", kommune), el("span", "hood-group-n"));
-  fold.append(cap);
+function kommuneGroup(kommune, members, counts, wanted, wantedKommuner) {
+  const group = el("div", "hood-group");
+  group.dataset.kommune = kommune;
 
-  const all = el("label", "check hood-all");
-  const master = document.createElement("input");
-  master.type = "checkbox";
-  master.addEventListener("input", () => {
-    for (const box of fold.querySelectorAll('input[name="neighborhood"]')) box.checked = master.checked;
-    syncHoods();
+  const row = el("div", "hood-row");
+  const total = members.reduce((sum, name) => sum + (counts.get(name) ?? 0), 0);
+  row.append(kommuneBox(kommune, total, wantedKommuner.includes(kommune)));
+  const open = el("button", "hood-open");
+  open.type = "button";
+  open.setAttribute("aria-expanded", "false");
+  // Static, not data-t-aria: the label carries a name, and setLang() reloads
+  // the page anyway.
+  open.setAttribute("aria-label", t("hoodOpenAria", { name: kommune }));
+  open.append(svgIcon("chev"));
+  row.append(open);
+  group.append(row);
+
+  const subs = el("div", "hood-subs");
+  subs.hidden = true;
+  for (const name of members) subs.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+  group.append(subs);
+
+  open.addEventListener("click", () => {
+    subs.hidden = !subs.hidden;
+    open.setAttribute("aria-expanded", String(!subs.hidden));
   });
-  all.append(master, tEl("span", null, "hoodAllMuni"),
-    el("span", "count", nf.format(members.reduce((sum, name) => sum + (counts.get(name) ?? 0), 0))));
-  fold.append(all);
-
-  for (const name of members) fold.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
-  return fold;
+  return group;
 }
 
 /**
@@ -5487,7 +5496,7 @@ function kommuneFold(kommune, members, counts, wanted) {
 function renderHoodChips() {
   const row = $("#hoodChips");
   if (!row) return;
-  row.replaceChildren(...checked("neighborhood").map((input) => {
+  row.replaceChildren(...[...checked("kommune"), ...checked("neighborhood")].map((input) => {
     const chip = el("button", "hood-chip");
     chip.type = "button";
     chip.setAttribute("aria-label", t("removeHood", { name: input.value }));
@@ -5538,30 +5547,31 @@ function hoodSheetTop() {
  * Narrow the list to the typed word. Rows, not names: hiding a checkbox
  * leaves it checked and readable, so a filtered view can never drop an område
  * the URL or a chip is holding. A kommune's own name matches for everything
- * inside its fold — "københavn" must surface Nørrebro, not an empty list.
+ * under it — "københavn" must surface Nørrebro, not an empty list.
  */
 function filterHoods(term) {
   const needle = term.trim().toLowerCase();
   let any = false;
   for (const node of $("#hoods").children) {
     if (node.classList.contains("hood-group")) {
-      const foldHit = !needle || node.dataset.kommune.toLowerCase().includes(needle);
+      const kommuneHit = !needle || node.dataset.kommune.toLowerCase().includes(needle);
       let hits = 0;
-      for (const box of node.querySelectorAll('input[name="neighborhood"]')) {
-        const hit = foldHit || box.value.toLowerCase().includes(needle);
+      for (const box of node.querySelectorAll('.hood-subs input[name="neighborhood"]')) {
+        const hit = kommuneHit || box.value.toLowerCase().includes(needle);
         box.closest(".check").hidden = !hit;
         if (hit) hits += 1;
       }
-      // "Hele kommunen" ticks boxes a narrowed view may be hiding, so it only
-      // stands while the whole kommune is the match.
-      node.querySelector(".hood-all").hidden = Boolean(needle) && !foldHit;
-      node.hidden = Boolean(needle) && !hits;
-      // A typed word opens what it found; an emptied box leaves the fold as
-      // the reader had it rather than shutting one they opened by hand.
-      if (needle) node.open = true;
-      any = any || hits > 0;
+      node.hidden = !kommuneHit && !hits;
+      // A word that only hits områder unfolds them; the kommune's own name is
+      // answer enough by itself, and an emptied box leaves the list as the
+      // reader had it rather than shutting what they opened by hand.
+      if (needle && !kommuneHit && hits) {
+        node.querySelector(".hood-subs").hidden = false;
+        node.querySelector(".hood-open").setAttribute("aria-expanded", "true");
+      }
+      any = any || kommuneHit || hits > 0;
     } else {
-      const box = node.querySelector?.('input[name="neighborhood"]');
+      const box = node.querySelector?.('input[name="neighborhood"], input[name="kommune"]');
       if (!box) continue;
       const hit = !needle || box.value.toLowerCase().includes(needle);
       node.hidden = !hit;
@@ -5573,26 +5583,18 @@ function filterHoods(term) {
 }
 
 /**
- * One writer for everything about the list that is not a place name: the chips
- * above it, each fold's numbers and its master tick. The numbers are the
- * fold's own boxes counted — ticked, present, and what they hold between them
- * — so the line cannot drift from the boxes under it. `reopen` is only passed
- * when the list was just built: a reader who opened a fold to look around must
- * not have it shut under them by the next tick.
+ * The chips above the list and — only when the list was just built — which
+ * kommuner stand unfolded: one holding a ticked område opens, so a shared link
+ * shows what it selected. Nothing else is derived: the kommune rows read the
+ * same whatever their områder hold, which is the point of them.
  */
 function syncHoods(options = {}) {
   renderHoodChips();
-  for (const fold of document.querySelectorAll(".hood-group")) {
-    const boxes = Array.from(fold.querySelectorAll('input[name="neighborhood"]'));
-    const on = boxes.filter((input) => input.checked).length;
-    const total = boxes.reduce((sum, input) => sum + (hoodCounts.get(input.value) ?? 0), 0);
-    fold.querySelector(".hood-group-n").textContent = on
-      ? t("hoodGroupPicked", { on, n: boxes.length, total: nf.format(total) })
-      : t("hoodGroupCount", { n: boxes.length, noun: t("nounAreas"), total: nf.format(total) });
-    const master = fold.querySelector(".hood-all input");
-    master.checked = on > 0 && on === boxes.length;
-    master.indeterminate = on > 0 && on < boxes.length;
-    if (options.reopen) fold.open = on > 0;
+  if (!options.reopen) return;
+  for (const group of document.querySelectorAll(".hood-group")) {
+    const on = Boolean(group.querySelector(".hood-subs input:checked"));
+    group.querySelector(".hood-subs").hidden = !on;
+    group.querySelector(".hood-open").setAttribute("aria-expanded", String(on));
   }
 }
 
@@ -5668,6 +5670,7 @@ function renderRentHist(rent) {
 async function loadFacets(boot) {
   const box = $("#hoods");
   const wanted = boot.getAll("neighborhood").filter(Boolean);
+  const wantedKommuner = boot.getAll("kommune").filter(Boolean);
   try {
     const res = await fetch("/api/facets", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -5703,12 +5706,13 @@ async function loadFacets(boot) {
     }
 
     // Grouped by kommune, and ONLY the kommuner the corpus currently holds
-    // opslag in — plus any the URL or a gemt søgning is holding an område of,
-    // because a box that vanished would strip that filter on the first
-    // replaceState. Kommuner sort by how much they hold, likely picks at the
-    // top; so do the områder inside a fold. A kommune with one område (most of
-    // them) is a plain row — the row IS "hele kommunen" — and one with several
-    // folds out with a master tick for the whole kommune.
+    // opslag in — plus any the URL or a gemt søgning is holding, because a box
+    // that vanished would strip that filter on the first replaceState.
+    // Kommuner sort by how much they hold, likely picks at the top; so do the
+    // områder under one. A kommune with one område (most of them) is a plain
+    // neighborhood row — the row IS the whole kommune, in the wire spelling old
+    // links carry — and one with several gets its own kommune= tick with the
+    // områder folded beneath.
     const byKommune = new Map();
     for (const name of names) {
       const key = kommuneOf(name);
@@ -5717,21 +5721,33 @@ async function loadFacets(boot) {
     }
     const weight = (members) => members.reduce((sum, name) => sum + (counts.get(name) ?? 0), 0);
     const shown = [...byKommune.entries()]
-      .filter(([, members]) => weight(members) > 0 || members.some((name) => wanted.includes(name)))
+      .filter(([kommune, members]) =>
+        weight(members) > 0
+        || wantedKommuner.includes(kommune)
+        || members.some((name) => wanted.includes(name)))
       .sort((a, b) => weight(b[1]) - weight(a[1]) || a[0].localeCompare(b[0], "da"));
     for (const [kommune, members] of shown) {
-      if (members.length === 1) {
-        box.append(hoodBox(members[0], counts.get(members[0]) ?? 0, wanted.includes(members[0])));
+      if (members.length === 1 && members[0] === kommune) {
+        box.append(hoodBox(kommune, counts.get(kommune) ?? 0, wanted.includes(kommune)));
         continue;
       }
       members.sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, "da"));
-      box.append(kommuneFold(kommune, members, counts, wanted));
+      box.append(kommuneGroup(kommune, members, counts, wanted, wantedKommuner));
+    }
+    // A kommune= value only a hand-written URL carries (a single-område
+    // kommune ticks as neighborhood= here) still needs a box, or the first
+    // replaceState would strip it.
+    for (const name of wantedKommuner) {
+      if (!box.querySelector(`input[name="kommune"][value="${CSS.escape(name)}"]`)) {
+        box.append(kommuneBox(name, null, true));
+      }
     }
     syncHoods({ reopen: true });
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(tEl("p", "hint", "hoodsLoadFailed"));
+    for (const name of wantedKommuner) box.append(kommuneBox(name, null, true));
     for (const name of wanted) box.append(hoodBox(name, null, true));
     // The chips above are the only thing still saying what the filter holds
     // when the folds could not be built.

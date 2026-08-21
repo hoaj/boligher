@@ -571,7 +571,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  * otherwise widen the agent to the whole corpus and mail everything.
  */
 const AGENT_QUERY_KEYS = new Set([
-  "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "cpr", "gender",
+  "form", "type", "dwelling", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender",
   "rentMin", "rentMax", "roomSqmMin", "roomSqmMax",
   "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
@@ -711,6 +711,9 @@ function defaultAgentName(f: Filters): string {
   } else {
     parts.push(...dwellings);
   }
+  // Proper nouns both, in the panel's own order: kommuner stand before the
+  // single områder, exactly as composedAgentName() spells the chips.
+  parts.push(...f.kommuner);
   parts.push(...f.neighborhoods);
   for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
   for (const value of f.cpr) parts.push(CPR_LABEL[value] ?? value);

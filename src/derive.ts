@@ -19,6 +19,10 @@ const KOMMUNE: Partial<Record<Neighborhood, string>> = {
   Hellerup: "Gentofte", Skovlunde: "Ballerup",
 };
 
+/** The same lookup for a single name — the `kommune=` filter expands through it. */
+export const kommuneFor = (neighborhood: Neighborhood): string =>
+  KOMMUNE[neighborhood] ?? neighborhood;
+
 /**
  * Neighborhoods we consider "greater Copenhagen" for the in-scope gate.
  * Exported for the udlejer form: its område dropdown offers exactly these, so
