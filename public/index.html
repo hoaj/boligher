@@ -67,30 +67,19 @@
      emphasis, only the colour, which is why it is reset. */
   .wordmark i { color: var(--accent); font-style: normal; }
 
-  /* One city, so the control names it and the sheet explains the rest. 32px to
-     sit in the header's own band; the chevron is the only promise it makes. */
+  /* One city, said as plain text. No border, no chevron, no hover: nothing may
+     suggest the city can be changed — Copenhagen is the coverage, full stop. */
   .city {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     height: 32px;
-    min-height: 0;
-    padding: 0 9px 0 8px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
     font-size: 14px;
     font-weight: 600;
+    color: var(--muted);
     white-space: nowrap;
-    cursor: pointer;
   }
-  .city:hover { border-color: var(--accent); color: var(--accent); }
   .city svg { flex: none; width: 15px; height: 15px; }
-  .city svg:first-child { color: var(--accent); }
-  .city .chev { width: 13px; height: 13px; color: var(--muted); }
-  .city:hover .chev { color: inherit; }
 
   /* The glyph buttons in the header — bookmark today, and the shape any other
      would take. A full 44px thumb target, with the block margins handing the
@@ -134,6 +123,9 @@
     font-variant-numeric: tabular-nums;
   }
   .hdr-badge[hidden] { display: none; }
+  /* All the row's slack gathers ahead of the bookmark, so it, the burger and
+     the account cluster land together at the RIGHT edge on every width. */
+  #savedBtn { margin-left: auto; }
   /* Two clusters, and the header holds nothing else: what the site shows
      (.view-nav) and what the visitor owns (.user-nav). Above 860px the auto
      margin sits on the first of them, so all the slack gathers ahead of the
@@ -165,19 +157,25 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 7px;
     min-width: 38px;
     /* 32, the floor for the page's own chrome: at 28 the two view buttons were
        the smallest targets on the page. With the rail's 2px padding the cluster
        is 36px tall, which is the height the count and the sort beside it are. */
     height: 32px;
-    padding: 0;
+    padding: 0 12px;
     border: 0;
     border-radius: 999px;
     background: none;
     color: var(--muted);
+    font: inherit;
+    font-size: 13px;
     cursor: pointer;
   }
   .view-nav button svg { width: 17px; height: 17px; }
+  /* The word beside the icon is what says the two swap; it folds away on a
+     phone (see the narrow tier), where aria-label and title keep the name. */
+  .view-nav .view-word { white-space: nowrap; }
   .view-nav button:hover { color: var(--ink); }
   /* The cluster carries the popover attribute at every width, because the
      attribute is markup and cannot be media-queried — but above 860px it is
@@ -205,9 +203,11 @@
   }
   /* Until /api/me answers it holds nothing — and both its items are rendered
      in one pass, so the "Log ind"/"Konto" swap never drags Opret lejemål
-     sideways the way a separately-painted cluster did. An empty flex box would
-     still take the header's gap and paint its rule, so it is folded away. */
-  .user-nav:empty { display: none; }
+     sideways the way a separately-painted cluster did. The box keeps its width
+     while empty rather than folding away: folding is what made the bookmark
+     jump left when the answer landed. The hairline waits with the content. */
+  #userNav { min-width: 176px; justify-content: flex-end; }
+  .user-nav:empty { border-color: transparent; }
   /* Plain text links, same voice as the admin header nav — no frame. */
   .user-nav a,
   .user-nav button,
@@ -393,48 +393,14 @@
      size control and everything below them jumped 208px on first paint. */
   /* The list is empty until /api/facets answers, so the room is reserved rather
      than found — without it everything below jumped 208px on first paint. */
-  #hoods { display: grid; gap: 4px; min-height: 208px; align-content: start; }
-  /* One fold per part of town rather than 46 rows in postnummer order: a reader
-     knows "Nørrebro or Vesterbro" long before they know 2200, and the flat list
-     made picking two brokvarterer a scan of every kommune in Storkøbenhavn. A
-     group opens when it holds a tick, so a shared link shows what it selected
-     without a press. Every box stays in the DOM either way — a closed <details>
-     keeps its children — so currentParams() still reads a fold nobody opened. */
-  .hood-group { border: 1px solid var(--line); border-radius: var(--radius-sm); }
-  .hood-group[open] { border-color: var(--line-strong); }
-  .hood-group > summary {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 12px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  /* Both spellings of the disclosure triangle, because the chevron beside the
-     name is the one that turns with the fold. */
-  .hood-group > summary::-webkit-details-marker { display: none; }
-  .hood-group > summary::marker { content: ""; }
-  .hood-group > summary svg {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    color: var(--muted);
-    transition: transform 0.12s ease;
-  }
-  .hood-group[open] > summary svg { transform: rotate(180deg); }
-  .hood-group-n {
-    margin-left: auto;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--faint);
-    font-variant-numeric: tabular-nums;
-  }
-  .hood-group[open] .hood-group-n { color: var(--accent); }
-  .hood-group .check { padding: 9px 12px; border-top: 1px solid var(--line); }
-  /* The picked områder, above the folds that hold them: with five groups closed
-     there is otherwise nothing on screen saying what the filter is set to. */
+  #hoods { display: grid; gap: 2px; min-height: 208px; align-content: start; }
+  /* One flat list, no folds: områder are never categorised — the søgefelt above
+     is the short way to one, and the list is sorted by how much each name
+     holds, so the likely picks stand at the top. */
+  #hoods .check { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  #hoods .check:last-child { border-bottom: 0; }
+  /* The picked områder, above the list: they are the same checkboxes' state
+     read back, and pressing a chip unticks the one box it names. */
   .hood-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
   .hood-chips:empty { display: none; }
   /* In the sheet the whole body scrolls, and the chips are the one thing in it
@@ -480,22 +446,6 @@
   .hood-city-name { font-size: 14px; font-weight: 600; color: var(--accent); }
   .hood-city-note { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
   .hood-city-note:empty { display: none; }
-  /* A link's underline on a 44px target: it leaves the sheet for another one,
-     which is a heavier press than the ticks below it. */
-  .hood-city-change {
-    flex: none;
-    min-height: 44px;
-    padding: 0 2px;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
   .hood-search {
     display: flex;
     align-items: center;
@@ -538,37 +488,34 @@
   .check[hidden] { display: none; }
 
 
-  /* Sorting is not filtering, and it is not a headline either: four segmented
-     pills at the top of the panel gave the least consequential control on the
-     page the most weight in it. It reads at the count's own size and colour so
-     the two together are one quiet line about the list — the frame appears on
-     hover and focus, where a control has to say it is one. 36px, not the page's
-     44px floor: it shares a row with the chips and the count, which are both
-     36px, and a taller box would sit off their centerline. Still well over
-     WCAG 2.2 AA's 24px target minimum. */
+  /* Sorting rides the filter bar now, so it wears the bar's own clothes: a
+     bordered pill like the circles beside it, not the quiet text box it was in
+     the list head. The width is fitted to the SELECTED option by fitSort() —
+     a select is otherwise as wide as its widest option, which left "Dato"
+     with a no-man's-land before the arrow. */
   #sort {
-    min-height: 36px;
+    min-height: 40px;
     margin: 0;
-    padding: 0 22px 0 6px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--muted);
+    padding: 0 24px 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
     /* The UA arrow is drawn in the platform's own colour and sits too far from
-       the text at this size; this one is the token colour and the box is padded
-       for it. */
+       the text; this one is the token colour, tight against the word. */
     -webkit-appearance: none;
     appearance: none;
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
                       linear-gradient(135deg, currentColor 50%, transparent 50%);
     background-size: 5px 5px, 5px 5px;
-    background-position: right 10px center, right 6px center;
+    background-position: right 12px center, right 8px center;
     background-repeat: no-repeat;
   }
-  #sort:hover { border-color: var(--line-strong); color: var(--ink); }
+  #sort:hover { border-color: var(--accent); color: var(--accent); }
   /* The options are painted by the platform, which does not inherit the page's
      transparent background — dark mode drew white-on-white without this. */
   #sort option { background: var(--panel); color: var(--ink); }
@@ -590,37 +537,25 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
+    min-width: 40px;
+    height: 40px;
     margin: 0;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--muted);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
     cursor: pointer;
   }
-  #sortDir:hover { border-color: var(--line-strong); color: var(--ink); }
+  #sortDir:hover { border-color: var(--accent); color: var(--accent); }
   #sortDir svg { width: 12px; height: 14px; }
   /* The arrow points the way the list runs, so the state is on screen and not
      only in the button's name. */
   #sortDir[data-dir="asc"] svg { transform: rotate(180deg); }
-  /* Nothing to reorder on the curve, and its own period control is elsewhere.
-     The two-week count goes with it: the curve carries its own "N opslag med
-     pris i perioden", counted over the period the reader chose and including
-     the expired opslag the list cannot show — so beside it the list's count was
-     a second, smaller, contradictory number for the same picture. The chips
-     stay: they are what the curve is filtered by. On a phone the toolbar's
-     second row would then be empty, so the break that makes it goes too. */
-  body.view-priser .sort-group,
-  body.view-priser .summary { display: none; }
-  /* The view switch is the way back off the curve and lives in the cluster the
-     count just left, so it may never be folded away with it. */
-  body.view-priser .view-nav { display: flex; }
-
-  /* The toolbar used to fold away entirely on an unfiltered curve, when the
-     chips were its only possible content above 861px. It now carries the switch
-     back to the list, so folding it would strand the reader on the curve. */
+  /* Nothing around the content may change with the view: the bar, the count
+     and the switch are identical on the grid and the curve, so swapping back
+     and forth moves nothing. The curve's own period count lives inside its
+     card and does not replace the list's count. */
 
   /* Område used to cap itself at 208px and scroll inside its own box, which was
      the 280px panel's arrangement. The panel is a hidden host now: the fieldset
@@ -1003,7 +938,40 @@
     background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
-  /* The two round controls. 44px is the thumb floor; the row is 60 tall on a
+  /* The search field, a real input in the bar. It is the row's one elastic
+     item; everything beside it is a fixed control. Capped on a desktop so the
+     row reads as controls, not a headline-wide box. */
+  .fb-search {
+    /* basis 0, not auto: with auto the input's intrinsic ~220px made the
+       four-control row wrap on a 360px phone instead of the field giving way. */
+    flex: 1 1 0;
+    min-width: 110px;
+    max-width: 320px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--panel);
+    cursor: text;
+  }
+  .fb-search:focus-within { border-color: var(--accent); }
+  .fb-search > svg { flex: none; width: 17px; height: 17px; color: var(--muted); }
+  /* 16px, or iOS zooms the page the moment the field takes focus. */
+  .fb-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-field);
+  }
+  .fb-search input:focus { outline: none; }
+  /* The round controls. 44px is the thumb floor; the row is 60 tall on a
      phone so they have somewhere to be missed into. */
   .fb-circle {
     position: relative;
@@ -1062,24 +1030,6 @@
   .fb-reset[hidden] { display: none; }
   /* Full width, so it lands under the pills rather than beside them. */
   .editbar { flex: 1 0 100%; }
-
-  /* The one action in row B. Worded where there is room; a glyph with its name
-     on aria-label where there is not — the row is a single line at every width
-     and two words would push the sorting off it. */
-  .chip.save { flex: none; gap: 6px; padding: 4px 12px; white-space: nowrap; }
-  .chip.save svg { flex: none; width: 15px; height: 15px; }
-  @media (max-width: 860px) {
-    .chip.save { padding: 4px 9px; }
-    .chip.save .save-word {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
 
   /* The changed-saved-søgning strip: the filter bar's second row, shown only
      while there is something to save or undo. Ochre, not accent: green means
@@ -1147,36 +1097,6 @@
   /* The naming row inside the sheet: no frame of its own, because the sheet is
      the frame. It kept a border and a background while it lived in the panel. */
   .sheet-body #agentForm { margin: 0; padding: 0 0 10px; border: 0; background: none; }
-
-  /* The city sheet. Rows, not buttons: only one of them is real, and a control
-     that cannot be pressed should not look pressable. */
-  .city-lede { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
-  .city-list { display: flex; flex-direction: column; gap: 8px; }
-  .city-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 13px 14px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    color: var(--faint);
-  }
-  .city-row.on {
-    border: 2px solid var(--accent);
-    padding: 12px 13px;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .city-name { flex: none; font-size: 15px; font-weight: 600; }
-  .city-row.on .city-name { color: var(--accent); }
-  .city-note { flex: 1 1 auto; font-size: 12px; }
-  .city-row svg { flex: none; width: 18px; height: 18px; }
-  .city-link {
-    display: inline-block;
-    margin: 14px 0 4px;
-    font-size: 13px;
-    font-weight: 600;
-  }
 
   /* ---------- søgeforslag ---------- */
 
@@ -1247,43 +1167,9 @@
   .suggest-hint svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--faint); }
   .suggest-hint span { font-size: 12px; line-height: 1.5; color: var(--muted); }
 
-  /* ---------- the pills ---------- */
-
-  /* A group, not a value. Unset it names itself and carries a chevron; set it
-     names what it holds and carries a ✕ that is its own button. */
-  .chip.pill { gap: 6px; padding: 4px 12px; }
-  .chip.pill::after { content: none; }
-  .chip.pill svg { flex: none; width: 15px; height: 15px; }
-  .chip.pill .pill-chev { width: 13px; height: 13px; color: var(--muted); }
-  .chip.pill:hover .pill-chev { color: inherit; }
-  .chip.pill.on {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--panel);
-  }
-  .chip.pill.on:hover { color: var(--panel); filter: brightness(1.08); }
-  /* The two halves of a set pill draw one shape between them: the wrapper owns
-     nothing but the flex, so the focus ring still belongs to whichever half has
-     focus rather than to the pair. */
-  .pill-pair { flex: none; display: inline-flex; align-items: stretch; }
-  .pill-pair .chip.pill { border-radius: 999px 0 0 999px; padding-right: 8px; }
-  .pill-x {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 10px 0 4px;
-    border: 1px solid var(--accent);
-    border-left: 0;
-    border-radius: 0 999px 999px 0;
-    background: var(--accent);
-    color: var(--panel);
-    cursor: pointer;
-  }
-  .pill-x svg { width: 13px; height: 13px; }
-  .pill-x:hover { filter: brightness(1.08); }
-
-  /* One row per group in the gear's list: the name, what it currently holds,
-     and the way in. A button and not a link — it opens a sheet, it does not
-     navigate. */
+  /* One row per group in the modal's menu: the name, what it currently holds,
+     and the way in. A button and not a link — it swaps the modal's content in
+     place, it does not navigate. */
   .allrow {
     display: flex;
     align-items: center;
@@ -1440,6 +1326,9 @@
   }
   .sheet-x svg { width: 16px; height: 16px; }
   .sheet-x:hover { background: var(--accent-soft); color: var(--accent); }
+  /* .sheet-x's inline-flex outranks the UA's [hidden] rule; the back arrow is
+     only on screen while a group is, never on the menu. */
+  .sheet-back[hidden] { display: none; }
   /* The one scrolling box. Overflow lives here and not on .sheet, so the footer
      button never scrolls away from the thumb that is about to press it. */
   .sheet-body {
@@ -1468,7 +1357,12 @@
   @media (max-width: 860px) {
     .sheet {
       inset: auto 0 0;
-      max-height: calc(100dvh - var(--header-h) - 12px);
+      /* A fixed height, not a cap: the modal is ONE surface whose content
+         swaps in place, and it may never change size between the menu and a
+         group — a modal that grows and shrinks per group reads as a new modal
+         each time. */
+      height: calc(100dvh - var(--header-h) - 12px);
+      max-height: none;
       border: 0;
       border-radius: 20px 20px 0 0;
       box-shadow: 0 -6px 24px rgba(20, 24, 21, 0.18);
@@ -1488,45 +1382,8 @@
     gap: 8px 12px;
     margin: 0 0 12px;
   }
-  /* One line, always. Wrapping, this row was two to four rows deep on a phone
-     and grew with every tick — a sticky bar that eats the viewport is worse
-     than no sticky bar. It scrolls sideways instead, and the bar's height stops
-     depending on the filter count at all. No scrollbar: 8-15px of a 36px line
-     for something nobody drags, when a chip cut in half at the right edge
-     already says there is more — the same affordance Område's own scroller
-     uses. padding-block is room for the focus ring the scrollport would
-     otherwise clip, and the negative margin gives the space back to the row. */
-  .chips {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-wrap: nowrap;
-    gap: 6px;
-    overflow: auto hidden;
-    /* Or the swipe past the last chip becomes iOS's own back gesture. */
-    overscroll-behavior-x: contain;
-    padding-block: 4px;
-    margin-block: -4px;
-    scrollbar-width: none;
-  }
-  .chips::-webkit-scrollbar { display: none; }
-  .chips:empty { display: none; }
-  /* Flex items shrink by default, and a sliver of a chip is unreadable. */
-  .chips > .chip { flex: none; }
-  /* 9px top and bottom makes the single line as tall as a 36px chip, so the
-     count shares the first chip row's centerline.
-
-     It also carries the second of the row's two dividers. The bar holds three
-     kinds of thing — what you can DO to the search (Filtre, Gem søgning), what
-     is filtering it right now (the chips), and what came out of it (the count
-     and the order) — and a hairline stands at each of those two seams, not
-     between every item: five rules in a 36px row is a fence, not information.
-     Same 1px var(--line) as this bar's own border and the header's #userNav, so
-     a divider means the same thing wherever it is drawn. Neither can be left
-     hanging beside an empty neighbour: .chips is display:none while it holds
-     nothing, and .summary opens the right-hand cluster, which the price view
-     hides whole. Below 861px the cluster owns its own row and this one comes
-     off — see the narrow block. */
+  /* The count is the row's one elastic item; it ellipsises from the tail, and
+     the number is at the head. */
   .summary {
     flex: 1 1 auto;
     min-width: 0;
@@ -1557,13 +1414,8 @@
   .chip::after { content: "✕"; font-size: 11px; color: var(--muted); }
   .chip:hover { border-color: var(--accent); color: var(--accent); }
   .chip:hover::after { color: var(--accent); }
-  /* Neither a filter nor an undo: it adds rather than removes, so it drops the
-     ✕ and takes the accent that marks an action in this panel. */
-  .chip.save { padding-right: 12px; border-color: var(--accent); color: var(--accent); }
-  .chip.save::after { content: none; }
   /* .chip's display:inline-flex outranks the UA's [hidden] rule — the same trap
-     .check[hidden] and .popover[hidden] document above. This is what takes "Gem
-     søgning" off the row while there is nothing to save. */
+     .check[hidden] and .popover[hidden] document above. */
   .chip[hidden] { display: none; }
 
   /* Native <dialog>: the top layer, the focus trap, Esc and the inert page
@@ -1923,25 +1775,6 @@
   .firstrun-city > svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
   .firstrun-city-name { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
   /* 44, not the artboard's 32: it stands in the page body, not in the chrome. */
-  .firstrun-city-change {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-pill);
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .firstrun-city-change:hover { border-color: var(--accent); color: var(--accent); }
-  .firstrun-city-change svg { flex: none; width: 12px; height: 12px; color: var(--muted); }
   .firstrun-lede {
     margin: 0;
     /* Reserved in LINES: the sentence arrives with /api/facets, and without a
@@ -2161,7 +1994,9 @@
   /* No frame of its own: the panels inside bring theirs. No horizontal padding
      either — the svg is drawn at .chart-plot's clientWidth, and padding here
      would be counted twice. */
-  .chart-box { display: grid; gap: 14px; }
+  /* Room reserved before the first answer: the curve's card otherwise arrives
+     in two visible phases on the first open. */
+  .chart-box { display: grid; gap: 14px; min-height: 340px; align-content: start; }
   /* The same dim .cards.is-loading gets, off the attribute that is already set
      for the whole round trip. It now covers the tiles as well as the curve: a
      stale figure in 20px type must not look current while a new one is inflight. */
@@ -2287,26 +2122,10 @@
       overflow: visible;
       box-shadow: var(--shadow);
     }
-    /* Inside a menu there is no second menu to open: the login rows are this
-       menu's own rows, so the trigger that used to reveal them is redundant and
-       its panel unfolds in place. Their hrefs come from writeLoginHrefs(),
-       which the popover's toggle event calls — reached this way they never pass
-       through the trigger that used to write them. */
     #userNav .account { position: static; display: block; }
-    #userNav .account > button { display: none; }
-    #userNav .popover,
-    #userNav .popover[hidden] {
-      display: grid;
-      position: static;
-      min-width: 0;
-      padding: 0;
-      border: 0;
-      background: none;
-      box-shadow: none;
-    }
-    /* One row shape for all of them, .popover's own: 14px ink, full width, 44px
-       thumb targets. The header's 32px band is a row's height and has no
-       business inside a dropdown. */
+    /* One row shape for all of them: 14px ink, full width, 44px thumb targets.
+       The header's 32px band is a row's height and has no business inside a
+       dropdown. */
     .site-header #userNav a,
     .site-header #userNav button {
       width: 100%;
@@ -2352,10 +2171,25 @@
     .fb-circle { width: 44px; height: 44px; }
     .fb-circle svg { width: 19px; height: 19px; }
     .fb-badge { border-color: var(--panel); }
-    /* The words do not fit beside two circles and a rail on a 390px row, and the
-       overlay carries the same reset within reach of the same thumb. Scoped to
-       the bar: the sheet's own reset sits in a footer with room for it. */
-    .filterbar .fb-reset { display: none; }
+    /* The bar's controls rise to the 44px thumb floor, and the search field is
+       uncapped: on a phone the row is the whole width. 6px gaps, because the
+       four controls want 336 of a 360px row at 8. */
+    .filterbar { gap: 6px; }
+    .fb-search { height: 44px; max-width: none; min-width: 96px; }
+    #sort { min-height: 44px; }
+    #sortDir { min-width: 40px; height: 44px; }
+    /* Icons alone in the view switch: the words do not fit beside the count on
+       a 390px row, and aria-label plus title keep the names. */
+    .view-nav .view-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .view-nav button { padding: 0 10px; }
     /* The bar goes under the open sheet rather than beside it: the sheet is
        modal, and a rail of pills peeping out below it would be a second way in
        to a filter the reader is already inside. */
@@ -2402,7 +2236,12 @@
      the mark is its full size. */
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
-    .city { font-size: 13px; padding-inline: 7px 8px; }
+    .city { font-size: 13px; }
+    /* The one cut this tier makes: the direction arrow leaves the bar so the
+       field, the filter, the order and the bookmark hold one row down to
+       320px. The order itself survives — the select still picks the field,
+       and the default direction per field is the sensible one. */
+    #sortDir { display: none; }
     /* The one tier where row B may take two lines. Held to one, the count
        ellipsised to "3 listi…" — the noun is the half that says what the number
        counts, and losing it costs more than the 22px a second line takes. */
@@ -2467,22 +2306,16 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a></h1>
-  <!-- One city today, so the control says so and offers nothing to choose. It is
-       a button rather than a label because the sheet it opens is the answer to
-       "kommer I til min by?" — which is a real question with a real answer, and
-       the only place the site says out loud what it covers. It carries NO query
-       parameter: a city key that reached currentParams() would be refused by
-       AGENT_QUERY_KEYS on every stored søgning. -->
-  <button type="button" class="city" id="cityBtn" aria-haspopup="dialog"
-          aria-label="Storkøbenhavn — hvor boligher dækker" data-t-aria="cityAria">
+  <!-- One city, said as plain text: no chevron, no button, nothing that looks
+       like the city could be changed — only Copenhagen is covered. Where the
+       opslag come from is /grupper, linked in the footer. -->
+  <span class="city" aria-label="Storkøbenhavn — hvor boligher dækker" data-t-aria="cityAria">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       <path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>
     </svg>
     <span data-t="cityName">København</span>
-    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-         stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-  </button>
+  </span>
   <!-- The gemte søgninger, out of the filter panel and into the chrome: they are
        a place you go, not a filter you set. popover for the same reason #userNav
        is one — the top layer keeps the open panel out of the header's border box,
@@ -2735,14 +2568,8 @@
       <label class="check split"><input type="checkbox" name="gender" value="unknown" data-label="alle køn / ikke oplyst" data-t-label="chipAnyGender"><span data-t="tickAnyNotStated">Alle / ikke oplyst</span><span class="count" data-gender-count="unknown"></span></label>
     </fieldset>
 
-    <fieldset data-group="q">
-      <legend data-t="legendSearch">Søg</legend>
-      <label class="field">
-        <span data-t="freeTextLabel">Fritekst i lejemål og område</span>
-        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej" data-t-ph="freeTextPlaceholder">
-      </label>
-    </fieldset>
-
+    <!-- Fritekst has no fieldset any more: #q is a real field in the filter
+         bar, the one place the filter is typed. -->
     <fieldset data-group="view">
       <legend data-t="navView">Visning</legend>
       <!-- There is deliberately no off-switch for opslag with missing numbers:
@@ -2775,24 +2602,27 @@
   <section id="results" aria-label="Lejemål">
     <noscript><p class="notice">Siden filtrerer i browseren og kræver JavaScript.</p></noscript>
     <!-- Row A: everything that ACTS on the search. Fixed to the bottom edge on
-         a phone, where the thumb already is and where the sheets it opens come
+         a phone, where the thumb already is and where the modal it opens comes
          up from; sticky under the header above 861px, where there is no thumb
-         and the mouse is already at the top. Two circles and a rail of pills:
-         the search, the way into all the filters, and one pill per group that
-         is set — a set pill IS the chip, so nothing scrolls off that the row
-         needed to keep. -->
+         and the mouse is already at the top. Four things, always the same four:
+         the search field, the way into all the filters, the order, and the
+         bookmark that keeps the search — so the bar never changes shape with
+         the filters or the login state. -->
     <div class="filterbar" id="filterBar">
-      <button type="button" class="fb-circle" id="searchBtn" aria-haspopup="dialog"
-              aria-label="Søg i lejemålene" data-t-aria="searchAria">
+      <!-- A real input, not a circle that opened a sheet: typing here IS the
+           fritekst filter. The one #q node on the page — groupDefs and
+           currentParams read it by id, so it must never have a twin. -->
+      <label class="fb-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" aria-hidden="true" focusable="false">
           <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
         </svg>
-      </button>
-      <!-- The way into every filter: opens the sheet in its "all groups" mode,
-           where each row names a group and what it currently holds. Was a word
-           ("Filtre") in a chip that opened a 280px column; the column is gone
-           and the badge carries the count the word used to. -->
+        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej"
+               data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria">
+      </label>
+      <!-- The way into every filter: opens the modal on its menu, where each row
+           names a group and what it currently holds; a row swaps the modal's
+           content in place. The badge carries how many groups are set. -->
       <button type="button" class="fb-circle" id="filterToggle" aria-expanded="false" aria-controls="filters"
               aria-label="Alle filtre" data-t-aria="allFiltersAria">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -2803,10 +2633,33 @@
         </svg>
         <span class="fb-badge" id="filterBadge" hidden></span>
       </button>
-      <div class="chips" id="chips"></div>
-      <!-- Spelled out only where there is room for the words; the overlay keeps
-           its own reset within reach of the thumb that is ticking. -->
-      <button type="button" class="fb-reset" id="clearFiltersWide" data-t="resetSearch">Nulstil søgning</button>
+      <!-- Sorting rides the bar rather than the list head, so the row around
+           the results is identical on the grid and the curve. Field first,
+           then the direction. -->
+      <div class="sort-group">
+        <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
+          <option value="date" data-t="sortDate">Dato</option>
+          <option value="rent" data-t="sortRent">Husleje</option>
+          <option value="sqm" data-t="sortSqm">Størrelse</option>
+        </select>
+        <button type="button" id="sortDir" data-dir="desc"
+                aria-label="Faldende rækkefølge — skift til stigende"
+                title="Faldende rækkefølge — skift til stigende">
+          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
+            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
+                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <!-- Gem søgning as the bar's bookmark: always rendered, whatever the
+           filters and whoever is logged in, so the bar never jumps. -->
+      <button type="button" class="fb-circle" id="agentSave" aria-controls="agentForm" aria-expanded="false"
+              aria-label="Gem søgning" data-t-aria="saveSearch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8v6"/><path d="M9 11h6"/>
+        </svg>
+      </button>
     </div>
 
     <!-- The second row of the same bar, and only while a saved søgning is open
@@ -2836,17 +2689,14 @@
            time. The lede's numbers are written by renderFirstRunLede() from
            /api/facets and /api/grupper; the box reserves its height so nothing
            shifts when they land. -->
+      <!-- The city as a statement, never a choice: only Copenhagen is covered,
+           so nothing here may look like it could be switched. -->
       <div class="firstrun-city">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>
         </svg>
         <span class="firstrun-city-name" data-t="cityCurrent">Storkøbenhavn</span>
-        <button type="button" class="firstrun-city-change" id="firstRunCity" aria-haspopup="dialog">
-          <span data-t="cityChange">Skift by</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-               stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
       </div>
       <p class="firstrun-lede" id="firstRunLede"></p>
       <h2 id="firstRunHead" data-t="firstRunHead">Hvad leder du efter?</h2>
@@ -2859,20 +2709,11 @@
          keep the search. -->
     <div class="listhead">
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
-      <button type="button" class="chip save" id="agentSave" aria-controls="agentForm" aria-expanded="false"
-              aria-label="Gem søgning" data-t-aria="saveSearch" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8v6"/><path d="M9 11h6"/>
-        </svg>
-        <span class="save-word" data-t="saveSearch">Gem søgning</span>
-      </button>
-      <!-- The two views, moved out of the header and in beside the count they
-           both describe: the curve is a view OF this filtered set, not a second
-           destination, and the header had no width left for two more words on a
-           390px row. Icons with names on aria-label, and aria-pressed still says
-           which one is on screen — paintChrome() writes both by id, so they take
-           data-t-aria where they used to take data-t. -->
+      <!-- The two views beside the count they both describe. Icon plus word
+           where there is room — the word is what says the two swap — and the
+           word folds away on a phone, where aria-label and title keep the
+           name. This row is identical in both views: nothing around the grid
+           or the curve may change with the switch. -->
       <nav class="view-nav" aria-label="Visning" data-t-aria="navView">
         <button type="button" id="viewList" aria-pressed="true"
                 aria-label="Lejemål" data-t-aria="navListings" title="Lejemål">
@@ -2880,6 +2721,7 @@
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="14" width="18" height="6" rx="1.6"/>
           </svg>
+          <span class="view-word" data-t="navListings">Lejemål</span>
         </button>
         <button type="button" id="viewChart" aria-pressed="false"
                 aria-label="Prisudvikling" data-t-aria="navPrices" title="Prisudvikling">
@@ -2887,34 +2729,9 @@
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M4 18.5 9 12l3.5 4L16 11l4 7.5Z"/><path d="M3 5.5h18"/>
           </svg>
+          <span class="view-word" data-t="navPrices">Prisudvikling</span>
         </button>
       </nav>
-      <!-- Two controls, one order: the field on a native select, the direction
-           on the button beside it. One select carrying both could only offer
-           the pairs somebody had enumerated — it had a "Største først" with no
-           smallest and a "Nyeste først" with no oldest — and every field it
-           gains would cost two more options. Native, because it is the one
-           control that arrives with keyboard, screen reader and a phone's own
-           picker already working, and there is nothing here a custom one would
-           add. No visible label: the two together read as the answer to
-           "sorteret hvordan?", and the row they sit in is the count they
-           order. The button's name is written by setSortDir() and ships here
-           for the default, so it is never an unlabelled glyph. -->
-      <div class="sort-group">
-        <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
-          <option value="date" data-t="sortDate">Dato</option>
-          <option value="rent" data-t="sortRent">Husleje</option>
-          <option value="sqm" data-t="sortSqm">Størrelse</option>
-        </select>
-        <button type="button" id="sortDir" data-dir="desc"
-                aria-label="Faldende rækkefølge — skift til stigende"
-                title="Faldende rækkefølge — skift til stigende">
-          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
-            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
-                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
     </div>
     <div class="cards" id="cards" tabindex="-1"></div>
     <div class="more-row" id="more"></div>
@@ -2957,6 +2774,16 @@
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
+    <!-- The way back to the menu, shown only on a group: the modal is ONE
+         surface whose content swaps in place, and this is the arrow that says
+         so. Before the icon, so Tab meets back before close. -->
+    <button type="button" class="sheet-x sheet-back" id="sheetBack" aria-label="Tilbage til alle filtre"
+            data-t-aria="backToFilters" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+      </svg>
+    </button>
     <span class="sheet-icon" id="sheetIcon" aria-hidden="true"></span>
     <h2 id="sheetTitle"></h2>
     <button type="button" class="sheet-x" id="sheetClose" aria-label="Luk" data-t-aria="closeAria">
@@ -3111,11 +2938,12 @@ const T = {
     cityGroupsLink: "En by åbner med sine boliggrupper — foreslå en",
     pillSet: "{group}: {value}",
     closeAria: "Luk",
+    backToFilters: "Tilbage til alle filtre",
     reset: "Nulstil",
     resetCount: "Ryd {n}",
     searchAria: "Søg i lejemålene",
     allFiltersAria: "Alle filtre",
-    allFilters: "Alle filtre",
+    allFilters: "Filtre",
     allAny: "Alle",
 
     navCreate: "Opret lejemål",
@@ -3149,7 +2977,10 @@ const T = {
     chipAll: "Alle lejemål",
     relaxLede: "Slip ét filter, så er der noget at se med det samme.",
     relaxWithout: "Uden {what}",
+    /* Ental og flertal er ens på dansk; engelsk skiller dem — samme greb som
+       nListings(). */
     relaxCount: "{n} lejemål",
+    relaxCountPlural: "{n} lejemål",
     saveChanges: "Gem",
     discardChanges: "Fortryd",
     confirmDeleteAgentTitle: "Slet den gemte søgning “{name}”?",
@@ -3461,11 +3292,12 @@ const T = {
     cityGroupsLink: "A city opens with its housing groups — suggest one",
     pillSet: "{group}: {value}",
     closeAria: "Close",
+    backToFilters: "Back to all filters",
     reset: "Reset",
     resetCount: "Clear {n}",
     searchAria: "Search the homes",
     allFiltersAria: "All filters",
-    allFilters: "All filters",
+    allFilters: "Filters",
     allAny: "Any",
 
     navCreate: "Post a listing",
@@ -3499,7 +3331,8 @@ const T = {
     chipAll: "All homes",
     relaxLede: "Drop one filter and there is something to see straight away.",
     relaxWithout: "Without {what}",
-    relaxCount: "{n} homes",
+    relaxCount: "{n} home",
+    relaxCountPlural: "{n} homes",
     saveChanges: "Save",
     discardChanges: "Discard",
     confirmDeleteAgentTitle: "Delete the saved search “{name}”?",
@@ -3861,6 +3694,8 @@ function paintChrome() {
   $("#viewChart").title = t("navPrices");
   $("#viewChart").setAttribute("aria-pressed", String(chartView));
   setSortDir(sortDirEl.dataset.dir);
+  // The option labels just changed language, so the fitted width follows.
+  fitSort();
   updateToggle();
   renderApply();
   renderSavedSearches();
@@ -3934,6 +3769,24 @@ function setSort(value) {
   const [field, dir] = Object.hasOwn(SORTS, value) ? SORTS[value] : SORTS.newest;
   sortEl.value = field;
   setSortDir(dir);
+  fitSort();
+}
+
+/**
+ * Size the select to the option it SHOWS: a select is otherwise as wide as its
+ * widest option, which left "Dato" with a no-man's-land before the arrow — the
+ * exact gap the bar's tight pill exists to close. Measured with a throwaway
+ * span in the select's own font.
+ */
+function fitSort() {
+  const label = sortEl.selectedOptions[0]?.textContent ?? "";
+  const probe = el("span", null, label);
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:600 14px " +
+    getComputedStyle(sortEl).fontFamily;
+  document.body.append(probe);
+  // Text plus the pill's own padding (14 left, 24 right for the arrow).
+  sortEl.style.width = `${Math.ceil(probe.getBoundingClientRect().width) + 40}px`;
+  probe.remove();
 }
 
 
@@ -4409,9 +4262,6 @@ const PILL_ICONS = {
   rise: '<path d="M12 19V6"/><path d="m6 11 6-6 6 6"/>',
 };
 
-/** The five a phone shows unset. The rest only appear once they hold something. */
-const QUICK_GROUPS = ["form", "neighborhood", "rent", "sqm", "availableFrom"];
-
 const svgIcon = (key) => {
   const node = document.createElementNS(SVG_NS, "svg");
   node.setAttribute("viewBox", "0 0 24 24");
@@ -4486,89 +4336,21 @@ function groupDefs() {
   return defs;
 }
 
-/**
- * What the rail shows: set first, in the order they were declared, then the
- * quick five that are not. A pill that is set may never drop out of the row,
- * which is why the ordering is done here and not by CSS.
- */
-function groupsFor() {
-  const defs = groupDefs();
-  const on = defs.filter((d) => d.value);
-  const off = defs.filter((d) => !d.value && QUICK_GROUPS.includes(d.key));
-  return [...on, ...off];
-}
-
-/** What the gear's list shows: every group, in the panel's own order. */
+/** What the modal's menu shows: every group, in the panel's own order. */
 const groupsForAll = groupDefs;
 
+/**
+ * The pill rail is gone, but this stayed the one crossroads every filter
+ * change drives through: the saved-search surfaces, the område chips, the
+ * badge on the filter button and the modal's own rows are all re-settled here
+ * rather than in their own listeners that could miss a filter path. The name
+ * is historic; what it renders now is every readout OF the filters.
+ */
 function renderChips() {
-  const row = $("#chips");
-  // Same state, same moment: the pills are the saved search's criteria, so an
-  // open naming row, the saved-search list's own marked row and the two action
-  // buttons standing beside the row are re-settled here rather than in their
-  // own listeners that could miss a filter path.
   syncAgentForm();
   syncSaved();
-  // And the same for the område group's own chips and fold counts: they are the
-  // same state one level down, and every path that clears or restores a filter
-  // set — Nulstil, a gemt søgning, a shared link — comes through here.
   syncHoods();
   syncSheetReset();
-  row.replaceChildren();
-  for (const group of groupsFor()) {
-    const pill = el("button", `chip pill${group.value ? " on" : ""}`);
-    pill.type = "button";
-    pill.dataset.group = group.key;
-    pill.append(svgIcon(group.key), el("span", null, group.value || group.title));
-    pill.setAttribute("aria-label",
-      group.value ? t("pillSet", { group: group.title, value: group.value }) : group.title);
-    pill.addEventListener("click", () => openSheet(group.key));
-
-    if (group.value) {
-      // The ✕ is its own button inside the pill, not the pill's own press: one
-      // opens the filter, the other drops it, and a single target could only do
-      // one of the two.
-      const drop = el("button", "pill-x");
-      drop.type = "button";
-      drop.setAttribute("aria-label", t("removeFilter", { label: group.value }));
-      const x = document.createElementNS(SVG_NS, "svg");
-      x.setAttribute("viewBox", "0 0 24 24");
-      x.setAttribute("fill", "none");
-      x.setAttribute("stroke", "currentColor");
-      x.setAttribute("stroke-width", "2.6");
-      x.setAttribute("stroke-linecap", "round");
-      x.setAttribute("aria-hidden", "true");
-      x.innerHTML = '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>';
-      drop.append(x);
-      drop.addEventListener("click", (event) => {
-        event.stopPropagation();
-        group.clear();
-        if (sheetKey === group.key) closeSheet();
-        load();
-        // load() rebuilds every pill, so the ✕ that was just pressed is gone.
-        // The group's own pill — now unset — is where the keyboard belongs.
-        $(`#chips [data-group="${group.key}"]`)?.focus({ preventScroll: true });
-      });
-      row.append(wrapPill(pill, drop));
-    } else {
-      const chev = document.createElementNS(SVG_NS, "svg");
-      chev.setAttribute("viewBox", "0 0 24 24");
-      chev.setAttribute("fill", "none");
-      chev.setAttribute("stroke", "currentColor");
-      chev.setAttribute("stroke-width", "2.4");
-      chev.setAttribute("stroke-linecap", "round");
-      chev.setAttribute("aria-hidden", "true");
-      chev.innerHTML = '<path d="m6 9 6 6 6-6"/>';
-      chev.classList.add("pill-chev");
-      pill.append(chev);
-      row.append(pill);
-    }
-  }
-  // After the pills are in: the rail was rebuilt in a new order — a group that
-  // just became set moves to the front — so whatever offset it held describes
-  // pills that are no longer there. Back to the start, where the set ones now
-  // are. Written after the append, because an empty box has nothing to scroll.
-  row.scrollLeft = 0;
   syncFilterBadge();
   renderAllRows();
   syncEditBar();
@@ -4614,18 +4396,26 @@ const ALL = "__all";
 
 function openSheet(key) {
   if (sheetKey === key) { closeSheet(); return; }
-  if (sheetKey) closeSheet({ silent: true });
+  // The naming row closes whole — there is no navigation between it and the
+  // filter modal, only its own Gem/Annullér.
+  if (sheetKey === SAVE) closeSheet({ silent: true });
+  // Already open means this is NAVIGATION, not a second modal: the content
+  // goes home and new content comes in, while the surface itself — scrim,
+  // box, size, position — never blinks.
+  const swapping = Boolean(sheetKey);
+  if (swapping) stashSheet();
 
-  if (key === ALL) return openAll();
-  if (key === CITY) return openCitySheet();
+  if (key === ALL) return openAll(swapping);
 
   const field = filtersEl.querySelector(`fieldset[data-group="${key}"]`);
-  if (!field) return;
+  if (!field) { if (swapping) closeSheet({ silent: true }); return; }
 
-  sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  if (!swapping) {
+    sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   // A comment node marks the spot, so the fieldset goes back exactly where it
   // was rather than at the end of the panel — the panel's order is the reading
-  // order the "Alle filtre" list inherits.
+  // order the modal's menu inherits.
   sheetHome = document.createComment(`sheet:${key}`);
   field.before(sheetHome);
   sheetBodyEl.replaceChildren(field);
@@ -4637,33 +4427,59 @@ function openSheet(key) {
   $("#sheetApply").replaceChildren($("#apply"));
 
   sheetKey = key;
-  // Both extras are siblings of the moved-in fieldset — closeSheet() looks the
-  // fieldset up by name rather than by position, so either may stand above it.
-  // After sheetKey, because renderSuggest() only draws for the sheet that is
-  // open.
-  if (key === "q") {
-    sheetBodyEl.append(suggestEl);
-    renderSuggest();
-  }
+  // A sibling of the moved-in fieldset — stashSheet() looks the fieldset up by
+  // name rather than by position, so it may stand above it.
   if (key === "neighborhood") {
     field.before(hoodSheetTop());
     syncHoodTop();
   }
-  sheetEl.hidden = false;
-  scrimEl.hidden = false;
-  document.body.classList.add("sheet-open");
-  placeSheet();
-  // Focus moves into the dialog BEFORE the page behind it goes inert: inert
-  // runs a focus fixup on whatever it swallows, and that fixup drops focus to
-  // <body> if it gets there first.
-  // A field before a button: Område opens with "Skift by" as its first button,
-  // and landing there would put Enter on a different sheet than the one just
-  // asked for. Everywhere else the first control is already an input.
+  // A group always offers the way back to the menu: the modal is one surface,
+  // and the arrow is what says so — even when the group was opened directly.
+  $("#sheetBack").hidden = false;
+  showSheet(swapping);
+  renderChips();
+}
+
+/**
+ * Put the open content home WITHOUT closing the modal: the first half of both
+ * navigation and close. By name and not by position, because Område's søgefelt
+ * stands above its fieldset.
+ */
+function stashSheet() {
+  const field = sheetHome ? sheetBodyEl.querySelector(":scope > fieldset") : null;
+  if (field && sheetHome) sheetHome.replaceWith(field);
+  sheetHome = null;
+  // The apply button belongs to the phone overlay's own bar when no sheet holds
+  // it; putting it back is what keeps that bar working.
+  $(".filter-bar").append($("#apply"));
+  const key = sheetKey;
+  sheetKey = null;
+  // The område søgefelt narrows the boxes, not the query, so it must not follow
+  // them back into the panel: the next open starts on the whole list again.
+  if (key === "neighborhood" && hoodTopEl) {
+    hoodTopEl.querySelector("#hoodSearch").value = "";
+    filterHoods("");
+  }
+  return key;
+}
+
+/**
+ * The second half of an open: paint the surface if it is not already up, and
+ * put focus on the new content either way. Focus moves into the dialog BEFORE
+ * the page behind it goes inert: inert runs a focus fixup on whatever it
+ * swallows, and that fixup drops focus to <body> if it gets there first.
+ */
+function showSheet(swapping) {
+  if (!swapping) {
+    sheetEl.hidden = false;
+    scrimEl.hidden = false;
+    document.body.classList.add("sheet-open");
+    placeSheet();
+  }
   (sheetBodyEl.querySelector("input, select")
     ?? sheetBodyEl.querySelector("button")
     ?? $("#sheetClose")).focus({ preventScroll: true });
-  setBehindInert(true);
-  renderChips();
+  if (!swapping) setBehindInert(true);
 }
 
 /**
@@ -4682,91 +4498,68 @@ function setBehindInert(on) {
 function closeSheet(options = {}) {
   if (!sheetKey) return;
   if (sheetKey === SAVE) { closeAgentForm(); return; }
-  // Only a moved-in fieldset goes home; the gear's list and the city sheet
-  // build their own contents and have nowhere to put them back. By name and not
-  // by position: Område's banner and søgefelt stand above the fieldset.
-  const field = sheetHome ? sheetBodyEl.querySelector(":scope > fieldset") : null;
-  if (field && sheetHome) sheetHome.replaceWith(field);
-  sheetHome = null;
-  // The apply button belongs to the phone overlay's own bar when no sheet holds
-  // it; putting it back is what keeps that bar working.
-  $(".filter-bar").append($("#apply"));
+  stashSheet();
   sheetEl.hidden = true;
   scrimEl.hidden = true;
   document.body.classList.remove("sheet-open");
   setBehindInert(false);
-  const key = sheetKey;
-  sheetKey = null;
-  // A term that was actually searched on is worth offering back; one typed and
-  // cleared again is not. Read after the fieldset has gone home, where #q lives
-  // between sheets.
-  if (key === "q") rememberSearch($("#q").value);
-  // The område søgefelt narrows the boxes, not the query, so it must not follow
-  // them back into the panel: the next open starts on all 46 again.
-  if (key === "neighborhood" && hoodTopEl) {
-    hoodTopEl.querySelector("#hoodSearch").value = "";
-    filterHoods("");
-  }
-  // Rebuild BEFORE handing focus back: renderChips() replaces every pill node,
-  // so focusing first would put the keyboard on an element removed one line
-  // later and drop it to <body> — the same trap renderMore() and render()
-  // carry their own comments about.
+  $("#sheetBack").hidden = true;
+  // Rebuild BEFORE handing focus back — focusing first would put the keyboard
+  // on an element a rebuild removes and drop it to <body>.
   renderChips();
   updateToggle();
   if (!options.silent) {
-    // Only for a keyboard: focusing a pill scrolls the rail to it (preventScroll
-    // is advisory and WebKit ignores it), which for a finger meant closing the
-    // Pris sheet scrolled Boligform and Område off-screen left and cut Pris in
-    // half against the two circles. A pointer needs no focus handed back — it is
-    // already pointing — while a keyboard user has nowhere else to land. The
-    // rail itself resets: renderChips() replaces its children, so it reopens at
-    // the start, where the set pills sort to.
+    // Only for a keyboard: a pointer needs no focus handed back — it is
+    // already pointing — while a keyboard user has nowhere else to land.
     if (!keyboardNav) return;
-    // The pill that opened it, looked up fresh: a set pill is a different node
-    // from the unset one it replaced, so the old reference is already stale.
-    const back = $(`#chips [data-group="${key}"]`) ?? sheetOpener;
+    const back = sheetOpener;
     if (back instanceof HTMLElement && back.isConnected) back.focus();
   }
   sheetOpener = null;
 }
 
 /**
- * Above 861px the sheet is a popover under the pill that opened it. Clamped to
- * the viewport so a pill at the right-hand end does not push it off-screen, and
- * re-run on resize because the rail reflows.
+ * Above 861px the modal is a popover under the filter button. A FIXED height,
+ * not a cap: the content swaps in place between the menu and the groups, and
+ * the box may never change size with it — a modal that resizes per group
+ * reads as a new modal each time. Clamped to the viewport and re-run on
+ * resize.
  */
 function placeSheet() {
   if (!sheetKey) return;
   if (!wideFilters.matches) {
-    sheetEl.style.left = sheetEl.style.top = sheetEl.style.maxHeight = "";
+    sheetEl.style.left = sheetEl.style.top = sheetEl.style.height = "";
     return;
   }
-  const pill = $(`#chips [data-group="${sheetKey}"]`) ?? $("#filterToggle");
-  const box = pill.getBoundingClientRect();
+  const anchor = $("#filterToggle");
+  const box = anchor.getBoundingClientRect();
   const width = 360;
   const left = Math.max(12, Math.min(box.left, window.innerWidth - width - 12));
   const top = box.bottom + 8;
   sheetEl.style.left = `${left}px`;
   sheetEl.style.top = `${top}px`;
-  // The CSS cap assumes the sheet starts under the header; here it starts under
-  // whichever pill was pressed, which on a short window is most of the way down.
-  sheetEl.style.maxHeight = `${Math.max(220, window.innerHeight - top - 16)}px`;
+  sheetEl.style.height = `${Math.min(620, Math.max(220, window.innerHeight - top - 16))}px`;
 }
 
-function openAll() {
-  sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+function openAll(swapping = false) {
+  if (!swapping) {
+    sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   sheetHome = null;
   sheetKey = ALL;
   $("#sheetTitle").textContent = t("allFilters");
   $("#sheetIcon").replaceChildren(svgIcon("view"));
   $("#sheetApply").replaceChildren($("#apply"));
+  $("#sheetBack").hidden = true;
   renderAllRows();
-  sheetEl.hidden = false;
-  scrimEl.hidden = false;
-  document.body.classList.add("sheet-open");
-  placeSheet();
+  if (!swapping) {
+    sheetEl.hidden = false;
+    scrimEl.hidden = false;
+    document.body.classList.add("sheet-open");
+    placeSheet();
+  }
   (sheetBodyEl.querySelector("button") ?? $("#sheetClose")).focus({ preventScroll: true });
-  setBehindInert(true);
+  if (!swapping) setBehindInert(true);
   updateToggle();
 }
 
@@ -4775,13 +4568,15 @@ function openAll() {
  * value each one prints is the same projection the pills read — one source, so
  * a row and a pill can never say different things about the same group.
  */
+/* Fritekst is not on the list: #q is a visible field in the bar, not a group
+   the modal has to reach. */
 const ALL_ORDER = ["form", "neighborhood", "rent", "sqm", "availableFrom", "period",
-                   "furnishing", "cpr", "gender", "q", "view"];
+                   "furnishing", "cpr", "gender", "view"];
 
 function renderAllRows() {
   if (sheetKey !== ALL) return;
   const groups = new Map(groupsForAll().map((g) => [g.key, g]));
-  if (groups.size !== ALL_ORDER.length) return;
+  if (!ALL_ORDER.every((key) => groups.has(key))) return;
   sheetBodyEl.replaceChildren(...ALL_ORDER.map((key) => {
     const group = groups.get(key);
     const row = el("button", "allrow");
@@ -4801,157 +4596,6 @@ function renderAllRows() {
     row.addEventListener("click", () => openSheet(key));
     return row;
   }));
-}
-
-/* ---------- søgeforslag ---------- */
-
-/**
- * Under the fritekst field, in its own sheet. The raw box alone made the reader
- * guess whether "nørre" was an område or a word in a post, and the two are
- * different filters with different results — so each row states which one it
- * sets by the group it stands in, and the hint at the foot says it in words.
- *
- * Every number here is a facet count, never a guess: an område row carries what
- * ticking that område returns, and the free-text row carries no number at all,
- * because nothing on the client knows how many posts hold a word until the
- * server has been asked.
- */
-const suggestEl = el("div", "suggest");
-
-/** The last five terms this browser searched for, newest first. */
-const RECENT_KEY = "recent-q";
-const recentSearches = () => remembered(RECENT_KEY).split("\n").filter(Boolean);
-function rememberSearch(text) {
-  const term = text.trim();
-  if (!term) return;
-  remember(RECENT_KEY, [term, ...recentSearches().filter((old) => old !== term)].slice(0, 5).join("\n"));
-}
-
-const suggestSection = (capKey, body) => {
-  const box = el("div");
-  box.append(tEl("p", "suggest-cap", capKey), body);
-  return box;
-};
-
-/**
- * `sub` is the second line, and it is what makes a row readable on its own: it
- * says what KIND of thing the name is, so "Nørrebro" and «nørre» are told apart
- * inside the row rather than only by the caption above it.
- */
-function suggestRow(icon, name, sub, count, onPick) {
-  const row = el("button", "suggest-row");
-  row.type = "button";
-  const text = el("span", "suggest-text");
-  text.append(name, el("span", "suggest-sub", sub));
-  row.append(svgIcon(icon), text);
-  if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
-  row.addEventListener("click", onPick);
-  return row;
-}
-
-/** The typed part in bold inside the name — built as nodes, never innerHTML. */
-function markMatch(name, term) {
-  const span = el("span", "suggest-name");
-  const at = term ? name.toLowerCase().indexOf(term) : -1;
-  if (at < 0) {
-    span.textContent = name;
-    return span;
-  }
-  span.append(document.createTextNode(name.slice(0, at)),
-    el("strong", null, name.slice(at, at + term.length)),
-    document.createTextNode(name.slice(at + term.length)));
-  return span;
-}
-
-function renderSuggest() {
-  if (sheetKey !== "q") return;
-  const typed = $("#q").value.trim();
-  const term = typed.toLowerCase();
-  const picked = new Set(checkedValues("neighborhood"));
-  // Read off the facets rather than off the checkboxes, so a suggestion does
-  // not depend on which fieldset happens to be on screen. An område already
-  // ticked is not a suggestion, and one with no matches would suggest nothing.
-  const hits = Array.from(hoodCounts.entries())
-    .filter(([name, n]) => n > 0 && !picked.has(name) && (!term || name.toLowerCase().includes(term)))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-
-  const parts = [];
-  if (hits.length) {
-    const group = el("div", "suggest-group");
-    for (const [name, n] of hits) {
-      // The fold this område sits in, read off the same table the panel groups
-      // by — so the row names a real place in the city and not a guess.
-      const home = HOOD_GROUPS.find((g) => g.key === hoodGroupOf(name));
-      const sub = t("suggestAreaSub", { kind: t(home.noun), group: t(home.label) });
-      group.append(suggestRow("neighborhood", markMatch(name, term), sub, n, () => {
-        const input = Array.from(document.querySelectorAll('input[name="neighborhood"]'))
-          .find((box) => box.value === name);
-        if (input) input.checked = true;
-        // One press sets one filter: an område picked from a typed word takes
-        // that word's place rather than narrowing on top of it.
-        $("#q").value = "";
-        closeSheet();
-        load();
-      }));
-    }
-    parts.push(suggestSection("suggestAreas", group));
-  }
-
-  if (typed) {
-    const group = el("div", "suggest-group");
-    // The number IS this row's answer: typing already ran the query through the
-    // panel's debounced listener, so matchCount counts the opslag the word hits
-    // under the filters that are set. Null until that answer lands (and after a
-    // failed one), and the row then carries no number rather than a stale one —
-    // load() re-renders the forslag when it arrives.
-    const free = suggestRow("q", el("span", "suggest-name", t("suggestFreeText", { q: typed })),
-      t("suggestTextSub"), matchCount, () => {
-        rememberSearch(typed);
-        closeSheet();
-        load();
-      });
-    free.classList.add("suggest-free");
-    group.append(free);
-    parts.push(suggestSection("suggestText", group));
-  }
-
-  const recent = recentSearches().filter((old) => old.toLowerCase() !== term);
-  if (recent.length) {
-    const row = el("div", "recent");
-    for (const old of recent) {
-      const chip = el("button", "recent-chip");
-      chip.type = "button";
-      chip.append(svgIcon("period"), el("span", null, old));
-      chip.addEventListener("click", () => {
-        $("#q").value = old;
-        rememberSearch(old);
-        closeSheet();
-        load();
-      });
-      row.append(chip);
-    }
-    parts.push(suggestSection("suggestRecent", row));
-  }
-
-  const hint = el("div", "suggest-hint");
-  hint.append(svgIcon("info"), tEl("span", null, "suggestHint"));
-  parts.push(hint);
-  suggestEl.replaceChildren(...parts);
-}
-
-/**
- * The fritekst row's number, written in place. matchCount moves twice per typed
- * word — out when the request leaves, back when it lands — and rebuilding the
- * whole list for it would swap the row out from under a finger already on its
- * way down onto it.
- */
-function paintSuggestCount() {
-  const row = suggestEl.querySelector(".suggest-free");
-  if (!row) return;
-  const shown = row.querySelector(".suggest-n");
-  if (matchCount == null) { shown?.remove(); return; }
-  (shown ?? row.appendChild(el("span", "suggest-n"))).textContent = nf.format(matchCount);
 }
 
 /**
@@ -5006,12 +4650,6 @@ window.addEventListener("resize", placeSheet);
 
 /* A set pill is two buttons in one shape: nesting them would be invalid HTML,
    so they sit side by side in a wrapper that draws the shape. */
-function wrapPill(pill, drop) {
-  const box = el("span", "pill-pair");
-  box.append(pill, drop);
-  return box;
-}
-
 /**
  * "Ændret" — the open saved søgning no longer matches what is on screen. Raw
  * string equality against the STORED query, which is serializeFilters()'s
@@ -5054,24 +4692,17 @@ function syncFilterBadge() {
   badge.textContent = String(n);
   badge.hidden = n === 0;
   $("#filterToggle").toggleAttribute("data-on", n > 0);
-  $("#clearFiltersWide").hidden = n === 0;
 }
 
 const agentSaveEl = $("#agentSave");
 
 /**
- * The one static action chip, settled on every filter change.
- *
- * Off the row entirely while nothing is filtering — the same rule
- * syncAgentForm() and POST /api/agents already enforce, said by absence rather
- * than by a chip that is permanently there and permanently dead. It costs no
- * layout on a phone, which is where the bar is under the thumb: the Filtre chip
- * shares its row, is 36px tall and never leaves, so the bar measures the same
- * with the save chip and without it. See the markup for the one band where the
- * row does gain a line — and why reserving this chip's box does not close it.
+ * The bookmark stays on the bar whatever the filters hold: a control that came
+ * and went was a bar that changed shape under the thumb. Pressed with nothing
+ * set, the naming row itself explains why Gem waits — the same rule
+ * syncAgentForm() and POST /api/agents already enforce.
  */
 function syncListheadActions() {
-  agentSaveEl.hidden = !filterParams().toString();
   agentSaveEl.setAttribute("aria-expanded", String(!agentFormEl.hidden && agentFormEl.dataset.mode === "name"));
 }
 
@@ -5459,7 +5090,7 @@ function emptyState(suggestions = relaxable()) {
       x.setAttribute("aria-hidden", "true");
       x.innerHTML = '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>';
       row.append(x, el("span", "relax-what", t("relaxWithout", { what: group.value || group.title })));
-      row.append(el("span", "relax-n", t("relaxCount", { n: offer.n })));
+      row.append(el("span", "relax-n", t(offer.n === 1 ? "relaxCount" : "relaxCountPlural", { n: offer.n })));
       row.addEventListener("click", () => { (group.relax ?? group.clear)(); load(); });
       list.append(row);
     }
@@ -5602,9 +5233,9 @@ function renderMore(label) {
     top.type = "button";
     top.addEventListener("click", () => {
       window.scrollTo(0, 0);
-      // The search field lives in the hidden host now, so the control that
-      // opens it is where the keyboard lands.
-      $("#searchBtn").focus();
+      // The bar's own field is the first control of the search; the keyboard
+      // lands where a fresh visit starts.
+      $("#q").focus({ preventScroll: true });
     });
     row.append(top);
   }
@@ -5660,10 +5291,6 @@ async function load({ append = false } = {}) {
     offset = 0;
     matchCount = null;
     renderMore(null);
-    // The fritekst forslag prints matchCount, so it follows the count rather
-    // than the keystroke: unknown while the request is out, answered when it
-    // lands. Writes nothing unless that row is on screen.
-    paintSuggestCount();
   }
 
   const wire = new URLSearchParams(qs);
@@ -5688,7 +5315,6 @@ async function load({ append = false } = {}) {
     relaxOffers = Array.isArray(data.relax) ? data.relax : [];
     offset += listings.length;
     render(listings, append);
-    paintSuggestCount();
   } catch (err) {
     if (err.name === "AbortError") return;
     if (append) {
@@ -5828,47 +5454,10 @@ function facetBox(name, value, text, count, isChecked) {
 
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
 
-/* ---------- områdefoldene ---------- */
+/* ---------- områdelisten ---------- */
 
 /**
- * Where each område sits in relation to the city. NEIGHBORHOODS in
- * src/schema.ts is postnummer order — the right order INSIDE a group and no
- * order at all across 46 of them: picking two brokvarterer meant walking past
- * every kommune in Storkøbenhavn. The groups are what a Copenhagener would
- * name, not what the postal service would.
- *
- * The last one has no list and catches everything: Helsingør, Roskilde, Køge,
- * Malmø and the two off-map answers land there, and so does any name
- * NEIGHBORHOODS gains later — a new postnummer stays a working filter and is
- * only roughly placed, rather than vanishing from the panel.
- *
- * `noun` and `nouns` are what the group's members ARE: the brokvarterer and
- * Indre By are kvarterer, Vestegnen and Nord for byen are kommuner, and the
- * catch-all holds both. One noun for all five read as a filler word ("15
- * områder") where the reader can see fifteen kommuner.
- */
-const HOOD_GROUPS = [
-  { key: "bro", label: "hoodGroupBro", noun: "nounHood", nouns: "nounHoods",
-    names: ["Vesterbro", "Frederiksberg", "Østerbro", "Nordhavn",
-    "Nørrebro", "Amager", "Islands Brygge", "Ørestad", "Bispebjerg / Nordvest", "Sydhavn", "Valby",
-    "Brønshøj-Husum", "Vanløse"] },
-  { key: "indre", label: "hoodGroupIndre", noun: "nounHood", nouns: "nounHoods",
-    names: ["Indre By", "Christianshavn"] },
-  { key: "vest", label: "hoodGroupVest", noun: "nounMuni", nouns: "nounMunis",
-    names: ["Glostrup", "Brøndby", "Rødovre", "Albertslund",
-    "Vallensbæk", "Høje-Taastrup", "Ishøj", "Hvidovre", "Greve", "Solrød", "Herlev", "Skovlunde",
-    "Ballerup", "Tårnby", "Dragør"] },
-  { key: "nord", label: "hoodGroupNord", noun: "nounMuni", nouns: "nounMunis",
-    names: ["Lyngby-Taarbæk", "Gentofte", "Rudersdal",
-    "Gladsaxe", "Hellerup", "Hørsholm", "Furesø", "Egedal"] },
-  { key: "rest", label: "hoodGroupRest", noun: "nounArea", nouns: "nounAreas", names: [] },
-];
-
-const HOOD_GROUP_KEYS = new Map(HOOD_GROUPS.flatMap((g) => g.names.map((name) => [name, g.key])));
-const hoodGroupOf = (name) => HOOD_GROUP_KEYS.get(name) ?? "rest";
-
-/**
- * The picked områder as chips above the folds. Not a fourth projection of the
+ * The picked områder as chips above the list. Not a fourth projection of the
  * filter state: each chip IS one checkbox read back, and pressing it unticks
  * that box. With five folds closed there is otherwise nothing on screen saying
  * what the group holds.
@@ -5909,10 +5498,7 @@ function hoodSheetTop() {
   const banner = el("div", "hood-city");
   const where = el("div", "hood-city-text");
   where.append(tEl("span", "hood-city-name", "cityCurrent"), el("span", "hood-city-note"));
-  const change = tEl("button", "hood-city-change", "cityChange");
-  change.type = "button";
-  change.addEventListener("click", () => openSheet(CITY));
-  banner.append(svgIcon("city"), where, change);
+  banner.append(svgIcon("city"), where);
 
   const search = el("label", "hood-search");
   const input = document.createElement("input");
@@ -5942,62 +5528,26 @@ function syncHoodTop() {
 }
 
 /**
- * Narrow the folds to the typed word. Rows, not names: hiding a checkbox leaves
- * it checked and readable, so a filtered view can never drop an område the URL
- * or a chip is holding.
+ * Narrow the flat list to the typed word. Rows, not names: hiding a checkbox
+ * leaves it checked and readable, so a filtered view can never drop an område
+ * the URL or a chip is holding.
  */
 function filterHoods(term) {
   const needle = term.trim().toLowerCase();
   let any = false;
-  for (const fold of document.querySelectorAll(".hood-group")) {
-    let hits = 0;
-    for (const box of fold.querySelectorAll('input[name="neighborhood"]')) {
-      const hit = !needle || box.value.toLowerCase().includes(needle);
-      box.closest(".check").hidden = !hit;
-      if (hit) hits += 1;
-    }
-    fold.hidden = Boolean(needle) && !hits;
-    // A typed word opens what it found; an emptied box leaves the folds as the
-    // reader had them rather than shutting one they opened by hand.
-    if (needle) fold.open = true;
-    any = any || hits > 0;
+  for (const box of document.querySelectorAll('#hoods input[name="neighborhood"]')) {
+    const hit = !needle || box.value.toLowerCase().includes(needle);
+    box.closest(".check").hidden = !hit;
+    any = any || hit;
   }
   const none = hoodTopEl?.querySelector(".hood-none");
   if (none) none.hidden = !needle || any;
 }
 
-/**
- * One writer for everything about the folds that is not a place name: the chips
- * above them, each fold's label, and its "3 / 13 · 186". The three numbers are
- * the group's own boxes counted — how many are ticked, how many there are, and
- * what they hold between them — so the line cannot drift from the boxes under
- * it. `reopen` is only passed when the folds were just built: a reader who
- * opened one to look around must not have it shut under them by the next tick.
- */
-function syncHoods(options = {}) {
+/** The chips above the list and the banner's number, settled together. */
+function syncHoods() {
   renderHoodChips();
   syncHoodTop();
-  for (const fold of document.querySelectorAll(".hood-group")) {
-    const boxes = Array.from(fold.querySelectorAll('input[name="neighborhood"]'));
-    const on = boxes.filter((input) => input.checked).length;
-    const total = boxes.reduce((sum, input) => sum + (hoodCounts.get(input.value) ?? 0), 0);
-    const group = HOOD_GROUPS.find((g) => g.key === fold.dataset.group);
-    fold.querySelector(".hood-group-name").textContent = group ? t(group.label) : "";
-    fold.querySelector(".hood-group-n").textContent = on
-      ? t("hoodGroupPicked", { on, n: boxes.length, total: nf.format(total) })
-      : t("hoodGroupCount", {
-          n: boxes.length,
-          noun: t(group?.nouns ?? "nounAreas"),
-          total: nf.format(total),
-        });
-    if (options.reopen) fold.open = on > 0;
-  }
-  // Nothing ticked anywhere, so nothing opened: the first group is where a
-  // first look belongs rather than five shut boxes.
-  if (options.reopen && !document.querySelector(".hood-group[open]")) {
-    const first = document.querySelector(".hood-group");
-    if (first) first.open = true;
-  }
 }
 
 /**
@@ -6106,29 +5656,15 @@ async function loadFacets(boot) {
       return;
     }
 
-    // One fold per part of town, in the order a reader would name them. A group
-    // the corpus knows no name in at all is left out rather than standing
-    // empty; every name that IS known keeps its box even at zero, because the
-    // counts see neither expired nor out-of-scope rows — without one,
+    // One flat list, never categorised: sorted by how much each name holds, so
+    // the likely picks stand at the top and the søgefelt is the short way to
+    // the rest. Every name that IS known keeps its box even at zero, because
+    // the counts see neither expired nor out-of-scope rows — without one,
     // currentParams() could not read the value back and the first replaceState
-    // would strip a shared link's filter. A closed <details> keeps its children
-    // in the DOM, so the fold costs the scan and not the round trip.
-    for (const group of HOOD_GROUPS) {
-      const mine = names.filter((name) => hoodGroupOf(name) === group.key);
-      if (!mine.length) continue;
-      const fold = document.createElement("details");
-      fold.className = "hood-group";
-      fold.dataset.group = group.key;
-      const cap = el("summary");
-      cap.append(svgIcon("chev"), el("span", "hood-group-name"), el("span", "hood-group-n"));
-      fold.append(cap);
-      for (const name of mine) fold.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
-      box.append(fold);
-    }
-    // The labels, the three numbers and which folds stand open: one writer, so a
-    // fold repainted by a language change says the same as one repainted by a
-    // tick.
-    syncHoods({ reopen: true });
+    // would strip a shared link's filter.
+    names.sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, "da"));
+    for (const name of names) box.append(hoodBox(name, counts.get(name) ?? 0, wanted.includes(name)));
+    syncHoods();
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
@@ -6719,13 +6255,11 @@ const userNavEl = $("#userNav");
 
 /* Opening, closing, Escape, click-outside and handing focus back to the button
    are the popover API's job, not ours — which is also what keeps the burger out
-   of the page's three-layer Escape chain. Two things it does not do for us: the
-   invoker's aria-expanded is not mapped in every engine that ships the popover
-   itself, and the login rows below need their hrefs before they are tapped. */
+   of the page's three-layer Escape chain. The one thing it does not do for us:
+   the invoker's aria-expanded is not mapped in every engine that ships the
+   popover itself. */
 userNavEl.addEventListener("toggle", (event) => {
-  const open = event.newState === "open";
-  $("#burger").setAttribute("aria-expanded", String(open));
-  if (open) writeLoginHrefs();
+  $("#burger").setAttribute("aria-expanded", String(event.newState === "open"));
 });
 
 /* The menu opens over the filter overlay from the header above it, and the
@@ -6750,11 +6284,11 @@ let me = null;
 
 /**
  * Fired at module evaluation so it runs alongside the facets and the first
- * listings fetch. The cluster renders only when the answer is in: painting
- * "Log ind" first and swapping to "Konto" a beat later would flash the wrong
- * state at every logged-in visitor. An error renders the logged-out cluster —
- * a dead /api/me is almost always no session, and an empty header forever
- * would hide login exactly when it is needed.
+ * listings fetch. The logged-out cluster is already painted by boot — an empty
+ * header that filled in late was the page's one visible pop-in — so this
+ * re-render only changes anything for a logged-in visitor, whose "Log ind"
+ * becomes "Konto" inside a box with its width reserved. An error keeps the
+ * logged-out cluster: a dead /api/me is almost always no session.
  */
 const mePromise = (async () => {
   try {
@@ -6783,16 +6317,6 @@ const mePromise = (async () => {
  * burger, because below 860px the rows are the menu's own and are never reached
  * through that trigger.
  */
-function writeLoginHrefs() {
-  const pop = $("#accountMenu");
-  if (!pop) return;
-  const next = encodeURIComponent(location.pathname + location.search);
-  for (const a of pop.querySelectorAll("a[data-provider]")) {
-    a.href = `/auth/${a.dataset.provider}/start?next=${next}`;
-  }
-  for (const a of pop.querySelectorAll("a[data-login]")) a.href = `/konto?login=1&next=${next}`;
-}
-
 function renderAccount() {
   // One pass for the whole cluster: Opret lejemål is painted in the same frame
   // as the account, so the "Log ind"/"Konto" width difference is never a second
@@ -6804,8 +6328,7 @@ function renderAccount() {
   userNavEl.replaceChildren(opret, accountEl);
 
   // Logged in there is no menu: Konto is a plain link to /konto, which is the
-  // one place "Log ud" lives now. A popover holding a single other row made
-  // every visit to the account page cost two clicks.
+  // one place "Log ud" lives now.
   if (me) {
     const konto = el("a", null, t("navAccount"));
     konto.href = "/konto";
@@ -6813,35 +6336,16 @@ function renderAccount() {
     return;
   }
 
-  const trigger = el("button", null, t("login"));
-  trigger.type = "button";
-  trigger.setAttribute("aria-haspopup", "true");
-  trigger.setAttribute("aria-expanded", "false");
-  trigger.setAttribute("aria-controls", "accountMenu");
-
-  const pop = el("div", "popover");
-  pop.id = "accountMenu";
-  pop.hidden = true;
-
-  // Facebook login is hidden until the Facebook app works; the backend route stays.
-  for (const [provider, label] of [["google", "continueWithGoogle"]]) {
-    const a = el("a", null, t(label));
-    a.dataset.provider = provider;
-    pop.append(a);
-  }
-  // The form itself lives on /konto — one copy, not three.
-  const mail = el("a", null, t("loginWithMail"));
-  mail.dataset.login = "1";
-  pop.append(mail);
-
-  trigger.addEventListener("click", () => {
-    const open = pop.hidden;
-    if (open) writeLoginHrefs();
-    pop.hidden = !open;
-    trigger.setAttribute("aria-expanded", String(open));
+  // Logged out, Log ind is a plain link to the login page — never a dropdown:
+  // the page carries the providers, the mail form and the "three separate
+  // accounts" warning, which no menu row had room to say. next= is written on
+  // press, because the filters rewrite location constantly.
+  const login = el("a", null, t("login"));
+  login.href = "/konto?login=1";
+  login.addEventListener("click", () => {
+    login.href = `/konto?login=1&next=${encodeURIComponent(location.pathname + location.search)}`;
   });
-
-  accountEl.append(trigger, pop);
+  accountEl.append(login);
 }
 
 /**
@@ -6892,31 +6396,6 @@ function syncAgentForm() {
   const name = agentFormEl.querySelector('input[type="text"]');
   if (name && !name.dataset.touched) name.value = composedAgentName();
 }
-
-// Queried rather than held: the account box is built by renderAccount(), so
-// these listeners are registered before it exists and must not close over it.
-const accountBox = () => $("#account");
-
-function closeAccountMenu() {
-  const pop = accountBox()?.querySelector(".popover");
-  if (!pop || pop.hidden) return false;
-  pop.hidden = true;
-  accountBox()?.querySelector("button")?.setAttribute("aria-expanded", "false");
-  return true;
-}
-
-addEventListener("click", (event) => {
-  if (!accountBox()?.contains(event.target)) closeAccountMenu();
-});
-
-// Capture, so an open menu swallows the Escape before the filter overlay's own
-// handler reads the same press as "close the overlay".
-addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
-  if (!closeAccountMenu()) return;
-  event.stopPropagation();
-  accountBox()?.querySelector("button")?.focus();
-}, { capture: true });
 
 /* ---------- gemte søgninger ---------- */
 
@@ -7522,63 +7001,6 @@ function closeAgentForm() {
   agentOpener = null;
 }
 
-const CITY = "__city";
-
-/**
- * The city sheet. One city today, so it offers nothing to choose and says so —
- * the honest answer to "kommer I til min by?", which is the only question the
- * control can be pressed with. It carries NO query parameter: a city key
- * reaching currentParams() would be refused by AGENT_QUERY_KEYS on every stored
- * søgning.
- */
-function openCitySheet() {
-  if (sheetKey) closeSheet({ silent: true });
-  sheetOpener = $("#cityBtn");
-  sheetKey = CITY;
-  $("#sheetTitle").textContent = t("cityHead");
-  $("#sheetIcon").replaceChildren(svgIcon("neighborhood"));
-  $("#sheetApply").replaceChildren();
-  $("#sheetReset").hidden = true;
-
-  const list = el("div", "city-list");
-  const total = reachableTotal();
-  const here = el("div", "city-row on");
-  here.append(
-    el("span", "city-name", t("cityCurrent")),
-    el("span", "city-note", total == null ? "" : t("cityCurrentNote", { n: nf.format(total) })),
-  );
-  const mark = document.createElementNS(SVG_NS, "svg");
-  mark.setAttribute("viewBox", "0 0 24 24");
-  mark.setAttribute("fill", "none");
-  mark.setAttribute("stroke", "currentColor");
-  mark.setAttribute("stroke-width", "3");
-  mark.setAttribute("stroke-linecap", "round");
-  mark.setAttribute("stroke-linejoin", "round");
-  mark.setAttribute("aria-hidden", "true");
-  mark.innerHTML = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
-  here.append(mark);
-  list.append(here);
-
-  // Named, not invented: these are the three the group suggestions keep asking
-  // for. They are labels, not choices — nothing behind them exists yet.
-  for (const name of ["Aarhus", "Odense", "Aalborg"]) {
-    const row = el("div", "city-row");
-    row.append(el("span", "city-name", name), el("span", "city-note", t("citySoon")));
-    list.append(row);
-  }
-
-  const link = el("a", "city-link", t("cityGroupsLink"));
-  link.href = "/grupper";
-
-  sheetBodyEl.replaceChildren(el("p", "city-lede", t("cityLede")), list, link);
-  sheetEl.hidden = false;
-  scrimEl.hidden = false;
-  document.body.classList.add("sheet-open");
-  placeSheet();
-  $("#sheetClose").focus({ preventScroll: true });
-  setBehindInert(true);
-}
-
 const SAVE = "__save";
 
 /** The naming row, in the sheet: the panel it used to live in is a hidden host now. */
@@ -7707,7 +7129,7 @@ document.addEventListener("input", (event) => {
 
 /* Both live outside #filters, so the panel's delegated listener never sees
    them — this is the only path from a sort change to a request. */
-sortEl.addEventListener("change", debounced);
+sortEl.addEventListener("change", () => { fitSort(); debounced(); });
 sortDirEl.addEventListener("click", () => {
   setSortDir(sortDirEl.dataset.dir === "asc" ? "desc" : "asc");
   debounced();
@@ -7721,23 +7143,16 @@ $("#apply").addEventListener("click", () => closeSheet());
 /* The chip row's "Ryd alle", spelled out and within reach of the thumb that is
    ticking — the chips are behind the overlay now. Same two calls, and the panel
    stays open: clearing is where a search starts over, not where it ends. */
-for (const id of ["#clearFilters", "#clearFiltersWide"]) {
-  $(id).addEventListener("click", () => { openSaved = null; clearAll(); closeSheet(); load(); });
-}
-// The search circle opens the fritekst fieldset — the same node, in the same
-// sheet, as any other group. There is no second search surface to keep in step.
-$("#searchBtn").addEventListener("click", () => openSheet("q"));
-// On the field itself rather than in the delegated listener above: that one is
-// the query's, debounced to 250ms, and the forslag are the feedback for the
-// keystroke. renderSuggest() draws nothing unless its own sheet is open.
-$("#q").addEventListener("input", renderSuggest);
+$("#clearFilters").addEventListener("click", () => { openSaved = null; clearAll(); closeSheet(); load(); });
+// On the field itself: it lives in the bar, outside the panel the delegated
+// listener above watches, so this is the only path from a typed word to a
+// request.
+$("#q").addEventListener("input", debounced);
 /* The popover API does not mirror its own open state onto the trigger, so both
    triggers get the writer #userNav already has. */
 savedNavEl.addEventListener("toggle", (event) => {
   $("#savedBtn").setAttribute("aria-expanded", String(event.newState === "open"));
 });
-
-$("#cityBtn").addEventListener("click", () => openSheet(CITY));
 
 $("#savedAdd").addEventListener("click", () => {
   savedNavEl.hidePopover();
@@ -7803,6 +7218,7 @@ new ResizeObserver(() => {
 }).observe(chartBoxEl);
 
 $("#filterToggle").addEventListener("click", () => openSheet(ALL));
+$("#sheetBack").addEventListener("click", () => openSheet(ALL));
 
 const filtersEl = $("#filters");
 
@@ -7854,6 +7270,11 @@ for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(
 // not chrome — it is written per answer — so its placeholder is set here
 // rather than carried in the markup and re-stamped over a live count.
 paintChrome();
+// The logged-out cluster paints NOW, not when /api/me answers: an empty header
+// that filled in ~300ms late was the page's one visible pop-in. A logged-in
+// visitor sees "Log ind" become "Konto" — a text swap inside a box whose width
+// is reserved, so nothing beside it moves.
+renderAccount();
 updateSummary(null);
 restore(boot);
 // A ticked optional row (hus, anneks, kolonihavehus) must be visible even
@@ -7880,7 +7301,6 @@ if (firstVisit && !currentParams().toString()) {
   $("#firstRun").hidden = false;
   loadGroupCount();
 }
-$("#firstRunCity").addEventListener("click", () => openSheet(CITY));
 // A failed or cancelled OAuth round lands on /?login=fejl. Without a visible
 // line the most common case — pressing Annuller on the consent screen — reads
 // as "the button did nothing". currentParams() never writes the flag, so the

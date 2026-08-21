@@ -406,6 +406,23 @@
   }
 
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
+  /* A same-shape skeleton until /api/listing answers: the hero at the
+     gallery's ratio, a title line and the key-figure grid, so the page never
+     goes from blank to everything in one pop. Removed by the render's own
+     replaceChildren, and by the error paths by id. */
+  #skeleton { display: grid; gap: 14px; }
+  .skel {
+    border-radius: var(--radius-sm);
+    background: var(--line);
+    animation: skel-pulse 1.4s ease-in-out infinite;
+  }
+  .skel-hero { aspect-ratio: 3 / 2; max-height: 420px; border-radius: var(--radius); }
+  .skel-title { height: 26px; width: 70%; }
+  .skel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .skel-card { height: 72px; border-radius: var(--radius); }
+  .skel-line { height: 14px; }
+  @keyframes skel-pulse { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 </style>
 </head>
 <body>
@@ -438,8 +455,21 @@
   </div>
 </header>
 
-<main id="main">
-  <p class="state" id="state">Henter lejemålet…</p>
+<main id="main" aria-busy="true">
+  <div id="skeleton" aria-hidden="true">
+    <div class="skel skel-hero"></div>
+    <div class="skel skel-title"></div>
+    <div class="skel-cards">
+      <div class="skel skel-card"></div>
+      <div class="skel skel-card"></div>
+      <div class="skel skel-card"></div>
+      <div class="skel skel-card"></div>
+    </div>
+    <div class="skel skel-line"></div>
+    <div class="skel skel-line" style="width: 82%;"></div>
+    <div class="skel skel-line" style="width: 64%;"></div>
+  </div>
+  <p class="state" id="state" hidden>Henter lejemålet…</p>
 </main>
 
 <!-- One set, one grid: 24x24, 1.9 stroke, round caps and joins, no fill, and
@@ -641,6 +671,7 @@ const T = {
     dinnerOnce: "1 gang om ugen",
     dinnersPerWeek: "{n} gange om ugen",
     ageBetween: "{min}–{max} år",
+    ageExact: "{n} år",
     ageFrom: "fra {min} år",
     ageUpTo: "op til {max} år",
     ageSoft: "{span} (fleksibelt)",
@@ -685,7 +716,7 @@ const T = {
     postNoText: "Opslaget har ingen tekst.",
     sectionDetails: "Detaljer",
     sectionAiRead: "Læst af AI",
-    sectionAiCheck: "— tjek altid mod opslaget",
+    sectionAiCheck: " — tjek altid mod opslaget",
     provCreatedBy: "Oprettet af {author}",
     provPostedBy: "Slået op af {author}",
     provCopies: "slået op {n} gange",
@@ -821,6 +852,7 @@ const T = {
     dinnerOnce: "once a week",
     dinnersPerWeek: "{n} times a week",
     ageBetween: "{min}–{max} years",
+    ageExact: "{n} years",
     ageFrom: "from {min} years",
     ageUpTo: "up to {max} years",
     ageSoft: "{span} (flexible)",
@@ -856,7 +888,7 @@ const T = {
     postNoText: "The post has no text.",
     sectionDetails: "Details",
     sectionAiRead: "Read by AI",
-    sectionAiCheck: "— always check against the post",
+    sectionAiCheck: " — always check against the post",
     provCreatedBy: "Created by {author}",
     provPostedBy: "Posted by {author}",
     provCopies: "posted {n} times",
@@ -1213,7 +1245,9 @@ function rentalUnitText(l, d) {
 function ageSpan(range) {
   if (!range || (range.min == null && range.max == null)) return null;
   const { min, max, is_soft } = range;
-  const span = min != null && max != null ? t("ageBetween", { min, max })
+  // A one-year window is an age, not a range: "23–23 år" reads as a bug.
+  const span = min != null && max != null
+    ? (min === max ? t("ageExact", { n: min }) : t("ageBetween", { min, max }))
     : min != null ? t("ageFrom", { min }) : t("ageUpTo", { max });
   return is_soft ? t("ageSoft", { span }) : span;
 }
@@ -1453,6 +1487,7 @@ function render(l) {
   const d = l.derived ?? {};
   const main = $("#main");
   main.replaceChildren();
+  main.removeAttribute("aria-busy");
 
   document.title = `${d.title ?? t("untitledListing")} — boligher`;
 
@@ -1563,10 +1598,19 @@ function render(l) {
   main.append(prov);
 }
 
+/* The skeleton stands until the answer does; an error takes its place. */
+function showState(text) {
+  $("#skeleton")?.remove();
+  $("#main").removeAttribute("aria-busy");
+  const state = $("#state");
+  state.hidden = false;
+  state.textContent = text;
+}
+
 async function load() {
   const id = decodeURIComponent(location.pathname.replace(/^\/opslag\//, "").replace(/\/$/, ""));
   if (!id) {
-    $("#state").textContent = t("missingId");
+    showState(t("missingId"));
     return;
   }
   try {
@@ -1584,13 +1628,13 @@ async function load() {
         render(await mine.json());
         return;
       }
-      $("#state").textContent = t(body && body.inactive ? "listingInactive" : "listingGone");
+      showState(t(body && body.inactive ? "listingInactive" : "listingGone"));
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
     render(await res.json());
   } catch {
-    $("#state").textContent = t("listingLoadFailed");
+    showState(t("listingLoadFailed"));
   }
 }
 
