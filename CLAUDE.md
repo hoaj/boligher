@@ -563,6 +563,18 @@ it as `null`, `derive.ts` falls back, and the next natural re-extraction fills i
 in. Say in the report which posts you verified on and what the rest of the
 corpus therefore still lacks.
 
+**Never backfill history on your own initiative — for prompt changes or
+anything else.** Stated as a standing order by the user, 2026-08-21. The
+architecture already makes backfills pointless in the common cases: a prompt or
+schema change reaches new posts at the next ingest, a derive change is `bun run
+rederive` (free, whole corpus), a new field reads NULL on old rows, and the
+listing corpus turns over in `FRESH_DAYS` anyway — history corrects itself by
+aging out. The one backfill that has happened (splitting no_items markers out
+of `ingest_group_runs.fetched`, 2026-08-21) targeted an append-only operational
+log that never expires, and even that only ran because the user had asked for
+the historic numbers to be made correct. Default to forward-only; if a backfill
+ever seems warranted, name it as a question and wait.
+
 ## Commands
 
 ```sh
