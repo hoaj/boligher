@@ -430,22 +430,8 @@
   .hood-chip svg { flex: none; width: 12px; height: 12px; }
   .hood-chip:hover { filter: brightness(1.08); }
 
-  /* Above the folds in the Område sheet: which city all 46 names belong to, and
-     the box that finds one without opening five folds. */
+  /* The box that finds an område without scrolling the list. */
   .hood-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
-  .hood-city {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: var(--radius);
-    background: var(--accent-soft);
-  }
-  .hood-city > svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
-  .hood-city-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-  .hood-city-name { font-size: 14px; font-weight: 600; color: var(--accent); }
-  .hood-city-note { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .hood-city-note:empty { display: none; }
   .hood-search {
     display: flex;
     align-items: center;
@@ -457,14 +443,18 @@
   }
   .hood-search:focus-within { border-color: var(--accent); }
   .hood-search svg { flex: none; width: 17px; height: 17px; color: var(--muted); }
-  /* No border and no box of its own — the label around it is the box. 16px, or
+  /* No border and no box of its own — the label around it is the box. The
+     attribute is in the selector for weight, not meaning: the page's generic
+     input[type="search"] frame stands later in the file at the same
+     specificity, and losing to it drew a second box inside this one. 16px, or
      iOS Safari zooms the page the moment the field takes focus. */
-  .hood-search input {
+  .hood-search input[type="search"] {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 42px;
     padding: 0;
     border: 0;
+    border-radius: 0;
     background: none;
     color: var(--ink);
     font: inherit;
@@ -4434,10 +4424,7 @@ function openSheet(key) {
   sheetKey = key;
   // A sibling of the moved-in fieldset — stashSheet() looks the fieldset up by
   // name rather than by position, so it may stand above it.
-  if (key === "neighborhood") {
-    field.before(hoodSheetTop());
-    syncHoodTop();
-  }
+  if (key === "neighborhood") field.before(hoodSheetTop());
   // A group always offers the way back to the menu: the modal is one surface,
   // and the arrow is what says so — even when the group was opened directly.
   $("#sheetBack").hidden = false;
@@ -4481,9 +4468,14 @@ function showSheet(swapping) {
     document.body.classList.add("sheet-open");
     placeSheet();
   }
-  (sheetBodyEl.querySelector("input, select")
-    ?? sheetBodyEl.querySelector("button")
-    ?? $("#sheetClose")).focus({ preventScroll: true });
+  // Focus enters the dialog, but never a field that summons the keyboard:
+  // opening a filter must not cover half a phone with typing UI nobody asked
+  // for. Ticks, sliders, selects and buttons are safe; typed fields wait for
+  // their own tap.
+  const typed = 'input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="email"]';
+  const first = [...sheetBodyEl.querySelectorAll("input, select, button")]
+    .find((node) => !node.matches(typed));
+  (first ?? $("#sheetClose")).focus({ preventScroll: true });
   if (!swapping) setBehindInert(true);
 }
 
@@ -5485,12 +5477,10 @@ function renderHoodChips() {
 }
 
 /**
- * What stands above the folds in the Område sheet: the city the whole site is
- * framed by, and a box to type a name into. Forty-six områder behind five shut
- * folds is a scan, and the bottom bar's circle opens Fritekst rather than this
- * group — so the box is the short way in. It filters the checkboxes that are
- * already there instead of being a second list of names: the ticks stay the one
- * copy every reader of input[name="neighborhood"] counts.
+ * The søgefelt above the Område list — the short way to one name in ~46. It
+ * filters the checkboxes that are already there instead of being a second
+ * list of names: the ticks stay the one copy every reader of
+ * input[name="neighborhood"] counts.
  *
  * Built once and MOVED in beside the fieldset, the same rule the fieldset itself
  * follows. It carries no filter of its own, so it stays out of currentParams().
@@ -5500,10 +5490,6 @@ function hoodSheetTop() {
   if (hoodTopEl) return hoodTopEl;
   hoodTopEl = el("div", "hood-top");
 
-  const banner = el("div", "hood-city");
-  const where = el("div", "hood-city-text");
-  where.append(tEl("span", "hood-city-name", "cityCurrent"), el("span", "hood-city-note"));
-  banner.append(svgIcon("city"), where);
 
   const search = el("label", "hood-search");
   const input = document.createElement("input");
@@ -5519,17 +5505,8 @@ function hoodSheetTop() {
 
   const none = tEl("p", "hint hood-none", "hoodSearchNone");
   none.hidden = true;
-  hoodTopEl.append(banner, search, none);
-  syncHoodTop();
+  hoodTopEl.append(search, none);
   return hoodTopEl;
-}
-
-/** The banner's one number, which is the same corpus the city sheet names. */
-function syncHoodTop() {
-  const note = hoodTopEl?.querySelector(".hood-city-note");
-  if (!note) return;
-  const total = reachableTotal();
-  note.textContent = total == null ? "" : t("cityTotal", { n: nf.format(total) });
 }
 
 /**
@@ -5549,10 +5526,9 @@ function filterHoods(term) {
   if (none) none.hidden = !needle || any;
 }
 
-/** The chips above the list and the banner's number, settled together. */
+/** The chips above the list are the same boxes' state read back. */
 function syncHoods() {
   renderHoodChips();
-  syncHoodTop();
 }
 
 /**
