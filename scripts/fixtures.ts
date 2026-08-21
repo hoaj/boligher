@@ -27,6 +27,7 @@ const base = (over: Partial<ExtractedListing>): ExtractedListing => ({
   neighborhood_raw: "Jagtvej",
   room_sqm: 16,
   home_sqm: 92,
+  rooms: null,
   rent: { dkk: 6500, period_total_dkk: null, couple_dkk: null, covers: "room" },
   monthly_extras: [],
   deposit: { dkk: null, months: 3 },
@@ -105,6 +106,8 @@ homes.forEach(([kind, sqm, dkk], i) => {
       neighborhood: HOODS[(i + 3) % HOODS.length]!,
       room_sqm: null,
       home_sqm: sqm,
+      // Every third home states no room count, so the tile's "Ikke oplyst" shows.
+      rooms: i % 3 === 2 ? null : 2 + (i % 3),
       rent: { dkk, period_total_dkk: null, couple_dkk: null, covers: "whole_home" },
       furnishing: i % 2 === 0 ? "unfurnished" : "partly_furnished",
       cpr_registration: "allowed",
@@ -130,7 +133,7 @@ push({ neighborhood_raw: "kollegium", title: "Kollegieværelse med eget bad" }, 
 
 // Two landlord-authored listings, which must never re-enter the pipeline.
 push({ title: "Lyst værelse tæt på Amagerbro", contact_email: "udlejer@eksempel.dk", contact_method: "email", furnishing: "partly_furnished", cpr_registration: "allowed" }, 0, "manual");
-push({ record_type: "home_offer", room_sqm: null, home_sqm: 58, rent: { dkk: 11400, period_total_dkk: null, couple_dkk: null, covers: "whole_home" }, title: "Møbleret 2-værelses på Frederiksberg", contact_email: "udlejer@eksempel.dk", contact_method: "email", neighborhood: "Frederiksberg" }, 1, "manual");
+push({ record_type: "home_offer", room_sqm: null, home_sqm: 58, rooms: 2, rent: { dkk: 11400, period_total_dkk: null, couple_dkk: null, covers: "whole_home" }, title: "Møbleret 2-værelses på Frederiksberg", contact_email: "udlejer@eksempel.dk", contact_method: "email", neighborhood: "Frederiksberg" }, 1, "manual");
 
 const iso = (daysAgo: number) => new Date(Date.now() - daysAgo * 864e5).toISOString();
 

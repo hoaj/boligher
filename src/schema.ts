@@ -100,6 +100,14 @@ export const listingSchema = z.object({
 
   room_sqm: z.number().nullable().describe("m² of the ROOM being let. Null unless written. Never divide a flat's area by a room count."),
   home_sqm: z.number().nullable().describe("m² of the whole dwelling."),
+  rooms: z
+    .number()
+    .nullable()
+    .describe(
+      'Number of rooms (værelser) of the WHOLE dwelling, exactly as the post states it: "3-værelses lejlighed" -> 3, ' +
+        '"lejligheden har 4 værelser" -> 4, "2 bedroom + living room" stays null unless a total is written. ' +
+        "Null when no room count is stated. Never count listed rooms yourself, never read a resident count as rooms.",
+    ),
 
   rent: z.object({
     dkk: z

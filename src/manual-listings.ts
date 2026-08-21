@@ -283,6 +283,8 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     neighborhood_raw: neighborhoodRaw,
     room_sqm: roomSqm,
     home_sqm: homeSqm,
+    // The landlord form does not ask for a room count yet; null is "not stated".
+    rooms: null,
     rent: {
       dkk: rentDkk!,
       period_total_dkk: null,
