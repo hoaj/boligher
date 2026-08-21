@@ -118,6 +118,19 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   const roomSqm = sqm("room_sqm", recordType === "room_offer", "Angiv værelsets størrelse i kvm");
   const homeSqm = sqm("home_sqm", recordType === "home_offer", "Angiv boligens størrelse i kvm");
 
+  // The landlord states the count; whole integers only — the schema's halves
+  // ("3,5 værelses") are an extraction reading, not a form option. The form
+  // only asks for a whole home, so a room offer stays null ("not stated").
+  let rooms: number | null = null;
+  if (recordType === "home_offer") {
+    const n = asNumber(payload.rooms);
+    if (n === null || !Number.isInteger(n) || n < 1 || n > 50) {
+      errors.rooms = "Angiv antal værelser";
+    } else {
+      rooms = n;
+    }
+  }
+
   const rentDkk = asNumber(payload.rent_dkk);
   if (rentDkk === null || rentDkk < RENT_MIN || rentDkk > RENT_MAX) {
     errors.rent_dkk = "Angiv en månedlig husleje mellem 500 og 150.000 kr.";
@@ -279,8 +292,7 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     neighborhood_raw: neighborhoodRaw,
     room_sqm: roomSqm,
     home_sqm: homeSqm,
-    // The landlord form does not ask for a room count yet; null is "not stated".
-    rooms: null,
+    rooms,
     rent: {
       dkk: rentDkk!,
       period_total_dkk: null,

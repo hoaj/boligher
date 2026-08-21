@@ -777,9 +777,14 @@
               <span class="unit" data-t="unitSqm"></span>
             </span>
           </label>
+          <label class="field" id="roomsField" hidden>
+            <span data-t="fieldRooms"></span>
+            <input type="number" id="rooms" min="1" max="50" inputmode="numeric">
+          </label>
         </div>
         <p class="err" data-err="room_sqm"></p>
         <p class="err" data-err="home_sqm"></p>
+        <p class="err" data-err="rooms"></p>
       </fieldset>
 
       <div class="info">
@@ -1216,9 +1221,11 @@ const T = {
     legendSize: "Størrelse",
     fieldRoomSqm: "Værelsets størrelse",
     fieldHomeSqm: "Boligens størrelse",
+    fieldRooms: "Antal værelser",
     errRoomSqmMissing: "Angiv værelsets størrelse i kvm",
     errHomeSqmMissing: "Angiv boligens størrelse i kvm",
     errSqm: "Det ligner ikke en størrelse i kvm",
+    errRooms: "Angiv antal værelser",
 
     /* --- husleje --- */
     legendRent: "Husleje",
@@ -1432,9 +1439,11 @@ const T = {
     legendSize: "Size",
     fieldRoomSqm: "Room size",
     fieldHomeSqm: "Home size",
+    fieldRooms: "Number of rooms",
     errRoomSqmMissing: "Enter the size of the room in sqm",
     errHomeSqmMissing: "Enter the size of the home in sqm",
     errSqm: "That does not look like a size in sqm",
+    errRooms: "Enter the number of rooms",
 
     legendRent: "Rent",
     fieldRent: "Monthly rent (kr.)",
@@ -1799,6 +1808,7 @@ function tryGoTo(target) {
 function renderRecordType() {
   const recordType = radioValue("record_type");
   $("#roomSqmField").hidden = recordType === "home_offer";
+  $("#roomsField").hidden = recordType !== "home_offer";
   $("#homeSqmOptional").hidden = recordType !== "room_offer";
   $("#roomOnly").hidden = recordType !== "room_offer";
 }
@@ -2015,6 +2025,14 @@ function buildPayload() {
     payload.room_sqm = sqm($("#roomSqm"), recordType === "room_offer", t("errRoomSqmMissing"), "room_sqm");
   }
   payload.home_sqm = sqm($("#homeSqm"), recordType === "home_offer", t("errHomeSqmMissing"), "home_sqm");
+  if (recordType === "home_offer") {
+    const rooms = numOf($("#rooms"));
+    if (rooms === null || Number.isNaN(rooms) || !Number.isInteger(rooms) || rooms < 1 || rooms > 50) {
+      errors.rooms = t("errRooms");
+    } else {
+      payload.rooms = rooms;
+    }
+  }
 
   const rent = numOf($("#rent"));
   const rentOk = rent !== null && !Number.isNaN(rent) && rent >= MIN_RENT && rent <= MAX_RENT;
@@ -2364,6 +2382,7 @@ function prefill(listing) {
   setValue("#neighborhoodRaw", listing.neighborhood_raw);
   setValue("#roomSqm", listing.room_sqm);
   setValue("#homeSqm", listing.home_sqm);
+  setValue("#rooms", listing.rooms);
   setValue("#rent", listing.rent?.dkk);
   for (const extra of Array.isArray(listing.monthly_extras) ? listing.monthly_extras : []) {
     addExtraRow(extra?.label ?? "", extra?.dkk ?? null);
