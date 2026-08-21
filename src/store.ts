@@ -589,6 +589,22 @@ export async function beginIngestRun(startedAt: Date): Promise<void> {
 }
 
 /** Per-group outcome of one run — cost and yield per group per day. */
+/**
+ * The newest successful runs for one group, newest first — what the ingest
+ * backoff reads to decide whether this cycle is worth paying for. Failed runs
+ * are excluded: an error says nothing about whether the group was empty.
+ */
+export async function recentGroupRuns(
+  groupUrl: string,
+  limit: number,
+): Promise<Array<{ runStartedAt: Date; fetched: number; markers: number }>> {
+  const rows = await sql<Array<{ run_started_at: Date; fetched: number; markers: number }>>`
+    SELECT run_started_at, fetched, markers FROM ingest_group_runs
+    WHERE group_url = ${groupUrl} AND ok
+    ORDER BY run_started_at DESC LIMIT ${limit}`;
+  return rows.map((r) => ({ runStartedAt: r.run_started_at, fetched: r.fetched, markers: r.markers }));
+}
+
 export async function recordGroupRun(entry: {
   runStartedAt: Date;
   groupUrl: string;
