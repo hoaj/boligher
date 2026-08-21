@@ -479,9 +479,12 @@ behind the log would put five days of cost over seven days of homes and read
 first day, and the foot names that date. The funnel columns beside them keep the
 whole period on purpose: they are counts, not money. Once the log is older than
 any period the page offers, the clamp is a no-op forever. The price itself is
-`fetched × ACTOR_USD_PER_POST + runs × ACTOR_USD_PER_RUN`: leave the run fee out
-and a group that fetches three posts a day looks half price, because at twelve
-cycles the fee is the larger half of its bill.
+`(fetched + markers) × ACTOR_USD_PER_POST + runs × ACTOR_USD_PER_RUN`, where
+`markers` are the billed no_items items from empty runs — `fetched` holds only
+real posts since 2026-08-21, so a price computed from it alone underpays every
+quiet group. Leave the run fee out and a group that fetches three posts a day
+looks half price, because at twelve cycles the fee is the larger half of its
+bill.
 
 ## Adding a data point to a post
 

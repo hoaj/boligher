@@ -159,6 +159,8 @@ export type GroupDay = {
   fetched: number | null;
   /** Actor starts, billed on top of the posts. Zero where fetched is null. */
   runs: number;
+  /** Billed no_items markers from empty runs — not posts, but part of the bill. */
+  markers: number;
 };
 
 /**
@@ -179,9 +181,11 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
     WHERE p.group_url IS NOT NULL
       AND (p.first_seen_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     GROUP BY 1, 2`;
-  const fetched = await sql<Array<{ group_url: string; day: string; fetched: number; runs: number }>>`
+  const fetched = await sql<
+    Array<{ group_url: string; day: string; fetched: number; runs: number; markers: number }>
+  >`
     SELECT group_url, to_char(run_started_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day,
-      sum(fetched)::int AS fetched, count(*)::int AS runs
+      sum(fetched)::int AS fetched, count(*)::int AS runs, sum(markers)::int AS markers
     FROM ingest_group_runs
     WHERE (run_started_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
     GROUP BY 1, 2`;
@@ -191,7 +195,7 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
     const key = `${url}|${day}`;
     let entry = map.get(key);
     if (!entry) {
-      entry = { url, day, stored: 0, usable: 0, fetched: null, runs: 0 };
+      entry = { url, day, stored: 0, usable: 0, fetched: null, runs: 0, markers: 0 };
       map.set(key, entry);
     }
     return entry;
@@ -205,6 +209,7 @@ export async function groupDaily(from: string, to: string): Promise<GroupDay[]> 
     const entry = at(row.group_url, row.day);
     entry.fetched = row.fetched;
     entry.runs = row.runs;
+    entry.markers = row.markers;
   }
   return [...map.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
 }
@@ -233,6 +238,8 @@ export type GroupPeriod = {
    */
   fetched: number | null;
   runs: number;
+  /** Billed no_items markers from empty runs — not posts, but part of the bill. */
+  markers: number;
   /**
    * The two counts above, restricted to the days the run log covers. A price
    * per usable listing divides a bill by a yield, and the two must be measured
@@ -289,9 +296,10 @@ export type GroupPeriodResult = {
 export async function groupPeriod(from: string, to: string): Promise<GroupPeriodResult> {
   const rows = await funnelRows(from, to);
   const paid = await sql<
-    Array<{ group_url: string; fetched: number; runs: number; since: string }>
+    Array<{ group_url: string; fetched: number; runs: number; markers: number; since: string }>
   >`
     SELECT group_url, sum(fetched)::int AS fetched, count(*)::int AS runs,
+      sum(markers)::int AS markers,
       to_char(min(run_started_at) AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS since
     FROM ingest_group_runs
     WHERE (run_started_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
@@ -315,6 +323,7 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
         usableListings: 0,
         fetched: null,
         runs: 0,
+        markers: 0,
         paidUsablePosts: 0,
         paidUsableListings: 0,
         paidStored: 0,
@@ -333,6 +342,7 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
     const entry = at(row.group_url);
     entry.fetched = row.fetched;
     entry.runs = row.runs;
+    entry.markers = row.markers;
     const window = clampedByUrl.get(row.group_url);
     entry.paidUsablePosts = window?.usable_posts ?? 0;
     entry.paidUsableListings = window?.usable_listings ?? 0;

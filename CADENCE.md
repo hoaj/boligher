@@ -46,12 +46,15 @@ whose window holds nothing new still returns one dataset item — `{"error":
 `usageTotalUsd` per run, 2026-08-21: a marker-only run costs $0.006). One marker
 per quiet (group, cycle) pair means an extra daily cycle adds up to 10 markers a
 day, ~$18/yr — five times the run fee the model names. Measured 19–21 Aug, the
-markers are 63–83 of the daily `fetched` count, roughly $130/yr of the bill, and
-they are why the admin funnel's Hentet exceeds Nye: genuine re-buys of known
-posts are zero (1 post in three days), the gap is markers. They cannot be
-avoided from our side — knowing a window is empty is exactly what the run was
-started to find out — but any cadence arithmetic must count $0.006, not $0.001,
-as the price of a quiet cycle per group.
+markers are 63–83 of the daily billed items, roughly $130/yr of the bill.
+Genuine re-buys of known posts are zero (measured 19–21 Aug: 1 post in three
+days). They cannot be avoided from our side — knowing a window is empty is
+exactly what the run was started to find out, and the actor has no input to
+suppress them — but any cadence arithmetic must count $0.006, not $0.001, as
+the price of a quiet cycle per group. Since 2026-08-21 `ingest_group_runs`
+carries them in their own `markers` column and `fetched` holds only real posts
+(backfilled from Apify's run archive), so the admin funnel's Hentet is honest
+and the price formula reads `fetched + markers`.
 
 There is no re-bill term any more. `FLOOR_MS` was 20 minutes until 2026-08-18
 and re-bought the ~6 minutes between itself and the actor's visibility horizon,

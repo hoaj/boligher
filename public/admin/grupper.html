@@ -144,12 +144,12 @@
   const colorOf = (index) => `var(--g${index + 1})`;
 
   const money = () => moneyFormatter(payload?.usdToDkk ?? null);
-  // Everything the group was billed for: the posts fetched — the already known
-  // and the useless ones included — plus the fee for starting the actor, paid
-  // once per group per cycle. Leaving the fee out flatters a quiet group, which
-  // is the group these numbers exist to catch.
-  const costUsd = (fetched, runs) =>
-    fetched * (payload?.postUsd ?? 0.005) + runs * (payload?.runUsd ?? 0.001);
+  // Everything the group was billed for: every billed item — real posts AND
+  // the no_items markers from empty runs — plus the fee for starting the
+  // actor, paid once per group per cycle. Leaving the fee or the markers out
+  // flatters a quiet group, which is the group these numbers exist to catch.
+  const costUsd = (billedItems, runs) =>
+    billedItems * (payload?.postUsd ?? 0.005) + runs * (payload?.runUsd ?? 0.001);
 
   function cell(url, day) {
     return payload.groupDaily.find((row) => row.url === url && row.day === day) ?? null;
@@ -157,14 +157,14 @@
   function valueOf(url, day) {
     const row = cell(url, day);
     if (metric === "cost") {
-      return row && row.fetched != null ? costUsd(row.fetched, row.runs) * money().factor : null;
+      return row && row.fetched != null ? costUsd(row.fetched + row.markers, row.runs) * money().factor : null;
     }
     // Same day on both sides of the division: what the day was billed, over
     // what that day yielded. A day that yielded nothing has no price per
     // usable post — the bill still stands, and the Pris curve is where it shows.
     if (metric === "costper") {
       return row && row.fetched != null && row.usable > 0
-        ? (costUsd(row.fetched, row.runs) / row.usable) * money().factor
+        ? (costUsd(row.fetched + row.markers, row.runs) / row.usable) * money().factor
         : null;
     }
     // A day without posts has no share — a gap, not a zero: 0 % would say
@@ -381,16 +381,19 @@
     // they divide by carries the same word two columns to the left.
     const COLUMNS = [
       { band: "opslag", label: "Hentet", dim: true,
-        hint: "Fakturerede items fra Apify — mest rigtige opslag, men også én tom no_items-markør pr. cyklus hvor gruppen intet nyt havde, til fuld opslagstakst",
+        hint: "Rigtige opslag Apify returnerede — tomme cyklusser er ikke talt med her, men deres no_items-markører faktureres og indgår i prisen",
         read: (r) => (r.period.fetched == null ? "—" : int(r.period.fetched)) },
       { band: "opslag", label: "Nye",
         hint: "Hentede opslag der ikke lå i arkivet i forvejen",
         read: (r) => int(r.period.stored) },
       { band: "opslag", label: "Andel nye", dim: true,
-        hint: "Nye opslag ud af hentede items — resten er næsten kun no_items-markører, målt: genkøb af kendte opslag er reelt nul",
+        hint: "Nye opslag ud af hentede — resten er gengangere og opslag uden brugbar tekst",
         read: (r) => (r.period.fetched
           ? `${Math.round((r.period.paidStored / r.period.fetched) * 100)} %`
           : "—") },
+      { band: "opslag", label: "Tomme", dim: true,
+        hint: "Cyklusser hvor gruppen intet nyt havde — hver koster en no_items-markør til fuld opslagstakst plus startgebyret",
+        read: (r) => (r.period.fetched == null ? "—" : int(r.period.markers)) },
       { band: "opslag", label: "Brugbare opslag",
         hint: "Nye opslag der blev til en bolig i site'ets område",
         read: (r) => int(r.period.usablePosts) },
@@ -401,7 +404,7 @@
         hint: "Brugbare opslag ud af nye opslag",
         read: (r) => (r.share == null ? "—" : `${r.share} %`) },
       { band: "pris", label: "I alt", divider: true,
-        hint: "Hentede opslag × aktor-taksten plus startgebyret pr. kørsel",
+        hint: "Fakturerede items (hentede opslag + tomme markører) × aktor-taksten plus startgebyret pr. kørsel",
         read: (r) => (r.usd == null ? "—" : fmt(r.usd)) },
       { band: "pris", label: "Pr. brugbart opslag", flag: true,
         hint: "Hele regningen delt med brugbare opslag — prisen før dubletter er slået sammen",
@@ -438,15 +441,16 @@
     const rows = payload.groups
       .map((group) => {
         const period = byUrl.get(group.url) ?? {
-          stored: 0, usablePosts: 0, usableListings: 0, fetched: null, runs: 0,
+          stored: 0, usablePosts: 0, usableListings: 0, fetched: null, runs: 0, markers: 0,
           paidUsablePosts: 0, paidUsableListings: 0, paidStored: 0,
         };
         const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
-        const usd = period.fetched == null ? null : costUsd(period.fetched, period.runs);
+        const usd = period.fetched == null ? null : costUsd(period.fetched + period.markers, period.runs);
         return { group, period, share, usd };
       })
       // A group that left the config and has nothing in the period is noise.
-      .filter(({ group, period }) => group.configured || period.stored > 0 || period.fetched)
+      // fetched != null: a period of only empty runs still cost money.
+      .filter(({ group, period }) => group.configured || period.stored > 0 || period.fetched != null)
       // Best yield on top; a group with no posts has no share and sinks below 0 %.
       .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
 

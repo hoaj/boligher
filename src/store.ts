@@ -595,10 +595,11 @@ export async function recordGroupRun(entry: {
   ok: boolean;
   fetched: number;
   newPosts: number;
+  markers?: number;
   error?: string;
 }): Promise<void> {
   await sql`
-    INSERT INTO ingest_group_runs (run_started_at, group_url, ok, fetched, new_posts, error)
+    INSERT INTO ingest_group_runs (run_started_at, group_url, ok, fetched, new_posts, markers, error)
     VALUES (${entry.runStartedAt}, ${entry.groupUrl}, ${entry.ok}, ${entry.fetched},
-            ${entry.newPosts}, ${entry.error ?? null})`;
+            ${entry.newPosts}, ${entry.markers ?? 0}, ${entry.error ?? null})`;
 }
