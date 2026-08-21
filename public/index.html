@@ -4593,7 +4593,9 @@ function sheetClearCount() {
   for (const input of field.querySelectorAll(".range-num, input[type='date'], input[type='search']")) {
     if (input.value.trim()) singles.add(input.classList.contains("range-num") ? "range" : input.id);
   }
-  return field.querySelectorAll('input[type="checkbox"]:checked').length + singles.size;
+  // [name], or Område's nameless "Hele kommunen" master would count beside the
+  // 14 boxes it drives — it is a hand on the filters, not a filter itself.
+  return field.querySelectorAll('input[type="checkbox"][name]:checked').length + singles.size;
 }
 
 /** One writer, on the same beat as the pill rail it names the same state as. */
