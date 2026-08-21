@@ -88,29 +88,17 @@ export const ACTOR_USD_PER_POST = 0.005;
 export const ACTOR_USD_PER_RUN = 0.001;
 
 /**
- * Aggregator sites whose posts are link-only spam: a teaser line, an outbound
- * link and no listing text worth extracting. Matched against the post's link
- * attachment and body in SQL (see purgeBlockedPosts), so adding a domain here
- * also cleans already-stored posts on the next ingest.
- *
- * Sibling of BLOCKED_DOMAINS below — two lists, two mechanisms. A new domain
- * usually belongs in both: this one purges what is already stored, the other
- * refuses new posts at the door.
+ * Domains whose presence disqualifies a post: referral and aggregator sites
+ * that repost other people's homes behind their own funnel — the post is an ad
+ * for the funnel, the rent is bait, and the reader who clicks never reaches a
+ * landlord. One list drives both halves of the enforcement: new posts are
+ * refused at the door (linksToBlockedDomain in dedup.ts, used by upsertPosts)
+ * and already-stored posts are purged on the next ingest (purgeBlockedPosts in
+ * images.ts, same predicate), so adding a domain here is the whole job.
+ * Matching on the domain and not the bare word is deliberate - "boligskift"
+ * is ordinary Danish for moving house.
  */
-export const BLOCKED_LINK_DOMAINS = ["akutbolig.dk", "findroommate.dk"];
-
-/**
- * Domains whose presence disqualifies a post outright, at ingest: the post is
- * refused before it reaches `posts` (see linksToBlockedDomain in dedup.ts and
- * its use in upsertPosts). These are referral sites that repost other people's
- * homes behind their own funnel. Matching on the domain and not the bare word
- * is deliberate - "boligskift" is ordinary Danish for moving house.
- *
- * Sibling of BLOCKED_LINK_DOMAINS above: that list also purges already-stored
- * posts, this one only gates new ones — posts already stored are removed
- * separately.
- */
-export const BLOCKED_DOMAINS = ["boligskift.dk", "findroommate.dk"];
+export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "findroommate.dk"];
 
 /**
  * Days without posting activity before a listing leaves the default view —

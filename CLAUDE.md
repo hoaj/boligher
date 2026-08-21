@@ -236,15 +236,17 @@ Signup answers 409 when the address already has an account, which does confirm
 that the account exists. Deliberate: an immediate "du har allerede en konto"
 beats hiding a fact this site does not treat as secret.
 
-**A post that links to a blocked domain is refused at the door, not filtered
-later.** `linksToBlockedDomain()` in `src/dedup.ts` reads the list —
-`BLOCKED_DOMAINS` in `src/config.ts`, beside its purge-side sibling
-`BLOCKED_LINK_DOMAINS` (today:
-`boligskift.dk` — a referral site that reposts other people's homes behind its
-own funnel) and `upsertPosts` drops the post before it ever reaches `posts`. That
-placement is the whole point: no row means no image download — `storePostImages`
-checks for the parent row before it fetches bytes — no model call, no cluster
-slot, and nothing downstream that has to remember to exclude it.
+**A post that links to a blocked domain is refused at the door AND purged from
+the archive — one list, `BLOCKED_DOMAINS` in `src/config.ts`, drives both.**
+`linksToBlockedDomain()` in `src/dedup.ts` is the one predicate: `upsertPosts`
+drops a new post before it ever reaches `posts` (no row means no image
+download — `storePostImages` checks for the parent row before it fetches
+bytes — no model call, no cluster slot, and nothing downstream that has to
+remember to exclude it), and `purgeBlockedPosts()` in `src/images.ts` applies
+the same verdict to already-stored rows every ingest, so adding a domain also
+cleans the archive on the next cycle, S3 photos included. The purge's SQL is
+only a coarse prefilter; the decision is the shared function, so the two paths
+cannot drift apart.
 
 Three things the check gets right and a naive one would not. It searches the
 **whole payload, not the body text**: of the 17 such posts in the corpus all 17
@@ -254,8 +256,11 @@ people — without that, a stranger could delete an honest post from the site by
 commenting a referral link under it. And it matches the **domain, not the word**:
 `boligskift` is ordinary Danish for moving house, so a bare substring test would
 have eaten real posts. Validated against the full corpus: 17/17 caught, 0 false
-positives in the other 1646. Adding a domain is one entry in `BLOCKED_DOMAINS`;
-posts already stored are removed separately, since the gate only sees new ones.
+positives in the other 1646. A fourth learned later: the whole-payload search
+also covers `ocrText` — one findroommate.dk post carried the domain only in
+Facebook's OCR of its own photos, screenshots of the aggregator, never in link
+or body. Adding a domain is one entry in `BLOCKED_DOMAINS`; the purge removes
+what is already stored on the next ingest.
 
 **Manual (landlord) listings must never re-enter the ingest pipeline.** They
 share `posts`/`listings` with the scraper and are protected only by the
