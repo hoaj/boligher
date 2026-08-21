@@ -453,6 +453,7 @@
   <svg data-i="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
   <svg data-i="rent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
   <svg data-i="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg>
+  <svg data-i="rooms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v15.5"/><path d="M4 20.5h16"/><path d="M14 11.5h.01"/></svg>
   <svg data-i="calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>
   <svg data-i="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
   <svg data-i="deposit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2V7"/><path d="M3 12h18"/></svg>
@@ -605,6 +606,7 @@ const T = {
     labelArea: "Område",
     labelRent: "Husleje",
     labelSize: "Størrelse",
+    labelRooms: "Værelser",
     labelMoveIn: "Indflytning",
     labelLeasePeriod: "Lejeperiode",
     labelAtMoveIn: "Ved indflytning",
@@ -787,6 +789,7 @@ const T = {
     labelArea: "Area",
     labelRent: "Rent",
     labelSize: "Size",
+    labelRooms: "Rooms",
     labelMoveIn: "Move-in",
     labelLeasePeriod: "Rental period",
     labelAtMoveIn: "Due at move-in",
@@ -1257,6 +1260,11 @@ function keyFigures(l, d) {
   // room. The facts table below still carries that figure as "Hele lejemålet".
   const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
   add("size", t("labelSize"), sqm != null ? `${nf.format(sqm)} ${t("unitSqm")}` : null);
+  // The room count is a whole-unit fact: a room offer's flat may be
+  // "4-værelses", but its own key figures describe the room being let.
+  if (l.record_type === "home_offer") {
+    add("rooms", t("labelRooms"), l.rooms != null ? nf.format(l.rooms) : null);
+  }
   // An asap row's available_from is the model echoing the post's own date, so
   // it must not print; null renders the tile's usual "Ikke oplyst".
   add("calendar", t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
@@ -1336,6 +1344,7 @@ function aiFacts(l, d) {
     t(HOME_SQM_LABEL[d.dwelling] ?? "labelWholeHome"),
     l.home_sqm != null ? `${nf.format(l.home_sqm)} ${t("unitSqm")}` : null,
   );
+  row(t("labelRooms"), l.rooms != null ? nf.format(l.rooms) : null);
   row(t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
   row(t("labelMoveOut"), longDate(l.tenancy?.end_date));
   // No separate "Mindste lejetid" row: leaseText already prints the minimum as
