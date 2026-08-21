@@ -99,7 +99,10 @@ export function sinceFor(state: IngestState): string {
   return new Date(Math.min(state.lastPostAt.getTime() + 1000, floor)).toISOString();
 }
 
-async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<FacebookGroupPost[]> {
+async function fetchGroup(
+  client: ApifyClient,
+  groupUrl: string,
+): Promise<{ posts: FacebookGroupPost[]; markers: number }> {
   const state = await getWatermark(groupUrl);
   const since = sinceFor(state);
   const limit = limitFor(state);
@@ -128,16 +131,21 @@ async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<Facebo
   }
 
   const { items } = await client.dataset<FacebookGroupPost>(run.defaultDatasetId).listItems();
+  // An empty window still returns one billed item: {"error": "no_items"}. It
+  // is not a post, so it is split off here — "fetched" means real posts
+  // everywhere downstream, and the marker count rides along for the bill.
+  const markers = items.filter((p) => (p as { error?: string }).error != null).length;
+  const posts = items.filter((p) => (p as { error?: string }).error == null);
   // The only place the watermark advances past posts we never stored: the
   // batch truncates newest-first, so the middle of the gap is lost for good.
   // Without this line a truncated run looks exactly like a busy one. A cold
   // start is exempt: hitting COLD_START_LIMIT is the point of it, and the line
   // above already says so.
-  if (state.lastPostAt && items.length >= limit) {
+  if (state.lastPostAt && posts.length >= limit) {
     console.warn(`[fetch] ${groupUrl} TRUNCATED at ${limit} — older posts in this window were dropped`);
   }
-  console.log(`[fetch] ${items.length} posts returned`);
-  return items;
+  console.log(`[fetch] ${posts.length} posts returned${markers > 0 ? ` · ${markers} tomme markører` : ""}`);
+  return { posts, markers };
 }
 
 /**
@@ -182,7 +190,7 @@ async function main(runStarted: Date): Promise<void> {
   // runs instead of the longest one.
   await mapLimit(GROUP_URLS, FETCH_CONCURRENCY, async (groupUrl) => {
     try {
-      const posts = await fetchGroup(client, groupUrl);
+      const { posts, markers } = await fetchGroup(client, groupUrl);
       const stats = await upsertPosts(posts);
       totalNew += stats.inserted;
       totalFetched += posts.length;
@@ -205,6 +213,7 @@ async function main(runStarted: Date): Promise<void> {
         ok: true,
         fetched: posts.length,
         newPosts: stats.inserted,
+        markers,
       });
     } catch (error) {
       const message = describe(error);

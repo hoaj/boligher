@@ -246,6 +246,9 @@ export async function migrate(): Promise<void> {
         error          text
       )`;
     await tx`CREATE INDEX IF NOT EXISTS idx_group_runs ON ingest_group_runs(group_url, run_started_at DESC)`;
+    // Billed no_items markers, kept apart from fetched so "Hentet" can mean
+    // real posts while the price still counts every billed item.
+    await tx`ALTER TABLE ingest_group_runs ADD COLUMN IF NOT EXISTS markers int NOT NULL DEFAULT 0`;
 
     // Accounts. Ids are text ('u' + 16 hex, generated in JS) like every other
     // key here — a malformed id in a URL must 404, never 500 on a uuid cast.
