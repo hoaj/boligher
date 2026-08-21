@@ -660,6 +660,11 @@ async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
  *
  * Image objects go first because the posts DELETE cascades the images rows
  * that name them; listings cascade with the posts.
+ *
+ * The match covers the whole payload minus comments, the same scope as
+ * linksToBlockedDomain: one findroommate post carried the domain only in the
+ * OCR text of its screenshot photos, never in link or body — and comments are
+ * excluded so a stranger's reply cannot delete an honest post.
  */
 export async function purgeBlockedPosts(): Promise<{ posts: number; images: number }> {
   if (BLOCKED_LINK_DOMAINS.length === 0) return { posts: 0, images: 0 };
@@ -671,9 +676,7 @@ export async function purgeBlockedPosts(): Promise<{ posts: number; images: numb
     SELECT p.legacy_id FROM posts p
     WHERE p.source = 'facebook' AND EXISTS (
       SELECT 1 FROM jsonb_array_elements_text(${BLOCKED_LINK_DOMAINS}::jsonb) AS d(domain)
-      WHERE p.raw->>'link' ILIKE '%' || d.domain || '%'
-         OR p.raw->'sharedPost'->>'link' ILIKE '%' || d.domain || '%'
-         OR p.text ILIKE '%' || d.domain || '%')
+      WHERE (p.raw - 'topComments' - 'comments')::text ILIKE '%' || d.domain || '%')
   `) as Array<{ legacy_id: string }>;
   if (blocked.length === 0) return { posts: 0, images: 0 };
   const ids = blocked.map((r) => r.legacy_id);

@@ -97,7 +97,7 @@ export const ACTOR_USD_PER_RUN = 0.001;
  * usually belongs in both: this one purges what is already stored, the other
  * refuses new posts at the door.
  */
-export const BLOCKED_LINK_DOMAINS = ["akutbolig.dk"];
+export const BLOCKED_LINK_DOMAINS = ["akutbolig.dk", "findroommate.dk"];
 
 /**
  * Domains whose presence disqualifies a post outright, at ingest: the post is
@@ -110,7 +110,7 @@ export const BLOCKED_LINK_DOMAINS = ["akutbolig.dk"];
  * posts, this one only gates new ones — posts already stored are removed
  * separately.
  */
-export const BLOCKED_DOMAINS = ["boligskift.dk"];
+export const BLOCKED_DOMAINS = ["boligskift.dk", "findroommate.dk"];
 
 /**
  * Days without posting activity before a listing leaves the default view —
