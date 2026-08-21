@@ -1,6 +1,7 @@
 import { S3Client } from "bun";
-import { BLOCKED_LINK_DOMAINS, FRESH_DAYS } from "./config";
+import { BLOCKED_DOMAINS, FRESH_DAYS } from "./config";
 import { sql } from "./db/pg";
+import { linksToBlockedDomain } from "./dedup";
 import { describe, mapLimit, sha256Hex } from "./runner";
 import type { FacebookGroupPost } from "./types";
 
@@ -651,35 +652,30 @@ async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
 }
 
 /**
- * Delete every post that funnels readers to a blocked aggregator site — a
- * teaser line and an outbound link is not a listing. Matching happens in SQL
- * against the stored rows, not at insert time, so the blocklist is
- * retroactive: adding a domain to BLOCKED_LINK_DOMAINS cleans the archive on
- * the next ingest, not just future fetches. Runs before image download and
- * extraction, so a blocked post never costs a model call.
+ * Delete every stored post that names a blocked domain — the same verdict the
+ * ingest door gives new posts, applied retroactively: adding a domain to
+ * BLOCKED_DOMAINS cleans the archive on the next ingest, not just future
+ * fetches. Runs before image download and extraction, so a blocked post never
+ * costs a model call.
  *
  * Image objects go first because the posts DELETE cascades the images rows
  * that name them; listings cascade with the posts.
- *
- * The match covers the whole payload minus comments, the same scope as
- * linksToBlockedDomain: one findroommate post carried the domain only in the
- * OCR text of its screenshot photos, never in link or body — and comments are
- * excluded so a stranger's reply cannot delete an honest post.
  */
 export async function purgeBlockedPosts(): Promise<{ posts: number; images: number }> {
-  if (BLOCKED_LINK_DOMAINS.length === 0) return { posts: 0, images: 0 };
+  if (BLOCKED_DOMAINS.length === 0) return { posts: 0, images: 0 };
 
-  // source = 'facebook' like clusterListings and pendingExtractions: a
-  // landlord who names an aggregator in their own listing text must not have
-  // their post, photos and listing deleted out from under them.
-  const blocked = (await sql`
-    SELECT p.legacy_id FROM posts p
+  // source = 'facebook' like clusterListings and pendingExtractions: manual
+  // listings are never purged. The SQL is only a coarse prefilter; the verdict
+  // is linksToBlockedDomain, the exact predicate the ingest door uses, so the
+  // two can never drift apart (domain-boundary match, comments excluded).
+  const candidates = (await sql`
+    SELECT p.legacy_id, p.raw FROM posts p
     WHERE p.source = 'facebook' AND EXISTS (
-      SELECT 1 FROM jsonb_array_elements_text(${BLOCKED_LINK_DOMAINS}::jsonb) AS d(domain)
-      WHERE (p.raw - 'topComments' - 'comments')::text ILIKE '%' || d.domain || '%')
-  `) as Array<{ legacy_id: string }>;
-  if (blocked.length === 0) return { posts: 0, images: 0 };
-  const ids = blocked.map((r) => r.legacy_id);
+      SELECT 1 FROM jsonb_array_elements_text(${BLOCKED_DOMAINS}::jsonb) AS d(domain)
+      WHERE p.raw::text ILIKE '%' || d.domain || '%')
+  `) as Array<{ legacy_id: string; raw: FacebookGroupPost }>;
+  const ids = candidates.filter((c) => linksToBlockedDomain(c.raw)).map((c) => c.legacy_id);
+  if (ids.length === 0) return { posts: 0, images: 0 };
 
   const imageRows = (await sql`
     SELECT hash, key, thumb_key, bytes FROM images
