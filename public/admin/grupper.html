@@ -381,11 +381,16 @@
     // they divide by carries the same word two columns to the left.
     const COLUMNS = [
       { band: "opslag", label: "Hentet", dim: true,
-        hint: "Opslag Apify returnerede og fakturerede — også dem der var kendt i forvejen",
+        hint: "Fakturerede items fra Apify — mest rigtige opslag, men også én tom no_items-markør pr. cyklus hvor gruppen intet nyt havde, til fuld opslagstakst",
         read: (r) => (r.period.fetched == null ? "—" : int(r.period.fetched)) },
       { band: "opslag", label: "Nye",
         hint: "Hentede opslag der ikke lå i arkivet i forvejen",
         read: (r) => int(r.period.stored) },
+      { band: "opslag", label: "Andel nye", dim: true,
+        hint: "Nye opslag ud af hentede items — resten er næsten kun no_items-markører, målt: genkøb af kendte opslag er reelt nul",
+        read: (r) => (r.period.fetched
+          ? `${Math.round((r.period.paidStored / r.period.fetched) * 100)} %`
+          : "—") },
       { band: "opslag", label: "Brugbare opslag",
         hint: "Nye opslag der blev til en bolig i site'ets område",
         read: (r) => int(r.period.usablePosts) },
@@ -434,7 +439,7 @@
       .map((group) => {
         const period = byUrl.get(group.url) ?? {
           stored: 0, usablePosts: 0, usableListings: 0, fetched: null, runs: 0,
-          paidUsablePosts: 0, paidUsableListings: 0,
+          paidUsablePosts: 0, paidUsableListings: 0, paidStored: 0,
         };
         const share = period.stored > 0 ? Math.round((period.usablePosts / period.stored) * 100) : null;
         const usd = period.fetched == null ? null : costUsd(period.fetched, period.runs);
