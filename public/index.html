@@ -736,6 +736,39 @@
     padding: 0;
     gap: 0;
   }
+  /* Above 861px the panel is the same centred modal as the filter sheet: one
+     fixed box in the middle of the screen, so a row that comes or goes never
+     moves the surface. inset 0 + margin auto centres it; the beforetoggle
+     listener only seats it below the breakpoint. display:flex is an author
+     rule and would beat the UA's [popover] hide by origin, so the hide is
+     restated — the same trap #userNav documents. */
+  @media (min-width: 861px) {
+    .saved-nav {
+      display: flex;
+      flex-direction: column;
+      inset: 0;
+      margin: auto;
+      width: 560px;
+      height: min(640px, calc(100dvh - 48px));
+      max-height: none;
+      overflow-y: hidden;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18);
+    }
+    .saved-nav:not(:popover-open) { display: none; }
+    .saved-nav::backdrop { background: rgba(20, 24, 21, 0.42); }
+    .saved-nav .saved-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* With no rows the LIST must not be the thing that grows, or the empty
+       text lands at the foot of a tall box. */
+    .saved-nav .saved-list:empty { flex: none; }
+    .saved-nav .saved-empty { flex: 1 1 auto; }
+    .saved-nav .saved-add { flex: none; }
+  }
   .saved-head {
     display: flex;
     align-items: baseline;
@@ -1250,12 +1283,39 @@
     box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18);
   }
   .sheet[hidden] { display: none; }
-  /* Above 861px it is a popover under the pill that opened it: there is no thumb
-     to reach, and a full-width sheet for one range control would be theatre.
-     left/top are written by openSheet() from the pill's own box. */
+  /* Above 861px it is a MODAL in the middle of the screen, one fixed box:
+     560x640, clamped only by the viewport. inset 0 + margin auto centres it
+     with no JS, and the fixed height is what keeps the surface from jumping
+     when the content swaps between the menu and a group. max-height: none,
+     because the base cap above would shave the box on short viewports and the
+     height clamp already answers for that. */
   @media (min-width: 861px) {
-    .sheet { width: 360px; }
+    .sheet {
+      inset: 0;
+      margin: auto;
+      width: 560px;
+      height: min(640px, calc(100dvh - 48px));
+      max-height: none;
+    }
     .sheet-grip { display: none; }
+    /* The wider box carries more air than the phone sheet's 14px. */
+    .sheet-head { padding: 16px 20px 12px; }
+    .sheet-body { padding: 0 20px; }
+    .sheet-foot { padding: 14px 20px; }
+    /* The partition groups' ticks in two columns: at 560px a lone column
+       leaves the count a hand's width from its label. The "Ikke oplyst" split
+       row keeps its own full-width line under the hairline. */
+    .sheet-body fieldset[data-group="period"],
+    .sheet-body fieldset[data-group="furnishing"],
+    .sheet-body fieldset[data-group="cpr"],
+    .sheet-body fieldset[data-group="gender"] {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 28px;
+      align-content: start;
+      padding-top: 6px;
+    }
+    .sheet-body fieldset .check.split { grid-column: 1 / -1; }
   }
   .sheet-grip {
     flex: none;
@@ -4449,7 +4509,6 @@ function showSheet(swapping) {
     sheetEl.hidden = false;
     scrimEl.hidden = false;
     document.body.classList.add("sheet-open");
-    placeSheet();
   }
   // Focus enters the dialog, but never a field that summons the keyboard:
   // opening a filter must not cover half a phone with typing UI nobody asked
@@ -4498,29 +4557,6 @@ function closeSheet(options = {}) {
   sheetOpener = null;
 }
 
-/**
- * Above 861px the modal is a popover under the filter button. A FIXED height,
- * not a cap: the content swaps in place between the menu and the groups, and
- * the box may never change size with it — a modal that resizes per group
- * reads as a new modal each time. Clamped to the viewport and re-run on
- * resize.
- */
-function placeSheet() {
-  if (!sheetKey) return;
-  if (!wideFilters.matches) {
-    sheetEl.style.left = sheetEl.style.top = sheetEl.style.height = "";
-    return;
-  }
-  const anchor = $("#filterToggle");
-  const box = anchor.getBoundingClientRect();
-  const width = 360;
-  const left = Math.max(12, Math.min(box.left, window.innerWidth - width - 12));
-  const top = box.bottom + 8;
-  sheetEl.style.left = `${left}px`;
-  sheetEl.style.top = `${top}px`;
-  sheetEl.style.height = `${Math.min(620, Math.max(220, window.innerHeight - top - 16))}px`;
-}
-
 function openAll(swapping = false) {
   if (!swapping) {
     sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -4536,7 +4572,6 @@ function openAll(swapping = false) {
     sheetEl.hidden = false;
     scrimEl.hidden = false;
     document.body.classList.add("sheet-open");
-    placeSheet();
   }
   (sheetBodyEl.querySelector("button") ?? $("#sheetClose")).focus({ preventScroll: true });
   if (!swapping) setBehindInert(true);
@@ -4628,7 +4663,6 @@ sheetEl.addEventListener("keydown", (event) => {
   event.stopPropagation();
   closeSheet();
 }, { capture: true });
-window.addEventListener("resize", placeSheet);
 
 /* A set pill is two buttons in one shape: nesting them would be invalid HTML,
    so they sit side by side in a wrapper that draws the shape. */
@@ -7084,7 +7118,6 @@ function openAgentSheet() {
   sheetEl.hidden = false;
   scrimEl.hidden = false;
   document.body.classList.add("sheet-open");
-  placeSheet();
   setBehindInert(true);
 }
 
@@ -7221,6 +7254,13 @@ $("#q").addEventListener("input", debounced);
 savedNavEl.addEventListener("beforetoggle", (event) => {
   agentSaveEl.setAttribute("aria-expanded", String(event.newState === "open"));
   if (event.newState !== "open") return;
+  // Above 861px the stylesheet centres the panel as a fixed modal; inline
+  // seating from a narrow-screen open must not survive a resize across the
+  // breakpoint and drag it back to a corner.
+  if (wideFilters.matches) {
+    savedNavEl.style.right = savedNavEl.style.top = savedNavEl.style.bottom = "";
+    return;
+  }
   const r = agentSaveEl.getBoundingClientRect();
   const width = Math.min(420, innerWidth - 24);
   savedNavEl.style.right =
