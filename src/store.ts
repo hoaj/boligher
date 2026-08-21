@@ -1,5 +1,6 @@
 import { sql } from "./db/pg";
 import { contentHash, linksToBlockedDomain, normalizeText, resolveListedAt, resolveText } from "./dedup";
+import { sha256Hex } from "./runner";
 import { SCHEMA_VERSION } from "./schema";
 import {
   AUTHOR_SIMILARITY_THRESHOLD,
@@ -493,7 +494,7 @@ export async function setWatermark(
 
 /** Identity of the text an extraction was made from; half a sha256 is plenty. */
 export function textHash(text: string): string {
-  return new Bun.CryptoHasher("sha256").update(text).digest("hex").slice(0, 32);
+  return sha256Hex(text, 32);
 }
 
 /**

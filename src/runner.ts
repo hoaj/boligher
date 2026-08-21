@@ -97,7 +97,7 @@ export function tooManyAttempts(key: string, limit: number, windowMs: number): b
 }
 
 /** One hasher construction; `chars` truncates the hex digest. */
-export function sha256Hex(input: string, chars?: number): string {
+export function sha256Hex(input: string | Uint8Array, chars?: number): string {
   const digest = new Bun.CryptoHasher("sha256").update(input).digest("hex");
   return chars === undefined ? digest : digest.slice(0, chars);
 }
