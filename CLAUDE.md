@@ -326,6 +326,18 @@ that never busts the `/api/listings` cache.
 
 ## Behaviour that looks like a bug but is not
 
+**A quiet group is not fetched every cycle, on purpose.** An empty Apify run
+still bills a no_items marker at the full post rate ($0.006 per quiet group per
+cycle, ~$130/yr — the whole story is in `CADENCE.md`), so `backoffDecision` in
+`src/jobs/ingest.ts` rests a group after 3 straight marker-only runs (every
+2 h) and deeper after 6 (every 4 h). Consequences that look wrong but are not:
+a healthy cycle can log fewer than 10 groups and print "N grupper hviler" in
+`[done]`; a resting group writes no `ingest_group_runs` row, so its admin
+status and last-run age go stale by up to 4 h; and a post in a quiet group can
+be up to 4 h old before it appears. The first real post resets the group to
+hourly, and a skip never touches the watermark, so nothing is lost — only
+delayed.
+
 **`includeUnknown` defaults to true and must stay that way.** With LLM
 extraction, "the post doesn't say" is the most common value for half the fields.
 Turning it off is what made the previous version of this project unusable — a
