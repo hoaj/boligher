@@ -1,7 +1,7 @@
 import { S3Client } from "bun";
 import { BLOCKED_LINK_DOMAINS, FRESH_DAYS } from "./config";
 import { sql } from "./db/pg";
-import { mapLimit } from "./runner";
+import { describe, mapLimit, sha256Hex } from "./runner";
 import type { FacebookGroupPost } from "./types";
 
 /** Enough to show a room; a 30-photo album is someone dumping their camera roll.
@@ -304,10 +304,10 @@ async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rend
       .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
       .webp({ quality: THUMB_QUALITY })
       .toBuffer();
-    const thumbHash = new Bun.CryptoHasher("sha256").update(thumbBytes).digest("hex");
+    const thumbHash = sha256Hex(thumbBytes);
     return { width, height, thumbHash, thumbKey: `img/${thumbHash}.webp`, thumbBytes };
   } catch (error) {
-    console.warn(`  rendition failed: ${error instanceof Error ? error.message : error}`);
+    console.warn(`  rendition failed: ${describe(error)}`);
     return none;
   }
 }
@@ -325,7 +325,7 @@ export async function putImage(
   position: number,
   image: DownloadedImage,
 ): Promise<{ rows: number; hash: string }> {
-  const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
+  const hash = sha256Hex(image.bytes);
 
   const known = (await sql`SELECT 1 FROM images WHERE hash = ${hash}`) as unknown[];
   if (known.length > 0) return { rows: 0, hash };
@@ -385,7 +385,7 @@ export async function storePostImages(legacyId: string, post: FacebookGroupPost)
       return await storeOne(legacyId, url, index);
     } catch (error) {
       // One dead link must not cost us the other five photos, or the post.
-      console.warn(`  image ${index} of post ${legacyId} failed: ${error instanceof Error ? error.message : error}`);
+      console.warn(`  image ${index} of post ${legacyId} failed: ${describe(error)}`);
       return 0;
     }
   });
@@ -452,7 +452,7 @@ export async function reimageStoredPosts(): Promise<ReimageStats> {
 
       try {
         const image = await download(url);
-        const hash = new Bun.CryptoHasher("sha256").update(image.bytes).digest("hex");
+        const hash = sha256Hex(image.bytes);
         const replaced = rows.filter((row) => row.position === position && row.hash !== hash);
         const { rows: inserted } = await putImage(legacyId, position, image);
         if (replaced.length === 0 && inserted === 0) {
@@ -473,7 +473,7 @@ export async function reimageStoredPosts(): Promise<ReimageStats> {
         stats.upgraded += Math.max(replaced.length, inserted);
       } catch (error) {
         stats.failed++;
-        console.warn(`  image ${position} of post ${legacyId}: ${error instanceof Error ? error.message : error}`);
+        console.warn(`  image ${position} of post ${legacyId}: ${describe(error)}`);
       }
     }
   });
@@ -502,7 +502,7 @@ export async function reimageStoredPosts(): Promise<ReimageStats> {
       if (rendition.thumbHash || rendition.width) stats.thumbed++;
     } catch (error) {
       stats.failed++;
-      console.warn(`  rendition for ${row.key}: ${error instanceof Error ? error.message : error}`);
+      console.warn(`  rendition for ${row.key}: ${describe(error)}`);
     }
   });
 
@@ -612,7 +612,7 @@ async function sweepOrphanObjects(): Promise<number> {
         await s3().file(object.key).delete();
         deleted += 1;
       } catch (error) {
-        console.warn(`  sweep of ${object.key}: ${error instanceof Error ? error.message : error}`);
+        console.warn(`  sweep of ${object.key}: ${describe(error)}`);
       }
     }
     token = page.nextContinuationToken;
@@ -643,7 +643,7 @@ async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
       }
     } catch (error) {
       stats.failed += 1;
-      console.warn(`  prune of ${row.key}: ${error instanceof Error ? error.message : error}`);
+      console.warn(`  prune of ${row.key}: ${describe(error)}`);
     }
   });
 

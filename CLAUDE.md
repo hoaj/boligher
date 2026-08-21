@@ -237,7 +237,9 @@ that the account exists. Deliberate: an immediate "du har allerede en konto"
 beats hiding a fact this site does not treat as secret.
 
 **A post that links to a blocked domain is refused at the door, not filtered
-later.** `linksToBlockedDomain()` in `src/dedup.ts` holds the list (today:
+later.** `linksToBlockedDomain()` in `src/dedup.ts` reads the list —
+`BLOCKED_DOMAINS` in `src/config.ts`, beside its purge-side sibling
+`BLOCKED_LINK_DOMAINS` (today:
 `boligskift.dk` — a referral site that reposts other people's homes behind its
 own funnel) and `upsertPosts` drops the post before it ever reaches `posts`. That
 placement is the whole point: no row means no image download — `storePostImages`
