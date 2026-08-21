@@ -89,6 +89,43 @@ const shortHash = (input: string) => sha256Hex(input, 12);
 const noStore = { "cache-control": "no-store" };
 
 /**
+ * Set on every response in one place (see the fetch wrapper), so a new route
+ * cannot ship without them. The site loads zero external resources — inline
+ * <style> and inline <script type="module"> only, images and the favicon
+ * same-origin, blob: previews on opret.html — so the policy can be tight:
+ * 'self' everywhere, data:/blob: for images, frame-ancestors none.
+ *
+ * ponytail: script/style keep 'unsafe-inline' — the no-build, edge-cached,
+ * all-inline design (CLAUDE.md) has no place to hang a per-request nonce, and
+ * the XSS surface is already textContent-only. Upgrade path if that changes:
+ * template a nonce into the shell and drop 'unsafe-inline' from script-src.
+ */
+const SECURITY_HEADERS: Record<string, string> = {
+  "content-security-policy":
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob:; " +
+    "font-src 'self'; " +
+    "connect-src 'self'; " +
+    "form-action 'self'; " +
+    "frame-ancestors 'none'; " +
+    "base-uri 'self'; " +
+    "object-src 'none'",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+};
+
+/** Stamp the security headers onto a response on its way out. */
+function secure(response: Response): Response {
+  for (const key in SECURITY_HEADERS) response.headers.set(key, SECURITY_HEADERS[key]!);
+  return response;
+}
+
+/**
  * The prelude every Origin-guarded POST route runs: 405 on any other method,
  * then the CSRF Origin check (see sameOrigin). One definition, so a new POST
  * route cannot lose the Origin half to a copy-paste slip.
@@ -1983,25 +2020,25 @@ const server = Bun.serve({
     // got as far as looking the user up.
     const lang = acceptLang(request.headers.get("accept-language"));
     try {
-      return await handle(request);
+      return secure(await handle(request));
     } catch (error) {
       // argon2id holds 19 MB per call, so the credential routes refuse rather
       // than queue once a few are in flight. Caught here so all five of them
       // share one answer.
       if (error === PASSWORD_BUSY) {
-        return json({ error: t(lang, "busy") }, request, noStore, 429);
+        return secure(json({ error: t(lang, "busy") }, request, noStore, 429));
       }
       // A malformed filter or a dropped connection costs one request, not the process.
       console.error(`[web] ${request.method} ${new URL(request.url).pathname}: ${describe(error)}`);
-      return json({ error: t(lang, "serverError") }, request, noStore, 500);
+      return secure(json({ error: t(lang, "serverError") }, request, noStore, 500));
     }
   },
   error(error) {
     console.error(`[web] ${describe(error)}`);
-    return new Response(JSON.stringify({ error: t("da", "serverError") }), {
+    return secure(new Response(JSON.stringify({ error: t("da", "serverError") }), {
       status: 500,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-    });
+    }));
   },
 });
 
