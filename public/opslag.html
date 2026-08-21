@@ -284,10 +284,12 @@
     font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
   }
   .kfv.none { font-weight: 500; color: var(--faint); }
-  /* Past the phone the tiles sit four to a row: two of them stretched over
-     400px each is a lot of panel around eleven characters. */
+  /* Past the phone the column count must divide the tile count, or the last
+     row sits ragged beside a hole: three columns for the six-tile room set
+     (3+3), four for the eight-tile whole-home set (4+4). */
   @media (min-width: 700px) {
-    .keys { grid-template-columns: repeat(4, 1fr); }
+    .keys { grid-template-columns: repeat(3, 1fr); }
+    .keys.of-eight { grid-template-columns: repeat(4, 1fr); }
   }
 
   /* ---------- chips ---------- */
@@ -1304,7 +1306,8 @@ const placeText = (l, d) => [...new Set([l.neighborhood, d.kommune].filter(Boole
  * facts table, and a tile that doubles a chip says the same thing twice.
  */
 function keyFigures(l, d) {
-  const grid = el("div", "keys");
+  const whole = l.record_type === "home_offer";
+  const grid = el("div", whole ? "keys of-eight" : "keys");
   const add = (name, label, value) => {
     const cell = el("div", "kf");
     cell.append(icon(name));
@@ -1314,7 +1317,6 @@ function keyFigures(l, d) {
     cell.append(box);
     grid.append(cell);
   };
-  const whole = l.record_type === "home_offer";
   add("bed", t("labelRentalUnit"), rentalUnitText(l, d));
   add("rent", t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
   // A room offer's size is its room: when the post only states the flat's m²,
