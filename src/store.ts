@@ -6,10 +6,12 @@ import {
   AUTHOR_SIMILARITY_THRESHOLD,
   SIMILARITY_THRESHOLD,
   UnionFind,
+  containedRewrite,
   jaccard,
   numericFingerprint,
   sameSet,
   shingles,
+  stripNumericDates,
   wordSet,
 } from "./similarity";
 import type { FacebookGroupPost } from "./types";
@@ -216,7 +218,10 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
       author: row.author_id,
       grams: shingles(normalized),
       words: wordSet(normalized),
-      nums: numericFingerprint(normalized),
+      // Numeric dates are stripped from the raw text: after normalization
+      // they are indistinguishable from a real number the fingerprint must
+      // keep. See NUMERIC_DATE in similarity.ts.
+      nums: numericFingerprint(normalizeText(stripNumericDates(row.text))),
     });
   }
 
@@ -231,10 +236,22 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
     }
   }
 
+  // A short draft rewritten with interleaved words shares NO shingle with its
+  // rewrite, so the shingle index never proposes the pair and the same-author
+  // gate below never runs on it — the Vesterbro case. Same-author posts are
+  // always candidates; the gates still decide.
+  const byAuthor = new Map<string, string[]>();
+  for (const [id, { author }] of prints) {
+    if (author === null) continue;
+    const bucket = byAuthor.get(author);
+    if (bucket) bucket.push(id);
+    else byAuthor.set(author, [id]);
+  }
+
   const compared = new Set<string>();
   const windowMs = WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
-  for (const bucket of index.values()) {
+  for (const bucket of [...index.values(), ...byAuthor.values()]) {
     if (bucket.length < 2) continue;
     for (let i = 0; i < bucket.length; i++) {
       for (let j = i + 1; j < bucket.length; j++) {
@@ -255,11 +272,16 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
         // fail the shingle bar on a single edited word. Word overlap plus an
         // unchanged numeric fingerprint separates that from the same author's
         // agency template, where the differing number *is* the listing.
+        // Containment catches the draft⊂rewrite shape word Jaccard cannot: a
+        // short first version reposted with lines added scores well under the
+        // bar on the additions alone. The unchanged fingerprint stays the
+        // guard either way.
         if (
           pa.author !== null &&
           pa.author === pb.author &&
-          jaccard(pa.words, pb.words) >= AUTHOR_SIMILARITY_THRESHOLD &&
-          sameSet(pa.nums, pb.nums)
+          sameSet(pa.nums, pb.nums) &&
+          (jaccard(pa.words, pb.words) >= AUTHOR_SIMILARITY_THRESHOLD ||
+            containedRewrite(pa.words, pb.words))
         ) {
           uf.union(a, b);
         }
