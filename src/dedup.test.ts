@@ -54,4 +54,16 @@ group("linksToBlockedDomain", () => {
   test("an ordinary post is untouched", () => {
     expect(linksToBlockedDomain(post({ text: "Værelse i kollektiv på Nørrebro, 4.500 kr." }))).toBe(false);
   });
+
+  test("findroommate.dk is blocked", () => {
+    expect(linksToBlockedDomain(post({ link: "https://findroommate.dk/bolig/123" }))).toBe(true);
+  });
+
+  // The corpus case: a poster whose photos were screenshots of findroommate.dk,
+  // with no link and no domain in the body — only Facebook's OCR of the images.
+  test("the domain read by OCR off the poster's own photos is caught", () => {
+    expect(
+      linksToBlockedDomain(post({ attachments: [{ ocrText: "May be an image of text that says 'findroommate → findroommate.dk'" }] })),
+    ).toBe(true);
+  });
 });
