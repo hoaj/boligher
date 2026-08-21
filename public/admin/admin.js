@@ -326,8 +326,8 @@ export function segControl(root, onChange) {
 
 /* ---------- period bar ---------- */
 
-/** The preset choices, whole days ending today. */
-export const PERIOD_PRESETS = [7, 14, 30, 90];
+/** The preset choices, whole days ending today. 1 is "I dag". */
+export const PERIOD_PRESETS = [1, 7, 14, 30, 90];
 
 // A day on these pages is a Danish day — that is what the server buckets and
 // bounds its periods by (parsePeriod), so the presets have to agree or one
@@ -345,7 +345,7 @@ const today = () => dayKey(new Date());
 export function periodBar(section, onChange) {
   const seg = el("div", { class: "seg", role: "group", "aria-label": "Faste perioder" },
     PERIOD_PRESETS.map((days) =>
-      el("button", { type: "button", "data-value": String(days), "aria-pressed": "false", text: `${days} dage` })));
+      el("button", { type: "button", "data-value": String(days), "aria-pressed": "false", text: days === 1 ? "I dag" : `${days} dage` })));
   const fromInput = el("input", { type: "date", "aria-label": "Fra dato" });
   const toInput = el("input", { type: "date", "aria-label": "Til dato" });
   section.append(seg, fromInput, el("span", { class: "dash", "aria-hidden": "true", text: "–" }), toInput);
