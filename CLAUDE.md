@@ -310,6 +310,19 @@ Renaming or re-keying a filter parameter silently changes what every stored
 agent matches; keep `serializeFilters` the exact inverse of `parseFilters` for
 the matching fields.
 
+**A kommune is stored as ONE `kommune=` value and expanded at query time.**
+`kommuneFor()` in `src/derive.ts` is the one map; `listingWhere()` turns
+`kommune=København` into its 14 member områder in the WHERE clause, so a gemt
+søgning on the kommune starts matching a new bydel the day `NEIGHBORHOODS`
+gains one — which a stored list of `neighborhood=` values never could. Two
+consequences. The panel writes `kommune=` only for a kommune that HAS several
+områder; a single-område kommune stays a plain `neighborhood=` tick, which is
+the spelling every old link and stored agent already carries, so nothing had to
+be migrated. And the two spellings are one axis everywhere they are read
+together: one `RELAX_GROUPS` entry, one pill, one `isActive` case — split, the
+empty state would offer to clear the place filter twice. `KOMMUNE_OF` in
+`public/index.html` mirrors the map for the grouping; a new entry needs both.
+
 **A row in `agents` is a "gemt søgning" everywhere the user can see it**, and
 `agents.active` is only whether it also mails — not whether it exists. The two
 were one product from the start (the same stored query the digest reads is the
