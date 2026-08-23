@@ -3080,7 +3080,7 @@ const T = {
     hoodGroupRest: "Længere ude",
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
-    hoodAllMuni: "Hele kommunen",
+    hoodOpenAria: "Vis områder i {name}",
     removeHood: "Fjern område: {name}",
     /* Ental til forslagsrækken, flertal til foldens egen linje. */
     nounHood: "Kvarter",
@@ -3431,7 +3431,7 @@ const T = {
     hoodGroupRest: "Further out",
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
-    hoodAllMuni: "Whole municipality",
+    hoodOpenAria: "Show areas in {name}",
     removeHood: "Remove area: {name}",
     nounHood: "Neighbourhood",
     nounMuni: "Municipality",
@@ -4029,7 +4029,7 @@ const remembered = (key) => { try { return localStorage.getItem(key) ?? ""; } ca
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["form", "shared", "neighborhood", "furnishing", "cpr", "gender", "period"]) {
+  for (const name of ["form", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "period"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // Each slider's two end positions are "no floor" and "no cap", so a default
@@ -4079,12 +4079,15 @@ function writeUrl() {
 }
 
 function restore(p) {
-  // A gemt søgning can name an område whose kommune the list currently hides
-  // for want of data; the box must exist before the loop below can tick it.
-  const have = new Set(
-    Array.from(document.querySelectorAll('input[name="neighborhood"]'), (box) => box.value));
-  for (const name of p.getAll("neighborhood").filter(Boolean)) {
-    if (!have.has(name)) $("#hoods").append(hoodBox(name, hoodCounts.get(name) ?? null, false));
+  // A gemt søgning can name a place the list currently hides for want of data;
+  // the box must exist before the loop below can tick it. Both spellings: a
+  // kommune= is one stored value and has no neighborhood box to fall back on.
+  for (const [key, make] of [["neighborhood", hoodBox], ["kommune", kommuneBox]]) {
+    const have = new Set(
+      Array.from(document.querySelectorAll(`input[name="${key}"]`), (box) => box.value));
+    for (const name of p.getAll(key).filter(Boolean)) {
+      if (!have.has(name)) $("#hoods").append(make(name, hoodCounts.get(name) ?? null, false));
+    }
   }
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) {
     box.checked = p.getAll(box.name).includes(box.value);
@@ -4133,7 +4136,7 @@ function activeFilters() {
   if (sqm) out.push(t("relaxSqm", { range: sqm }));
   const from = $("#availableFrom").value;
   if (from) out.push(t("relaxMoveIn", { date: shortDate(from) ?? from }));
-  const hoods = checkedValues("neighborhood");
+  const hoods = [...checkedValues("kommune"), ...checkedValues("neighborhood")];
   if (hoods.length) out.push(t("relaxHood", { list: hoods.join(", ") }));
   const forms = [...checkedLabels("form"), ...checkedLabels("shared")];
   if (forms.length) out.push(t("relaxForm", { list: forms.join(", ") }));
@@ -4177,7 +4180,7 @@ function chipsFor() {
   const q = $("#q").value.trim();
   if (q) add(`“${q}”`, () => { $("#q").value = ""; });
 
-  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="period"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="kommune"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="period"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -4284,8 +4287,11 @@ function groupDefs() {
   const defs = [
     { key: "form", title: t("legendForm"), value: summarise(forms),
       clear: () => { for (const box of [...checked("form"), ...checked("shared")]) box.checked = false; } },
-    { key: "neighborhood", title: t("legendArea"), value: summarise(checkedValues("neighborhood")),
-      clear: boxes("neighborhood").clear },
+    { key: "neighborhood", title: t("legendArea"),
+      value: summarise([...checkedValues("kommune"), ...checkedValues("neighborhood")]),
+      // Both spellings, because the fieldset presents them as one control — the
+      // server relaxes them as one RELAX_GROUPS entry for the same reason.
+      clear: () => { for (const box of [...checked("kommune"), ...checked("neighborhood")]) box.checked = false; } },
     { key: "rent", title: t("legendPrice"), value: rent ?? "", clear: () => rentRange.reset() },
     { key: "sqm", title: t("legendSize"), value: sqm ?? "", clear: () => sqmRange.reset() },
     { key: "availableFrom", title: t("legendMoveIn"),
@@ -6888,6 +6894,7 @@ function composedAgentName() {
   if (q) parts.push(`“${q}”`);
   parts.push(...checkedLabels("form"));
   parts.push(...checkedLabels("shared"));
+  parts.push(...checkedValues("kommune"));
   parts.push(...checkedValues("neighborhood"));
   parts.push(...checkedLabels("furnishing"));
   parts.push(...checkedLabels("cpr"));
@@ -7204,7 +7211,7 @@ document.addEventListener("input", (event) => {
   }
   // Same reason: the chip above the folds and the fold's own "3 / 13" are the
   // feedback for the tick, and 250ms late they read as a lag in the checkbox.
-  if (event.target.name === "neighborhood") syncHoods();
+  if (event.target.name === "neighborhood" || event.target.name === "kommune") syncHoods();
   debounced();
 });
 
@@ -7395,6 +7402,7 @@ if (!shared) for (const [key, value] of search) boot.append(key, value);
 // shared link. Before restore(), because restore() opens the chart when the link
 // asks for it, and /api/prices would then be fetched without the områder.
 const hoodsBox = $("#hoods");
+for (const name of boot.getAll("kommune").filter(Boolean)) hoodsBox.append(kommuneBox(name, null, true));
 for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
 
 // Every label the markup ships is Danish; this is where the page becomes the
