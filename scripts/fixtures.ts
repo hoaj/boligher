@@ -107,7 +107,9 @@ homes.forEach(([kind, sqm, dkk], i) => {
       room_sqm: null,
       home_sqm: sqm,
       // Every third home states no room count, so the tile's "Ikke oplyst" shows.
-      rooms: i % 3 === 2 ? null : 2 + (i % 3),
+      // Spredt over hakkene, med to boliger der intet oplyser, så filterets
+      // seks hak alle har et tal at vise på en udviklingsdatabase.
+      rooms: [1, 3, null, 5, 4, 2, null, 3][i] ?? null,
       rent: { dkk, period_total_dkk: null, couple_dkk: null, covers: "whole_home" },
       furnishing: i % 2 === 0 ? "unfurnished" : "partly_furnished",
       cpr_registration: "allowed",

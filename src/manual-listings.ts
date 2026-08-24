@@ -19,7 +19,7 @@ import { iso } from "./web/query";
 export const MANUAL_CAP = 10;
 
 /** The boligtyper the form offers; kolonihave is deliberately not lettable here. */
-const DWELLINGS = new Set<Dwelling>(["lejlighed", "hus", "kollektiv", "kollegium"]);
+const DWELLINGS = new Set<Dwelling>(["lejlighed", "hus", "anneks", "kollektiv", "kollegium"]);
 
 // listingSchema's enums, read from the schema itself so they cannot desync.
 // listingSchema.parse() at the end enforces them at runtime; these sets exist
@@ -259,6 +259,20 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     }
   }
 
+  // A rule and its welcome are one question with two answers. The chips let
+  // both be ticked, and the detail page then prints "Ingen kæledyr" beside
+  // "Kæledyr velkomne" — the same failure repairRestrictions() cures for
+  // scraped posts, which deliberately never runs on a manual row.
+  type Rule = ExtractedListing["restrictions"][number];
+  const CLASHES: ReadonlyArray<[Rule, Rule]> = [
+    ["no_pets", "pets_welcome"],
+    ["no_children", "children_welcome"],
+    ["no_couples", "couples_welcome"],
+  ];
+  if (CLASHES.some(([a, b]) => restrictions.includes(a) && restrictions.includes(b))) {
+    errors.restrictions = "Vælg enten reglen eller det modsatte — ikke begge dele";
+  }
+
   // titleFor()'s own normalisation, so a title that validates here is one
   // titleFor() keeps verbatim — the repair must never fire on validated
   // landlord input. The 12-char floor also rules out its "unknown" trigger.
@@ -330,11 +344,24 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
  * boligtype from a radio and wrote a validated overskrift, so the text regexes
  * in dwellingFor() and the titleFor() repair must not get a vote.
  */
-function deriveManual(value: ManualListing): Derived {
+export function deriveManual(value: ManualListing): Derived {
   // No listedAt: a manual post is not a reshare — posted_at is now(), listed_at null.
   const derived = derive(value.data, value.description, null);
   derived.dwelling = value.dwelling;
   derived.title = value.data.title;
+  // Same reason as the two lines above. derive() verifies an open_ended claim
+  // against the post text — 8 of 23 scraped rows had no wording behind it — but
+  // here that text is an OPTIONAL beskrivelse, not the answer. Unchecked, the
+  // verification demotes a landlord's own ticked "Ubegrænset" to "unknown" and
+  // the detail page prints "Ikke oplyst i opslaget" over an explicit choice. A
+  // radio is a statement; only prose needs verifying.
+  if (value.data.tenancy.term === "open_ended" && derived.lease_term_resolved === "unknown") {
+    derived.lease_term_resolved = "open_ended";
+    // The floor derive() gives an open-ended tenancy, so the Lejeperiode
+    // group's "Ubegrænset" and "Ikke oplyst i opslaget" ticks can never claim
+    // the same row — see PERIODS in src/web/query.ts.
+    derived.stay_min_months ??= 0;
+  }
   return derived;
 }
 

@@ -92,6 +92,16 @@ test("the køn ticks round-trip", () => {
   expect(serializeFilters(f)).toBe(query);
 });
 
+// The værelses-ticks are the panel's own six keys and not the raw number in the
+// post, so the round trip is what keeps a stored søgning matching what it was
+// ticked as.
+test("the værelses-ticks round-trip", () => {
+  const query = "rooms=2&rooms=5plus&rooms=unknown";
+  const f = parseFilters(new URL(`https://x/api/listings?${query}`));
+  expect(f.rooms).toEqual(["2", "5plus", "unknown"]);
+  expect(serializeFilters(f)).toBe(query);
+});
+
 test("a period ending before the archive begins is empty, not negative", () => {
   const { from, to, bucket } = resolvePeriod({ from: "2020-01-01", to: "2020-12-31" }, SPAN, TODAY);
   expect([from, to]).toEqual(["2020-01-01", "2020-12-31"]);
@@ -113,6 +123,7 @@ test("every relax group clears exactly the fields that made it active", () => {
     furnishing: { furnishing: ["furnished"] },
     cpr: { cpr: ["allowed"] },
     gender: { gender: ["woman"] },
+    rooms: { rooms: ["3"] },
     search: { search: "altan" },
     quality: { qualityOnly: true },
   };

@@ -571,7 +571,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  * otherwise widen the agent to the whole corpus and mail everything.
  */
 const AGENT_QUERY_KEYS = new Set([
-  "form", "type", "dwelling", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender",
+  "form", "type", "dwelling", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "rooms",
   "rentMin", "rentMax", "roomSqmMin", "roomSqmMax",
   "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
@@ -676,6 +676,11 @@ const GENDER_LABEL: Record<string, string> = {
   woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
 };
 
+const ROOMS_LABEL: Record<string, string> = {
+  "1": "1 værelse", "2": "2 værelser", "3": "3 værelser", "4": "4 værelser",
+  "5plus": "5+ værelser", unknown: "antal værelser ikke oplyst",
+};
+
 /**
  * One phrase for a range whose ends are both optional, spelled exactly as
  * index.html's chip for the same filter. Null when neither end is set, so the
@@ -719,6 +724,7 @@ function defaultAgentName(f: Filters): string {
   for (const value of f.cpr) parts.push(CPR_LABEL[value] ?? value);
   for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
   for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
+  for (const value of f.rooms) parts.push(ROOMS_LABEL[value] ?? value);
   for (const value of f.periods) parts.push(PERIOD_LABEL[value] ?? value);
   const rent = rangeLabel(f.rentMin, f.rentMax, "kr.");
   if (rent) parts.push(rent);
@@ -1937,7 +1943,7 @@ async function handle(request: Request): Promise<Response> {
     // `period` existed revalidates to 304 on the same filters and range — and
     // the new statsPanel then reads a field that body does not carry. The whole
     // chart answers "Noget gik galt", and "Prøv igen" replays the same cache.
-    const PRICE_SHAPE = 2;
+    const PRICE_SHAPE = 3;
     const filters = parseFilters(url);
     const range = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
     // The requested range is part of the key, or two periods would share one

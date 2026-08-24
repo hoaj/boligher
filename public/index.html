@@ -86,12 +86,42 @@
      two more words would push the sort group to a line of its own on a phone —
      which is the wrap this tier has spent three comments avoiding. */
   .view-nav {
+    position: relative;
     flex: none;
     display: flex;
     gap: 2px;
     padding: 2px;
     border-radius: 999px;
     background: var(--bg);
+  }
+  /* The lit half is ONE box that SLIDES, not a background that lights up under
+     whichever button is pressed. The two are not the same width — "Prisudvikling"
+     is longer than "Lejemål", and the word folds away below 861px — so the
+     geometry cannot be written here: syncViewPill() measures the pressed button
+     and writes the two properties. Unset they are 0, so a page whose module
+     never ran shows no pill rather than a misplaced one. top/bottom 0 is the
+     nav's padding box, which is the buttons' own 32px, and offsetLeft is
+     measured from that same edge — so no fudge factor. */
+  .view-nav::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--pill-w, 0);
+    transform: translateX(var(--pill-x, 0));
+    border-radius: 999px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    pointer-events: none;
+  }
+  /* Armed only after the first placement, one frame later: a transition armed
+     from the start slides the pill in from the left edge on every load, and
+     across the row every time seatViewNav() reseats the node. The
+     reduced-motion block at the foot of this sheet already flattens it. */
+  .view-nav[data-pill]::before {
+    transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+                width 220ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   /* The switch's desktop seat: seatViewNav() moves it in here above 861px,
      ahead of the account cluster, and the auto margin gathers the row's slack
@@ -100,6 +130,7 @@
      burger carries the auto margin instead. */
   .site-header .view-nav { margin-left: auto; }
   .view-nav button {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -176,14 +207,13 @@
   .user-nav .account > a:hover { color: var(--ink); }
   /* Which view is on screen. A filled pill rather than the underline the words
      used to carry: an icon has no baseline to underline, and the two share one
-     track so the lit half has to be the figure. The other pages draw the same
-     distinction from aria-current instead — there the nav is links to somewhere
-     else, so which one is lit is a question about the URL. */
-  .view-nav [aria-pressed="true"] {
-    background: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow);
-  }
+     track so the lit half has to be the figure. The other pages carry the same
+     track and the same two shapes with NEITHER lit: there both are links away
+     from the page, and the pill's meaning — this is the view on screen — is one
+     only this page can carry. */
+  /* Colour only: the box moved to .view-nav::before, which slides between the
+     two. */
+  .view-nav [aria-pressed="true"] { color: var(--ink); }
   .account { position: relative; }
   /* Every control in the header is the wordmark's own box — 20px of text plus
      its padding and hairline, 32px — so the row reads as one band instead of
@@ -545,13 +575,30 @@
        step as "9.000" becomes "10.000". */
     font-variant-numeric: tabular-nums;
   }
+  /* The scale under the track. Not two ends any more but a mark at each quarter
+     of the range, so the travel can be read at a glance — and the marks sit
+     where their VALUE falls on the ladder, not at even quarters of the rail:
+     the ladder is dense where the listings are, so an evenly spaced mark would
+     name a figure the thumb under it does not carry. That honesty costs
+     something at the top end, where four fifths of the range is squeezed into a
+     fifth of the track — so a label closer than TICK_GAP to its neighbour is
+     dropped rather than printed on top of it, and the two ends always keep
+     theirs. The marks themselves are 1px and never collide. */
   .slider-scale {
-    display: flex;
-    justify-content: space-between;
+    position: relative;
+    height: 24px;
     font-size: 12px;
     color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
+  .slider-scale .tick {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 5px;
+    background: var(--line-strong);
+  }
+  .slider-scale .tick-label { position: absolute; top: 9px; white-space: nowrap; }
   input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
@@ -681,25 +728,6 @@
      chip row above the results. It comes back with the overlay below. */
   .filter-bar { display: none; }
 
-  /* ---------- gem søgning ---------- */
-
-  /* The naming row opens in the sheet, like every other surface on this page:
-     the panel it used to sit at the top of is a hidden host now, and a form
-     rendered inside display:none is a button that appears to do nothing. It
-     carries its own Gem and Annullér rather than the sheet's count button — one
-     decision, one pair of answers. */
-  #agentForm {
-    display: grid;
-    gap: 10px;
-    padding: 12px 14px;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: var(--accent-soft);
-  }
-  #agentForm[hidden] { display: none; }
-  /* The panel is 280px: two buttons share the row and wrap only if they must. */
-  .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .agent-actions .btn { flex: 1 1 auto; }
   .agent-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
   .agent-note a { color: var(--accent); }
   .agent-status { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
@@ -711,72 +739,6 @@
 
   /* ---------- gemte søgninger ---------- */
 
-  /* The panel behind the filter bar's bookmark. A popover, so the top layer
-     keeps it out of every border box and above the bar it opens from. */
-  /* A top-layer popover has no containing block to hang off, so it is placed
-     against the viewport — by the beforetoggle listener, at the bookmark that
-     opened it: under the chip where the bar is stuck under the header, above
-     it where the bar is fixed to a phone's bottom edge. The inset here is only
-     the pre-JS fallback. .popover's own absolute placement belongs to the
-     account menu, which sits inside a position:relative box; this one
-     overrides it. */
-  .saved-nav {
-    z-index: 30;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow);
-    position: fixed;
-    inset: calc(var(--header-h) + 6px) clamp(8px, 3vw, 20px) auto auto;
-    width: min(420px, calc(100vw - 24px));
-    max-height: min(70vh, 560px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0;
-    gap: 0;
-  }
-  /* Above 861px the panel is the same centred modal as the filter sheet: one
-     fixed box in the middle of the screen, so a row that comes or goes never
-     moves the surface. inset 0 + margin auto centres it; the beforetoggle
-     listener only seats it below the breakpoint. display:flex is an author
-     rule and would beat the UA's [popover] hide by origin, so the hide is
-     restated — the same trap #userNav documents. */
-  @media (min-width: 861px) {
-    .saved-nav {
-      display: flex;
-      flex-direction: column;
-      inset: 0;
-      margin: auto;
-      width: 560px;
-      height: min(640px, calc(100dvh - 48px));
-      max-height: none;
-      overflow-y: hidden;
-      border-radius: var(--radius);
-      box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18);
-    }
-    .saved-nav:not(:popover-open) { display: none; }
-    .saved-nav::backdrop { background: rgba(20, 24, 21, 0.42); }
-    .saved-nav .saved-list {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-    /* With no rows the LIST must not be the thing that grows, or the empty
-       text lands at the foot of a tall box. */
-    .saved-nav .saved-list:empty { flex: none; }
-    .saved-nav .saved-empty { flex: 1 1 auto; }
-    .saved-nav .saved-add { flex: none; }
-  }
-  .saved-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 13px 14px 9px;
-    font-size: 15px;
-    font-weight: 600;
-  }
   .saved-n { color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
   .saved-list { margin: 0; padding: 0; list-style: none; }
   .saved-empty { margin: 0; padding: 0 14px 14px; font-size: 13px; color: var(--muted); }
@@ -880,24 +842,6 @@
   }
   :root[data-theme="dark"] .saved-menu button.danger { --danger: #e06c65; }
   :root[data-theme="dark"] .saved-menu button.danger:hover { background: #3a2626; }
-  .saved-add {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    width: 100%;
-    padding: 12px 14px;
-    border: 0;
-    border-top: 1px solid var(--line);
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-  }
-  .saved-add svg { flex: none; width: 17px; height: 17px; }
-  .saved-add:hover { background: var(--accent-soft); }
 
   /* ---------- active filters ---------- */
 
@@ -1082,25 +1026,84 @@
   .relax-what { flex: 1 1 auto; }
   .relax-n { flex: none; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
 
+  /* The distribution owns two greens, the way the chart owns --series-avg one,
+     and for the same reason: they are a measurement's colours, not the palette's.
+     The bars say two things at once — this is the shape of the market, and this
+     is the part of it your range keeps — so in-range is københavnergrøn stepped
+     lighter until it still reads as green at bar size, and out-of-range is the
+     grålige grøn the site spends everywhere else. --accent-soft cannot simply be
+     borrowed for the second: its dark value (#263229) on the sheet's --panel
+     (#252725) is an invisible bar. Decorative, and every surface they
+     paint — the slider bars and the fordeling's histogram — names its numbers
+     in text beside it, so no contrast floor applies. Page-local rather than in tokens.css, beside --series-avg
+     below and for its reason: touching that file forces a ?v= bump on every
+     page. */
+  :root { --hist-in: #4a9c73; --hist-out: #dde7df; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --hist-in: #5fb98c; --hist-out: #39433b; }
+  }
+  :root[data-theme="dark"] { --hist-in: #5fb98c; --hist-out: #39433b; }
+
   /* Bars above the track, not behind it: the track is 4px and reads --from/--to
      to paint the chosen span, and a bar crossing it would fight that. Fixed
-     height, so the control's own box never moves when the numbers land. */
+     height, so the control's own box never moves when the numbers land. The
+     margins stack on .field's own 5px gap: at 5px above and 1px below (a -4px
+     pull) the shape was wedged between the readouts and the rail. */
   .hist {
     position: relative;
-    height: 44px;
-    margin-bottom: -4px;
+    height: 64px;
+    margin: 12px 0 6px;
   }
   .hist-bar {
     position: absolute;
     bottom: 0;
-    border-radius: 2px 2px 0 0;
-    background: var(--accent);
-    opacity: 0.28;
+    border-radius: 3px 3px 0 0;
+    background: var(--hist-in);
   }
+  /* Outside the chosen range — still drawn, because what you left out is half
+     of what the shape tells you. */
+  .hist-bar.out { background: var(--hist-out); }
 
   /* The naming row inside the sheet: no frame of its own, because the sheet is
      the frame. It kept a border and a background while it lived in the panel. */
-  .sheet-body #agentForm { margin: 0; padding: 0 0 10px; border: 0; background: none; }
+  /* The gemte-søgninger sheet: two titled sections on the one modal surface.
+     Everything else it draws with — .chip, .btn, .agent-note, .agent-status,
+     .agent-notify, .saved-item and friends — already exists, so this is the
+     whole of its stylesheet. */
+  .save-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* A grid, so every child of a section is spaced by one rule instead of each
+     carrying its own margin — and stretched, so the two buttons in here are the
+     same full-width shape. */
+  .save-sec {
+    display: grid;
+    gap: 10px;
+    justify-items: stretch;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .save-sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .save-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .save-head svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+  .save-head .saved-n { margin-left: auto; }
+  .save-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+  .save-go svg { flex: none; width: 17px; height: 17px; }
+  /* .btn:disabled restyles border and colour only, and .btn.primary is declared
+     after it and wins both — so a disabled primary needs its own dimming. */
+  .save-go[disabled] { opacity: 0.55; cursor: default; }
+  /* The rows carry their own 14px inset and .sheet-body adds another. Pulling
+     the list out to the sheet's edge keeps one inset and lets the dividers
+     span the width. */
+  .sheet-body .saved-list { margin: 0 -14px; padding: 0; }
+  .sheet-body .saved-item:first-child { border-top: 0; }
+  .sheet-body .saved-empty { padding: 0 0 8px; }
 
   /* ---------- søgeforslag ---------- */
 
@@ -1170,6 +1173,33 @@
   }
   .suggest-hint svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--faint); }
   .suggest-hint span { font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+  /* The forslag box under the bar's field. The bar is already positioned —
+     sticky under the header above 861px, fixed to the bottom edge below — so it
+     is the containing block and nothing here has to be measured. It is also a
+     stacking context at z-index 16, so the box paints over the cards without a
+     z-index of its own. */
+  .fb-suggest {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    width: min(380px, 100%);
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: 0 10px 28px rgba(20, 24, 21, 0.14);
+  }
+  /* Load-bearing, not tidiness: .suggest above is display:flex, which beats the
+     UA's [hidden] rule, so without this the box would never hide. */
+  .fb-suggest[hidden] { display: none; }
+  /* A row is an option now, not a button: the field keeps focus and the arrows
+     move aria-activedescendant, so the keyboard never leaves the word being
+     typed. .is-active is what the arrows paint; :hover is already above. */
+  .suggest-row.is-active { background: var(--accent-soft); color: var(--accent); }
+  .suggest-row.is-active > svg { color: var(--accent); }
 
   /* One row per group in the modal's menu: the name, what it currently holds,
      and the way in. A button and not a link — it swaps the modal's content in
@@ -1308,6 +1338,7 @@
     .sheet-body fieldset[data-group="period"],
     .sheet-body fieldset[data-group="furnishing"],
     .sheet-body fieldset[data-group="cpr"],
+    .sheet-body fieldset[data-group="rooms"],
     .sheet-body fieldset[data-group="gender"] {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1929,13 +1960,19 @@
   body.view-priser #chart { display: grid; gap: 14px; }
   body.view-priser #cards,
   body.view-priser #more { display: none; }
+  /* The chart view's count is two sentences, not a phrase: what the curve is
+     built on, and what it counts that the list does not. The one-line ellipsis
+     is the GRID's rule — there the line is a phrase in a row of controls — and
+     it would render this as "48 lejemål med pris i perio…". */
+  body.view-priser .summary { white-space: normal; overflow: visible; text-overflow: clip; }
+  body.view-priser .listhead { margin-bottom: 18px; }
 
   /* The one frame the admin pages use (.panel in public/admin/admin.css) — the
      same border/radius/background/shadow quartet .card already wears here, so
      nothing new is introduced. The period bar and both panels renderChart builds
      take it: framing only the control would make the control outrank the chart. */
   .panel {
-    padding: 18px 20px 20px;
+    padding: 20px 20px 22px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--panel);
@@ -1953,7 +1990,21 @@
   }
   /* The graph panel's title block: the caption, and under it the one figure the
      caption names. */
-  .price-head { display: grid; gap: 8px; margin-bottom: 14px; }
+  /* The caption and the Udvikling/Fordeling switch share the top row; the
+     figure always takes its own. flex-wrap rather than a media query: when the
+     caption's 12ch and the two pills no longer fit — a 288px card on a 360px
+     phone — the switch drops under the caption by itself. */
+  .price-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 18px;
+  }
+  .price-head h2 { flex: 1 1 12ch; }
+  .price-head > .seg { flex: none; }
+  .price-head .price-figure { flex: 1 0 100%; }
 
   /* The admin pages' period bar (periodBar in admin.js, styled in admin.css):
      the same presets, the same two free dates, the same 34px pills. Copied
@@ -1962,7 +2013,7 @@
   /* Only when the bar sits inside the card, under the curve: the svg's x-labels
      end at its bottom edge, so without this the pills stand on the axis. Parked
      in #chart the grid's own gap already provides the air. */
-  .panel .picks { margin-top: 14px; }
+  .panel .picks { margin-top: 18px; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   /* Weight is constant and only colour changes on the current choice: a button
      that turns bold when picked widens, and the row of them shuffles underfoot. */
@@ -1989,6 +2040,55 @@
     color: var(--accent);
   }
   .picks .dash { color: var(--faint); }
+
+  /* Date fields wear a face. The box is already the page's own, but the value
+     the browser prints inside it is not: "18/08/2026", where every other date
+     on this site reads "18. aug." — dayFmt, in the reader's own language. The
+     face is painted over the input and hidden the moment the field takes
+     focus, so a keyboard user still sees the segments they are typing into,
+     and the PICKER stays the native one at every width. That is deliberate and
+     is the whole answer to "trigger a native date picker on mobile": a phone's
+     wheel is not something a hand-built calendar can better.
+
+     The glyph is only ours where we could hide theirs. Chromium and Safari get
+     their indicator stretched invisibly over the whole box — so a click
+     anywhere opens the picker instead of only the last 12px — and the mark in
+     the face replaces it. Firefox draws its own calendar button and cannot be
+     told not to, so there it keeps that button and gains only the formatting;
+     drawing ours unconditionally would put two marks in one field. */
+  .datefield { position: relative; display: block; }
+  .picks .datefield { display: inline-flex; }
+  .datefield input[type="date"]:not(:focus) { color: transparent; }
+  .date-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    /* Every event belongs to the input underneath, the stretched indicator
+       included. */
+    pointer-events: none;
+    font-size: 15px;
+  }
+  .picks .date-face { padding: 0 12px; font-size: 13px; }
+  .datefield input[type="date"]:focus ~ .date-face { display: none; }
+  .date-face .date-when { flex: 1 1 auto; }
+  .date-face.empty { color: var(--faint); }
+  .date-face .date-mark { display: none; flex: none; width: 17px; height: 17px; color: var(--muted); }
+  @supports selector(::-webkit-calendar-picker-indicator) {
+    .date-face .date-mark { display: block; }
+    .datefield input[type="date"]::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
 
   /* The numbers the curve is evidence for. auto-fit, so the tiles are one row in
      the results column and stack on a phone with no media query. */
@@ -2022,13 +2122,21 @@
   .price-change.up { color: var(--warn); }
   .price-change svg { flex: none; width: 14px; height: 14px; }
   .price-change.down svg { transform: rotate(180deg); }
+  /* The fordeling's own second figure. NOT folded into .price-change: that one
+     is an inline-flex box carrying an arrow, and its centred items do not sit on
+     the figure row's baseline — and a class named after a change must not carry
+     a range. */
+  .price-band { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* The percentile markers over the bars, and the numbers above them. */
+  .dist-rule { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .dist-rule.median { stroke-dasharray: none; stroke-width: 2; }
 
   /* No frame of its own: the panels inside bring theirs. No horizontal padding
      either — the svg is drawn at .chart-plot's clientWidth, and padding here
      would be counted twice. */
   /* Room reserved before the first answer: the curve's card otherwise arrives
      in two visible phases on the first open. */
-  .chart-box { display: grid; gap: 14px; min-height: 340px; align-content: start; }
+  .chart-box { display: grid; gap: 14px; min-height: 400px; align-content: start; }
   /* The same dim .cards.is-loading gets, off the attribute that is already set
      for the whole round trip. It now covers the tiles as well as the curve: a
      stale figure in 20px type must not look current while a new one is inflight. */
@@ -2207,6 +2315,17 @@
        uncapped: on a phone the row is the whole width. */
     .filterbar { gap: 6px; }
     .fb-search { height: 44px; max-width: none; min-width: 96px; }
+    /* The bar sits on the bottom edge here, so the forslag open UPWARD and take
+       its whole width — there is no room beside them. The insets repeat the
+       bar's own side padding: an absolutely positioned child resolves against
+       the padding BOX, and left:0 would put the box flush against the viewport. */
+    .fb-suggest {
+      top: auto;
+      bottom: calc(100% + 6px);
+      left: clamp(16px, 3vw, 28px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto;
+    }
     /* The sorting sits in the row above the grid here, not in the bar — but it
        is a thumb's control wherever it stands, so it keeps the thumb floor. */
     #sort { min-height: 44px; }
@@ -2338,23 +2457,18 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a></h1>
-  <!-- The gemte søgninger. Their trigger is the bookmark chip in the results
-       toolbar (#agentSave) — one bookmark on the page, beside the filters it
-       stores — but the panel stays a top-layer popover: the top layer keeps it
-       out of every border box, and the beforetoggle listener seats it under
-       the chip that opened it. Parked here in the header only as markup. -->
-  <div class="saved-nav" id="savedNav" popover aria-labelledby="savedNavHead">
-    <div class="saved-head">
-      <span id="savedNavHead" data-t="savedSearches">Gemte søgninger</span>
-      <span class="saved-n" id="savedNavCount"></span>
-    </div>
-    <ul class="saved-list" id="savedList" tabindex="-1" aria-labelledby="savedNavHead"></ul>
+  <!-- Hidden host, the same idea as <aside id="filters">. The gemte søgninger
+       live in #sheet now: ONE modal surface on this page, so the scrim, the
+       inert page behind it, Escape and the ✕ are the ones already written
+       rather than a second set hand-rolled around a popover. The two nodes
+       below are MOVED into #sheetBody when the modal opens and parked back
+       here when it closes; renderSavedSearches() writes through captured
+       references either way, so it never has to know which side of the move
+       they are on. The templates never move. -->
+  <div id="savedHost" hidden>
+    <ul class="saved-list" id="savedList" tabindex="-1"
+        aria-label="Gemte søgninger" data-t-aria="savedSearches"></ul>
     <p class="saved-empty" id="savedEmpty" data-t="savedNone">Du har ingen gemte søgninger endnu.</p>
-    <button type="button" class="saved-add" id="savedAdd">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      <span data-t="saveCurrent">Gem den søgning du står i</span>
-    </button>
     <!-- Icons from Lucide (ISC), pasted rather than fetched: a page that makes
          no requests does not start making them for three shapes. -->
     <template id="iconMailOn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></template>
@@ -2427,7 +2541,7 @@
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
@@ -2475,8 +2589,33 @@
           <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje" data-t-aria="ariaRentMin">
           <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje" data-t-aria="ariaRentMax">
         </div>
-        <div class="slider-scale" aria-hidden="true"><span data-t="scaleRentLo">0 kr.</span><span data-t="scaleRentHi">20.000+ kr.</span></div>
+        <!-- Marks and labels are written by renderScale(): both carry a formatted
+             figure, which data-t cannot hold, and which of them get a label
+             depends on how close they land. -->
+        <div class="slider-scale" id="rentScale" aria-hidden="true"></div>
       </div>
+    </fieldset>
+
+    <!-- Antal værelser i hele boligen — kun et spørgsmål om en hel bolig, så
+         gruppen dukker først op, når Lejlighed er valgt (se roomsVisible()).
+         Seks hak, der partitionerer korpusset som Lejeperiode og Møblering:
+         "Ikke oplyst i opslaget" er et hak med sit eget tal og ikke en usynlig
+         undtagelse — og det er også hver eneste række hentet, før feltet fandtes.
+         3,5 værelser lander under 3, og alt fra fem og op deler ét hak; se
+         ROOMS_BUCKET i src/web/query.ts, som ejer opdelingen for både filter og
+         tælling.
+         ponytail: hakket og chippen deler nøgle her, hvor de fleste grupper har
+         et tick*/chip*-par. Strengen starter med et ciffer, så summarise()'s
+         store forbogstav aldrig gør en forskel — den dag et hak skal hedde
+         noget andet end sin chip, splittes nøglen. -->
+    <fieldset data-group="rooms">
+      <legend data-t="legendRooms">Antal værelser</legend>
+      <label class="check"><input type="checkbox" name="rooms" value="1" data-label="1 værelse" data-t-label="chipRooms1"><span data-t="chipRooms1">1 værelse</span><span class="count" data-rooms-count="1"></span></label>
+      <label class="check"><input type="checkbox" name="rooms" value="2" data-label="2 værelser" data-t-label="chipRooms2"><span data-t="chipRooms2">2 værelser</span><span class="count" data-rooms-count="2"></span></label>
+      <label class="check"><input type="checkbox" name="rooms" value="3" data-label="3 værelser" data-t-label="chipRooms3"><span data-t="chipRooms3">3 værelser</span><span class="count" data-rooms-count="3"></span></label>
+      <label class="check"><input type="checkbox" name="rooms" value="4" data-label="4 værelser" data-t-label="chipRooms4"><span data-t="chipRooms4">4 værelser</span><span class="count" data-rooms-count="4"></span></label>
+      <label class="check"><input type="checkbox" name="rooms" value="5plus" data-label="5+ værelser" data-t-label="chipRooms5plus"><span data-t="chipRooms5plus">5+ værelser</span><span class="count" data-rooms-count="5plus"></span></label>
+      <label class="check split"><input type="checkbox" name="rooms" value="unknown" data-label="antal værelser ikke oplyst" data-t-label="chipRoomsUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-rooms-count="unknown"></span></label>
     </fieldset>
 
     <fieldset data-group="sqm">
@@ -2493,12 +2632,15 @@
           <input type="text" class="slider-value range-num" id="sqmMaxNum" inputmode="numeric" autocomplete="off"
                  placeholder="Til" data-t-ph="rangeTo" aria-label="Største størrelse i kvm" data-t-aria="ariaSqmMaxUnit">
         </div>
-        <!-- Same regime as the price range above, from SQM_STOPS. -->
+        <!-- Same distribution regime as the price range, over the figure the
+             card prints and the filter reads — see DISPLAYED_SQM. -->
+        <div class="hist" id="sqmHist" aria-hidden="true"></div>
+        <!-- Same ladder regime as the price range above, from SQM_STOPS. -->
         <div class="range">
           <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse" data-t-aria="ariaSqmMin">
           <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse" data-t-aria="ariaSqmMax">
         </div>
-        <div class="slider-scale" aria-hidden="true"><span data-t="scaleSqmLo">0 kvm</span><span data-t="scaleSqmHi">200+ kvm</span></div>
+        <div class="slider-scale" id="sqmScale" aria-hidden="true"></div>
       </div>
     </fieldset>
 
@@ -2530,7 +2672,7 @@
       <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr." data-t-label="chipPeriod6to12"><span data-t="tickPeriod6to12">6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
       <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år" data-t-label="chipPeriod12plus"><span data-t="tickPeriod12plus">Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
       <label class="check"><input type="checkbox" name="period" value="open" data-label="ubegrænset" data-t-label="chipPeriodOpen"><span data-t="tickPeriodOpen">Ubegrænset</span><span class="count" data-period-count="open"></span></label>
-      <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst" data-t-label="chipPeriodUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-period-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst" data-t-label="chipPeriodUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
     <!-- Like Lejeperiode: the half of the corpus whose møblering the post never
@@ -2545,7 +2687,7 @@
       <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret" data-t-label="chipPartlyFurnished"><span data-t="tickPartlyFurnished">Delvist møbleret</span><span class="count" data-furnishing-count="partly_furnished"></span></label>
       <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret" data-t-label="chipUnfurnished"><span data-t="tickUnfurnished">Umøbleret</span><span class="count" data-furnishing-count="unfurnished"></span></label>
       <label class="check" data-optional-furnishing hidden><input type="checkbox" name="furnishing" value="tenant_choice" data-label="møblering valgfri" data-t-label="chipTenantChoice"><span data-t="tickTenantChoice">Møblering valgfri</span><span class="count" data-furnishing-count="tenant_choice"></span></label>
-      <label class="check split"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst" data-t-label="chipFurnishingUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-furnishing-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst" data-t-label="chipFurnishingUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-furnishing-count="unknown"></span></label>
     </fieldset>
 
     <!-- Whether the lejer may register their folkeregisteradresse — worth a
@@ -2559,7 +2701,7 @@
       <legend data-t="legendCpr">CPR-registrering</legend>
       <label class="check"><input type="checkbox" name="cpr" value="allowed" data-label="cpr-registrering mulig" data-t-label="chipCprAllowed"><span data-t="tickCprAllowed">Mulig</span><span class="count" data-cpr-count="allowed"></span></label>
       <label class="check"><input type="checkbox" name="cpr" value="not_allowed" data-label="cpr-registrering ikke mulig" data-t-label="chipCprNot"><span data-t="tickCprNot">Ikke mulig</span><span class="count" data-cpr-count="not_allowed"></span></label>
-      <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst" data-t-label="chipCprUnknown"><span data-t="tickNotStated">Ikke oplyst</span><span class="count" data-cpr-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst" data-t-label="chipCprUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-cpr-count="unknown"></span></label>
     </fieldset>
 
     <!-- Hvem opslaget søger. Kun et værelse vælger sin lejer — et helt lejemål
@@ -2624,17 +2766,24 @@
          order in from .listhead, at the bar's right end; on a phone it stays
          in the row above the grid, where a fixed bottom bar has no room. -->
     <div class="filterbar" id="filterBar">
-      <!-- A real input, not a circle that opened a sheet: typing here IS the
-           fritekst filter. The one #q node on the page — groupDefs and
-           currentParams read it by id, so it must never have a twin. -->
+      <!-- A real input, and typing in it no longer searches: it opens the
+           forslag below, and a filter is set only when one of them is picked —
+           a boligform tick, an område tick, or the typed word as fritekst. The
+           one #q node on the page; currentParams() reads qApplied, not this box.
+           role=combobox with the rows as options, so the field keeps focus and
+           the arrows walk aria-activedescendant. -->
       <label class="fb-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" aria-hidden="true" focusable="false">
           <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
         </svg>
-        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej"
-               data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria">
+        <input type="search" id="q" autocomplete="off" placeholder="fx Nørrebro, 2200, værelse"
+               data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria"
+               role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
+               aria-controls="qSuggest" aria-expanded="false">
       </label>
+      <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
+           aria-label="Forslag" data-t-aria="suggestListAria"></div>
       <!-- The way into every filter: opens the modal on its menu, where each row
            names a group and what it currently holds; a row swaps the modal's
            content in place. The badge carries how many groups are set. -->
@@ -2650,11 +2799,13 @@
       </button>
       <!-- The bar's bookmark: always rendered, whatever the filters and
            whoever is logged in, so the bar never jumps. It opens the gemte
-           søgninger, and "Gem den søgning du står i" is that panel's own first
-           action — one bookmark on the page, one place both things happen.
-           The badge is the count of saved søgninger. -->
-      <button type="button" class="fb-circle" id="agentSave" popovertarget="savedNav"
-              aria-controls="savedNav" aria-expanded="false"
+           søgninger as a #sheet — the same surface, scrim and Escape as every
+           filter group — and saving the search you are standing in is that
+           modal's own first section. One bookmark on the page, one place both
+           things happen. The badge is the count of saved søgninger. No
+           popovertarget and no aria-expanded: a dialog trigger is not a
+           disclosure. -->
+      <button type="button" class="fb-circle" id="agentSave"
               aria-label="Gemte søgninger" data-t-aria="savedSearches">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -2989,7 +3140,6 @@ const T = {
     continueWithGoogle: "Fortsæt med Google",
     savedSearches: "Gemte søgninger",
     savedNone: "Du har ingen gemte søgninger endnu.",
-    saveCurrent: "Gem den søgning du står i",
     savedNew: "{n} nye",
     moreForSearch: "Flere handlinger for {name}",
     renameSearch: "Omdøb",
@@ -3034,6 +3184,12 @@ const T = {
     chipCprAllowed: "cpr-registrering mulig",
     chipCprNot: "cpr-registrering ikke mulig",
     chipCprUnknown: "cpr-registrering ikke oplyst",
+    chipRooms1: "1 værelse",
+    chipRooms2: "2 værelser",
+    chipRooms3: "3 værelser",
+    chipRooms4: "4 værelser",
+    chipRooms5plus: "5+ værelser",
+    chipRoomsUnknown: "antal værelser ikke oplyst",
     chipWoman: "kvinde",
     chipMan: "mand",
     chipOtherGender: "andet køn",
@@ -3066,6 +3222,7 @@ const T = {
     legendForm: "Boligform",
     legendArea: "Område",
     legendPrice: "Pris",
+    legendRooms: "Antal værelser",
     legendSize: "Størrelse",
     legendMoveIn: "Indflytning",
     legendPeriod: "Lejeperiode",
@@ -3078,7 +3235,7 @@ const T = {
     tickHouse: "Hus",
     tickAnnex: "Anneks",
     tickAllotment: "Kolonihavehus",
-    tickNotStated: "Ikke oplyst",
+    tickNotStated: "Ikke oplyst i opslaget",
     tickSharedOnly: "Kun kollektiv/kollegie",
     tickPeriodLt3: "Under 3 mdr.",
     tickPeriod3to6: "3-6 mdr.",
@@ -3109,13 +3266,10 @@ const T = {
     ariaSqmMaxUnit: "Største størrelse i kvm",
     ariaSqmMin: "Mindste størrelse",
     ariaSqmMax: "Største størrelse",
-    scaleRentLo: "0 kr.",
-    scaleRentHi: "20.000+ kr.",
-    scaleSqmLo: "0 kvm",
-    scaleSqmHi: "200+ kvm",
     moveInBy: "Indflytning senest",
+    datePick: "Vælg dato",
     freeTextLabel: "Fritekst i lejemål og område",
-    freeTextPlaceholder: "fx altan, kollektiv, Jagtvej",
+    freeTextPlaceholder: "fx Nørrebro, 2200, værelse",
     noRentFloor: "Ingen mindstepris",
     noRentCap: "Alle priser, intet loft",
     rentPerMonth: "{kr} kr. om måneden",
@@ -3129,7 +3283,12 @@ const T = {
     suggestFreeText: "Søg efter “{q}” i teksten",
     suggestAreaSub: "{kind} · {group}",
     suggestTextSub: "Søger i opslagets tekst, titel og område",
-    suggestHint: "Et område sætter Område-filtret; teksten sætter Fritekst. Forskellen står i rækken, så et tryk aldrig gør noget andet, end det ser ud til.",
+    suggestFormSub: "Boligform",
+    suggestKindKommune: "Kommune",
+    suggestKindHood: "Område",
+    suggestPostnr: "Postnummer {nr}",
+    suggestListAria: "Forslag",
+    suggestHint: "En boligform eller et område sætter sit eget filter; teksten sætter Fritekst. Hvilket ét står i rækken, så et tryk aldrig gør noget andet, end det ser ud til.",
     resetSearch: "Nulstil søgning",
     hoodsEmpty: "Ingen områder endnu.",
     hoodsLoadFailed: "Områder kunne ikke hentes.",
@@ -3149,7 +3308,7 @@ const T = {
     nounHoods: "kvarterer",
     nounMunis: "kommuner",
     nounAreas: "områder",
-    hoodSearchPh: "Søg kvarter eller kommune",
+    hoodSearchPh: "Søg kvarter, kommune eller postnummer",
     hoodSearchAria: "Søg i områderne",
     hoodSearchNone: "Ingen områder matcher.",
 
@@ -3231,6 +3390,7 @@ const T = {
     relaxForm: "fjerne boligform ({list})",
     relaxFurnishing: "fjerne møblering ({list})",
     relaxCpr: "fjerne CPR-registrering ({list})",
+    relaxRooms: "fjerne antal værelser ({list})",
     relaxGender: "fjerne køn ({list})",
     relaxPeriod: "fjerne lejeperiode ({list})",
     relaxSearch: "søge bredere end “{q}”",
@@ -3275,6 +3435,18 @@ const T = {
     noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
     tableCaption: "Husleje: gennemsnit pr. periode",
     thAverage: "Gennemsnit",
+    chartModeAria: "Hvad grafen viser",
+    modeTrend: "Udvikling",
+    modeDist: "Fordeling",
+    distHead: "Prisniveau · dine filtre",
+    distMiddleHalf: "midterste halvdel {lo}–{hi}",
+    pctLabel: "{p} %",
+    distMiddle: "Medianen er {p50}, og halvdelen af lejemålene ligger mellem {p25} og {p75} om måneden.",
+    distTail: "Hver tiende koster over {p90} om måneden.",
+    distAria: "Fordeling af huslejer i perioden, bygger på {basis}. Medianen er {p50}, og halvdelen ligger mellem {p25} og {p75} om måneden. Tallene står også i tabellen under grafen.",
+    distTableCaption: "Antal lejemål pr. prisspænd",
+    thBand: "Prisspænd",
+    distBand: "{lo}–{hi}",
 
     /* --- konto og gemte søgninger --- */
     login: "Log ind",
@@ -3287,17 +3459,13 @@ const T = {
     deleteSearchNamed: "Slet søgningen {name}",
     confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
     deleteSearchFailed: "den gemte søgning kunne ikke slettes — prøv igen",
-    agentScopeNote: "Søgningen gemmer de filtre, du står med, så du kan hente dem frem igen fra bogmærket ved filtrene.",
-    agentEmptyBefore: "Vælg ",
-    agentEmptyStrong: "mindst ét filter",
-    agentEmptyAfter: ", før du kan gemme søgningen.",
-    agentNameLabel: "Navn på søgningen",
     agentNotify: "Send mig en mail, når nye lejemål matcher",
-    agentNameAll: "Alle lejemål",
+    agentNoFilters: "Kan ikke gemme søgning uden filtre",
+    agentAlreadySaved: "Denne søgning er allerede gemt.",
+    savedLoginToSee: "Log ind for at se dine gemte søgninger.",
     save: "Gem",
     saving: "Gemmer…",
     agentSaveFailed: "Søgningen kunne ikke gemmes lige nu. Prøv igen.",
-    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu under bogmærket ved filtrene og på ",
     agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet — tilføj den under ",
     agentMailPending: "Mailen sender, når din adresse er bekræftet.",
     close: "Luk",
@@ -3344,7 +3512,6 @@ const T = {
     continueWithGoogle: "Continue with Google",
     savedSearches: "Saved searches",
     savedNone: "You have no saved searches yet.",
-    saveCurrent: "Save the search you are in",
     savedNew: "{n} new",
     moreForSearch: "More actions for {name}",
     renameSearch: "Rename",
@@ -3385,6 +3552,12 @@ const T = {
     chipCprAllowed: "CPR registration possible",
     chipCprNot: "CPR registration not possible",
     chipCprUnknown: "CPR registration not stated",
+    chipRooms1: "1 room",
+    chipRooms2: "2 rooms",
+    chipRooms3: "3 rooms",
+    chipRooms4: "4 rooms",
+    chipRooms5plus: "5+ rooms",
+    chipRoomsUnknown: "number of rooms not stated",
     chipWoman: "woman",
     chipMan: "man",
     chipOtherGender: "another gender",
@@ -3415,6 +3588,7 @@ const T = {
     legendForm: "Type of home",
     legendArea: "Area",
     legendPrice: "Price",
+    legendRooms: "Number of rooms",
     legendSize: "Size",
     legendMoveIn: "Move-in",
     legendPeriod: "Lease period",
@@ -3427,7 +3601,7 @@ const T = {
     tickHouse: "House",
     tickAnnex: "Annex",
     tickAllotment: "Allotment house",
-    tickNotStated: "Not stated",
+    tickNotStated: "Not stated in the post",
     tickSharedOnly: "Shared flat/hall of residence only",
     tickPeriodLt3: "Under 3 months",
     tickPeriod3to6: "3-6 months",
@@ -3458,15 +3632,12 @@ const T = {
     ariaSqmMaxUnit: "Largest size in sqm",
     ariaSqmMin: "Smallest size",
     ariaSqmMax: "Largest size",
-    scaleRentLo: "0 kr.",
-    scaleRentHi: "20,000+ kr.",
-    scaleSqmLo: "0 sqm",
-    scaleSqmHi: "200+ sqm",
     moveInBy: "Move in by",
+    datePick: "Pick a date",
     freeTextLabel: "Free text in listing and area",
     // De danske ord bliver stående: opslagene er skrevet på dansk, så det er
     // dem, en søgning rammer.
-    freeTextPlaceholder: "e.g. altan, kollektiv, Jagtvej",
+    freeTextPlaceholder: "e.g. Nørrebro, 2200, værelse",
     noRentFloor: "No minimum price",
     noRentCap: "All prices, no cap",
     rentPerMonth: "{kr} kr. per month",
@@ -3480,7 +3651,12 @@ const T = {
     suggestFreeText: "Search for “{q}” in the text",
     suggestAreaSub: "{kind} · {group}",
     suggestTextSub: "Searches the post's text, title and area",
-    suggestHint: "An area sets the Area filter; the text sets Free text. The difference is stated in the row, so a tap never does anything other than what it looks like.",
+    suggestFormSub: "Type of home",
+    suggestKindKommune: "Municipality",
+    suggestKindHood: "Area",
+    suggestPostnr: "Postcode {nr}",
+    suggestListAria: "Suggestions",
+    suggestHint: "A type of home or an area sets its own filter; the text sets Free text. Which one is stated in the row, so a tap never does anything other than what it looks like.",
     resetSearch: "Reset search",
     hoodsEmpty: "No areas yet.",
     hoodsLoadFailed: "The areas could not be loaded.",
@@ -3499,7 +3675,7 @@ const T = {
     nounHoods: "neighbourhoods",
     nounMunis: "municipalities",
     nounAreas: "areas",
-    hoodSearchPh: "Search neighbourhood or municipality",
+    hoodSearchPh: "Search neighbourhood, municipality or postcode",
     hoodSearchAria: "Search the areas",
     hoodSearchNone: "No areas match.",
 
@@ -3578,6 +3754,7 @@ const T = {
     relaxForm: "remove type of home ({list})",
     relaxFurnishing: "remove furnishing ({list})",
     relaxCpr: "remove CPR registration ({list})",
+    relaxRooms: "remove number of rooms ({list})",
     relaxGender: "remove gender ({list})",
     relaxPeriod: "remove lease period ({list})",
     relaxSearch: "search more broadly than “{q}”",
@@ -3621,6 +3798,18 @@ const T = {
     noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
     tableCaption: "Rent: average per period",
     thAverage: "Average",
+    chartModeAria: "What the chart shows",
+    modeTrend: "Trend",
+    modeDist: "Distribution",
+    distHead: "Price level · your filters",
+    distMiddleHalf: "middle half {lo}–{hi}",
+    pctLabel: "{p}%",
+    distMiddle: "The median is {p50}, and half the listings sit between {p25} and {p75} a month.",
+    distTail: "One in ten costs more than {p90} a month.",
+    distAria: "Distribution of rents in the period, based on {basis}. The median is {p50}, and half sit between {p25} and {p75} a month. The figures are also in the table below the chart.",
+    distTableCaption: "Listings per price band",
+    thBand: "Price band",
+    distBand: "{lo}–{hi}",
 
     login: "Log in",
     loginWithMail: "Log in with email",
@@ -3632,17 +3821,13 @@ const T = {
     deleteSearchNamed: "Delete the search {name}",
     confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves are untouched.",
     deleteSearchFailed: "the saved search could not be deleted — try again",
-    agentScopeNote: "The search stores the filters you are holding, so you can bring them back from the bookmark next to the filters.",
-    agentEmptyBefore: "Choose ",
-    agentEmptyStrong: "at least one filter",
-    agentEmptyAfter: " before you can save the search.",
-    agentNameLabel: "Name of the search",
     agentNotify: "Send me a mail when new listings match",
-    agentNameAll: "All listings",
+    agentNoFilters: "You cannot save a search without filters",
+    agentAlreadySaved: "This search is already saved.",
+    savedLoginToSee: "Log in to see your saved searches.",
     save: "Save",
     saving: "Saving…",
     agentSaveFailed: "The search could not be saved right now. Try again.",
-    agentSavedNote: "The search “{name}” is saved — it now sits under the bookmark next to the filters and on ",
     agentMailPendingAdd: "The mail sends once your address is confirmed — add it under ",
     agentMailPending: "The mail sends once your address is confirmed.",
     close: "Close",
@@ -3730,6 +3915,11 @@ function paintChrome() {
   updateToggle();
   renderApply();
   renderSavedSearches();
+  for (const paint of dateFaces) paint();
+  // Last, and it has to be: the loop at the top of this function has just
+  // rewritten both words — a language change is a new width for both buttons —
+  // and the two aria-pressed writes above decide which one the pill measures.
+  syncViewPill();
 }
 
 /* Sproget ligger på KONTOEN, ikke i localStorage som temaet: serveren skriver
@@ -3744,6 +3934,10 @@ function setLang(lang) {
   try { localStorage.setItem(LANG_STORE, lang); } catch { /* privat tilstand */ }
   buildFormats();
   paintChrome();
+  // The forslag are built with t() at render time and carry no data-t, so
+  // paintChrome() cannot reach an open list. Shutting it is cheaper than giving
+  // every row a key for a list one keystroke rebuilds.
+  closeSuggest();
   // Kurven er tegnet på det gamle sprog, og loadPrices() springer kaldet over,
   // når nøglen er den samme.
   priceKey = null;
@@ -3836,6 +4030,39 @@ function shortDate(value) {
   return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
 }
 
+/* Every date field on the page, and the one repaint that keeps their faces in
+   the reader's language. The faces are built once at boot — see dressDate. */
+const dateFaces = [];
+
+/**
+ * Wrap a native date input so it can carry a face: the same box, the same
+ * picker, but the value spelled the way the rest of the site spells a date.
+ * The input itself is untouched — it stays the value, the accessible name and
+ * the keyboard target, so everything that reads `#availableFrom.value` and
+ * every listener on it carry on working.
+ */
+function dressDate(input) {
+  const wrap = el("span", "datefield");
+  input.replaceWith(wrap);
+  const face = el("span", "date-face");
+  face.setAttribute("aria-hidden", "true");
+  const when = el("span", "date-when");
+  const mark = svgIcon("availableFrom");
+  mark.classList.add("date-mark");
+  face.append(when, mark);
+  wrap.append(input, face);
+  const paint = () => {
+    when.textContent = input.value ? (shortDate(input.value) ?? input.value) : t("datePick");
+    face.classList.toggle("empty", !input.value);
+  };
+  // `change` covers the picker and a typed date alike; the page's own writers
+  // (syncPeriod, restore, clearAll) set .value directly and are covered by the
+  // paintChrome pass instead.
+  input.addEventListener("change", paint);
+  dateFaces.push(paint);
+  paint();
+}
+
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -3919,12 +4146,17 @@ function rangeLabel(min, max, unit) {
  * somewhere, so the ends have to mean "not filtering" — otherwise an untouched
  * panel would carry a rentMin and a rentMax into every URL it writes.
  */
-function rangeControl({ stops, ids, text }) {
+function rangeControl({ stops, ids, ticks, text }) {
   const OFF = stops.length + 1;
   const minEl = $(`#${ids.min}`);
   const maxEl = $(`#${ids.max}`);
   const minNumEl = $(`#${ids.minNum}`);
   const maxNumEl = $(`#${ids.maxNum}`);
+  // The distribution above this control's rail, and the scale under it. Cached
+  // as nodes rather than re-queried: openSheet() MOVES the fieldset into the
+  // sheet and back, never clones it, so the references survive the trip.
+  const histBox = ids.hist ? $(`#${ids.hist}`) : null;
+  const scaleBox = ids.scale ? $(`#${ids.scale}`) : null;
   const track = minEl.parentElement;
   minEl.max = String(OFF);
   maxEl.max = String(OFF);
@@ -3979,6 +4211,9 @@ function rangeControl({ stops, ids, text }) {
     // means nothing out loud.
     minEl.setAttribute("aria-valuetext", text(low(), "min"));
     maxEl.setAttribute("aria-valuetext", text(high(), "max"));
+    // A class toggle per bar, nothing read back — a style write like the two
+    // --from/--to above it, so the 60fps contract this function is under holds.
+    if (histBox) paintHist(histBox, low(), high());
   }
 
   /**
@@ -4014,6 +4249,27 @@ function rangeControl({ stops, ids, text }) {
     el.addEventListener("focusout", render);
   }
 
+  /* A press on the rail itself jumps the nearer thumb to it. The two inputs are
+     pointer-transparent and only their thumbs take events (see .range in the
+     stylesheet), so an event reaching the wrapper means the reader aimed at the
+     track and not at a thumb — which is what used to cost this control its
+     click-to-jump. `click` rather than `pointerdown`: a vertical swipe that
+     starts on the 44px rail must scroll the sheet, and a scroll gesture never
+     produces a click. */
+  track.addEventListener("click", (event) => {
+    const box = track.getBoundingClientRect();
+    if (!box.width) return;
+    const at = Math.min(Math.max(Math.round(((event.clientX - box.left) / box.width) * OFF), 0), OFF);
+    const lo = Number(minEl.value);
+    const hi = Number(maxEl.value);
+    // Outside the pair the answer is the end nearest it; between them, the one
+    // it is closer to. Never a tie-break that drags the far thumb across.
+    const winner = at <= lo ? minEl : at >= hi ? maxEl : (at - lo <= hi - at ? minEl : maxEl);
+    winner.value = String(at);
+    settle(winner);
+    debounced();
+  });
+
   const control = {
     /** [floor, cap] in the ladder's own unit; null for an end that is off. */
     values: () => [low(), high()],
@@ -4026,9 +4282,80 @@ function rangeControl({ stops, ids, text }) {
       settle(maxEl);
     },
     reset: () => control.set(null, null),
+    /** The ladder, so the scale and the distribution can place a value on it. */
+    stops,
+    /** Redraw the marks and their labels — the figures are formatted, so a
+     *  language change is a repaint. */
+    scale: () => renderScale(scaleBox, stops, ticks),
   };
   control.reset();
+  control.scale();
   return control;
+}
+
+/**
+ * Where a value sits along a ladder, 0..1. Between two stops it is
+ * interpolated, so a figure that is not itself a stop still lands right — a
+ * histogram bucket edge, or a round number on the scale. Shared by both, so a
+ * bar and the mark under it cannot drift apart.
+ */
+function posOnLadder(stops, value) {
+  const last = stops.length - 1;
+  if (value <= stops[0]) return 0;
+  if (value >= stops[last]) return 1;
+  const i = stops.findIndex((stop) => stop > value);
+  return ((i - 1) + (value - stops[i - 1]) / (stops[i] - stops[i - 1])) / last;
+}
+
+/* How close two labels may come before the later one is dropped, as a fraction
+   of the track. 0.16 is ~45px on the 280px panel, which is what "10.000 kr."
+   takes at 12px — measured in fractions rather than pixels because the rail has
+   no width until the sheet it lives in is opened. */
+const TICK_GAP = 0.16;
+
+/**
+ * The scale under a range control: a mark at each quarter of the range, sitting
+ * where its VALUE falls on the ladder rather than at an even quarter of the
+ * rail. Every mark is drawn; a label is dropped when its neighbour is nearer
+ * than TICK_GAP, which is what keeps the compressed top end legible. The two
+ * ends are placed first and always keep theirs — they are the range.
+ */
+function renderScale(box, stops, ticks) {
+  if (!box) return;
+  const placed = [0, ticks.length - 1];
+  for (let i = 1; i < ticks.length - 1; i++) {
+    const at = posOnLadder(stops, ticks[i].value);
+    if (placed.every((j) => Math.abs(at - posOnLadder(stops, ticks[j].value)) >= TICK_GAP)) placed.push(i);
+  }
+  box.replaceChildren(...ticks.map((tick, i) => {
+    const at = posOnLadder(stops, tick.value);
+    const mark = el("span", "tick");
+    mark.style.left = `${at * 100}%`;
+    if (!placed.includes(i)) return mark;
+    const wrap = document.createDocumentFragment();
+    const label = el("span", "tick-label", tick.label());
+    // The ends hug their own edge; everything between is centred on its mark.
+    // Half a centred label at either end would hang outside the panel.
+    if (i === 0) label.style.left = "0";
+    else if (i === ticks.length - 1) label.style.right = "0";
+    else { label.style.left = `${at * 100}%`; label.style.transform = "translateX(-50%)"; }
+    wrap.append(mark, label);
+    return wrap;
+  }));
+}
+
+/**
+ * Which half of the distribution the chosen range keeps. A bucket covers
+ * [from, to), so it is out when it ends at or below the floor or starts above
+ * the cap — a null end is no bound at all. Write-only: called from render(),
+ * which runs on every drag frame.
+ */
+function paintHist(box, low, high) {
+  const floor = low ?? -Infinity;
+  const cap = high ?? Infinity;
+  for (const bar of box.children) {
+    bar.classList.toggle("out", Number(bar.dataset.to) <= floor || Number(bar.dataset.from) > cap);
+  }
 }
 
 /**
@@ -4052,7 +4379,15 @@ for (let kr = 13000; kr <= 20000; kr += 1000) RENT_STOPS.push(kr);
  */
 const rentRange = rangeControl({
   stops: RENT_STOPS,
-  ids: { min: "rentMin", max: "rentMax", minNum: "rentMinNum", maxNum: "rentMaxNum" },
+  ids: { min: "rentMin", max: "rentMax", minNum: "rentMinNum", maxNum: "rentMaxNum",
+         hist: "rentHist", scale: "rentScale" },
+  // The range divided in four, which is what the marks under the track name.
+  // The last one is the ladder's ceiling and means "and above", so it carries
+  // the plus the readout does not.
+  ticks: [0, 5000, 10_000, 15_000, 20_000].map((kr, i, all) => ({
+    value: kr,
+    label: () => `${nf.format(kr)}${i === all.length - 1 ? "+" : ""} ${t("unitKr")}`,
+  })),
   text: (kr, end) =>
     kr == null
       ? (end === "min" ? t("noRentFloor") : t("noRentCap"))
@@ -4071,7 +4406,12 @@ for (let kvm = 110; kvm <= 200; kvm += 10) SQM_STOPS.push(kvm);
 
 const sqmRange = rangeControl({
   stops: SQM_STOPS,
-  ids: { min: "sqmMin", max: "sqmMax", minNum: "sqmMinNum", maxNum: "sqmMaxNum" },
+  ids: { min: "sqmMin", max: "sqmMax", minNum: "sqmMinNum", maxNum: "sqmMaxNum",
+         hist: "sqmHist", scale: "sqmScale" },
+  ticks: [0, 50, 100, 150, 200].map((kvm, i, all) => ({
+    value: kvm,
+    label: () => `${nf.format(kvm)}${i === all.length - 1 ? "+" : ""} ${t("unitSqm")}`,
+  })),
   text: (kvm, end) =>
     kvm == null
       ? (end === "min" ? t("noSqmFloor") : t("noSqmCap"))
@@ -4087,9 +4427,24 @@ const FILTERS_KEY = "filters";
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* privat tilstand */ } };
 const remembered = (key) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
 
+/**
+ * The APPLIED fritekst — and deliberately not what #q holds. Typing in the bar
+ * only opens the forslag; the word becomes a filter when its row is picked.
+ * Without the split a half-typed word would ride into the query on the next
+ * tick anywhere else on the panel, and the badge, the chip and the URL would
+ * all claim a filter that never ran.
+ */
+let qApplied = "";
+const qValue = () => qApplied;
+/** Field and filter are only ever set together, so one writer sets both. */
+function setQ(text) {
+  qApplied = text.trim();
+  $("#q").value = qApplied;
+}
+
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["form", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "period"]) {
+  for (const name of ["form", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "rooms", "period"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // Each slider's two end positions are "no floor" and "no cap", so a default
@@ -4102,7 +4457,7 @@ function currentParams() {
   if (sqmMax != null) p.set("roomSqmMax", String(sqmMax));
   const from = $("#availableFrom").value.trim();
   if (from) p.set("availableFrom", from);
-  const q = $("#q").value.trim();
+  const q = qValue();
   if (q) p.set("q", q);
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
@@ -4112,7 +4467,7 @@ function currentParams() {
   // does the default period, which is recomputed from the data on every load.
   // Only a period the reader set themselves is state a link has to carry.
   if (chartView) {
-    p.set("view", "priser");
+    p.set("view", priceMode === "dist" ? "fordeling" : "priser");
     // A preset is one word and stays true tomorrow; the two dates are written
     // only when they ARE the period — typed in the fields or carried in by a
     // link — so a preset is never frozen into the dates it happened to mean.
@@ -4155,7 +4510,7 @@ function restore(p) {
   rentRange.set(p.get("rentMin"), p.get("rentMax"));
   sqmRange.set(p.get("roomSqmMin"), p.get("roomSqmMax"));
   $("#availableFrom").value = p.get("availableFrom") ?? "";
-  $("#q").value = p.get("q") ?? "";
+  setQ(p.get("q") ?? "");
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
   setSort(p.get("sort"));
@@ -4170,12 +4525,17 @@ function restore(p) {
     : days === "all" ? "all"
     : PRICE_STEP_DAYS.includes(Number(days)) ? Number(days)
     : DEFAULT_PRICE_STEP;
-  setView(p.get("view") === "priser");
+  const view = p.get("view");
+  // Before setView, like the period above it: which fane is on has to be
+  // settled before renderChart draws.
+  priceMode = view === "fordeling" ? "dist" : "trend";
+  setView(view === "priser" || view === "fordeling");
 }
 
 function clearAll() {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) box.checked = false;
-  for (const id of ["#availableFrom", "#q"]) $(id).value = "";
+  $("#availableFrom").value = "";
+  setQ("");
   rentRange.reset();
   sqmRange.reset();
   $("#qualityOnly").checked = false;
@@ -4206,9 +4566,11 @@ function activeFilters() {
   if (cpr.length) out.push(t("relaxCpr", { list: cpr.join(", ") }));
   const gender = checkedLabels("gender");
   if (gender.length) out.push(t("relaxGender", { list: gender.join(", ") }));
+  const rooms = checkedLabels("rooms");
+  if (rooms.length) out.push(t("relaxRooms", { list: rooms.join(", ") }));
   const periods = checkedLabels("period");
   if (periods.length) out.push(t("relaxPeriod", { list: periods.join(", ") }));
-  const q = $("#q").value.trim();
+  const q = qValue();
   if (q) out.push(t("relaxSearch", { q }));
   return out;
 }
@@ -4237,10 +4599,10 @@ function chipsFor() {
   const out = [];
   const add = (label, undo) => out.push({ label, undo });
 
-  const q = $("#q").value.trim();
-  if (q) add(`“${q}”`, () => { $("#q").value = ""; });
+  const q = qValue();
+  if (q) add(`“${q}”`, () => setQ(""));
 
-  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="kommune"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="period"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="kommune"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="rooms"]:checked, input[name="period"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -4288,12 +4650,17 @@ const PILL_ICONS = {
   furnishing: '<path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 17v2.5"/><path d="M21 17v2.5"/>',
   cpr: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.8" cy="11" r="2"/><path d="M5.5 15.6c.5-1.4 1.8-2.1 3.3-2.1s2.8.7 3.3 2.1"/><path d="M14.5 10.5h4"/><path d="M14.5 13.8h4"/>',
   gender: '<circle cx="9" cy="8" r="2.8"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 14.2c2.6.3 4.5 2.2 4.5 4.8"/>',
+  rooms: '<path d="M7 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v15.5"/><path d="M4 20.5h16"/><path d="M14 11.5h.01"/>',
   q: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   view: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
   /* Below the groups: plain glyphs, drawn by the same builder because they
      belong to the same set — 24x24, round joins, currentColor — and a second
      builder for six paths would be a second set to keep in step. A key here is
      not a filter group; nothing iterates this map. */
+  /* The toolbar's own filter glyph, so the modal that button opens is titled
+     with the same mark the reader pressed. The eye that stood here named the
+     `view` group below, not the modal. */
+  filters: '<path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   city: '<path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>',
   x: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
@@ -4301,6 +4668,10 @@ const PILL_ICONS = {
   offline: '<path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.4a6 6 0 0 1 7 0"/><path d="M12 19h.01"/><path d="m3 3 18 18"/>',
   refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
   rise: '<path d="M12 19V6"/><path d="m6 11 6-6 6 6"/>',
+  /* Byte-identical to the path inlined on #agentSave, so the bookmark that
+     opens the modal and the modal's own heading draw one shape. */
+  bookmark: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>',
+  bookmarkPlus: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8.5v5"/><path d="M9.5 11h5"/>',
 };
 
 const svgIcon = (key) => {
@@ -4342,7 +4713,7 @@ function groupDefs() {
   const rent = rangeLabel(...rentRange.values(), t("unitKr"));
   const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
   const from = $("#availableFrom").value;
-  const q = $("#q").value.trim();
+  const q = qValue();
 
   const defs = [
     { key: "form", title: t("legendForm"), value: summarise(forms),
@@ -4353,6 +4724,8 @@ function groupDefs() {
       // server relaxes them as one RELAX_GROUPS entry for the same reason.
       clear: () => { for (const box of [...checked("kommune"), ...checked("neighborhood")]) box.checked = false; } },
     { key: "rent", title: t("legendPrice"), value: rent ?? "", clear: () => rentRange.reset() },
+    { key: "rooms", title: t("legendRooms"), value: summarise(checkedLabels("rooms")),
+      clear: boxes("rooms").clear },
     { key: "sqm", title: t("legendSize"), value: sqm ?? "", clear: () => sqmRange.reset() },
     { key: "availableFrom", title: t("legendMoveIn"),
       value: from ? t("chipMoveIn", { date: shortDate(from) ?? from }) : "",
@@ -4366,7 +4739,7 @@ function groupDefs() {
     { key: "gender", title: t("legendGender"), value: summarise(checkedLabels("gender")),
       clear: boxes("gender").clear },
     { key: "q", title: t("legendSearch"), value: q ? `\u201c${q}\u201d` : "",
-      clear: () => { $("#q").value = ""; } },
+      clear: () => setQ("") },
     { key: "view", title: t("navView"),
       value: [$("#qualityOnly").checked ? t("chipQuality") : "", $("#includeExpired").checked ? t("chipInclExpired") : ""]
         .filter(Boolean).join(", "),
@@ -4391,7 +4764,7 @@ const groupsForAll = groupDefs;
  * is historic; what it renders now is every readout OF the filters.
  */
 function renderChips() {
-  syncAgentForm();
+  renderSavedSheet();
   syncSaved();
   syncHoods();
   syncSheetReset();
@@ -4425,7 +4798,8 @@ let sheetHome = null;
 let sheetOpener = null;
 
 const GROUP_TITLE = {
-  form: "legendForm", neighborhood: "legendArea", rent: "legendPrice", sqm: "legendSize",
+  form: "legendForm", neighborhood: "legendArea", rent: "legendPrice",
+  rooms: "legendRooms", sqm: "legendSize",
   availableFrom: "legendMoveIn", period: "legendPeriod", furnishing: "legendFurnishing",
   cpr: "legendCpr", gender: "legendGender", q: "legendSearch", view: "navView",
 };
@@ -4440,9 +4814,9 @@ const ALL = "__all";
 
 function openSheet(key) {
   if (sheetKey === key) { closeSheet(); return; }
-  // The naming row closes whole — there is no navigation between it and the
-  // filter modal, only its own Gem/Annullér.
-  if (sheetKey === SAVE) closeSheet({ silent: true });
+  // The gemte-søgninger modal closes WHOLE: it has no back-arrow relationship
+  // with the filter groups, so opening one from it is not navigation.
+  if (sheetKey === SAVED) closeSheet({ silent: true });
   // Already open means this is NAVIGATION, not a second modal: the content
   // goes home and new content comes in, while the surface itself — scrim,
   // box, size, position — never blinks.
@@ -4542,13 +4916,16 @@ function setBehindInert(on) {
 
 function closeSheet(options = {}) {
   if (!sheetKey) return;
-  if (sheetKey === SAVE) { closeAgentForm(); return; }
+
   stashSheet();
   sheetEl.hidden = true;
   scrimEl.hidden = true;
   document.body.classList.remove("sheet-open");
   setBehindInert(false);
-  $("#sheetBack").hidden = true;
+$("#sheetBack").hidden = true;
+  // Only the gemte-søgninger sheet hides it; every other sheet wants it back,
+  // and syncSheetReset() writes the label but never .hidden.
+  $("#sheetReset").hidden = false;
   // Rebuild BEFORE handing focus back — focusing first would put the keyboard
   // on an element a rebuild removes and drop it to <body>.
   renderChips();
@@ -4570,7 +4947,7 @@ function openAll(swapping = false) {
   sheetHome = null;
   sheetKey = ALL;
   $("#sheetTitle").textContent = t("allFilters");
-  $("#sheetIcon").replaceChildren(svgIcon("view"));
+  $("#sheetIcon").replaceChildren(svgIcon("filters"));
   $("#sheetApply").replaceChildren($("#apply"));
   $("#sheetBack").hidden = true;
   renderAllRows();
@@ -4591,14 +4968,27 @@ function openAll(swapping = false) {
  */
 /* Fritekst is not on the list: #q is a visible field in the bar, not a group
    the modal has to reach. */
-const ALL_ORDER = ["form", "neighborhood", "rent", "sqm", "availableFrom", "period",
+const ALL_ORDER = ["form", "neighborhood", "rent", "rooms", "sqm", "availableFrom", "period",
                    "furnishing", "cpr", "gender", "view"];
+
+/**
+ * Antal værelser only asks a question of a HEL bolig, so the group appears with
+ * the Lejlighed tick — and stays as long as it is set, so a gemt søgning
+ * carrying rooms= can still be seen and dropped rather than filtering
+ * invisibly. The same rule renderCounts() applies to a data-optional row, one
+ * level up: a whole group instead of a row.
+ */
+const roomsVisible = () =>
+  $('input[name="form"][value="lejlighed"]').checked || checked("rooms").length > 0;
 
 function renderAllRows() {
   if (sheetKey !== ALL) return;
   const groups = new Map(groupsForAll().map((g) => [g.key, g]));
-  if (!ALL_ORDER.every((key) => groups.has(key))) return;
-  sheetBodyEl.replaceChildren(...ALL_ORDER.map((key) => {
+  // The panel is display:none at every width, so this row list is the ONLY way
+  // into a group's sheet — dropping the row here is the whole hiding mechanism.
+  const order = ALL_ORDER.filter((key) => key !== "rooms" || roomsVisible());
+  if (!order.every((key) => groups.has(key))) return;
+  sheetBodyEl.replaceChildren(...order.map((key) => {
     const group = groups.get(key);
     const row = el("button", "allrow");
     row.type = "button";
@@ -4666,6 +5056,10 @@ $("#sheetReset").addEventListener("click", () => {
 // is always the topmost thing on screen when it is open.
 sheetEl.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  // A row's ⋯ menu is now a descendant of this sheet and is the innermost thing
+  // on screen: its own handler takes the press. Without this guard one Escape
+  // would close the modal out from under an open menu.
+  if (savedListEl.querySelector(".saved-menu")) return;
   event.stopPropagation();
   closeSheet();
 }, { capture: true });
@@ -4720,6 +5114,10 @@ function syncFilterBadge() {
    and went was a bar that changed shape under the thumb. It opens the gemte
    søgninger via popovertarget — no click wiring — and its aria-expanded is
    written by the panel's own beforetoggle listener. */
+/* The bookmark stays on the bar whatever the filters hold: a control that came
+   and went was a bar that changed shape under the thumb. It opens the gemte
+   søgninger as a #sheet, wired further down, so the modal is the same surface —
+   and the same scrim, inert and Escape — as every filter group. */
 const agentSaveEl = $("#agentSave");
 
 /* ---------- text ---------- */
@@ -5068,7 +5466,7 @@ let relaxOffers = [];
 const RELAX_TO_GROUP = {
   forms: "form", neighborhoods: "neighborhood", rent: "rent",
   sqm: "sqm", availableFrom: "availableFrom", periods: "period",
-  furnishing: "furnishing", cpr: "cpr", gender: "gender", search: "q", quality: "view",
+  furnishing: "furnishing", cpr: "cpr", gender: "gender", rooms: "rooms", search: "q", quality: "view",
 };
 
 function emptyState(suggestions = relaxable()) {
@@ -5151,9 +5549,31 @@ function renderApply() {
       : t("applyNone");
 }
 
+/** What the list summary last said, so a switch back to the grid hands it back
+    without a fresh request. */
+let listSummary = [null, false];
+
 function updateSummary(shown, truncated) {
+  listSummary = [shown, truncated];
+  paintSummary();
+}
+
+function paintSummary() {
   const summary = $("#summary");
   renderApply();
+  // The curve counts a DIFFERENT set from the list: rows that state a rent,
+  // over the chosen period, expired opslag included — none of which "X lejemål
+  // de sidste 2 uger" names. The wider claim is only made when it is true, and
+  // a period holding no price at all is left to the card's own notice rather
+  // than answered with "0 lejemål med pris".
+  if (chartView) {
+    summary.textContent = !series || !series.period?.n
+      ? t("summaryLoading")
+      : `${t("noteBasisPeriod", { basis: nBasis(series.period.n) })} `
+        + t(beyondList() ? "noteBeyondList" : "noteExpired");
+    return;
+  }
+  const [shown, truncated] = listSummary;
   if (shown == null) {
     summary.textContent = t("summaryLoading");
     return;
@@ -5487,6 +5907,60 @@ const KOMMUNE_OF = {
 };
 const kommuneOf = (name) => KOMMUNE_OF[name] ?? name;
 
+/**
+ * Postnummer -> the område whose tick it sets. Storkøbenhavn only: a number
+ * outside it names no tick, and the fritekst row is the whole answer.
+ *
+ * NOT mirrored from the server, unlike KOMMUNE_OF above — nothing server-side
+ * stores or filters on a postnummer. The numbers in NEIGHBORHOODS' comments
+ * (src/schema.ts) are the reading ORDER, one per område, and a search needs
+ * every number an område actually covers. The day a postnummer becomes a
+ * stored field, this moves to src/schema.ts and arrives with /api/facets.
+ *
+ * ponytail: one område per number, and only the kommuner NEIGHBORHOODS knows.
+ * 2300 is Amager, Islands Brygge AND Ørestad; the row offers Amager and the
+ * other two are reached by name. Give a value a list the day that is not
+ * enough.
+ */
+const POSTNR = {
+  2000: "Frederiksberg", 2100: "Østerbro", 2150: "Nordhavn", 2200: "Nørrebro",
+  2300: "Amager", 2400: "Bispebjerg / Nordvest", 2450: "Sydhavn", 2500: "Valby",
+  2600: "Glostrup", 2605: "Brøndby", 2610: "Rødovre", 2620: "Albertslund",
+  2625: "Vallensbæk", 2630: "Høje-Taastrup", 2635: "Ishøj", 2640: "Høje-Taastrup",
+  2650: "Hvidovre", 2660: "Brøndby", 2665: "Vallensbæk", 2670: "Greve",
+  2680: "Solrød", 2690: "Greve", 2700: "Brønshøj-Husum", 2720: "Vanløse",
+  2730: "Herlev", 2740: "Skovlunde", 2750: "Ballerup", 2765: "Egedal",
+  2770: "Tårnby", 2791: "Dragør", 2800: "Lyngby-Taarbæk", 2820: "Gentofte",
+  2830: "Lyngby-Taarbæk", 2840: "Rudersdal", 2850: "Rudersdal", 2860: "Gladsaxe",
+  2870: "Gentofte", 2880: "Gladsaxe", 2900: "Hellerup", 2920: "Gentofte",
+  2930: "Gentofte", 2942: "Rudersdal", 2950: "Rudersdal", 2960: "Hørsholm",
+  2970: "Hørsholm", 2980: "Hørsholm", 3000: "Helsingør", 3400: "Hillerød",
+  3460: "Rudersdal", 3500: "Furesø", 3520: "Furesø", 3600: "Frederikssund",
+  3650: "Egedal", 3660: "Egedal", 4000: "Roskilde", 4600: "Køge",
+};
+
+/** The four-digit København blocks are RANGES, not single numbers, so they
+    cannot sit in the table above. First match wins — Christianshavn's slice
+    stands ahead of the rest of København K. */
+const POSTNR_BANDS = [
+  [1400, 1473, "Christianshavn"],
+  [1000, 1499, "Indre By"],
+  [1500, 1799, "Vesterbro"],
+  [1800, 1999, "Frederiksberg"],
+];
+
+/** The område a typed postnummer names, or null. Four digits and nothing else:
+    "2200 Nørrebro" is a fritekst search, not a postnummer. The name it returns
+    may still have no box — loadFacets only draws kommuner the corpus holds — in
+    which case the fritekst row is the whole answer, which is correct. */
+function hoodForPostnr(text) {
+  const raw = text.trim();
+  if (!/^\d{4}$/.test(raw)) return null;
+  const n = Number(raw);
+  return POSTNR_BANDS.find(([lo, hi]) => n >= lo && n <= hi)?.[2] ?? POSTNR[n] ?? null;
+}
+
+
 const kommuneBox = (name, count, isChecked) => facetBox("kommune", name, name, count, isChecked);
 
 /**
@@ -5590,7 +6064,11 @@ function hoodSheetTop() {
  * under it — "københavn" must surface Nørrebro, not an empty list.
  */
 function filterHoods(term) {
-  const needle = term.trim().toLowerCase();
+  const typed = term.trim();
+  // A postnummer is a name in this box too: 2200 finds Nørrebro. The same map
+  // the bar's forslag read, so the two can never disagree about which område a
+  // number names.
+  const needle = (hoodForPostnr(typed) ?? typed).toLowerCase();
   let any = false;
   for (const node of $("#hoods").children) {
     if (node.classList.contains("hood-group")) {
@@ -5620,6 +6098,201 @@ function filterHoods(term) {
   }
   const none = hoodTopEl?.querySelector(".hood-none");
   if (none) none.hidden = !needle || any;
+}
+
+/* ---------- søgeforslag ---------- */
+
+/**
+ * Typing in the bar's field no longer runs a search: it opens this list, and a
+ * filter is set only when a row is picked. The reason is the old sheet's —
+ * "nørre" is an område, a boligform and a word in a post, and the three are
+ * three different filters — but the answer is now a row a finger lands on
+ * rather than a query that ran while the word was half typed.
+ *
+ * Three kinds of row, each with its own glyph so the kind is readable before
+ * the text is: Boligform carries the tick's OWN tile icon, Område the map pin,
+ * and the last row is the fritekst — the only one that puts the typed word
+ * itself into the query, and the only one Enter picks unprompted.
+ */
+const suggestEl = $("#qSuggest");
+/** Flat over every row on screen, in reading order — what the arrows walk. */
+let suggestRows = [];
+let suggestAt = -1;
+
+/** Every boligform tick, in whichever home the fieldset currently sits — the
+    panel or the sheet, the same question the delegated input listener asks. A
+    row hidden for want of a listing (data-optional-form) is not a suggestion. */
+const formBoxes = () =>
+  [...document.querySelectorAll('input[name="form"], input[name="shared"]')]
+    .filter((box) => !box.closest(".check")?.hidden);
+
+/** Every område and kommune tick. One box per name: the fieldset is MOVED into
+    the sheet and never cloned, so this can never return a twin. */
+const areaBoxes = () =>
+  [...document.querySelectorAll('input[name="kommune"], input[name="neighborhood"]')];
+
+/** What ticking this box returns. A kommune is the sum of its members — the
+    same sum kommuneGroup() prints on its own row. */
+const areaCount = (box) =>
+  box.name === "neighborhood"
+    ? hoodCounts.get(box.value) ?? 0
+    : [...(box.closest(".hood-group")?.querySelectorAll('.hood-subs input[name="neighborhood"]') ?? [])]
+        .reduce((sum, sub) => sum + (hoodCounts.get(sub.value) ?? 0), 0);
+
+/** What kind of place the row names. A single-område kommune ticks as
+    neighborhood= but IS the whole kommune, so it says Kommune — otherwise the
+    row read "Område · Roskilde" for a box called Roskilde. */
+function areaSub(box) {
+  const kommune = kommuneOf(box.value);
+  if (box.name === "kommune" || kommune === box.value) return t("suggestKindKommune");
+  return t("suggestAreaSub", { kind: t("suggestKindHood"), group: kommune });
+}
+
+/** The typed part in bold inside the name — built as nodes, never innerHTML. */
+function markMatch(name, term) {
+  const span = el("span", "suggest-name");
+  const at = term ? name.toLowerCase().indexOf(term) : -1;
+  if (at < 0) { span.textContent = name; return span; }
+  span.append(document.createTextNode(name.slice(0, at)),
+    el("strong", null, name.slice(at, at + term.length)),
+    document.createTextNode(name.slice(at + term.length)));
+  return span;
+}
+
+/**
+ * One row. An option and not a button: the input keeps focus while the arrows
+ * walk, which is the whole combobox pattern — a button would take the keyboard
+ * out of the field mid-word. `sub` is what makes the row readable on its own:
+ * it says what KIND of thing the name is, so an område and a word in a post are
+ * told apart inside the row rather than only by the caption above it.
+ */
+function suggestRow(icon, name, sub, count, term, pick) {
+  const row = el("div", "suggest-row");
+  row.setAttribute("role", "option");
+  row.id = `qs-${suggestRows.length}`;
+  row.setAttribute("aria-selected", "false");
+  row.append(icon);
+  const text = el("div", "suggest-text");
+  text.append(markMatch(name, term));
+  if (sub) text.append(el("span", "suggest-sub", sub));
+  row.append(text);
+  if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
+  // pointerdown, not click: a click would land after the field's own blur, and
+  // the outside-press handler would already have closed the list.
+  row.addEventListener("pointerdown", (event) => { event.preventDefault(); pick(); });
+  suggestRows.push({ node: row, pick });
+  return row;
+}
+
+/** A titled run of rows. Nothing is appended when the run is empty — an empty
+    caption is a promise the list did not keep. */
+function suggestGroup(box, caption, rows) {
+  if (!rows.length) return;
+  box.append(el("div", "suggest-cap", caption));
+  const group = el("div", "suggest-group");
+  group.append(...rows);
+  box.append(group);
+}
+
+function closeSuggest() {
+  if (suggestEl.hidden) return;
+  suggestEl.hidden = true;
+  suggestEl.replaceChildren();
+  suggestRows = [];
+  suggestAt = -1;
+  $("#q").setAttribute("aria-expanded", "false");
+  $("#q").removeAttribute("aria-activedescendant");
+}
+
+/** Which row the arrows are standing on. -1 is the field itself. */
+function paintSuggestActive() {
+  suggestRows.forEach(({ node }, i) => {
+    node.classList.toggle("is-active", i === suggestAt);
+    node.setAttribute("aria-selected", String(i === suggestAt));
+  });
+  const on = suggestRows[suggestAt]?.node;
+  if (on) {
+    $("#q").setAttribute("aria-activedescendant", on.id);
+    on.scrollIntoView({ block: "nearest" });
+  } else {
+    $("#q").removeAttribute("aria-activedescendant");
+  }
+}
+
+/** Tick one box and run the search it names. The field is emptied: the word was
+    the way to the filter, not the filter — leaving it would look like a fritekst
+    that is also applied. */
+function pickBox(box) {
+  box.checked = true;
+  setQ("");
+  closeSuggest();
+  // The picked område may sit in a folded kommune; reopen it so the tick is
+  // visible the next time the sheet is opened.
+  if (box.name === "neighborhood" || box.name === "kommune") syncHoods({ reopen: true });
+  load();
+}
+
+function renderSuggest() {
+  const typed = $("#q").value.trim();
+  const term = typed.toLowerCase();
+  suggestRows = [];
+  suggestAt = -1;
+  suggestEl.replaceChildren();
+  if (!typed) { closeSuggest(); return; }
+
+  // Boligform first: it is the shortest list and the coarsest cut, so a reader
+  // typing "lejl" gets the whole answer in the first row.
+  const forms = formBoxes()
+    .filter((box) => (box.dataset.label ?? "").toLowerCase().includes(term))
+    .slice(0, 4)
+    .map((box) => {
+      const label = box.closest(".check")?.querySelector("span:not(.count)")?.textContent ?? box.value;
+      // The tick's own tile icon where it has one — the boligform group is the
+      // only one that draws its values — and the house glyph otherwise, which
+      // is what "Kun kollektiv/kollegie" gets.
+      const tile = box.closest(".check")?.querySelector("svg.tile-icon");
+      const icon = tile ? tile.cloneNode(true) : svgIcon("form");
+      const count = Number(formCounts?.[box.value]);
+      return suggestRow(icon, label, t("suggestFormSub"),
+        Number.isFinite(count) ? count : null, term, () => pickBox(box));
+    });
+  suggestGroup(suggestEl, t("legendForm"), forms);
+
+  // A four-digit number is a postnummer and nothing else — it names ONE område,
+  // so it is offered ahead of the name matches rather than among them.
+  const byNumber = hoodForPostnr(typed);
+  const areas = [];
+  const seen = new Set();
+  const offer = (box, sub) => {
+    if (seen.has(box)) return;
+    seen.add(box);
+    areas.push(suggestRow(svgIcon("neighborhood"), box.value, sub, areaCount(box),
+      byNumber ? "" : term, () => pickBox(box)));
+  };
+  const boxes = areaBoxes();
+  if (byNumber) {
+    const box = boxes.find((b) => b.value === byNumber);
+    if (box) offer(box, t("suggestPostnr", { nr: typed }));
+  } else {
+    for (const box of boxes.filter((b) => b.value.toLowerCase().includes(term)).slice(0, 6)) {
+      offer(box, areaSub(box));
+    }
+  }
+  suggestGroup(suggestEl, t("suggestAreas"), areas);
+
+  // Always last, and always present: the only row that puts the typed word
+  // itself into the query. Enter with nothing highlighted picks this one.
+  const free = suggestRow(svgIcon("q"), t("suggestFreeText", { q: typed }),
+    t("suggestTextSub"), null, "", () => { setQ(typed); closeSuggest(); load(); });
+  suggestGroup(suggestEl, t("suggestText"), [free]);
+
+  const hint = el("div", "suggest-hint");
+  hint.append(svgIcon("info"), el("span", null, t("suggestHint")));
+  suggestEl.append(hint);
+
+  suggestEl.hidden = false;
+  $("#q").setAttribute("aria-expanded", "true");
+  paintSuggestActive();
 }
 
 /**
@@ -5663,48 +6336,47 @@ function renderCounts(key, counts) {
 }
 
 /**
- * The rent histogram. The server counts in flat 1.000 kr. buckets — that is the
- * honest shape of the data — and the ladder is what the control is indexed by,
- * so each bar is placed and sized by where its own two edges fall on the ladder.
- * A bucket entirely above the last stop is the overflow and takes the tail.
+ * A distribution above a range control's rail. The server counts in flat
+ * buckets of `data.width` — the honest shape of the data — while the ladder is
+ * what the control is indexed by, so each bar is placed and sized by where its
+ * own two edges fall on the ladder. A bucket entirely above the last stop is
+ * the overflow and takes the tail.
  */
-function renderRentHist(rent) {
-  const box = $("#rentHist");
-  if (!rent || !Array.isArray(rent.counts)) { box.replaceChildren(); return; }
-  if (!rent.counts.some(Boolean)) { box.replaceChildren(); return; }
-  const last = RENT_STOPS.length - 1;
-  // Where a kroner figure sits along the ladder, 0..1. Between two stops it is
-  // interpolated, so a bucket edge that is not itself a stop still lands right.
-  const posOfKr = (kr) => {
-    if (kr <= RENT_STOPS[0]) return 0;
-    if (kr >= RENT_STOPS[last]) return 1;
-    const i = RENT_STOPS.findIndex((stop) => stop > kr);
-    const span = RENT_STOPS[i] - RENT_STOPS[i - 1];
-    return ((i - 1) + (kr - RENT_STOPS[i - 1]) / span) / last;
-  };
-  // The ladder starts at 3.000 kr., so every bucket below it maps to position 0
-  // and would draw as nothing. They are folded into the first bar the ladder
-  // can hold instead — the cheapest rooms are exactly the ones a reader setting
-  // a cap wants to see.
-  const first = Math.floor(RENT_STOPS[0] / rent.width);
-  const folded = rent.counts.map((n, i) =>
-    i < first ? 0 : i === first ? rent.counts.slice(0, first + 1).reduce((a, b) => a + b, 0) : n);
+function renderHist(box, range, data) {
+  if (!box) return;
+  if (!data || !Array.isArray(data.counts) || !data.counts.some(Boolean)) { box.replaceChildren(); return; }
+  const stops = range.stops;
+  const last = stops.length - 1;
+  // The ladder starts above zero — 3.000 kr., 5 kvm — so every bucket below its
+  // first stop maps to position 0 and would draw as nothing. They are folded
+  // into the first bar the ladder can hold instead: the cheapest rooms and the
+  // smallest ones are exactly what a reader setting a cap wants to see.
+  const first = Math.floor(stops[0] / data.width);
+  const folded = data.counts.map((n, i) =>
+    i < first ? 0 : i === first ? data.counts.slice(0, first + 1).reduce((a, b) => a + b, 0) : n);
   const peak = Math.max(...folded);
   const overflow = folded.length - 1;
   box.replaceChildren(...folded.map((n, i) => {
-    const from = i * rent.width;
-    const to = i * rent.width + rent.width;
+    const from = i * data.width;
+    const to = from + data.width;
     // The overflow bar is everything above the ladder's last stop, and the
     // ladder ends there — so it is given the final segment rather than the zero
-    // width posOfKr would hand it twice over.
-    const left = i === overflow ? posOfKr(RENT_STOPS[RENT_STOPS.length - 2]) : posOfKr(from);
-    const right = i === overflow ? 1 : posOfKr(to);
+    // width posOnLadder would hand it twice over.
+    const left = i === overflow ? posOnLadder(stops, stops[last - 1]) : posOnLadder(stops, from);
+    const right = i === overflow ? 1 : posOnLadder(stops, to);
     const bar = el("span", "hist-bar");
     bar.style.left = `${left * 100}%`;
     bar.style.width = `${Math.max(right - left, 0) * 100}%`;
     bar.style.height = `${Math.max((n / peak) * 100, n ? 6 : 0)}%`;
+    // The span this bar actually COVERS, which the drawn geometry does not say:
+    // the folded bar reaches down to zero and the overflow one has no ceiling.
+    bar.dataset.from = String(i === first ? 0 : from);
+    bar.dataset.to = String(i === overflow ? Infinity : to);
     return bar;
   }));
+  // The bars arrive after the thumbs are already somewhere — a shared link sets
+  // a range before /api/facets answers — so the first paint is not free.
+  paintHist(box, ...range.values());
 }
 
 async function loadFacets(boot) {
@@ -5723,7 +6395,11 @@ async function loadFacets(boot) {
     renderCounts("furnishing", data.furnishing);
     renderCounts("cpr", data.cpr);
     renderCounts("gender", data.gender);
-    renderRentHist(data.rent);
+    renderCounts("rooms", data.rooms);
+    // Both guard internally: /api/facets is edge-cached, so for a few minutes
+    // after a deploy a returning visitor's payload has no `sqm` key at all.
+    renderHist($("#rentHist"), rentRange, data.rent);
+    renderHist($("#sqmHist"), sqmRange, data.sqm);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
@@ -5906,11 +6582,33 @@ function bucketIndex(date) {
   return (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth());
 }
 
+/** The smallest round 1/2/2.5/5/10 x 10^k that cuts `span` into `divisions` or
+ *  fewer parts. Two readers now: the y grid under the curve, and the fordeling's
+ *  bin width — which have to agree about what a round number is. */
+function niceStep(span, divisions) {
+  const raw = span / divisions;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  return ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+}
+
+/**
+ * The same three-to-five values for an axis that counts THINGS. gridValues'
+ * ladder includes 2.5, which is right for kroner and wrong here: a y axis
+ * reading 0 / 3 / 5 / 8 / 10 is 2.5 rounded four times, and half a lejemål is
+ * not a quantity. 1/2/5/10 only, and never a step below one.
+ */
+function countValues(peak) {
+  const raw = Math.max(peak, 1) / 4;
+  const pow = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
+  const step = ([1, 2, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  const out = [];
+  for (let value = 0; value <= peak; value += step) out.push(value);
+  return out;
+}
+
 /** Three to five round values inside the band the data actually occupies. */
 function gridValues(lo, hi) {
-  const raw = (hi - lo) / 4;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const step = ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  const step = niceStep(hi - lo, 4);
   const out = [];
   for (let value = Math.ceil(lo / step) * step; value <= hi; value += step) out.push(value);
   return out;
@@ -5924,6 +6622,26 @@ function gridValues(lo, hi) {
 const STROKE = "var(--series-avg)";
 
 const kr = (value) => `${nf.format(value)} ${t("unitKr")}`;
+
+/** Which question the card answers: "trend" is the curve, "dist" the fordeling.
+    Both are drawn from the SAME payload, so the switch costs no request. */
+let priceMode = "trend";
+
+/**
+ * percentile_cont, in the browser: the same linear interpolation between the
+ * two nearest ranks Postgres uses, so a figure here and one from the database
+ * are the same number. `sorted` is ascending and non-empty — the payload's
+ * `rents` is ORDER BY'd in SQL. Rounded at source; every caller prints kroner.
+ */
+const quantile = (sorted, p) => {
+  const at = (sorted.length - 1) * p;
+  const lo = Math.floor(at);
+  const hi = Math.min(lo + 1, sorted.length - 1);
+  return Math.round(sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo));
+};
+
+/** Whether the drawn period reaches past the two weeks the list can show. */
+const beyondList = () => (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
 
 /** What one point covers, as a noun the captions can take. */
 const bucketNoun = () =>
@@ -5942,13 +6660,63 @@ const bucketNoun = () =>
  * three silent days is not the same thing — and the note under the graph is
  * where how thin they are gets said.
  */
-function priceHead(points) {
-  const first = points[0];
-  const last = points[points.length - 1];
+/* The two questions the same rows answer, at the card's top right. .seg is the
+   period bar's own segmented control, so this costs no CSS of its own. Built
+   fresh on every render rather than parked and moved the way #pricePresets and
+   #apply are — those are moved because currentParams() live-queries
+   input[name=…] and a twin would be counted twice. These are buttons, which
+   nothing counts. */
+function modeToggle() {
+  const seg = el("div", "seg");
+  seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", t("chartModeAria"));
+  for (const [mode, key] of [["trend", "modeTrend"], ["dist", "modeDist"]]) {
+    const on = priceMode === mode;
+    const button = el("button", on ? "on" : null, t(key));
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(on));
+    button.addEventListener("click", () => {
+      if (priceMode === mode) return;
+      const hadFocus = document.activeElement === button;
+      priceMode = mode;
+      renderChart();
+      writeUrl();
+      paintSummary();
+      // renderChart() replaced the card this button was standing in, so a
+      // keyboard press would drop focus to <body> — the same trap closeSheet()
+      // rebuilds the pill rail before handing focus back for. Scoped to
+      // .price-head: #pricePresets sits in the same panel and its lit preset
+      // also carries aria-pressed="true".
+      if (hadFocus) chartBoxEl.querySelector('.price-head .seg button[aria-pressed="true"]')?.focus();
+    });
+    seg.append(button);
+  }
+  return seg;
+}
+
+function priceHead(points = []) {
+  const dist = priceMode === "dist";
   const head = el("div", "price-head");
-  head.append(el("h2", null, t("chartHead")));
+  head.append(el("h2", null, t(dist ? "distHead" : "chartHead")), modeToggle());
 
   const figure = el("div", "price-figure");
+  if (dist) {
+    // The median, not the mean: rents are skewed right, so the average sits
+    // above most of what the bars show — and the shape is this card's subject.
+    const rents = series.rents ?? [];
+    figure.append(
+      el("span", "price-avg", kr(quantile(rents, 0.5))),
+      // The low end unit-less: kr() appends "kr." and two of them reads
+      // "6.500 kr.-9.500 kr."
+      el("span", "price-band", t("distMiddleHalf", {
+        lo: nf.format(quantile(rents, 0.25)), hi: kr(quantile(rents, 0.75)),
+      })),
+    );
+    head.append(figure);
+    return head;
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
   figure.append(el("span", "price-avg", kr(series.period.avg)));
   if (first.avg && last.avg !== first.avg) {
     const move = (last.avg - first.avg) / first.avg;
@@ -6004,6 +6772,11 @@ function renderChart() {
     ));
     return;
   }
+  // Fordelingen reads ROWS, not buckets, so it is not bound by the one-point
+  // guard below: a single day with twenty-five priced opslag has a shape. The
+  // two guards above it still hold — no priced row means no shape either.
+  if (priceMode === "dist") return renderDistCard();
+
   // One measurement is not a development, and two points are the least a line
   // can be drawn from — so say the figure instead of drawing a dot alone.
   if (points.length === 1) {
@@ -6251,11 +7024,11 @@ function renderChart() {
   // that window is a property of the chosen period — the default week does not —
   // so the wider claim is only made when it is true. The count itself now stands
   // in Datagrundlag, with the period it covers beside it.
-  const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
-  const note = el("p", "hint",
-    `${t("noteBasisPeriod", { basis: nBasis(basis) })} `
-    + t(beyondList ? "noteBeyondList" : "noteExpired")
-    + (typical < 5 ? ` ${t("noteThin", { count: nListings(typical) })}` : ""));
+  // The basis, and what the curve counts that the list does not, now stand in
+  // the count line ABOVE the card — see paintSummary(). Printing them here too
+  // would put the same two sentences on one screen twice. What is left is the
+  // one thing that is about the BUCKETS rather than about the period.
+  const note = typical < 5 ? el("p", "hint", t("noteThin", { count: nListings(typical) })) : null;
 
   // The numbers themselves, for anyone the svg is only an aria-label to. Still
   // .sr-only and still in the a11y tree: a <details> would be the nicer widget
@@ -6285,7 +7058,193 @@ function renderChart() {
   // gave a 390px phone a sideways scroll of the whole page.
   const offscreen = el("div", "sr-only");
   offscreen.append(table);
-  panel.append(note, offscreen);
+  panel.append(...(note ? [note] : []), offscreen);
+}
+
+/** The fordeling's own card: same frame, same period bar, a histogram instead
+ *  of a line. The period bar is MOVED in here the way renderChart moves it, so
+ *  the pills do not jump when the two fanes are swapped. */
+function renderDistCard() {
+  const panel = el("section", "panel");
+  const plot = el("div", "chart-plot");
+  panel.append(priceHead(), plot, pricePresetsEl);
+  chartBoxEl.replaceChildren(panel);
+  const width = Math.round(plot.clientWidth);
+  if (!width) return;
+  drawDistribution(panel, plot, width);
+}
+
+/**
+ * How the rents in the period are spread: one bar per prisspænd, the middle
+ * half in --hist-in and the two tails in --hist-out, with the percentiles ruled
+ * over them. The same two greens the four slider histograms use, so the card
+ * reads as the same kind of picture rather than a second visual language.
+ *
+ * p25/p50/p75 always, p90 only from 20 opslag up. The ninetieth percentile of
+ * twelve rows IS the eleventh row, and a marker drawn off one listing reads as
+ * a measurement. p95 — which the request named — this corpus cannot carry at
+ * all: a default week is ~25 lejemål med pris, where p95 is the second-highest
+ * rent in the set. The extra marker is on the high side rather than symmetric
+ * with a p10 because that is the side with the spread: the low tail is bounded
+ * by there being no 0 kr. room.
+ */
+function drawDistribution(panel, plot, width) {
+  const rents = series.rents ?? [];
+  if (!rents.length) return;
+  const height = Math.min(440, Math.max(260, Math.round(width * 0.45)));
+  // The left gutter is a count, not "12.000 kr.", so it is half the curve's 68.
+  // The top band holds the percentile labels.
+  const pad = { top: 30, right: 14, bottom: 44, left: 34 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+
+  const min = rents[0];
+  const max = rents[rents.length - 1];
+  // niceStep divides by the span: a period where every rent is identical hands
+  // it a zero, Math.log10(0) is -Infinity, and the grid loop below would never
+  // end. One bar is the honest answer there.
+  // Rice's rule, clamped: 2 x cbrt(n) bins. A constant divisor draws 28 rents
+  // in as many bars as 300, and one of the two is wrong — six bars for a week's
+  // worth is the honest resolution, thirteen for a quarter's.
+  const bars = Math.max(6, Math.min(20, Math.round(2 * Math.cbrt(rents.length))));
+  // NOT niceStep: it answers the largest round step that fits `divisions` or
+  // FEWER, which is right for an axis (never more than five gridlines) and
+  // wrong for bars — asked for six it drew four. Here the ladder is searched
+  // for the step whose bin count lands NEAREST the target instead.
+  const span = max - min;
+  const pow = 10 ** Math.floor(Math.log10(span / bars));
+  const step = max > min
+    ? [1, 2, 2.5, 5, 10].map((m) => m * pow)
+        .reduce((best, wide) => Math.abs(span / wide - bars) < Math.abs(span / best - bars) ? wide : best)
+    : Math.max(500, Math.round(max / 10));
+  const lo = Math.floor(min / step) * step;
+  const bins = Math.floor((max - lo) / step) + 1;
+  const hi = lo + bins * step;
+  const counts = new Array(bins).fill(0);
+  for (const rent of rents) counts[Math.min(bins - 1, Math.floor((rent - lo) / step))] += 1;
+  const peak = Math.max(...counts);
+
+  const x = (value) => pad.left + ((value - lo) / (hi - lo)) * plotW;
+  const y = (count) => pad.top + plotH - (count / peak) * plotH;
+
+  const p25 = quantile(rents, 0.25);
+  const p50 = quantile(rents, 0.5);
+  const p75 = quantile(rents, 0.75);
+  const p90 = rents.length >= 20 ? quantile(rents, 0.9) : null;
+
+  const svg = svgEl("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    width,
+    height,
+    role: "img",
+    "aria-label": t("distAria", {
+      basis: nBasis(rents.length), p25: nf.format(p25), p75: kr(p75), p50: kr(p50),
+    }),
+  });
+
+  // The count axis, the same three-to-five round values the curve's y grid uses.
+  for (const value of countValues(peak)) {
+    const gy = y(value);
+    svg.append(svgEl("line", { x1: pad.left, x2: width - pad.right, y1: gy, y2: gy, stroke: "var(--line)" }));
+    const label = svgEl("text", {
+      x: pad.left - 8, y: gy + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--muted)",
+    });
+    label.textContent = nf.format(value);
+    svg.append(label);
+  }
+
+  // The bars. Inside the middle half is the lit green, the two tails the grey
+  // one — the same distinction the sliders draw, and the reason the figure
+  // above says "midterste halvdel".
+  counts.forEach((n, i) => {
+    if (!n) return;
+    const from = lo + i * step;
+    const left = x(from);
+    const right = x(from + step);
+    const top = y(n);
+    // A bar counts as inside when its own band overlaps p25..p75; the two
+    // figures beside the chart name that band, so the colours have to agree.
+    const inside = from + step > p25 && from < p75;
+    svg.append(svgEl("rect", {
+      x: left + 1,
+      y: top,
+      width: Math.max(right - left - 2, 1),
+      height: pad.top + plotH - top,
+      rx: 3,
+      fill: inside ? "var(--hist-in)" : "var(--hist-out)",
+    }));
+  });
+
+  // The percentiles, ruled over the bars and labelled above them. The median is
+  // solid and heavier: it is the one figure the head prints. Placed median
+  // FIRST so that when a tight distribution presses two of them together it is
+  // the quartile that loses its label, never the median — the rule is always
+  // drawn either way, and the two are told apart by the dash.
+  const labelled = [];
+  for (const [value, pct, median] of [[p50, 50, true], [p25, 25, false], [p75, 75, false], ...(p90 ? [[p90, 90, false]] : [])]) {
+    const px = x(value);
+    svg.append(svgEl("line", {
+      x1: px, x2: px, y1: pad.top - 6, y2: pad.top + plotH,
+      class: median ? "dist-rule median" : "dist-rule",
+    }));
+    if (labelled.some((at) => Math.abs(at - px) < 30)) continue;
+    labelled.push(px);
+    const label = svgEl("text", {
+      x: px,
+      y: pad.top - 12,
+      // Centred everywhere but at the ends, where half the text would hang
+      // outside the viewBox and be clipped.
+      "text-anchor": px < pad.left + 20 ? "start" : px > width - pad.right - 20 ? "end" : "middle",
+      "font-size": 11,
+      "font-weight": median ? 700 : 500,
+      fill: median ? "var(--ink)" : "var(--muted)",
+    });
+    label.textContent = t("pctLabel", { p: nf.format(pct) });
+    svg.append(label);
+  }
+
+  // The kroner axis: the two ends of the drawn band plus the median under its
+  // own rule, which is the least that says what the bars are measured in.
+  for (const [value, anchor] of [[lo, "start"], [p50, "middle"], [hi, "end"]]) {
+    const label = svgEl("text", {
+      x: x(value), y: height - 12, "text-anchor": anchor, "font-size": 11.5, fill: "var(--muted)",
+    });
+    label.textContent = kr(value);
+    svg.append(label);
+  }
+
+  plot.append(svg);
+
+  // The two sentences the picture is evidence for, in the same place the
+  // curve's own forbehold stands.
+  const said = t("distMiddle", { p25: nf.format(p25), p75: kr(p75), p50: kr(p50) })
+    + (p90 ? ` ${t("distTail", { p90: kr(p90) })}` : "");
+  panel.append(el("p", "hint", said));
+
+  // The numbers themselves, for anyone the svg is only an aria-label to. Same
+  // shape as the curve's table: .sr-only on a WRAPPER, never on the table, or a
+  // 390px phone gets a sideways scroll of the whole page.
+  const table = el("table");
+  const caption = el("caption", null, t("distTableCaption"));
+  const thead = el("thead");
+  const headRow = el("tr");
+  headRow.append(el("th", null, t("thBand")), el("th", null, t("navListings")));
+  thead.append(headRow);
+  const tbody = el("tbody");
+  counts.forEach((n, i) => {
+    if (!n) return;
+    const from = lo + i * step;
+    const row = el("tr");
+    row.append(
+      el("th", null, t("distBand", { lo: nf.format(from), hi: kr(from + step) })),
+      el("td", null, nf.format(n)),
+    );
+    tbody.append(row);
+  });
+  table.append(caption, thead, tbody);
+  const offscreen = el("div", "sr-only");
+  offscreen.append(table);
+  panel.append(offscreen);
 }
 
 /** Which step the drawn curve belongs to, and what "today" means from here on. */
@@ -6298,6 +7257,9 @@ function syncPeriod() {
   // never disagree about what is drawn.
   priceFromEl.value = series.from;
   priceToEl.value = series.to;
+  // Written straight onto .value, which fires no `change` — so the faces over
+  // the two fields are repainted here rather than waiting for a keystroke.
+  for (const paint of dateFaces) paint();
   for (const button of pricePresetsEl.querySelectorAll("button[data-days]")) {
     const on = String(priceStep) === button.dataset.days;
     button.classList.toggle("on", on);
@@ -6329,11 +7291,16 @@ async function loadPrices() {
     series = await res.json();
     syncPeriod();
     renderChart();
+    // The count comes from the payload, so the line is only right once it is in.
+    paintSummary();
   } catch (err) {
     if (err.name === "AbortError") return;
     // Nothing is drawn, so nothing is cached: the retry has to fetch again.
     priceKey = null;
     series = null;
+    // "indlæser…" over a dead card would be a lie, and the !series guard in
+    // paintSummary would leave it there. Same voice as the list's own failure.
+    $("#summary").textContent = t("pricesLoadFailed");
     chartBoxEl.replaceChildren(
       notice(t("somethingWrong"), t("pricesLoadFailed"), t("retry"), () => loadPrices()),
     );
@@ -6371,8 +7338,10 @@ function setView(chart) {
     // loadPrices() returns without drawing when the series is already the right
     // one, and the box measured 0 while it was hidden — so draw it here.
     renderChart();
+    paintSummary();
   } else {
     window.scrollTo(0, scrollInGrid);
+    paintSummary();
   }
 }
 
@@ -6433,7 +7402,7 @@ const mePromise = (async () => {
   renderAccount();
   // Only a logged-in visitor can have any, and the row stays hidden until the
   // answer is in — the panel must not flash an empty control at everyone else.
-  if (me) loadSavedSearches();
+  if (me) await loadSavedSearches();
   return me;
 })();
 
@@ -6475,59 +7444,14 @@ function renderAccount() {
   accountEl.append(login);
 }
 
-/**
- * The one trigger, the "Gem søgning" chip in the toolbar. It used to have a
- * twin in the header, which is gone: saving is an action on the filters
- * currently on screen, so it belongs where they are — and the header copy was a
- * dead end anyway on the one state the chip does not cover, a page with no
- * filter set, where the chip is off the row and POST /api/agents refuses the
- * submission regardless.
- */
-function openSaveForm() {
-  // The chip is only pressed on a page that has already rendered it, which is
-  // after the first load(), so me is settled here.
-  if (!me) {
-    location.href = agentLoginUrl();
-    return;
-  }
-  // A second press folds an open naming row away; from the confirm state it
-  // starts the next one instead.
-  if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
-    closeAgentForm();
-    return;
-  }
-  openAgentForm();
-}
-
-/* What the row says about its own criteria, in both states. */
-const AGENT_SCOPE_NOTE = () => [t("agentScopeNote")];
-const AGENT_EMPTY_NOTE = () =>
-  [t("agentEmptyBefore"), el("strong", null, t("agentEmptyStrong")), t("agentEmptyAfter")];
-
-/**
- * The row opens in any state; a saved search with no criteria would mail every
- * new opslag every night, so it is the submit that waits for a filter — the
- * same rule POST /api/agents enforces where it cannot be skipped. Runs on every
- * filter change, so an open row unlocks under the user as they tick boxes.
- */
-function syncAgentForm() {
-  if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") return;
-  const empty = !filterParams().toString();
-  const submit = agentFormEl.querySelector(".agent-submit");
-  if (submit) submit.disabled = empty;
-  const note = agentFormEl.querySelector(".agent-scope-note");
-  if (note) note.replaceChildren(...(empty ? AGENT_EMPTY_NOTE() : AGENT_SCOPE_NOTE()));
-  // The prefill is a description of the filters, so it follows them — until
-  // the user types, after which it is theirs and nothing overwrites it. By
-  // type, not position: the mail tick is an input in the same row.
-  const name = agentFormEl.querySelector('input[type="text"]');
-  if (name && !name.dataset.touched) name.value = composedAgentName();
-}
-
 /* ---------- gemte søgninger ---------- */
 
 const savedListEl = $("#savedList");
-const savedNavEl = $("#savedNav");
+/* Captured rather than looked up on each write: both nodes are MOVED into
+   #sheetBody when the modal opens and parked back in #savedHost when it closes,
+   and renderSavedSearches() writes to them from either side of the move. */
+const savedEmptyEl = $("#savedEmpty");
+const savedHostEl = $("#savedHost");
 
 /**
  * The account's saved searches, newest last — the order /api/agents returns.
@@ -6580,6 +7504,10 @@ const AGENT_FURNISHING_LABEL = {
   unknown: "chipFurnishingUnknown",
 };
 const AGENT_CPR_LABEL = { allowed: "chipCprAllowed", not_allowed: "chipCprNot", unknown: "chipCprUnknown" };
+const AGENT_ROOMS_LABEL = {
+  "1": "chipRooms1", "2": "chipRooms2", "3": "chipRooms3", "4": "chipRooms4",
+  "5plus": "chipRooms5plus", unknown: "chipRoomsUnknown",
+};
 const AGENT_GENDER_LABEL = {
   woman: "chipWoman", man: "chipMan", other: "chipOtherGender", unknown: "chipAnyGender",
 };
@@ -6605,6 +7533,7 @@ function criteriaChips(query) {
   for (const value of p.getAll("furnishing")) chips.push(chipOf(AGENT_FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(AGENT_CPR_LABEL, value));
   for (const value of p.getAll("gender")) chips.push(chipOf(AGENT_GENDER_LABEL, value));
+  for (const value of p.getAll("rooms")) chips.push(chipOf(AGENT_ROOMS_LABEL, value));
   const rent = rangeLabel(numOrNull(p.get("rentMin")), numOrNull(p.get("rentMax")), t("unitKr"));
   if (rent) chips.push(rent);
   const sqm = rangeLabel(numOrNull(p.get("roomSqmMin")), numOrNull(p.get("roomSqmMax")), t("unitSqm"));
@@ -6621,8 +7550,7 @@ function criteriaChips(query) {
  */
 function renderSavedSearches() {
   const n = savedSearches.length;
-  $("#savedEmpty").hidden = n > 0;
-  $("#savedNavCount").textContent = n ? String(n) : "";
+  savedEmptyEl.hidden = n > 0;
   const badge = $("#savedBadge");
   badge.textContent = String(n);
   badge.hidden = n === 0;
@@ -6637,7 +7565,7 @@ function renderSavedSearches() {
     for (const chip of criteriaChips(agent.query)) chips.append(el("span", "saved-chip", chip));
     pick.append(chips);
     pick.addEventListener("click", () => {
-      savedNavEl.hidePopover();
+      closeSheet();
       applySavedSearch(agent.query, agent);
     });
 
@@ -6664,6 +7592,11 @@ function renderSavedSearches() {
     return row;
   }));
   syncSavedSelect();
+  // A create, a delete, a rename or a mail toggle all land here, and every one
+  // of them changes the modal's heading count and can flip the Gem button
+  // between "gem" and "allerede gemt". Non-recursive: renderSavedSheet() never
+  // calls back into this.
+  renderSavedSheet();
 }
 
 /** Rename, re-filter, mail, duplicate, delete — the five things a stored search can have done to it. */
@@ -6691,7 +7624,7 @@ function toggleSavedMenu(row, agent, trigger) {
   };
   menu.append(
     item(t("renameSearch"), false, () => renameSavedSearch(agent)),
-    item(t("editSearchFilters"), false, () => { savedNavEl.hidePopover(); applySavedSearch(agent.query, agent); }),
+    item(t("editSearchFilters"), false, () => { closeSheet(); applySavedSearch(agent.query, agent); }),
     item(agent.active ? t("mailOff") : t("mailOn"), false, () => toggleSavedMail(agent)),
     item(t("duplicateSearch"), false, () => duplicateSavedSearch(agent)),
     item(t("deleteSearch"), true, () => deleteSavedSearch(agent)),
@@ -6713,7 +7646,10 @@ function matchedSavedSearch() {
   const now = filterParams().toString();
   // An unfiltered page matches nothing, and it names no agent.
   if (!now) return null;
-  return savedSearches.find((agent) => agent.query === now) ?? null;
+  // sameQuery, never raw equality: loadFacets() reorders #hoods, so two områder
+  // ticked in a different order spell the same søgning with the parameters
+  // swapped — and the modal would offer to save one that already exists.
+  return savedSearches.find((agent) => sameQuery(agent.query, now)) ?? null;
 }
 
 /** The row the filters currently spell out, marked so the list says which. */
@@ -6763,11 +7699,12 @@ function syncSaved() {
  * and Annullér comes first in the DOM because showModal() focuses the first
  * focusable element, which should be the safe one.
  *
- * The panel closes before the dialog opens: left standing under the backdrop it
- * would take the modal's own Escape as its own.
+ * It opens OVER the sheet and deliberately does not close it: showModal() puts
+ * the dialog in the top layer above #sheet, the dialog hangs off <body> which
+ * setBehindInert() never touches, and its Escape targets the dialog — not a
+ * descendant of sheetEl — so the sheet's own capture handler never sees it.
  */
 async function deleteSavedSearch(agent) {
-  savedNavEl.hidePopover();
   const dialog = el("dialog", "confirm");
   dialog.setAttribute("aria-label", t("confirmDeleteAgentTitle", { name: agent.name }));
   const form = el("form");
@@ -6915,33 +7852,7 @@ function applySavedSearch(query, agent = null) {
 
 /* ---------- gem søgning ---------- */
 
-const agentFormEl = $("#agentForm");
 
-/**
- * The prefilled agent name, spelled like the chips the user is looking at —
- * and like the server's own defaultAgentName(), so an untouched prefill and a
- * blank one store the same words.
- */
-function composedAgentName() {
-  const parts = [];
-  const q = $("#q").value.trim();
-  if (q) parts.push(`“${q}”`);
-  parts.push(...checkedLabels("form"));
-  parts.push(...checkedLabels("shared"));
-  parts.push(...checkedValues("kommune"));
-  parts.push(...checkedValues("neighborhood"));
-  parts.push(...checkedLabels("furnishing"));
-  parts.push(...checkedLabels("cpr"));
-  parts.push(...checkedLabels("gender"));
-  const rent = rangeLabel(...rentRange.values(), t("unitKr"));
-  if (rent) parts.push(rent);
-  const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
-  if (sqm) parts.push(sqm);
-  const from = $("#availableFrom").value;
-  if (from) parts.push(t("chipMoveIn", { date: shortDate(from) ?? from }));
-  if ($("#qualityOnly").checked) parts.push(t("chipQuality"));
-  return parts.length ? parts.join(", ") : t("agentNameAll");
-}
 
 /**
  * currentParams() minus the view preferences: what the filters match, with
@@ -6961,13 +7872,15 @@ function filterParams() {
 }
 
 /**
- * Where a logged-out click goes: the provider choice lives on /konto, and next
- * carries the whole current view plus the resume flag, so login lands back
- * here with the naming row already open.
+ * Where a logged-out press goes: the provider choice lives on /konto, and next
+ * carries the whole current view plus the resume flag, so login lands back here
+ * with the modal open — "1" from the Gem button, which also completes the save
+ * it was pressed for, "vis" from the list's own login button, which only opens
+ * it.
  */
-function agentLoginUrl() {
+function agentLoginUrl(save = true) {
   const p = currentParams();
-  p.set("opretagent", "1");
+  p.set("opretagent", save ? "1" : "vis");
   return `/konto?login=1&next=${encodeURIComponent(`/?${p}`)}`;
 }
 
@@ -6980,232 +7893,237 @@ function agentNote(before, after) {
   return p;
 }
 
-/** The confirm state, including the two degraded-mail states. */
+/** Saved. The row is in the list below and the button now says so. */
 function agentCreated(agent) {
   // The new søgning is the one the filters now spell out, so it becomes the
   // open one. Left pointing at the previous search, the Ændret bar would offer
   // to overwrite it with criteria the visitor had just saved somewhere else.
   openSaved = agent;
-  // Straight into the list at the top of the panel: that is where the search is
-  // from now on, and the confirmation is standing right above it.
+  // addSavedSearch -> renderSavedSearches -> renderSavedSheet, so the list, the
+  // heading count and the Gem button all re-settle from one call.
   addSavedSearch(agent);
   // The filters now spell out a search that exists, so the dropdown has to
   // select it — nothing reloads on this path to settle it.
   syncSaved();
-  agentFormEl.dataset.mode = "done";
-  agentFormEl.replaceChildren();
-  agentFormEl.append(agentNote(t("agentSavedNote", { name: agent.name }), "."));
-  // Only a search that asked for mail has anything to wait for.
-  if (agent.active && me && !me.emailVerified) {
-    if (me.email) {
-      agentFormEl.append(agentNote(t("agentMailPendingAdd"), "."));
-    } else {
-      // No address on the account at all (a Facebook login without one): the
-      // search must not be lost at the finish line, so the address is asked for
-      // right here instead of sending the user away mid-flow.
-      agentFormEl.append(el("p", "agent-note", t("agentMailPending")));
-      const field = el("label", "field");
-      field.append(el("span", null, t("emailLabel")));
-      const input = document.createElement("input");
-      input.type = "email";
-      input.autocomplete = "email";
-      field.append(input);
-      const send = el("button", "btn", t("sendVerifyMail"));
-      send.type = "button";
-      const status = el("p", "agent-status");
-      status.setAttribute("role", "status");
-      agentFormEl.append(field, send, status);
-      send.addEventListener("click", async () => {
-        const email = input.value.trim();
-        if (!email) {
-          input.focus();
-          return;
-        }
-        if (send.dataset.busy) return;
-        send.dataset.busy = "1";
-        send.textContent = t("sending");
-        // The server's own error when it gives one — it answers in the reader's
-        // language too; a fixed line otherwise, since a network error's message
-        // is the engine's English and not for the page.
-        let message = t("mailSendFailed");
-        try {
-          const res = await fetch("/api/me/email", {
-            method: "POST",
-            headers: { "content-type": "application/json", accept: "application/json" },
-            body: JSON.stringify({ email }),
-          });
-          const data = await res.json().catch(() => null);
-          if (res.ok) {
-            // In place of the field, not at the end: the dismiss button is the
-            // last child and the confirmation belongs above it.
-            status.before(el("p", "agent-note", t("verifyMailSentTo", { email })));
-            field.remove();
-            send.remove();
-            status.remove();
-            return;
-          }
-          if (data?.error) message = data.error;
-        } catch {
-          // The fixed line above covers it.
-        }
-        delete send.dataset.busy;
-        send.textContent = t("sendVerifyMail");
-        status.textContent = message;
-      });
-    }
-  }
-  // The confirmation sits on top of the filters until it is dismissed, and on
-  // a narrow screen it is holding the whole overlay open — so it needs a door.
-  const close = el("button", "btn", t("close"));
-  close.type = "button";
-  close.addEventListener("click", closeAgentForm);
-  agentFormEl.append(close);
-  // replaceChildren dropped the focused "Gem"; land on the mail field when
-  // there is one to fill, on the way out otherwise.
-  (agentFormEl.querySelector("input") ?? close).focus();
 }
 
-async function submitAgent(nameEl, notifyEl, submit, status) {
+/**
+ * The one state saving can end in that is not simply "saved": a søgning that
+ * asked for mail, on an account with no address at all (a Facebook login
+ * without one). The search must not be lost at the finish line, so the address
+ * is asked for here rather than sending the reader away mid-flow. Re-derived on
+ * every render, so it carries no state of its own.
+ */
+function emailCapture() {
+  const wrap = el("div", "save-mail");
+  wrap.append(el("p", "agent-note", t("agentMailPending")));
+  const field = el("label", "field");
+  field.append(el("span", null, t("emailLabel")));
+  const input = document.createElement("input");
+  input.type = "email";
+  input.autocomplete = "email";
+  field.append(input);
+  const send = el("button", "btn", t("sendVerifyMail"));
+  send.type = "button";
+  const status = el("p", "agent-status");
+  status.setAttribute("role", "status");
+  wrap.append(field, send, status);
+  send.addEventListener("click", async () => {
+    const email = input.value.trim();
+    if (!email) {
+      input.focus();
+      return;
+    }
+    if (send.dataset.busy) return;
+    send.dataset.busy = "1";
+    send.textContent = t("sending");
+    // The server's own error when it gives one — it answers in the reader's
+    // language too; a fixed line otherwise, since a network error's message is
+    // the engine's English and not for the page.
+    let message = t("mailSendFailed");
+    try {
+      const res = await fetch("/api/me/email", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        status.before(el("p", "agent-note", t("verifyMailSentTo", { email })));
+        field.remove();
+        send.remove();
+        status.remove();
+        return;
+      }
+      if (data?.error) message = data.error;
+    } catch {
+      // The fixed line above covers it.
+    }
+    delete send.dataset.busy;
+    send.textContent = t("sendVerifyMail");
+    status.textContent = message;
+  });
+  return wrap;
+}
+
+async function submitAgent(notify, button, status) {
+  if (!me) { location.href = agentLoginUrl(); return; }
   // Same busy device as "Hent flere": `disabled` would blur the focused button.
-  if (submit.dataset.busy) return;
-  submit.dataset.busy = "1";
-  submit.textContent = t("saving");
+  if (button.dataset.busy) return;
+  button.dataset.busy = "1";
+  status.textContent = t("saving");
   let message = t("agentSaveFailed");
   try {
     const res = await fetch("/api/agents", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        name: nameEl.value.trim(),
-        query: filterParams().toString(),
-        notify: notifyEl.checked,
-      }),
+      // No name: the server names it from the same filters, in the same words
+      // the chips above the button are using.
+      body: JSON.stringify({ query: filterParams().toString(), notify }),
     });
-    if (res.status === 401) {
-      // The session lapsed under the open row; login brings the flow back.
-      location.href = agentLoginUrl();
-      return;
-    }
+    // The session lapsed under the open modal; login brings the flow back.
+    if (res.status === 401) { location.href = agentLoginUrl(); return; }
     const data = await res.json().catch(() => null);
-    if (res.ok && data?.agent) {
-      agentCreated(data.agent);
-      return;
-    }
+    if (res.ok && data?.agent) { agentCreated(data.agent); return; }
+    // 409 for the cap, 422 for an unknown filter — both in the reader's language.
     if (data?.error) message = data.error;
   } catch {
     // The fixed line above covers it.
   }
-  delete submit.dataset.busy;
-  submit.textContent = t("save");
+  delete button.dataset.busy;
   status.textContent = message;
 }
 
-/* Whatever was pressed to open the row — the panel button or the header one.
-   Dismissing hands focus back there rather than dropping a keyboard user at
-   the top of the grid. */
-let agentOpener = null;
+const SAVED = "__saved";
+/** The mail tick, held outside the DOM: every rebuild redraws the box, so the
+    choice cannot live on it. */
+let saveNotify = true;
 
-function closeAgentForm() {
-  if (agentFormEl.hidden) return;
-  agentFormEl.hidden = true;
-  agentFormEl.replaceChildren();
-  delete agentFormEl.dataset.mode;
-  // The row is the sheet's only content, so the sheet goes with it.
-  if (sheetKey === SAVE) {
-    filtersEl.append(agentFormEl);
-    sheetEl.hidden = true;
-    scrimEl.hidden = true;
-    document.body.classList.remove("sheet-open");
-    setBehindInert(false);
-    $("#sheetReset").hidden = false;
-    sheetKey = null;
-  }
-  agentOpener?.focus();
-  agentOpener = null;
-}
-
-const SAVE = "__save";
-
-/** The naming row, in the sheet: the panel it used to live in is a hidden host now. */
-function openAgentSheet() {
-  if (sheetKey && sheetKey !== SAVE) closeSheet({ silent: true });
-  sheetKey = SAVE;
-  $("#sheetTitle").textContent = t("saveSearch");
-  $("#sheetIcon").replaceChildren(svgIcon("q"));
-  sheetBodyEl.replaceChildren(agentFormEl);
-  agentFormEl.hidden = false;
-  // No footer: the row carries its own Gem and Annullér, and a second button
-  // saying a count would be a third thing to press for one decision.
+/**
+ * The gemte søgninger, on the SAME surface as the filters. #sheet brings the
+ * scrim, the inert page behind it, Escape, the ✕ in the corner and the
+ * outside-press that puts the reader back on the forside — there is one modal
+ * on this page, not two mechanisms that have to be kept in step. Shaped after
+ * openAll(), the other sheet that owns no fieldset.
+ */
+function openSavedSheet() {
+  if (sheetKey === SAVED) { closeSheet(); return; }
+  if (sheetKey) closeSheet({ silent: true });
+  sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  // Nothing was moved out of #filters, so there is nothing for stashSheet() to
+  // put back — see closeSheet, which is unchanged for this sheet.
+  sheetHome = null;
+  sheetKey = SAVED;
+  $("#sheetTitle").textContent = t("savedSearches");
+  $("#sheetIcon").replaceChildren(svgIcon("bookmark"));
+  $("#sheetBack").hidden = true;
+  // No footer: the modal carries its own Gem, and "Nulstil" here would read as
+  // nulstil the gemte søgninger. #apply is back in .filter-bar by now.
   $("#sheetApply").replaceChildren();
   $("#sheetReset").hidden = true;
-  sheetEl.hidden = false;
-  scrimEl.hidden = false;
-  document.body.classList.add("sheet-open");
-  setBehindInert(true);
+  renderSavedSheet();
+  showSheet(false);
 }
 
-function openAgentForm() {
-  agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  agentFormEl.dataset.mode = "name";
-  agentFormEl.hidden = false;
-  openAgentSheet();
-  agentFormEl.replaceChildren();
-  const field = el("label", "field");
-  field.append(el("span", null, t("agentNameLabel")));
-  const name = document.createElement("input");
-  name.type = "text";
-  name.autocomplete = "off";
-  field.append(name);
+/**
+ * The modal's whole body, rebuilt on every filter change — the same treatment
+ * renderAllRows() gets and for the same reason: the chips, the Gem button's
+ * state and the "allerede gemt" line are three readings of ONE state and must
+ * not be able to disagree.
+ */
+function renderSavedSheet() {
+  if (sheetKey !== SAVED) return;
+  // The gate is the WIRE query, not the chips: chipsFor() counts "Vis udløbne",
+  // which filterParams() strips, so a page filtered by that alone would submit
+  // an empty query and take a 422 from the server.
+  const query = filterParams().toString();
+  const already = matchedSavedSearch();
+
+  /* 1. Gem søgning — what is filtered right now, then the button that keeps it. */
+  const save = el("div", "save-sec");
+  const head = el("div", "save-head");
+  head.append(svgIcon("bookmarkPlus"), el("span", null, t("saveSearch")));
+  save.append(head);
+
+  // The same chips the rail draws, with the same undo: buttons and not inputs,
+  // so currentParams() cannot see them and the moved-never-cloned rule that
+  // governs the fieldsets is untouched here.
+  const chips = el("div", "save-chips");
+  for (const { label, undo } of chipsFor()) {
+    const chip = el("button", "chip", label);
+    chip.type = "button";
+    // No glyph appended: .chip::after already draws the ✕, and a second one —
+    // an svgIcon with no width — overflowed the button and ate the press.
+    chip.setAttribute("aria-label", t("removeFilter", { label }));
+    chip.addEventListener("click", () => { undo(); load(); });
+    chips.append(chip);
+  }
+  if (chips.children.length) save.append(chips);
+
+  const status = el("p", "agent-status");
+  status.setAttribute("role", "status");
+
+  const go = el("button", "btn primary save-go");
+  go.type = "button";
+  go.append(svgIcon("bookmarkPlus"), el("span", null, t("saveSearch")));
+  // Three refusals, in the order they matter. Nothing filtered is the one the
+  // request names by its own words; a søgning that already exists is the second;
+  // logged out is not a refusal at all — it is a detour through the login page
+  // and back, which is why it is not tested here.
+  if (!query) {
+    go.disabled = true;
+    status.textContent = t("agentNoFilters");
+  } else if (already) {
+    go.disabled = true;
+    status.textContent = t("agentAlreadySaved");
+  }
+  save.append(go);
+
   // Saving and being mailed are one row here, as on boligsiden, but the mail is
-  // a tick and not a side effect: a search saved to switch back to should not
-  // sign anyone up for a nightly mail without saying so. It is the same `active`
-  // flag /konto toggles, so there is one list and one place to turn it off.
+  // a tick and not a side effect: a søgning saved to switch back to must not
+  // sign anyone up for a nightly mail without saying so. It is the same
+  // `active` flag /konto toggles, so there is one list and one place to stop it.
   const notify = el("label", "agent-notify");
   const notifyBox = document.createElement("input");
   notifyBox.type = "checkbox";
-  notifyBox.checked = true;
+  notifyBox.checked = saveNotify;
+  notifyBox.addEventListener("change", () => { saveNotify = notifyBox.checked; });
   notify.append(notifyBox, el("span", null, t("agentNotify")));
-  const submit = el("button", "btn agent-submit", t("save"));
-  submit.type = "button";
-  const cancel = el("button", "btn", t("cancel"));
-  cancel.type = "button";
-  cancel.addEventListener("click", closeAgentForm);
-  const actions = el("div", "agent-actions");
-  actions.append(submit, cancel);
-  const status = el("p", "agent-status");
-  status.setAttribute("role", "status");
-  // The row sits on top of the filters it stores, which is most of the tie for
-  // anyone who can see it; this line is that sentence for anyone who cannot —
-  // and with no filters yet, it is where the disabled Gem explains itself.
-  // aria-live, because it changes under a user who may be reading it.
-  const scope = el("p", "agent-note agent-scope-note");
-  scope.setAttribute("aria-live", "polite");
-  agentFormEl.append(scope, field, notify, actions, status);
-  submit.addEventListener("click", () => submitAgent(name, notifyBox, submit, status));
-  name.addEventListener("input", () => { name.dataset.touched = "1"; });
-  name.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !submit.disabled) submitAgent(name, notifyBox, submit, status);
+  save.append(status, notify);
+  go.addEventListener("click", () => {
+    if (!me) { location.href = agentLoginUrl(); return; }
+    submitAgent(saveNotify, go, status);
   });
-  // Fills the note, the prefill and the submit's state in one place, so the
-  // freshly built row and a row watching the filters change agree.
-  syncAgentForm();
-  // Not the name field: the prefilled name is what nearly everyone keeps, so
-  // focusing it only raises the phone keyboard over the row. Focus still has to
-  // land inside the row — it is what makes Escape and Enter reach it — so it
-  // goes on the button the user is most likely to press. Gem is disabled with
-  // no filters set; Annullér never is.
-  (submit.disabled ? cancel : submit).focus();
-}
+  // A søgning that asked for mail on an account with no address has one more
+  // thing to do before any mail can reach it.
+  if (me && !me.emailVerified && !me.email && savedSearches.some((agent) => agent.active)) {
+    save.append(emailCapture());
+  }
 
-// Escape dismisses like any transient row, but only from inside it — elsewhere
-// the press belongs to the filter overlay. Capture and stop, so the overlay's
-// own document-level handler does not race closeAgentForm, which takes the
-// overlay down itself and restores the scroll offset on the way.
-agentFormEl.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
-  event.stopPropagation();
-  closeAgentForm();
-}, { capture: true });
+  /* 2. Gemte søgninger — the rows themselves, at the foot. */
+  const list = el("div", "save-sec");
+  const listHead = el("div", "save-head");
+  listHead.append(svgIcon("bookmark"), el("span", null, t("savedSearches")));
+  if (me && savedSearches.length) {
+    listHead.append(el("span", "saved-n", nf.format(savedSearches.length)));
+  }
+  list.append(listHead);
+  if (me) {
+    list.append(savedListEl, savedEmptyEl);
+  } else {
+    // Logged out there is nothing to list and nothing to hide: say which of the
+    // two it is, and give the way in.
+    list.append(el("p", "agent-note", t("savedLoginToSee")));
+    const login = el("a", "btn", t("login"));
+    // Written at render time, not at press: the address bar moves under the
+    // page on every filter change, and this one only opens the modal again —
+    // it does not save.
+    login.href = agentLoginUrl(false);
+    list.append(login);
+  }
+
+  sheetBodyEl.replaceChildren(save, list);
+}
 
 /* ---------- wiring ---------- */
 
@@ -7227,9 +8145,11 @@ const debounced = () => {
 document.addEventListener("input", (event) => {
   const inFilters = filtersEl.contains(event.target) || sheetBodyEl.contains(event.target);
   if (!inFilters) return;
-  // The naming row shares the panel: typing an agent name is not a filter
-  // change and must not spend a request per keystroke.
-  if (agentFormEl.contains(event.target)) return;
+  // The gemte-søgninger modal shares #sheetBody with the fieldsets. Its mail
+  // tick and the mail-capture field are <input>s with no name, so
+  // currentParams() cannot see them — but each keystroke WOULD spend an
+  // /api/listings request through the guard above.
+  if (sheetKey === SAVED) return;
   // Same for Område's søgefelt: it narrows which checkboxes are on screen, and
   // the query only changes when one of them is ticked.
   if (event.target.id === "hoodSearch") return;
@@ -7266,44 +8186,62 @@ $("#apply").addEventListener("click", () => closeSheet());
    stays open: clearing is where a search starts over, not where it ends. */
 $("#clearFilters").addEventListener("click", () => { openSaved = null; clearAll(); closeSheet(); load(); });
 // On the field itself: it lives in the bar, outside the panel the delegated
-// listener above watches, so this is the only path from a typed word to a
-// request.
-$("#q").addEventListener("input", debounced);
-/* The popover API does not mirror its own open state onto the trigger, and a
-   top-layer popover has no containing block — so one listener writes both the
-   trigger's aria and the panel's place: right edges against the bookmark's,
-   clamped inside the viewport, and opening upward where the bar is fixed to a
-   phone's bottom edge. beforetoggle, so the box is seated before first paint. */
-savedNavEl.addEventListener("beforetoggle", (event) => {
-  agentSaveEl.setAttribute("aria-expanded", String(event.newState === "open"));
-  if (event.newState !== "open") return;
-  // Above 861px the stylesheet centres the panel as a fixed modal; inline
-  // seating from a narrow-screen open must not survive a resize across the
-  // breakpoint and drag it back to a corner.
-  if (wideFilters.matches) {
-    savedNavEl.style.right = savedNavEl.style.top = savedNavEl.style.bottom = "";
+// listener above watches. Typing does NOT search — it opens the forslag, and
+// the filter is set by the row that is picked. That is why #q's value is not
+// the applied fritekst any more; qApplied is, and setQ is its one writer.
+$("#q").addEventListener("input", () => {
+  // Emptying the field — the native ✕ on type=search, or backspacing it out —
+  // drops the applied fritekst with it: a box that says nothing must not still
+  // be filtering. Every other keystroke only redraws the forslag.
+  if (!$("#q").value.trim() && qValue()) { setQ(""); closeSuggest(); load(); return; }
+  renderSuggest();
+});
+$("#q").addEventListener("focus", renderSuggest);
+$("#q").addEventListener("keydown", (event) => {
+  if (event.key === "Tab") { closeSuggest(); return; }
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (suggestEl.hidden) { renderSuggest(); return; }
+    event.preventDefault();
+    const n = suggestRows.length;
+    // -1 is the field itself, and the walk passes back through it at both ends
+    // rather than wrapping straight from the last row to the first: leaving the
+    // list is what an arrow key has to be able to do.
+    suggestAt = event.key === "ArrowDown"
+      ? (suggestAt + 1 >= n ? -1 : suggestAt + 1)
+      : (suggestAt - 1 < -1 ? n - 1 : suggestAt - 1);
+    paintSuggestActive();
     return;
   }
-  const r = agentSaveEl.getBoundingClientRect();
-  const width = Math.min(420, innerWidth - 24);
-  savedNavEl.style.right =
-    `${Math.min(Math.max(8, innerWidth - r.right), innerWidth - width - 8)}px`;
-  if (r.top > innerHeight / 2) {
-    savedNavEl.style.top = "auto";
-    savedNavEl.style.bottom = `${innerHeight - r.top + 6}px`;
-  } else {
-    savedNavEl.style.bottom = "auto";
-    savedNavEl.style.top = `${r.bottom + 6}px`;
+  if (event.key === "Enter") {
+    if (suggestEl.hidden) return;
+    event.preventDefault();
+    // No highlight means the reader typed and pressed Enter: that is the
+    // fritekst row and nothing else — the last one, and always present. Enter
+    // can never apply an område or a boligform nobody looked at.
+    (suggestRows[suggestAt] ?? suggestRows[suggestRows.length - 1])?.pick();
+    return;
+  }
+  if (event.key === "Escape" && !suggestEl.hidden) {
+    // preventDefault as well as stopPropagation: Escape in a type=search box
+    // natively CLEARS it and fires input, and the branch above would then read
+    // that as "the reader emptied the field" and drop a live filter on a press
+    // that was only meant to shut the list. stopPropagation is for the sheet
+    // and the filter overlay, which have their own Escape handlers.
+    event.preventDefault();
+    event.stopPropagation();
+    closeSuggest();
   }
 });
-
-$("#savedAdd").addEventListener("click", () => {
-  savedNavEl.hidePopover();
-  // Closing the popover dropped focus with it; the bookmark is where the sheet
-  // that opens next should hand focus back to.
-  agentSaveEl.focus();
-  openSaveForm();
+// Outside the field and outside the list closes it — a tap on a card behind it
+// included, and the tap that opens a filter sheet with it, so nothing else has
+// to know this list exists. pointerdown, so the list is gone before whatever
+// was pressed acts.
+addEventListener("pointerdown", (event) => {
+  if (suggestEl.hidden) return;
+  if (suggestEl.contains(event.target) || $(".fb-search").contains(event.target)) return;
+  closeSuggest();
 });
+agentSaveEl.addEventListener("click", openSavedSheet);
 
 $("#editDiscard").addEventListener("click", () => {
   if (openSaved) applySavedSearch(openSaved.query, openSaved);
@@ -7345,6 +8283,22 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
    hold these nodes by id, and a twin would answer for a node no longer on
    screen. */
 const viewNavEl = $(".view-nav");
+/* The pill is .view-nav::before and the two buttons are different widths, so
+   where it stands can only be measured. Two callers: paintChrome(), the one
+   writer of aria-pressed, and seatViewNav(), which moves the node between two
+   rows. A track with no layout yet is left alone rather than collapsed to zero. */
+let pillPlaced = false;
+function syncViewPill() {
+  const on = viewNavEl.querySelector('[aria-pressed="true"]');
+  if (!on || !on.offsetWidth) return;
+  viewNavEl.style.setProperty("--pill-x", `${on.offsetLeft}px`);
+  viewNavEl.style.setProperty("--pill-w", `${on.offsetWidth}px`);
+  // The first placement is where the pill IS, not a move worth watching.
+  if (pillPlaced) return;
+  pillPlaced = true;
+  requestAnimationFrame(() => { viewNavEl.dataset.pill = "on"; });
+}
+
 const sortGroupEl = $(".sort-group");
 function seatViewNav() {
   if (wideFilters.matches) {
@@ -7353,9 +8307,13 @@ function seatViewNav() {
   } else {
     $(".listhead").append(viewNavEl, sortGroupEl);
   }
+  // The move is to a row whose other tier clips the word away, so the two
+  // buttons are a different width on either side of the breakpoint: re-measure.
+  syncViewPill();
 }
 seatViewNav();
 wideFilters.addEventListener("change", seatViewNav);
+
 
 /* Whole days ending today, inclusive: "7 dage" is the 7 days up to and
    including today, the same arithmetic resolvePeriod() counts with. A preset
@@ -7450,6 +8408,11 @@ for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(
 // view. It runs again on every view and language change. The count line is
 // not chrome — it is written per answer — so its placeholder is set here
 // rather than carried in the markup and re-stamped over a live count.
+// Before paintChrome, which repaints every face: the wrappers have to exist
+// for the faces to be in. All three date fields at once — the Indflytning
+// filter and the chart's two free dates — because a face is a property of the
+// control, not of the surface it happens to stand on.
+for (const input of document.querySelectorAll('input[type="date"]')) dressDate(input);
 paintChrome();
 // The logged-out cluster paints NOW, not when /api/me answers: an empty header
 // that filled in ~300ms late was the page's one visible pop-in. A logged-in
@@ -7497,13 +8460,20 @@ if (boot.get("login") === "fejl") {
   $("#cards").before(failed);
 }
 
-// Resume after login: /?…&opretagent=1 reopens the naming row the login
-// hand-off interrupted. currentParams() never writes the flag, so the
-// replaceState in load() below strips it from the address bar on its own.
-if (boot.get("opretagent") === "1") {
+// Resume after login: /?…&opretagent=… reopens the modal the hand-off
+// interrupted — "1" from the Gem button, which also completes the save it was
+// pressed for, "vis" from the list's own login button, which only opens it.
+// currentParams() never writes the flag, so the replaceState in load() below
+// strips it from the address bar on its own.
+const resume = boot.get("opretagent");
+if (resume) {
   mePromise.then(() => {
     if (!me) return;
-    openAgentForm();
+    openSavedSheet();
+    // The Gem button carries every guard — no filters, already saved, the cap —
+    // and a disabled one does nothing, so a reload of this URL cannot store a
+    // duplicate. Pressing it IS the check.
+    if (resume === "1") sheetBodyEl.querySelector(".save-go")?.click();
   });
 }
 

@@ -417,18 +417,42 @@ back through their digits alone, so 8500 and 8.500 are the same stop, and a
 `focusout` listener re-renders because `render()` will not write into a box that
 still has focus. `inputmode="numeric"` keeps the phone keypad.
 
-**The chart draws one line and one måling: the average rent.** The median and
-the kr./m² fane were both built, shipped and then removed on request in
-2026-08 — with them went `percentile_cont`, `sqmAvg`/`sqmMedian`/`sqmN`, the
-`.seg` måling picker, the legend and the direct end labels, because one curve
-needs no key to be told apart from. Two things worth knowing if either is ever
-asked for again. A kr./m² figure only compares within one boligform (a værelse
-pays for shared areas its size does not count), so its gate was price, size AND
-boligform, and its own `n` had to be printed — a third of the rows that state a
-rent fail that gate. And its period figure was a mean **weighted by that n**,
-never a median: medians do not aggregate, and a median of bucket medians is a
-number nobody measured. Whatever comes back, it comes back with a fresh
-decision, not by uncommenting.
+**Prisudvikling has two faner over the same rows: Udvikling draws one line and
+one måling — the average rent — and Fordeling draws the spread.** The median
+and the kr./m² fane were both built, shipped and then removed on request in
+2026-08, and the fordeling is the fresh decision that brought half of that
+back in 2026-08-24: `/api/prices` now carries `rents`, every rent in the
+period ascending, and the browser bins them and reads the percentiles off the
+array. The kr./m² half is still gone and its two lessons still stand. A kr./m²
+figure only compares within one boligform (a værelse pays for shared areas its
+size does not count), so its gate was price, size AND boligform, and its own
+`n` had to be printed — a third of the rows that state a rent fail that gate.
+And its period figure was a mean **weighted by that n**, never a median:
+medians do not aggregate, and a median of bucket medians is a number nobody
+measured.
+
+Three things the fordeling decided, so they are not re-litigated by guess.
+**p25/p50/p75 always, p90 only from 20 opslag up, and p95 never**: the
+ninetieth percentile of twelve rows IS the eleventh row, and a default week is
+~25 lejemål med pris, where p95 is the second-highest rent in the set — a
+marker drawn off one listing reads as a measurement. The extra marker is on the
+high side rather than symmetric with a p10 because that is the side with the
+spread; the low tail is bounded by there being no 0 kr. room. **It prints the
+median, not the mean**, because rents are skewed right and the average sits
+above most of what the bars show. And **`rents` ships raw values, not a
+finished histogram**: the bin width comes from the range, which is not known
+until the rows are in, and the browser re-bins for free on every resize.
+`quantile()` in `index.html` is the same linear interpolation `percentile_cont`
+does, so a figure drawn there and one from the database are the same number.
+The array is the period's row count — ~12 kB at 90 dage. If a period ever
+carries thousands, bin it in SQL with `width_bucket`, the way `facets()`
+already does for the slider histograms.
+
+**Bumping the payload's shape means bumping `PRICE_SHAPE` in `server.ts`, in
+the same commit.** It is the ETag basis: a body cached before `rents` existed
+revalidates 304 on the same filters and range, the client reads `undefined`,
+the card answers "Noget gik galt", and "Prøv igen" replays the same cache. It
+went 2 → 3 for `rents`.
 
 **Filter, sort and the card must read the same size.** A whole home's card
 falls back from `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made

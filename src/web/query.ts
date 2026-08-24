@@ -51,6 +51,12 @@ export interface Filters {
    */
   gender: string[];
   /**
+   * Antal værelser i HELE boligen, as six ticks: "1".."4", "5plus" and
+   * "unknown". Like Lejeperiode, Møblering, CPR, Boligform and Køn the ticks
+   * partition the corpus, so includeUnknown is not consulted — see ROOMS_BUCKET.
+   */
+  rooms: string[];
+  /**
    * Whether a listing with no value for an active numeric filter still shows.
    * Defaults to true: with LLM extraction "unknown" is the most common value,
    * and the previous version of this project silently hid those rows.
@@ -85,6 +91,7 @@ export const DEFAULT_FILTERS: Filters = {
   furnishing: [],
   cpr: [],
   gender: [],
+  rooms: [],
   includeUnknown: true,
   qualityOnly: false,
   includeExpired: false,
@@ -170,6 +177,7 @@ export function parseFilters(url: URL): Filters {
     furnishing: list("furnishing"),
     cpr: list("cpr"),
     gender: list("gender"),
+    rooms: list("rooms"),
     periods: list("period"),
     rentMin: num("rentMin"),
     rentMax: num("rentMax"),
@@ -214,6 +222,7 @@ export function serializeFilters(f: Filters): string {
   for (const value of f.furnishing) p.append("furnishing", value);
   for (const value of f.cpr) p.append("cpr", value);
   for (const value of f.gender) p.append("gender", value);
+  for (const value of f.rooms) p.append("rooms", value);
   for (const value of f.periods) p.append("period", value);
   if (f.rentMin !== null) p.set("rentMin", String(f.rentMin));
   if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
@@ -273,6 +282,25 @@ const GENDER_BUCKET = `(CASE
     WHEN l.gender IN ('woman', 'man') THEN l.gender
     WHEN l.gender IS NULL OR l.gender = 'any' THEN 'unknown'
     ELSE 'other' END)`;
+
+/**
+ * Six ticks, one axis. The count is the WHOLE dwelling's, so it is a question
+ * about a hel bolig — which is why the panel only shows the group under
+ * Lejlighed.
+ *
+ * The buckets FLOOR rather than compare equal: "3,5 værelses" is a reading the
+ * schema allows and belongs beside the 3-værelses, not in a seventh tick.
+ * Everything from five up shares one tick; five permanent near-zeroes are panel
+ * noise. GREATEST guards a model that ever answers below one, which would
+ * otherwise fall into no tick at all and be invisible to every one of them.
+ *
+ * One expression for the filter AND its facet count, like GENDER_BUCKET above:
+ * a number printed beside a tick has to be what ticking it returns.
+ */
+const ROOMS_BUCKET = `(CASE
+    WHEN l.rooms IS NULL THEN 'unknown'
+    WHEN l.rooms >= 5 THEN '5plus'
+    ELSE GREATEST(floor(l.rooms), 1)::int::text END)`;
 
 /**
  * Expiry is a question about today, not a fact about the row. Evaluating it in
@@ -548,6 +576,22 @@ function listingWhere(
   }
 
   /**
+   * Antal værelser, the same shape as Køn: the bucket expression is shared with
+   * the facet count, and the six ticks partition the corpus so includeUnknown
+   * has nothing to say here either.
+   *
+   * Deliberately NOT gated on record_type/dwelling. A room offer can carry a
+   * rooms figure — the flat it sits in is "4-værelses" — and a wire parameter
+   * that quietly also meant "lejlighed" would be a condition hidden inside a
+   * filter. The panel ANDs Lejlighed in, because that is the only state it
+   * shows the group in; the facet count IS scoped to that state, and facets()
+   * says why the two differ.
+   */
+  if (f.rooms.length) {
+    where.push(`${ROOMS_BUCKET} IN (${f.rooms.map((v) => bind(v)).join(",")})`);
+  }
+
+  /**
    * Lejeperiode: month buckets ORed together, plus two ticks that are not
    * lengths. "Ubegrænset" reads lease_term, because an unstated upper bound
    * ("mindst 6 måneder") is not the same offer as "ubegrænset lejeperiode".
@@ -784,7 +828,7 @@ export interface PricePoint {
 }
 
 /** A bucket, or — where `date` is null — the total row the extra grouping set adds. */
-type SeriesRow = Omit<PricePoint, "date"> & { date: string | null };
+type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknown };
 
 /**
  * Average rent over time for the same filters the list uses.
@@ -811,6 +855,18 @@ export async function priceSeries(
    * where the period holds no price at all.
    */
   period: { avg: number | null; n: number };
+  /**
+   * Every rent in from..to, ascending — the same rows `period` is measured on.
+   * Raw values rather than a finished histogram: the bin width comes from the
+   * range, which is not known until the rows are in, and the browser re-bins
+   * for free on every resize. The percentiles it computes are the same linear
+   * interpolation percentile_cont does, so a figure drawn there and one from
+   * the database are the same number.
+   * ponytail: the array is the period's row count — a few hundred ints at 90
+   * dage, ~12 kB. If a period ever carries thousands, bin it in SQL with
+   * width_bucket the way facets() already does and send counts instead.
+   */
+  rents: number[];
 }> {
   const params: unknown[] = [];
   const bind = (value: unknown) => `$${params.push(value)}`;
@@ -840,7 +896,8 @@ export async function priceSeries(
   const rows = await sql.unsafe<SeriesRow[]>(
     `SELECT to_char(date_trunc('${bucket}', ${OBSERVED_ON}), 'YYYY-MM-DD') AS date,
             round(avg(l.rent_all_in))::int AS avg,
-            count(*)::int AS n
+            count(*)::int AS n,
+            coalesce(json_agg(l.rent_all_in::int ORDER BY l.rent_all_in), '[]'::json) AS rents
      ${source}
        AND l.rent_all_in IS NOT NULL
        AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
@@ -849,7 +906,12 @@ export async function priceSeries(
   );
   // The empty grouping set answers even when nothing matched, so the total row
   // is always there — with a zero count and null figures.
-  const points = rows.filter((row): row is PricePoint => row.date !== null);
+  // Mapped down rather than filtered: `rents` rides on every grouping-set row,
+  // and only the whole-period one is wanted — at the daily bucket the payload
+  // would otherwise carry the same numbers ninety times over.
+  const points: PricePoint[] = rows
+    .filter((row) => row.date !== null)
+    .map(({ date, avg, n }) => ({ date: date as string, avg, n }));
   const whole = rows.find((row) => row.date === null);
 
   // A bucket nobody posted a price in is simply absent — the caller draws the
@@ -862,6 +924,7 @@ export async function priceSeries(
     points,
     total: points.reduce((sum, p) => sum + p.n, 0),
     period: { avg: whole?.avg ?? null, n: whole?.n ?? 0 },
+    rents: asArray(whole?.rents) as number[],
   };
 }
 
@@ -936,7 +999,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows, rentRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows, rentRows, sqmRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -998,6 +1061,18 @@ export async function facets(): Promise<unknown> {
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
+    // Antal værelser, scoped to lejligheder — the ONLY state the panel shows
+    // this group in, so the number beside a tick is what ticking it returns for
+    // the reader who can see it. Unscoped, "Ikke oplyst i opslaget" would print
+    // the whole værelse corpus over a list of forty lejligheder, which is the
+    // visible lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
+    // paraphrase.
+    sql.unsafe<Array<{ rooms: string; n: number }>>(`
+      SELECT ${ROOMS_BUCKET} AS rooms, count(*)::int AS n FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE ${VISIBLE_LISTING}
+        AND l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'
+      GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
     // sidebar would count hidden manual listings and disagree with the list.
@@ -1027,6 +1102,17 @@ export async function facets(): Promise<unknown> {
       WHERE ${VISIBLE_LISTING}
         AND l.rent_all_in IS NOT NULL
       GROUP BY 1 ORDER BY 1`),
+    // The size histogram, the same shape and over DISPLAYED_SQM — the figure
+    // the card prints and the size filter reads, so the bars and the thumbs
+    // above them are counting one thing and not two.
+    sql.unsafe<Array<{ b: number; n: number }>>(`
+      SELECT width_bucket(${DISPLAYED_SQM}, 0, ${SQM_BUCKET_MAX}, ${SQM_BUCKET_MAX / SQM_BUCKET_WIDTH}) AS b,
+             count(*)::int AS n
+      FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE ${VISIBLE_LISTING}
+        AND ${DISPLAYED_SQM} IS NOT NULL
+      GROUP BY 1 ORDER BY 1`),
   ]);
 
   return {
@@ -1039,6 +1125,12 @@ export async function facets(): Promise<unknown> {
     // "Andet" is empty most days: without this its tick would stand with no
     // number at all beside three that have one, and never dim itself.
     gender: { woman: 0, man: 0, other: 0, unknown: 0, ...Object.fromEntries(genderRows.map((r) => [r.gender, r.n])) },
+    // Seeded at zero for the reason gender is: a GROUP BY emits only the
+    // buckets that exist, and 4 and 5plus are empty most days — without this
+    // their ticks would stand with no number beside four that have one, and
+    // could never dim themselves.
+    rooms: { "1": 0, "2": 0, "3": 0, "4": 0, "5plus": 0, unknown: 0,
+      ...Object.fromEntries(roomsRows.map((r) => [r.rooms, r.n])) },
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
     // The distribution the rent slider is drawn on top of. Same gate as every
@@ -1052,12 +1144,26 @@ export async function facets(): Promise<unknown> {
       counts: Array.from({ length: RENT_BUCKET_MAX / RENT_BUCKET_WIDTH + 1 }, (_, i) =>
         rentRows.find((r) => r.b === i + 1)?.n ?? 0),
     },
+    // Same for the size slider, on the expression the card and the filter read.
+    sqm: {
+      width: SQM_BUCKET_WIDTH,
+      max: SQM_BUCKET_MAX,
+      counts: Array.from({ length: SQM_BUCKET_MAX / SQM_BUCKET_WIDTH + 1 }, (_, i) =>
+        sqmRows.find((r) => r.b === i + 1)?.n ?? 0),
+    },
   };
 }
 
 /** The rent histogram's resolution. 1.000 kr. steps to 20.000, then one overflow bar. */
 const RENT_BUCKET_WIDTH = 1000;
 const RENT_BUCKET_MAX = 20_000;
+
+/** The size histogram's, at twice the rent one's resolution: 41 buckets against
+ *  its 21. Not finer — 2 kvm was tried and draws a few hundred listings as
+ *  noise, because the ladder gives the 5-30 kvm band half the track and a
+ *  corpus this size has one or two rooms per 2 kvm step in it. */
+const SQM_BUCKET_WIDTH = 5;
+const SQM_BUCKET_MAX = 200;
 
 /**
  * The filter groups the empty state may offer to drop, in the order it offers
@@ -1082,6 +1188,7 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
   { key: "furnishing", clear: () => ({ furnishing: [] }) },
   { key: "cpr", clear: () => ({ cpr: [] }) },
   { key: "gender", clear: () => ({ gender: [] }) },
+  { key: "rooms", clear: () => ({ rooms: [] }) },
   { key: "search", clear: () => ({ search: null }) },
   { key: "quality", clear: () => ({ qualityOnly: false }) },
 ];
@@ -1097,6 +1204,7 @@ export const isActive = (f: Filters, key: string): boolean => {
     case "furnishing": return f.furnishing.length > 0;
     case "cpr": return f.cpr.length > 0;
     case "gender": return f.gender.length > 0;
+    case "rooms": return f.rooms.length > 0;
     case "search": return Boolean(f.search);
     case "quality": return f.qualityOnly;
     default: return false;
