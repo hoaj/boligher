@@ -728,25 +728,6 @@
      chip row above the results. It comes back with the overlay below. */
   .filter-bar { display: none; }
 
-  /* ---------- gem søgning ---------- */
-
-  /* The naming row opens in the sheet, like every other surface on this page:
-     the panel it used to sit at the top of is a hidden host now, and a form
-     rendered inside display:none is a button that appears to do nothing. It
-     carries its own Gem and Annullér rather than the sheet's count button — one
-     decision, one pair of answers. */
-  #agentForm {
-    display: grid;
-    gap: 10px;
-    padding: 12px 14px;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: var(--accent-soft);
-  }
-  #agentForm[hidden] { display: none; }
-  /* The panel is 280px: two buttons share the row and wrap only if they must. */
-  .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .agent-actions .btn { flex: 1 1 auto; }
   .agent-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
   .agent-note a { color: var(--accent); }
   .agent-status { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
@@ -758,72 +739,6 @@
 
   /* ---------- gemte søgninger ---------- */
 
-  /* The panel behind the filter bar's bookmark. A popover, so the top layer
-     keeps it out of every border box and above the bar it opens from. */
-  /* A top-layer popover has no containing block to hang off, so it is placed
-     against the viewport — by the beforetoggle listener, at the bookmark that
-     opened it: under the chip where the bar is stuck under the header, above
-     it where the bar is fixed to a phone's bottom edge. The inset here is only
-     the pre-JS fallback. .popover's own absolute placement belongs to the
-     account menu, which sits inside a position:relative box; this one
-     overrides it. */
-  .saved-nav {
-    z-index: 30;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow);
-    position: fixed;
-    inset: calc(var(--header-h) + 6px) clamp(8px, 3vw, 20px) auto auto;
-    width: min(420px, calc(100vw - 24px));
-    max-height: min(70vh, 560px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0;
-    gap: 0;
-  }
-  /* Above 861px the panel is the same centred modal as the filter sheet: one
-     fixed box in the middle of the screen, so a row that comes or goes never
-     moves the surface. inset 0 + margin auto centres it; the beforetoggle
-     listener only seats it below the breakpoint. display:flex is an author
-     rule and would beat the UA's [popover] hide by origin, so the hide is
-     restated — the same trap #userNav documents. */
-  @media (min-width: 861px) {
-    .saved-nav {
-      display: flex;
-      flex-direction: column;
-      inset: 0;
-      margin: auto;
-      width: 560px;
-      height: min(640px, calc(100dvh - 48px));
-      max-height: none;
-      overflow-y: hidden;
-      border-radius: var(--radius);
-      box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18);
-    }
-    .saved-nav:not(:popover-open) { display: none; }
-    .saved-nav::backdrop { background: rgba(20, 24, 21, 0.42); }
-    .saved-nav .saved-list {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-    /* With no rows the LIST must not be the thing that grows, or the empty
-       text lands at the foot of a tall box. */
-    .saved-nav .saved-list:empty { flex: none; }
-    .saved-nav .saved-empty { flex: 1 1 auto; }
-    .saved-nav .saved-add { flex: none; }
-  }
-  .saved-head {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 13px 14px 9px;
-    font-size: 15px;
-    font-weight: 600;
-  }
   .saved-n { color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
   .saved-list { margin: 0; padding: 0; list-style: none; }
   .saved-empty { margin: 0; padding: 0 14px 14px; font-size: 13px; color: var(--muted); }
@@ -927,24 +842,6 @@
   }
   :root[data-theme="dark"] .saved-menu button.danger { --danger: #e06c65; }
   :root[data-theme="dark"] .saved-menu button.danger:hover { background: #3a2626; }
-  .saved-add {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    width: 100%;
-    padding: 12px 14px;
-    border: 0;
-    border-top: 1px solid var(--line);
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-  }
-  .saved-add svg { flex: none; width: 17px; height: 17px; }
-  .saved-add:hover { background: var(--accent-soft); }
 
   /* ---------- active filters ---------- */
 
@@ -1169,7 +1066,44 @@
 
   /* The naming row inside the sheet: no frame of its own, because the sheet is
      the frame. It kept a border and a background while it lived in the panel. */
-  .sheet-body #agentForm { margin: 0; padding: 0 0 10px; border: 0; background: none; }
+  /* The gemte-søgninger sheet: two titled sections on the one modal surface.
+     Everything else it draws with — .chip, .btn, .agent-note, .agent-status,
+     .agent-notify, .saved-item and friends — already exists, so this is the
+     whole of its stylesheet. */
+  .save-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* A grid, so every child of a section is spaced by one rule instead of each
+     carrying its own margin — and stretched, so the two buttons in here are the
+     same full-width shape. */
+  .save-sec {
+    display: grid;
+    gap: 10px;
+    justify-items: stretch;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .save-sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .save-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .save-head svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+  .save-head .saved-n { margin-left: auto; }
+  .save-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+  .save-go svg { flex: none; width: 17px; height: 17px; }
+  /* .btn:disabled restyles border and colour only, and .btn.primary is declared
+     after it and wins both — so a disabled primary needs its own dimming. */
+  .save-go[disabled] { opacity: 0.55; cursor: default; }
+  /* The rows carry their own 14px inset and .sheet-body adds another. Pulling
+     the list out to the sheet's edge keeps one inset and lets the dividers
+     span the width. */
+  .sheet-body .saved-list { margin: 0 -14px; padding: 0; }
+  .sheet-body .saved-item:first-child { border-top: 0; }
+  .sheet-body .saved-empty { padding: 0 0 8px; }
 
   /* ---------- søgeforslag ---------- */
 
@@ -2484,23 +2418,18 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a></h1>
-  <!-- The gemte søgninger. Their trigger is the bookmark chip in the results
-       toolbar (#agentSave) — one bookmark on the page, beside the filters it
-       stores — but the panel stays a top-layer popover: the top layer keeps it
-       out of every border box, and the beforetoggle listener seats it under
-       the chip that opened it. Parked here in the header only as markup. -->
-  <div class="saved-nav" id="savedNav" popover aria-labelledby="savedNavHead">
-    <div class="saved-head">
-      <span id="savedNavHead" data-t="savedSearches">Gemte søgninger</span>
-      <span class="saved-n" id="savedNavCount"></span>
-    </div>
-    <ul class="saved-list" id="savedList" tabindex="-1" aria-labelledby="savedNavHead"></ul>
+  <!-- Hidden host, the same idea as <aside id="filters">. The gemte søgninger
+       live in #sheet now: ONE modal surface on this page, so the scrim, the
+       inert page behind it, Escape and the ✕ are the ones already written
+       rather than a second set hand-rolled around a popover. The two nodes
+       below are MOVED into #sheetBody when the modal opens and parked back
+       here when it closes; renderSavedSearches() writes through captured
+       references either way, so it never has to know which side of the move
+       they are on. The templates never move. -->
+  <div id="savedHost" hidden>
+    <ul class="saved-list" id="savedList" tabindex="-1"
+        aria-label="Gemte søgninger" data-t-aria="savedSearches"></ul>
     <p class="saved-empty" id="savedEmpty" data-t="savedNone">Du har ingen gemte søgninger endnu.</p>
-    <button type="button" class="saved-add" id="savedAdd">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      <span data-t="saveCurrent">Gem den søgning du står i</span>
-    </button>
     <!-- Icons from Lucide (ISC), pasted rather than fetched: a page that makes
          no requests does not start making them for three shapes. -->
     <template id="iconMailOn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></template>
@@ -2802,11 +2731,13 @@
       </button>
       <!-- The bar's bookmark: always rendered, whatever the filters and
            whoever is logged in, so the bar never jumps. It opens the gemte
-           søgninger, and "Gem den søgning du står i" is that panel's own first
-           action — one bookmark on the page, one place both things happen.
-           The badge is the count of saved søgninger. -->
-      <button type="button" class="fb-circle" id="agentSave" popovertarget="savedNav"
-              aria-controls="savedNav" aria-expanded="false"
+           søgninger as a #sheet — the same surface, scrim and Escape as every
+           filter group — and saving the search you are standing in is that
+           modal's own first section. One bookmark on the page, one place both
+           things happen. The badge is the count of saved søgninger. No
+           popovertarget and no aria-expanded: a dialog trigger is not a
+           disclosure. -->
+      <button type="button" class="fb-circle" id="agentSave"
               aria-label="Gemte søgninger" data-t-aria="savedSearches">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -3141,7 +3072,6 @@ const T = {
     continueWithGoogle: "Fortsæt med Google",
     savedSearches: "Gemte søgninger",
     savedNone: "Du har ingen gemte søgninger endnu.",
-    saveCurrent: "Gem den søgning du står i",
     savedNew: "{n} nye",
     moreForSearch: "Flere handlinger for {name}",
     renameSearch: "Omdøb",
@@ -3448,17 +3378,13 @@ const T = {
     deleteSearchNamed: "Slet søgningen {name}",
     confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
     deleteSearchFailed: "den gemte søgning kunne ikke slettes — prøv igen",
-    agentScopeNote: "Søgningen gemmer de filtre, du står med, så du kan hente dem frem igen fra bogmærket ved filtrene.",
-    agentEmptyBefore: "Vælg ",
-    agentEmptyStrong: "mindst ét filter",
-    agentEmptyAfter: ", før du kan gemme søgningen.",
-    agentNameLabel: "Navn på søgningen",
     agentNotify: "Send mig en mail, når nye lejemål matcher",
-    agentNameAll: "Alle lejemål",
+    agentNoFilters: "Kan ikke gemme søgning uden filtre",
+    agentAlreadySaved: "Denne søgning er allerede gemt.",
+    savedLoginToSee: "Log ind for at se dine gemte søgninger.",
     save: "Gem",
     saving: "Gemmer…",
     agentSaveFailed: "Søgningen kunne ikke gemmes lige nu. Prøv igen.",
-    agentSavedNote: "Søgningen “{name}” er gemt — den ligger nu under bogmærket ved filtrene og på ",
     agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet — tilføj den under ",
     agentMailPending: "Mailen sender, når din adresse er bekræftet.",
     close: "Luk",
@@ -3505,7 +3431,6 @@ const T = {
     continueWithGoogle: "Continue with Google",
     savedSearches: "Saved searches",
     savedNone: "You have no saved searches yet.",
-    saveCurrent: "Save the search you are in",
     savedNew: "{n} new",
     moreForSearch: "More actions for {name}",
     renameSearch: "Rename",
@@ -3802,17 +3727,13 @@ const T = {
     deleteSearchNamed: "Delete the search {name}",
     confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves are untouched.",
     deleteSearchFailed: "the saved search could not be deleted — try again",
-    agentScopeNote: "The search stores the filters you are holding, so you can bring them back from the bookmark next to the filters.",
-    agentEmptyBefore: "Choose ",
-    agentEmptyStrong: "at least one filter",
-    agentEmptyAfter: " before you can save the search.",
-    agentNameLabel: "Name of the search",
     agentNotify: "Send me a mail when new listings match",
-    agentNameAll: "All listings",
+    agentNoFilters: "You cannot save a search without filters",
+    agentAlreadySaved: "This search is already saved.",
+    savedLoginToSee: "Log in to see your saved searches.",
     save: "Save",
     saving: "Saving…",
     agentSaveFailed: "The search could not be saved right now. Try again.",
-    agentSavedNote: "The search “{name}” is saved — it now sits under the bookmark next to the filters and on ",
     agentMailPendingAdd: "The mail sends once your address is confirmed — add it under ",
     agentMailPending: "The mail sends once your address is confirmed.",
     close: "Close",
@@ -4630,6 +4551,10 @@ const PILL_ICONS = {
   offline: '<path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.4a6 6 0 0 1 7 0"/><path d="M12 19h.01"/><path d="m3 3 18 18"/>',
   refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
   rise: '<path d="M12 19V6"/><path d="m6 11 6-6 6 6"/>',
+  /* Byte-identical to the path inlined on #agentSave, so the bookmark that
+     opens the modal and the modal's own heading draw one shape. */
+  bookmark: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>',
+  bookmarkPlus: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8.5v5"/><path d="M9.5 11h5"/>',
 };
 
 const svgIcon = (key) => {
@@ -4720,7 +4645,7 @@ const groupsForAll = groupDefs;
  * is historic; what it renders now is every readout OF the filters.
  */
 function renderChips() {
-  syncAgentForm();
+  renderSavedSheet();
   syncSaved();
   syncHoods();
   syncSheetReset();
@@ -4769,9 +4694,9 @@ const ALL = "__all";
 
 function openSheet(key) {
   if (sheetKey === key) { closeSheet(); return; }
-  // The naming row closes whole — there is no navigation between it and the
-  // filter modal, only its own Gem/Annullér.
-  if (sheetKey === SAVE) closeSheet({ silent: true });
+  // The gemte-søgninger modal closes WHOLE: it has no back-arrow relationship
+  // with the filter groups, so opening one from it is not navigation.
+  if (sheetKey === SAVED) closeSheet({ silent: true });
   // Already open means this is NAVIGATION, not a second modal: the content
   // goes home and new content comes in, while the surface itself — scrim,
   // box, size, position — never blinks.
@@ -4871,13 +4796,16 @@ function setBehindInert(on) {
 
 function closeSheet(options = {}) {
   if (!sheetKey) return;
-  if (sheetKey === SAVE) { closeAgentForm(); return; }
+
   stashSheet();
   sheetEl.hidden = true;
   scrimEl.hidden = true;
   document.body.classList.remove("sheet-open");
   setBehindInert(false);
-  $("#sheetBack").hidden = true;
+$("#sheetBack").hidden = true;
+  // Only the gemte-søgninger sheet hides it; every other sheet wants it back,
+  // and syncSheetReset() writes the label but never .hidden.
+  $("#sheetReset").hidden = false;
   // Rebuild BEFORE handing focus back — focusing first would put the keyboard
   // on an element a rebuild removes and drop it to <body>.
   renderChips();
@@ -4995,6 +4923,10 @@ $("#sheetReset").addEventListener("click", () => {
 // is always the topmost thing on screen when it is open.
 sheetEl.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  // A row's ⋯ menu is now a descendant of this sheet and is the innermost thing
+  // on screen: its own handler takes the press. Without this guard one Escape
+  // would close the modal out from under an open menu.
+  if (savedListEl.querySelector(".saved-menu")) return;
   event.stopPropagation();
   closeSheet();
 }, { capture: true });
@@ -5049,6 +4981,10 @@ function syncFilterBadge() {
    and went was a bar that changed shape under the thumb. It opens the gemte
    søgninger via popovertarget — no click wiring — and its aria-expanded is
    written by the panel's own beforetoggle listener. */
+/* The bookmark stays on the bar whatever the filters hold: a control that came
+   and went was a bar that changed shape under the thumb. It opens the gemte
+   søgninger as a #sheet, wired further down, so the modal is the same surface —
+   and the same scrim, inert and Escape — as every filter group. */
 const agentSaveEl = $("#agentSave");
 
 /* ---------- text ---------- */
@@ -7079,7 +7015,7 @@ const mePromise = (async () => {
   renderAccount();
   // Only a logged-in visitor can have any, and the row stays hidden until the
   // answer is in — the panel must not flash an empty control at everyone else.
-  if (me) loadSavedSearches();
+  if (me) await loadSavedSearches();
   return me;
 })();
 
@@ -7121,59 +7057,14 @@ function renderAccount() {
   accountEl.append(login);
 }
 
-/**
- * The one trigger, the "Gem søgning" chip in the toolbar. It used to have a
- * twin in the header, which is gone: saving is an action on the filters
- * currently on screen, so it belongs where they are — and the header copy was a
- * dead end anyway on the one state the chip does not cover, a page with no
- * filter set, where the chip is off the row and POST /api/agents refuses the
- * submission regardless.
- */
-function openSaveForm() {
-  // The chip is only pressed on a page that has already rendered it, which is
-  // after the first load(), so me is settled here.
-  if (!me) {
-    location.href = agentLoginUrl();
-    return;
-  }
-  // A second press folds an open naming row away; from the confirm state it
-  // starts the next one instead.
-  if (!agentFormEl.hidden && agentFormEl.dataset.mode === "name") {
-    closeAgentForm();
-    return;
-  }
-  openAgentForm();
-}
-
-/* What the row says about its own criteria, in both states. */
-const AGENT_SCOPE_NOTE = () => [t("agentScopeNote")];
-const AGENT_EMPTY_NOTE = () =>
-  [t("agentEmptyBefore"), el("strong", null, t("agentEmptyStrong")), t("agentEmptyAfter")];
-
-/**
- * The row opens in any state; a saved search with no criteria would mail every
- * new opslag every night, so it is the submit that waits for a filter — the
- * same rule POST /api/agents enforces where it cannot be skipped. Runs on every
- * filter change, so an open row unlocks under the user as they tick boxes.
- */
-function syncAgentForm() {
-  if (agentFormEl.hidden || agentFormEl.dataset.mode !== "name") return;
-  const empty = !filterParams().toString();
-  const submit = agentFormEl.querySelector(".agent-submit");
-  if (submit) submit.disabled = empty;
-  const note = agentFormEl.querySelector(".agent-scope-note");
-  if (note) note.replaceChildren(...(empty ? AGENT_EMPTY_NOTE() : AGENT_SCOPE_NOTE()));
-  // The prefill is a description of the filters, so it follows them — until
-  // the user types, after which it is theirs and nothing overwrites it. By
-  // type, not position: the mail tick is an input in the same row.
-  const name = agentFormEl.querySelector('input[type="text"]');
-  if (name && !name.dataset.touched) name.value = composedAgentName();
-}
-
 /* ---------- gemte søgninger ---------- */
 
 const savedListEl = $("#savedList");
-const savedNavEl = $("#savedNav");
+/* Captured rather than looked up on each write: both nodes are MOVED into
+   #sheetBody when the modal opens and parked back in #savedHost when it closes,
+   and renderSavedSearches() writes to them from either side of the move. */
+const savedEmptyEl = $("#savedEmpty");
+const savedHostEl = $("#savedHost");
 
 /**
  * The account's saved searches, newest last — the order /api/agents returns.
@@ -7267,8 +7158,7 @@ function criteriaChips(query) {
  */
 function renderSavedSearches() {
   const n = savedSearches.length;
-  $("#savedEmpty").hidden = n > 0;
-  $("#savedNavCount").textContent = n ? String(n) : "";
+  savedEmptyEl.hidden = n > 0;
   const badge = $("#savedBadge");
   badge.textContent = String(n);
   badge.hidden = n === 0;
@@ -7283,7 +7173,7 @@ function renderSavedSearches() {
     for (const chip of criteriaChips(agent.query)) chips.append(el("span", "saved-chip", chip));
     pick.append(chips);
     pick.addEventListener("click", () => {
-      savedNavEl.hidePopover();
+      closeSheet();
       applySavedSearch(agent.query, agent);
     });
 
@@ -7310,6 +7200,11 @@ function renderSavedSearches() {
     return row;
   }));
   syncSavedSelect();
+  // A create, a delete, a rename or a mail toggle all land here, and every one
+  // of them changes the modal's heading count and can flip the Gem button
+  // between "gem" and "allerede gemt". Non-recursive: renderSavedSheet() never
+  // calls back into this.
+  renderSavedSheet();
 }
 
 /** Rename, re-filter, mail, duplicate, delete — the five things a stored search can have done to it. */
@@ -7337,7 +7232,7 @@ function toggleSavedMenu(row, agent, trigger) {
   };
   menu.append(
     item(t("renameSearch"), false, () => renameSavedSearch(agent)),
-    item(t("editSearchFilters"), false, () => { savedNavEl.hidePopover(); applySavedSearch(agent.query, agent); }),
+    item(t("editSearchFilters"), false, () => { closeSheet(); applySavedSearch(agent.query, agent); }),
     item(agent.active ? t("mailOff") : t("mailOn"), false, () => toggleSavedMail(agent)),
     item(t("duplicateSearch"), false, () => duplicateSavedSearch(agent)),
     item(t("deleteSearch"), true, () => deleteSavedSearch(agent)),
@@ -7359,7 +7254,10 @@ function matchedSavedSearch() {
   const now = filterParams().toString();
   // An unfiltered page matches nothing, and it names no agent.
   if (!now) return null;
-  return savedSearches.find((agent) => agent.query === now) ?? null;
+  // sameQuery, never raw equality: loadFacets() reorders #hoods, so two områder
+  // ticked in a different order spell the same søgning with the parameters
+  // swapped — and the modal would offer to save one that already exists.
+  return savedSearches.find((agent) => sameQuery(agent.query, now)) ?? null;
 }
 
 /** The row the filters currently spell out, marked so the list says which. */
@@ -7409,11 +7307,12 @@ function syncSaved() {
  * and Annullér comes first in the DOM because showModal() focuses the first
  * focusable element, which should be the safe one.
  *
- * The panel closes before the dialog opens: left standing under the backdrop it
- * would take the modal's own Escape as its own.
+ * It opens OVER the sheet and deliberately does not close it: showModal() puts
+ * the dialog in the top layer above #sheet, the dialog hangs off <body> which
+ * setBehindInert() never touches, and its Escape targets the dialog — not a
+ * descendant of sheetEl — so the sheet's own capture handler never sees it.
  */
 async function deleteSavedSearch(agent) {
-  savedNavEl.hidePopover();
   const dialog = el("dialog", "confirm");
   dialog.setAttribute("aria-label", t("confirmDeleteAgentTitle", { name: agent.name }));
   const form = el("form");
@@ -7561,33 +7460,7 @@ function applySavedSearch(query, agent = null) {
 
 /* ---------- gem søgning ---------- */
 
-const agentFormEl = $("#agentForm");
 
-/**
- * The prefilled agent name, spelled like the chips the user is looking at —
- * and like the server's own defaultAgentName(), so an untouched prefill and a
- * blank one store the same words.
- */
-function composedAgentName() {
-  const parts = [];
-  const q = $("#q").value.trim();
-  if (q) parts.push(`“${q}”`);
-  parts.push(...checkedLabels("form"));
-  parts.push(...checkedLabels("shared"));
-  parts.push(...checkedValues("kommune"));
-  parts.push(...checkedValues("neighborhood"));
-  parts.push(...checkedLabels("furnishing"));
-  parts.push(...checkedLabels("cpr"));
-  parts.push(...checkedLabels("gender"));
-  const rent = rangeLabel(...rentRange.values(), t("unitKr"));
-  if (rent) parts.push(rent);
-  const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
-  if (sqm) parts.push(sqm);
-  const from = $("#availableFrom").value;
-  if (from) parts.push(t("chipMoveIn", { date: shortDate(from) ?? from }));
-  if ($("#qualityOnly").checked) parts.push(t("chipQuality"));
-  return parts.length ? parts.join(", ") : t("agentNameAll");
-}
 
 /**
  * currentParams() minus the view preferences: what the filters match, with
@@ -7607,13 +7480,15 @@ function filterParams() {
 }
 
 /**
- * Where a logged-out click goes: the provider choice lives on /konto, and next
- * carries the whole current view plus the resume flag, so login lands back
- * here with the naming row already open.
+ * Where a logged-out press goes: the provider choice lives on /konto, and next
+ * carries the whole current view plus the resume flag, so login lands back here
+ * with the modal open — "1" from the Gem button, which also completes the save
+ * it was pressed for, "vis" from the list's own login button, which only opens
+ * it.
  */
-function agentLoginUrl() {
+function agentLoginUrl(save = true) {
   const p = currentParams();
-  p.set("opretagent", "1");
+  p.set("opretagent", save ? "1" : "vis");
   return `/konto?login=1&next=${encodeURIComponent(`/?${p}`)}`;
 }
 
@@ -7626,232 +7501,237 @@ function agentNote(before, after) {
   return p;
 }
 
-/** The confirm state, including the two degraded-mail states. */
+/** Saved. The row is in the list below and the button now says so. */
 function agentCreated(agent) {
   // The new søgning is the one the filters now spell out, so it becomes the
   // open one. Left pointing at the previous search, the Ændret bar would offer
   // to overwrite it with criteria the visitor had just saved somewhere else.
   openSaved = agent;
-  // Straight into the list at the top of the panel: that is where the search is
-  // from now on, and the confirmation is standing right above it.
+  // addSavedSearch -> renderSavedSearches -> renderSavedSheet, so the list, the
+  // heading count and the Gem button all re-settle from one call.
   addSavedSearch(agent);
   // The filters now spell out a search that exists, so the dropdown has to
   // select it — nothing reloads on this path to settle it.
   syncSaved();
-  agentFormEl.dataset.mode = "done";
-  agentFormEl.replaceChildren();
-  agentFormEl.append(agentNote(t("agentSavedNote", { name: agent.name }), "."));
-  // Only a search that asked for mail has anything to wait for.
-  if (agent.active && me && !me.emailVerified) {
-    if (me.email) {
-      agentFormEl.append(agentNote(t("agentMailPendingAdd"), "."));
-    } else {
-      // No address on the account at all (a Facebook login without one): the
-      // search must not be lost at the finish line, so the address is asked for
-      // right here instead of sending the user away mid-flow.
-      agentFormEl.append(el("p", "agent-note", t("agentMailPending")));
-      const field = el("label", "field");
-      field.append(el("span", null, t("emailLabel")));
-      const input = document.createElement("input");
-      input.type = "email";
-      input.autocomplete = "email";
-      field.append(input);
-      const send = el("button", "btn", t("sendVerifyMail"));
-      send.type = "button";
-      const status = el("p", "agent-status");
-      status.setAttribute("role", "status");
-      agentFormEl.append(field, send, status);
-      send.addEventListener("click", async () => {
-        const email = input.value.trim();
-        if (!email) {
-          input.focus();
-          return;
-        }
-        if (send.dataset.busy) return;
-        send.dataset.busy = "1";
-        send.textContent = t("sending");
-        // The server's own error when it gives one — it answers in the reader's
-        // language too; a fixed line otherwise, since a network error's message
-        // is the engine's English and not for the page.
-        let message = t("mailSendFailed");
-        try {
-          const res = await fetch("/api/me/email", {
-            method: "POST",
-            headers: { "content-type": "application/json", accept: "application/json" },
-            body: JSON.stringify({ email }),
-          });
-          const data = await res.json().catch(() => null);
-          if (res.ok) {
-            // In place of the field, not at the end: the dismiss button is the
-            // last child and the confirmation belongs above it.
-            status.before(el("p", "agent-note", t("verifyMailSentTo", { email })));
-            field.remove();
-            send.remove();
-            status.remove();
-            return;
-          }
-          if (data?.error) message = data.error;
-        } catch {
-          // The fixed line above covers it.
-        }
-        delete send.dataset.busy;
-        send.textContent = t("sendVerifyMail");
-        status.textContent = message;
-      });
-    }
-  }
-  // The confirmation sits on top of the filters until it is dismissed, and on
-  // a narrow screen it is holding the whole overlay open — so it needs a door.
-  const close = el("button", "btn", t("close"));
-  close.type = "button";
-  close.addEventListener("click", closeAgentForm);
-  agentFormEl.append(close);
-  // replaceChildren dropped the focused "Gem"; land on the mail field when
-  // there is one to fill, on the way out otherwise.
-  (agentFormEl.querySelector("input") ?? close).focus();
 }
 
-async function submitAgent(nameEl, notifyEl, submit, status) {
+/**
+ * The one state saving can end in that is not simply "saved": a søgning that
+ * asked for mail, on an account with no address at all (a Facebook login
+ * without one). The search must not be lost at the finish line, so the address
+ * is asked for here rather than sending the reader away mid-flow. Re-derived on
+ * every render, so it carries no state of its own.
+ */
+function emailCapture() {
+  const wrap = el("div", "save-mail");
+  wrap.append(el("p", "agent-note", t("agentMailPending")));
+  const field = el("label", "field");
+  field.append(el("span", null, t("emailLabel")));
+  const input = document.createElement("input");
+  input.type = "email";
+  input.autocomplete = "email";
+  field.append(input);
+  const send = el("button", "btn", t("sendVerifyMail"));
+  send.type = "button";
+  const status = el("p", "agent-status");
+  status.setAttribute("role", "status");
+  wrap.append(field, send, status);
+  send.addEventListener("click", async () => {
+    const email = input.value.trim();
+    if (!email) {
+      input.focus();
+      return;
+    }
+    if (send.dataset.busy) return;
+    send.dataset.busy = "1";
+    send.textContent = t("sending");
+    // The server's own error when it gives one — it answers in the reader's
+    // language too; a fixed line otherwise, since a network error's message is
+    // the engine's English and not for the page.
+    let message = t("mailSendFailed");
+    try {
+      const res = await fetch("/api/me/email", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        status.before(el("p", "agent-note", t("verifyMailSentTo", { email })));
+        field.remove();
+        send.remove();
+        status.remove();
+        return;
+      }
+      if (data?.error) message = data.error;
+    } catch {
+      // The fixed line above covers it.
+    }
+    delete send.dataset.busy;
+    send.textContent = t("sendVerifyMail");
+    status.textContent = message;
+  });
+  return wrap;
+}
+
+async function submitAgent(notify, button, status) {
+  if (!me) { location.href = agentLoginUrl(); return; }
   // Same busy device as "Hent flere": `disabled` would blur the focused button.
-  if (submit.dataset.busy) return;
-  submit.dataset.busy = "1";
-  submit.textContent = t("saving");
+  if (button.dataset.busy) return;
+  button.dataset.busy = "1";
+  status.textContent = t("saving");
   let message = t("agentSaveFailed");
   try {
     const res = await fetch("/api/agents", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        name: nameEl.value.trim(),
-        query: filterParams().toString(),
-        notify: notifyEl.checked,
-      }),
+      // No name: the server names it from the same filters, in the same words
+      // the chips above the button are using.
+      body: JSON.stringify({ query: filterParams().toString(), notify }),
     });
-    if (res.status === 401) {
-      // The session lapsed under the open row; login brings the flow back.
-      location.href = agentLoginUrl();
-      return;
-    }
+    // The session lapsed under the open modal; login brings the flow back.
+    if (res.status === 401) { location.href = agentLoginUrl(); return; }
     const data = await res.json().catch(() => null);
-    if (res.ok && data?.agent) {
-      agentCreated(data.agent);
-      return;
-    }
+    if (res.ok && data?.agent) { agentCreated(data.agent); return; }
+    // 409 for the cap, 422 for an unknown filter — both in the reader's language.
     if (data?.error) message = data.error;
   } catch {
     // The fixed line above covers it.
   }
-  delete submit.dataset.busy;
-  submit.textContent = t("save");
+  delete button.dataset.busy;
   status.textContent = message;
 }
 
-/* Whatever was pressed to open the row — the panel button or the header one.
-   Dismissing hands focus back there rather than dropping a keyboard user at
-   the top of the grid. */
-let agentOpener = null;
+const SAVED = "__saved";
+/** The mail tick, held outside the DOM: every rebuild redraws the box, so the
+    choice cannot live on it. */
+let saveNotify = true;
 
-function closeAgentForm() {
-  if (agentFormEl.hidden) return;
-  agentFormEl.hidden = true;
-  agentFormEl.replaceChildren();
-  delete agentFormEl.dataset.mode;
-  // The row is the sheet's only content, so the sheet goes with it.
-  if (sheetKey === SAVE) {
-    filtersEl.append(agentFormEl);
-    sheetEl.hidden = true;
-    scrimEl.hidden = true;
-    document.body.classList.remove("sheet-open");
-    setBehindInert(false);
-    $("#sheetReset").hidden = false;
-    sheetKey = null;
-  }
-  agentOpener?.focus();
-  agentOpener = null;
-}
-
-const SAVE = "__save";
-
-/** The naming row, in the sheet: the panel it used to live in is a hidden host now. */
-function openAgentSheet() {
-  if (sheetKey && sheetKey !== SAVE) closeSheet({ silent: true });
-  sheetKey = SAVE;
-  $("#sheetTitle").textContent = t("saveSearch");
-  $("#sheetIcon").replaceChildren(svgIcon("q"));
-  sheetBodyEl.replaceChildren(agentFormEl);
-  agentFormEl.hidden = false;
-  // No footer: the row carries its own Gem and Annullér, and a second button
-  // saying a count would be a third thing to press for one decision.
+/**
+ * The gemte søgninger, on the SAME surface as the filters. #sheet brings the
+ * scrim, the inert page behind it, Escape, the ✕ in the corner and the
+ * outside-press that puts the reader back on the forside — there is one modal
+ * on this page, not two mechanisms that have to be kept in step. Shaped after
+ * openAll(), the other sheet that owns no fieldset.
+ */
+function openSavedSheet() {
+  if (sheetKey === SAVED) { closeSheet(); return; }
+  if (sheetKey) closeSheet({ silent: true });
+  sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  // Nothing was moved out of #filters, so there is nothing for stashSheet() to
+  // put back — see closeSheet, which is unchanged for this sheet.
+  sheetHome = null;
+  sheetKey = SAVED;
+  $("#sheetTitle").textContent = t("savedSearches");
+  $("#sheetIcon").replaceChildren(svgIcon("bookmark"));
+  $("#sheetBack").hidden = true;
+  // No footer: the modal carries its own Gem, and "Nulstil" here would read as
+  // nulstil the gemte søgninger. #apply is back in .filter-bar by now.
   $("#sheetApply").replaceChildren();
   $("#sheetReset").hidden = true;
-  sheetEl.hidden = false;
-  scrimEl.hidden = false;
-  document.body.classList.add("sheet-open");
-  setBehindInert(true);
+  renderSavedSheet();
+  showSheet(false);
 }
 
-function openAgentForm() {
-  agentOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  agentFormEl.dataset.mode = "name";
-  agentFormEl.hidden = false;
-  openAgentSheet();
-  agentFormEl.replaceChildren();
-  const field = el("label", "field");
-  field.append(el("span", null, t("agentNameLabel")));
-  const name = document.createElement("input");
-  name.type = "text";
-  name.autocomplete = "off";
-  field.append(name);
+/**
+ * The modal's whole body, rebuilt on every filter change — the same treatment
+ * renderAllRows() gets and for the same reason: the chips, the Gem button's
+ * state and the "allerede gemt" line are three readings of ONE state and must
+ * not be able to disagree.
+ */
+function renderSavedSheet() {
+  if (sheetKey !== SAVED) return;
+  // The gate is the WIRE query, not the chips: chipsFor() counts "Vis udløbne",
+  // which filterParams() strips, so a page filtered by that alone would submit
+  // an empty query and take a 422 from the server.
+  const query = filterParams().toString();
+  const already = matchedSavedSearch();
+
+  /* 1. Gem søgning — what is filtered right now, then the button that keeps it. */
+  const save = el("div", "save-sec");
+  const head = el("div", "save-head");
+  head.append(svgIcon("bookmarkPlus"), el("span", null, t("saveSearch")));
+  save.append(head);
+
+  // The same chips the rail draws, with the same undo: buttons and not inputs,
+  // so currentParams() cannot see them and the moved-never-cloned rule that
+  // governs the fieldsets is untouched here.
+  const chips = el("div", "save-chips");
+  for (const { label, undo } of chipsFor()) {
+    const chip = el("button", "chip", label);
+    chip.type = "button";
+    // No glyph appended: .chip::after already draws the ✕, and a second one —
+    // an svgIcon with no width — overflowed the button and ate the press.
+    chip.setAttribute("aria-label", t("removeFilter", { label }));
+    chip.addEventListener("click", () => { undo(); load(); });
+    chips.append(chip);
+  }
+  if (chips.children.length) save.append(chips);
+
+  const status = el("p", "agent-status");
+  status.setAttribute("role", "status");
+
+  const go = el("button", "btn primary save-go");
+  go.type = "button";
+  go.append(svgIcon("bookmarkPlus"), el("span", null, t("saveSearch")));
+  // Three refusals, in the order they matter. Nothing filtered is the one the
+  // request names by its own words; a søgning that already exists is the second;
+  // logged out is not a refusal at all — it is a detour through the login page
+  // and back, which is why it is not tested here.
+  if (!query) {
+    go.disabled = true;
+    status.textContent = t("agentNoFilters");
+  } else if (already) {
+    go.disabled = true;
+    status.textContent = t("agentAlreadySaved");
+  }
+  save.append(go);
+
   // Saving and being mailed are one row here, as on boligsiden, but the mail is
-  // a tick and not a side effect: a search saved to switch back to should not
-  // sign anyone up for a nightly mail without saying so. It is the same `active`
-  // flag /konto toggles, so there is one list and one place to turn it off.
+  // a tick and not a side effect: a søgning saved to switch back to must not
+  // sign anyone up for a nightly mail without saying so. It is the same
+  // `active` flag /konto toggles, so there is one list and one place to stop it.
   const notify = el("label", "agent-notify");
   const notifyBox = document.createElement("input");
   notifyBox.type = "checkbox";
-  notifyBox.checked = true;
+  notifyBox.checked = saveNotify;
+  notifyBox.addEventListener("change", () => { saveNotify = notifyBox.checked; });
   notify.append(notifyBox, el("span", null, t("agentNotify")));
-  const submit = el("button", "btn agent-submit", t("save"));
-  submit.type = "button";
-  const cancel = el("button", "btn", t("cancel"));
-  cancel.type = "button";
-  cancel.addEventListener("click", closeAgentForm);
-  const actions = el("div", "agent-actions");
-  actions.append(submit, cancel);
-  const status = el("p", "agent-status");
-  status.setAttribute("role", "status");
-  // The row sits on top of the filters it stores, which is most of the tie for
-  // anyone who can see it; this line is that sentence for anyone who cannot —
-  // and with no filters yet, it is where the disabled Gem explains itself.
-  // aria-live, because it changes under a user who may be reading it.
-  const scope = el("p", "agent-note agent-scope-note");
-  scope.setAttribute("aria-live", "polite");
-  agentFormEl.append(scope, field, notify, actions, status);
-  submit.addEventListener("click", () => submitAgent(name, notifyBox, submit, status));
-  name.addEventListener("input", () => { name.dataset.touched = "1"; });
-  name.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !submit.disabled) submitAgent(name, notifyBox, submit, status);
+  save.append(status, notify);
+  go.addEventListener("click", () => {
+    if (!me) { location.href = agentLoginUrl(); return; }
+    submitAgent(saveNotify, go, status);
   });
-  // Fills the note, the prefill and the submit's state in one place, so the
-  // freshly built row and a row watching the filters change agree.
-  syncAgentForm();
-  // Not the name field: the prefilled name is what nearly everyone keeps, so
-  // focusing it only raises the phone keyboard over the row. Focus still has to
-  // land inside the row — it is what makes Escape and Enter reach it — so it
-  // goes on the button the user is most likely to press. Gem is disabled with
-  // no filters set; Annullér never is.
-  (submit.disabled ? cancel : submit).focus();
-}
+  // A søgning that asked for mail on an account with no address has one more
+  // thing to do before any mail can reach it.
+  if (me && !me.emailVerified && !me.email && savedSearches.some((agent) => agent.active)) {
+    save.append(emailCapture());
+  }
 
-// Escape dismisses like any transient row, but only from inside it — elsewhere
-// the press belongs to the filter overlay. Capture and stop, so the overlay's
-// own document-level handler does not race closeAgentForm, which takes the
-// overlay down itself and restores the scroll offset on the way.
-agentFormEl.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
-  event.stopPropagation();
-  closeAgentForm();
-}, { capture: true });
+  /* 2. Gemte søgninger — the rows themselves, at the foot. */
+  const list = el("div", "save-sec");
+  const listHead = el("div", "save-head");
+  listHead.append(svgIcon("bookmark"), el("span", null, t("savedSearches")));
+  if (me && savedSearches.length) {
+    listHead.append(el("span", "saved-n", nf.format(savedSearches.length)));
+  }
+  list.append(listHead);
+  if (me) {
+    list.append(savedListEl, savedEmptyEl);
+  } else {
+    // Logged out there is nothing to list and nothing to hide: say which of the
+    // two it is, and give the way in.
+    list.append(el("p", "agent-note", t("savedLoginToSee")));
+    const login = el("a", "btn", t("login"));
+    // Written at render time, not at press: the address bar moves under the
+    // page on every filter change, and this one only opens the modal again —
+    // it does not save.
+    login.href = agentLoginUrl(false);
+    list.append(login);
+  }
+
+  sheetBodyEl.replaceChildren(save, list);
+}
 
 /* ---------- wiring ---------- */
 
@@ -7873,9 +7753,11 @@ const debounced = () => {
 document.addEventListener("input", (event) => {
   const inFilters = filtersEl.contains(event.target) || sheetBodyEl.contains(event.target);
   if (!inFilters) return;
-  // The naming row shares the panel: typing an agent name is not a filter
-  // change and must not spend a request per keystroke.
-  if (agentFormEl.contains(event.target)) return;
+  // The gemte-søgninger modal shares #sheetBody with the fieldsets. Its mail
+  // tick and the mail-capture field are <input>s with no name, so
+  // currentParams() cannot see them — but each keystroke WOULD spend an
+  // /api/listings request through the guard above.
+  if (sheetKey === SAVED) return;
   // Same for Område's søgefelt: it narrows which checkboxes are on screen, and
   // the query only changes when one of them is ticked.
   if (event.target.id === "hoodSearch") return;
@@ -7915,41 +7797,7 @@ $("#clearFilters").addEventListener("click", () => { openSaved = null; clearAll(
 // listener above watches, so this is the only path from a typed word to a
 // request.
 $("#q").addEventListener("input", debounced);
-/* The popover API does not mirror its own open state onto the trigger, and a
-   top-layer popover has no containing block — so one listener writes both the
-   trigger's aria and the panel's place: right edges against the bookmark's,
-   clamped inside the viewport, and opening upward where the bar is fixed to a
-   phone's bottom edge. beforetoggle, so the box is seated before first paint. */
-savedNavEl.addEventListener("beforetoggle", (event) => {
-  agentSaveEl.setAttribute("aria-expanded", String(event.newState === "open"));
-  if (event.newState !== "open") return;
-  // Above 861px the stylesheet centres the panel as a fixed modal; inline
-  // seating from a narrow-screen open must not survive a resize across the
-  // breakpoint and drag it back to a corner.
-  if (wideFilters.matches) {
-    savedNavEl.style.right = savedNavEl.style.top = savedNavEl.style.bottom = "";
-    return;
-  }
-  const r = agentSaveEl.getBoundingClientRect();
-  const width = Math.min(420, innerWidth - 24);
-  savedNavEl.style.right =
-    `${Math.min(Math.max(8, innerWidth - r.right), innerWidth - width - 8)}px`;
-  if (r.top > innerHeight / 2) {
-    savedNavEl.style.top = "auto";
-    savedNavEl.style.bottom = `${innerHeight - r.top + 6}px`;
-  } else {
-    savedNavEl.style.bottom = "auto";
-    savedNavEl.style.top = `${r.bottom + 6}px`;
-  }
-});
-
-$("#savedAdd").addEventListener("click", () => {
-  savedNavEl.hidePopover();
-  // Closing the popover dropped focus with it; the bookmark is where the sheet
-  // that opens next should hand focus back to.
-  agentSaveEl.focus();
-  openSaveForm();
-});
+agentSaveEl.addEventListener("click", openSavedSheet);
 
 $("#editDiscard").addEventListener("click", () => {
   if (openSaved) applySavedSearch(openSaved.query, openSaved);
@@ -8168,13 +8016,20 @@ if (boot.get("login") === "fejl") {
   $("#cards").before(failed);
 }
 
-// Resume after login: /?…&opretagent=1 reopens the naming row the login
-// hand-off interrupted. currentParams() never writes the flag, so the
-// replaceState in load() below strips it from the address bar on its own.
-if (boot.get("opretagent") === "1") {
+// Resume after login: /?…&opretagent=… reopens the modal the hand-off
+// interrupted — "1" from the Gem button, which also completes the save it was
+// pressed for, "vis" from the list's own login button, which only opens it.
+// currentParams() never writes the flag, so the replaceState in load() below
+// strips it from the address bar on its own.
+const resume = boot.get("opretagent");
+if (resume) {
   mePromise.then(() => {
     if (!me) return;
-    openAgentForm();
+    openSavedSheet();
+    // The Gem button carries every guard — no filters, already saved, the cap —
+    // and a disabled one does nothing, so a reload of this URL cannot store a
+    // duplicate. Pressing it IS the check.
+    if (resume === "1") sheetBodyEl.querySelector(".save-go")?.click();
   });
 }
 
