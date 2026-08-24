@@ -69,46 +69,46 @@ const DA = {
   badLang: "Ugyldigt sprog",
   verifyLinkBad:
     "Linket er udløbet eller ugyldigt. Log ind og bed om en ny bekræftelsesmail under Min konto.",
-  emailInUse: "Mailadressen er allerede i brug på en anden konto.",
+  emailInUse: "En anden konto bruger allerede den mailadresse.",
 
   // --- mail caps ---
-  mailCooldown: "Der er lige sendt en mail til den adresse — vent ti minutter, før du beder om en ny",
+  mailCooldown: "Vi sendte lige en mail til den adresse. Vent ti minutter, før du beder om en ny",
   mailDailyCap: "Du har nået dagens grænse for mails",
-  mailFlowCap: "Der sendes for mange mails lige nu — prøv igen i morgen",
-  mailSendFailed: "Mailen kunne ikke sendes lige nu. Prøv igen senere",
+  mailFlowCap: "Der går for mange mails ud lige nu. Prøv igen i morgen",
+  mailSendFailed: "Vi kunne ikke sende mailen. Prøv igen om et par minutter",
 
   // --- gemte søgninger ---
   unknownFilter: "Ukendt filter: {key}",
-  agentCap: "Du kan højst have {n} gemte søgninger — slet en, før du gemmer en ny",
+  agentCap: "Du kan højst have {n} gemte søgninger. Slet en, før du gemmer en ny",
   agentNeedsFilter: "Vælg mindst ét filter, før du gemmer søgningen",
 
   // --- afmeldingssiden ---
   // Three states of /agent/afmeld: a spent link, the question, and the answer.
   unsubGoneTitle: "Linket virker ikke længere",
-  unsubGone: "Linket virker ikke længere. Dine gemte søgninger kan du administrere under {account}.",
+  unsubGone: "Linket virker ikke længere. Dine gemte søgninger ligger under {account}.",
   unsubAskTitle: "Slå mailen fra?",
   unsubAsk:
-    "Vil du slå mailen fra for den gemte søgning “{name}”? Søgningen bliver liggende på din konto.",
+    "Vil du slå mailen fra for den gemte søgning \"{name}\"? Søgningen bliver liggende på din konto.",
   unsubButton: "Slå mailen fra",
   unsubDoneTitle: "Mailen er slået fra",
-  unsubDoneLead: "Du får ikke flere mails om “{name}”.",
+  unsubDoneLead: "Du får ikke flere mails om \"{name}\".",
   unsubKeptTitle: "Søgningen er der stadig",
   unsubKeptBody:
     "Vi har kun slukket mailen. Filtrene ligger under bogmærket, og du kan slå mailen til igen med ét tryk.",
-  unsubUndo: "Fortryd — slå mailen til igen",
+  unsubUndo: "Slå mailen til igen",
   unsubSeeListings: "Se lejemålene",
   unsubManage: "Styr alle mine gemte søgninger",
   unsubNoLogin:
-    "Linket i mailen virker uden login — ellers ville en afmelding kræve en adgangskode, man ikke har ved hånden. Det slukker kun denne ene søgnings mail og kan ikke slette noget.",
+    "Linket i mailen virker uden login. Ellers skulle du finde din adgangskode frem, hver gang du ville afmelde. Det slukker kun mailen for denne ene søgning og sletter ikke noget.",
   unsubOnTitle: "Mailen er slået til igen",
-  unsubOnLead: "Du får igen mail om “{name}”, højst én gang i døgnet.",
+  unsubOnLead: "Du får igen mail om \"{name}\", højst én gang i døgnet.",
 
   // --- udlejerens egne lejemål ---
   listingCap: "Du kan højst have {n} lejemål på boligher",
   tooManyImages: "Du kan højst uploade {n} billeder",
   imageTooBig: "Hvert billede må højst fylde 5 MB",
-  imageUnreadable: "Billedet kunne ikke læses — brug JPEG, PNG, WebP eller GIF",
-  imagesSaveFailed: "Billederne kunne ikke gemmes. Prøv igen om lidt.",
+  imageUnreadable: "Vi kunne ikke læse billedet. Brug JPEG, PNG, WebP eller GIF",
+  imagesSaveFailed: "Vi kunne ikke gemme billederne. Prøv igen om lidt.",
   missingContentLength: "Anmodningen mangler Content-Length",
   requestTooLarge: "Anmodningen er for stor",
   badStatus: "Ugyldig status",
@@ -123,7 +123,7 @@ const DA = {
     "Det ligner ikke et link til en Facebook-gruppe. Kopiér adressen fra gruppens forside",
   tooManySuggestions: "For mange forslag lige nu. Prøv igen om en time",
   pickReportReason: "Vælg hvad der er galt med lejemålet",
-  alreadyReported: "Lejemålet er lige blevet rapporteret. Tak — vi kigger på det",
+  alreadyReported: "Lejemålet er lige blevet rapporteret. Vi kigger på det",
 
   // --- mails ---
   signupMailSubject: "Bekræft din konto på boligher",
@@ -131,13 +131,13 @@ const DA = {
   signupMailAsk: "Tryk på linket for at bekræfte adressen og tage kontoen i brug:",
   signupMailCta: "Bekræft min konto",
   signupMailFooter:
-    "Linket virker i 24 timer. Har du ikke selv oprettet kontoen, skal du ikke gøre noget — den kan ikke bruges, før adressen er bekræftet.",
+    "Linket virker i 24 timer. Har du ikke selv oprettet kontoen, behøver du ikke gøre noget. Kontoen kan ikke bruges, før adressen er bekræftet.",
 
   resetMailSubject: "Nulstil din adgangskode på boligher",
   resetMailAsk: "Tryk på linket for at vælge en ny adgangskode til din boligher-konto:",
   resetMailCta: "Vælg ny adgangskode",
   resetMailFooter:
-    "Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen — din adgangskode er uændret.",
+    "Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen. Din adgangskode er uændret.",
 
   verifyMailSubject: "Bekræft din mailadresse på boligher",
   verifyMailHello: "Hej{name},",
@@ -145,8 +145,8 @@ const DA = {
   verifyMailCta: "Bekræft mailadresse",
   verifyMailFooter: "Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.",
 
-  digestSubjectOne: "1 nyt lejemål i din gemte søgning “{name}”",
-  digestSubjectMany: "{n} nye lejemål i din gemte søgning “{name}”",
+  digestSubjectOne: "1 nyt lejemål i din gemte søgning \"{name}\"",
+  digestSubjectMany: "{n} nye lejemål i din gemte søgning \"{name}\"",
   digestHeadingOne: "1 nyt lejemål",
   digestHeadingMany: "{n} nye lejemål",
   // The name arrives already quoted and marked up, so the sentence stays one
@@ -157,7 +157,7 @@ const DA = {
   digestCtaMany: "Se alle {n} på boligher",
   digestCriteria: "Kriterier",
   digestWhy:
-    "Du får denne mail, fordi du har gemt søgningen “{name}” med mail slået til. Højst én mail i døgnet, og kun når der er noget nyt.",
+    "Du får denne mail, fordi du har gemt søgningen \"{name}\" med mail slået til. Højst én mail i døgnet, og kun når der er noget nyt.",
   digestAllSearches: "Alle mine søgninger",
   digestPrivacy: "Privatliv",
   digestUnsubscribe: "Slå mailen fra for denne søgning",
@@ -211,9 +211,9 @@ const DA = {
   chipMoveIn: "indflytning senest {date}",
   chipQuality: "kun lejemål med pris, boligform og område",
 
-  staleMailSubject: "Dit lejemål “{title}” vises ikke længere på boligher",
+  staleMailSubject: "Dit lejemål \"{title}\" vises ikke længere på boligher",
   staleMailTitleFallback: "dit lejemål",
-  staleMailLine: "Dit lejemål “{title}” vises ikke længere på boligher.",
+  staleMailLine: "Dit lejemål \"{title}\" vises ikke længere på boligher.",
   staleMailFix: "Tryk Forny under {account}, så kommer det frem igen.",
 } as const;
 
@@ -245,41 +245,41 @@ const EN: Partial<Record<Key, string>> = {
   badLang: "Invalid language",
   verifyLinkBad:
     "The link has expired or is invalid. Log in and ask for a new confirmation mail under My account.",
-  emailInUse: "That address is already in use on another account.",
+  emailInUse: "Another account already uses that address.",
 
-  mailCooldown: "A mail was just sent to that address — wait ten minutes before asking for another",
+  mailCooldown: "We just sent a mail to that address. Wait ten minutes before asking for another",
   mailDailyCap: "You have reached today's mail limit",
-  mailFlowCap: "Too many mails are going out right now — try again tomorrow",
-  mailSendFailed: "The mail could not be sent right now. Try again later",
+  mailFlowCap: "Too many mails are going out right now. Try again tomorrow",
+  mailSendFailed: "We could not send the mail. Try again in a few minutes",
 
   unknownFilter: "Unknown filter: {key}",
-  agentCap: "You can keep at most {n} saved searches — delete one before saving a new one",
+  agentCap: "You can keep at most {n} saved searches. Delete one before saving a new one",
   agentNeedsFilter: "Choose at least one filter before saving the search",
 
   unsubGoneTitle: "This link no longer works",
-  unsubGone: "This link no longer works. You can manage your saved searches under {account}.",
+  unsubGone: "This link no longer works. Your saved searches are under {account}.",
   unsubAskTitle: "Turn off the mail?",
   unsubAsk:
-    "Turn off the mail for the saved search “{name}”? The search stays on your account.",
+    "Turn off the mail for the saved search \"{name}\"? The search stays on your account.",
   unsubButton: "Turn off the mail",
   unsubDoneTitle: "The mail is off",
-  unsubDoneLead: "You get no more mail about “{name}”.",
+  unsubDoneLead: "You get no more mail about \"{name}\".",
   unsubKeptTitle: "The search is still there",
   unsubKeptBody:
     "We only turned off the mail. The filters are under the bookmark, and you can turn the mail back on with one tap.",
-  unsubUndo: "Undo — turn the mail back on",
+  unsubUndo: "Turn the mail back on",
   unsubSeeListings: "See the listings",
   unsubManage: "Manage all my saved searches",
   unsubNoLogin:
-    "The link in the mail works without a login — otherwise unsubscribing would need a password you do not have to hand. It only turns off this one search's mail, and it cannot delete anything.",
+    "The link in the mail works without a login. Otherwise you would have to dig out a password every time you wanted to unsubscribe. It only turns off the mail for this one search, and it deletes nothing.",
   unsubOnTitle: "The mail is back on",
-  unsubOnLead: "You get mail about “{name}” again, at most once a day.",
+  unsubOnLead: "You get mail about \"{name}\" again, at most once a day.",
 
   listingCap: "You can have at most {n} listings on boligher",
   tooManyImages: "You can upload at most {n} photos",
   imageTooBig: "Each photo may be at most 5 MB",
-  imageUnreadable: "The photo could not be read — use JPEG, PNG, WebP or GIF",
-  imagesSaveFailed: "The photos could not be saved. Try again shortly.",
+  imageUnreadable: "We could not read the photo. Use JPEG, PNG, WebP or GIF",
+  imagesSaveFailed: "We could not save the photos. Try again shortly.",
   missingContentLength: "The request is missing Content-Length",
   requestTooLarge: "The request is too large",
   badStatus: "Invalid status",
@@ -293,20 +293,20 @@ const EN: Partial<Record<Key, string>> = {
     "That does not look like a link to a Facebook group. Copy the address from the group's front page",
   tooManySuggestions: "Too many suggestions right now. Try again in an hour",
   pickReportReason: "Choose what is wrong with the listing",
-  alreadyReported: "The listing was just reported. Thanks — we are looking into it",
+  alreadyReported: "The listing was just reported. We are looking into it",
 
   signupMailSubject: "Confirm your boligher account",
   signupMailIntro: "An account was created on boligher with this email address.",
   signupMailAsk: "Follow the link to confirm the address and start using the account:",
   signupMailCta: "Confirm my account",
   signupMailFooter:
-    "The link works for 24 hours. If you did not create the account yourself, do nothing — it cannot be used until the address is confirmed.",
+    "The link works for 24 hours. If you did not create the account yourself, do nothing. The account cannot be used until the address is confirmed.",
 
   resetMailSubject: "Reset your boligher password",
   resetMailAsk: "Follow the link to choose a new password for your boligher account:",
   resetMailCta: "Choose a new password",
   resetMailFooter:
-    "The link works for one hour. If you did not ask to reset it, ignore this mail — your password is unchanged.",
+    "The link works for one hour. If you did not ask to reset it, ignore this mail. Your password is unchanged.",
 
   verifyMailSubject: "Confirm your email address on boligher",
   verifyMailHello: "Hi{name},",
@@ -314,8 +314,8 @@ const EN: Partial<Record<Key, string>> = {
   verifyMailCta: "Confirm email address",
   verifyMailFooter: "The link works for 24 hours. If you did not ask for this mail, ignore it.",
 
-  digestSubjectOne: "1 new listing in your saved search “{name}”",
-  digestSubjectMany: "{n} new listings in your saved search “{name}”",
+  digestSubjectOne: "1 new listing in your saved search \"{name}\"",
+  digestSubjectMany: "{n} new listings in your saved search \"{name}\"",
   digestHeadingOne: "1 new listing",
   digestHeadingMany: "{n} new listings",
   digestInSearch: "in your search {name}",
@@ -324,7 +324,7 @@ const EN: Partial<Record<Key, string>> = {
   digestCtaMany: "See all {n} on boligher",
   digestCriteria: "Criteria",
   digestWhy:
-    "You get this mail because you saved the search “{name}” with mail turned on. At most one mail a day, and only when there is something new.",
+    "You get this mail because you saved the search \"{name}\" with mail turned on. At most one mail a day, and only when there is something new.",
   digestAllSearches: "All my searches",
   digestPrivacy: "Privacy",
   digestUnsubscribe: "Turn off the mail for this search",
@@ -372,9 +372,9 @@ const EN: Partial<Record<Key, string>> = {
   chipMoveIn: "move in by {date}",
   chipQuality: "only listings with price, type of home and area",
 
-  staleMailSubject: "Your listing “{title}” is no longer shown on boligher",
+  staleMailSubject: "Your listing \"{title}\" is no longer shown on boligher",
   staleMailTitleFallback: "your listing",
-  staleMailLine: "Your listing “{title}” is no longer shown on boligher.",
+  staleMailLine: "Your listing \"{title}\" is no longer shown on boligher.",
   staleMailFix: "Press Renew under {account} and it comes back.",
 };
 
