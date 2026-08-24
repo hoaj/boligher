@@ -301,7 +301,7 @@
     <h1 data-i18n="policyHeading"></h1>
     <p class="meta">
       <span data-i18n="updatedLabel"></span>
-      <time id="updatedAt" datetime="2026-08-12"></time><span class="read" id="readTime"></span>
+      <time id="updatedAt" datetime="2026-08-24"></time><span class="read" id="readTime"></span>
     </p>
   </div>
 
@@ -438,8 +438,8 @@ const T = {
     agentDd: "Vi gemmer de søgekriterier, du vælger, sammen med din konto, og bruger din bekræftede mailadresse til at sende dig en daglig mail, når nye lejemål matcher. Du kan til enhver tid slå mailen fra, slette søgningen eller afmelde mailen via linket i bunden af hver mail.",
     listingDt: "Når du opretter et lejemål",
     listingDd: "Det, du skriver i lejemålet — beskrivelse, pris, område, billeder og de kontaktoplysninger, du selv angiver — vises offentligt på boligher. Del kun kontaktoplysninger, du er indforstået med at vise frem.",
-    cookieDt: "For at holde dig logget ind",
-    cookieDd: "Vi sætter én nødvendig cookie med en tilfældig sessionsnøgle. Der er ingen sporings- eller analysecookies og ingen tredjepartsannoncering.",
+    cookieDt: "Cookies og lokal lagring",
+    cookieDd: "Bruger du siden uden at logge ind, sætter vi ingen cookies. Logger du ind, sætter vi to nødvendige: én der holder dig logget ind i 90 dage med en tilfældig sessionsnøgle, og én der beskytter selve login-forløbet og udløber efter ti minutter. Din browser gemmer desuden dit tema, dit sprog, de filtre du sidst brugte og din plads på listen. Det bliver i din browser og sendes aldrig til os. Der er ingen sporings- eller analysecookies, ingen tredjeparter og ingen annoncering.",
 
     sharingTitle: "Hvem vi deler oplysninger med",
     sharingLede: "Vi sælger ikke dine oplysninger. Vi bruger nogle databehandlere til at drive tjenesten:",
@@ -488,8 +488,8 @@ const T = {
     agentDd: "We store the search criteria you choose together with your account, and use your confirmed email address to send you a daily mail when new listings match. At any time you can turn the mail off, delete the search or unsubscribe via the link at the bottom of every mail.",
     listingDt: "When you post a listing",
     listingDd: "What you write in the listing — description, price, area, photos and the contact details you enter yourself — is shown publicly on boligher. Only share contact details you are willing to show publicly.",
-    cookieDt: "To keep you logged in",
-    cookieDd: "We set one strictly necessary cookie holding a random session key. There are no tracking or analytics cookies and no third-party advertising.",
+    cookieDt: "Cookies and local storage",
+    cookieDd: "If you use the site without signing in, we set no cookies. If you sign in we set two strictly necessary ones: a random session key that keeps you signed in for 90 days, and one that protects the sign-in round trip and expires after ten minutes. Your browser also stores your theme, your language, the filters you last used and your place in the list. That stays in your browser and is never sent to us. There are no tracking or analytics cookies, no third parties and no advertising.",
 
     sharingTitle: "Who we share information with",
     sharingLede: "We do not sell your information. We use a number of data processors to run the service:",
@@ -608,5 +608,9 @@ new ResizeObserver(() => {
   if (height) document.documentElement.style.setProperty("--header-h", height + "px");
 }).observe(siteHeader);
 </script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
 </body>
 </html>

@@ -1915,5 +1915,9 @@ await load();
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
 </script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
 </body>
 </html>
