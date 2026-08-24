@@ -491,6 +491,24 @@ channel with no wording behind it, nearly always "facebook", because the posts
 are on Facebook. Nothing reads that field today (see the known-issues list), so
 it got a prompt clause rather than a repair.
 
+**A fællesspisning of zero is silence unless the post says otherwise.** The
+schema reads `shared_dinners_per_week: 0` as "vi spiser ikke sammen", but zero
+is also what the model answers for a post that never mentions eating — which is
+how "Fællesspisning 0× ugentligt" came to sit under ordinary room ads. The chip
+therefore drops zero unconditionally (a chip promising no dinners is nobody's
+reason to read on) and the facts row keeps it only when the text raises the
+subject, gated the same way `repairRestrictions()` gates a rule. Same shape,
+same reason; `sharedDinnersText()` in `public/opslag.html`.
+
+**The rent key figure says what it counts, and never calls a partial sum a
+total.** Three labels: "Husleje" when the opslag names no compulsory extras,
+"Husleje med forbrug" (rent + extras) when every extra carries a price, and
+"Husleje uden forbrug" (the rent alone) when one is compulsory but unpriced —
+"el efter forbrug". `derive()` sums only the PRICED extras into
+`rent_all_in_dkk`, so in that third case the figure is neither the rent nor the
+total, and the facts table's "Husleje i alt" row is dropped for the same
+reason. See `rentFigure()`.
+
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
 "Unknown" and shouted fragments where the prompt asks for a Danish headline.
 It is repaired once server-side in `src/derive.ts`, not in the browser.
@@ -741,9 +759,14 @@ the old file lacks silently falls back to the body font.
   posts come back. A stable group id would be the fix.
 - `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
   today, but it grows with the archive.
-- `contact_method` is extracted and stored but nothing reads it: the detail
-  page's "Kontakt" row prints only email/phone, so a Facebook-only contact
-  shows nothing. The outbound link to the post covers it, barely.
+- `contact_method` is extracted and stored and **still nothing reads it**, now
+  deliberately. The detail page's "Kontakt på …" chip names the channel from
+  what was actually captured — mail, telefon — and falls back to "Messenger"
+  for any scraped opslag that named neither. That fallback is true by where the
+  opslag lives, not by what the model read, which is the point: the audit found
+  16% of in-scope rows claiming a channel with no wording behind it, nearly
+  always "facebook". A manual listing gets no such fallback and no chip. The
+  facts table's "Kontakt" row still prints only the address or the number.
 - **Photos never pass the spam check, and nothing else looks at them either.**
   The moderation LLM sees title and text only, at create and at photo replace
   alike — an approved listing can swap in any image without re-review.

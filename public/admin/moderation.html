@@ -309,12 +309,16 @@
   /* ---------- rapporterede lejemål ---------- */
 
   // Same values the form on /opslag/:id posts; the Danish lives in both pages.
+  // The form offers two of them now — gone, and other for any wrong detail —
+  // so `other` carries what price/size/area used to, and the note is where the
+  // reader says which. The retired three stay: reports filed under them are in
+  // the table and must still render.
   const REPORT_REASON = {
     gone: "Findes ikke længere",
     price: "Forkert pris",
     size: "Forkert størrelse",
     area: "Forkert område eller boligform",
-    other: "Andet",
+    other: "Forkert oplysning",
   };
 
   /* One card per lejemål, not per report: five people reporting the same gone
