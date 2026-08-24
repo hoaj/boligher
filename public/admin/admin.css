@@ -89,6 +89,10 @@
   color: inherit;
 }
 .wordmark .mark { flex: none; width: 24px; height: 24px; }
+/* The mark is the way back to forsiden; the name beside it is not a link.
+   flex kills the inline baseline gap under the svg, and inherit leaves the
+   mark's own var(--accent) strokes alone. */
+.wordmark .wm-home { display: flex; color: inherit; text-decoration: none; }
 .hdrnote { margin-left: auto; font-size: 13px; color: var(--faint); }
 
 /* The tabs are the site's own chrome, so they may sit at 34px rather than 44 —

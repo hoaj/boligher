@@ -11,7 +11,7 @@
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
-<link rel="stylesheet" href="/admin/admin.css?v=adm9">
+<link rel="stylesheet" href="/admin/admin.css?v=adm10">
 <style>
   /* Spend chart series, validated (dataviz six checks) against --panel in
      both modes. Fixed identity: a provider keeps its hue. */
@@ -85,7 +85,7 @@
   import {
     adminPage, el, $, dayFmt, timeFmt, clockFmt, dayKey, int, icon, moneyFormatter, setCurrencyPreference,
     svgEl, topRoundedPath, tooltip, segControl, periodBar,
-  } from "/admin/admin.js?v=adm9";
+  } from "/admin/admin.js?v=adm10";
 
   const PROVIDERS = [
     { key: "apify", label: "Apify" },
@@ -429,8 +429,8 @@
       statusEl,
       document.createTextNode(
         mf.currency === "dkk"
-          ? ` Tallene kommer fra udbydernes egne målere, omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.`
-          : " Tallene kommer fra udbydernes egne målere, i de dollars de fakturerer. Aflæses automatisk hver nat efter indhentningen — knappen tager en ekstra aflæsning nu.",
+          ? ` Tallene kommer fra udbydernes egne målere, omregnet fra dollars med ECB-kursen ${fxRate().toLocaleString("da-DK", { maximumFractionDigits: 2 })} kr. pr. dollar. Aflæses efter hver indhentning, så knappen sjældent er nødvendig.`
+          : " Tallene kommer fra udbydernes egne målere, i de dollars de fakturerer. Aflæses efter hver indhentning, så knappen sjældent er nødvendig.",
       ),
     );
 
@@ -438,8 +438,12 @@
     // read error; with it gone they surface here, or a failed reading would
     // be indistinguishable from a cheap night.
     const alerts = [];
-    if (newest && Date.now() - newest > 26 * 3600_000) {
-      alerts.push(`Sidst aflæst ${timeFmt.format(new Date(newest))} — tallene er ældre end et døgn.`);
+    // Three hours, not the 26 this was when the reading was nightly: the
+    // collector runs with every indhentning, and the cron's widest gap between
+    // two cycles is the night between 22 and 07 UTC. A number older than that
+    // means the pipeline itself stopped, which is the thing worth saying.
+    if (newest && Date.now() - newest > 10 * 3600_000) {
+      alerts.push(`Sidst aflæst ${timeFmt.format(new Date(newest))}. Tallene er ældre end pipelinen burde tillade.`);
     }
     for (const failure of payload.errors ?? []) {
       const label = PROVIDERS.find((p) => p.key === failure.provider)?.label ?? failure.provider;

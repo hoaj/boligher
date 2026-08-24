@@ -83,9 +83,9 @@ Worker — every two hours, on the odd UTC hours. Railway cron expressions are
 five-field and always UTC; there is no timezone setting, so the local firing
 times shift with DST by design.
 
-**The schedule must contain `DAILY_JOBS_UTC_HOUR`.** `ingest.ts` gates mail,
-the cost snapshot and the photo prune on one hour, today 07. A schedule that does
-not fire in that hour stops all three, silently — which is what `0 */2` would do
+**The schedule must contain `DAILY_JOBS_UTC_HOUR`.** `ingest.ts` gates mail and
+the photo prune on one hour, today 07. A schedule that does
+not fire in that hour stops both, silently — which is what `0 */2` would do
 to the old value 05, and what `0 7-22` would have done had the constant not moved
 with it. Change the window and the constant together, in that commit. If the
 cadence ever drops below hourly the gate needs the minute too, because `*/30`
