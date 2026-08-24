@@ -482,6 +482,27 @@ ikke oplyst" for that reason; a bare "Ikke oplyst" would call an active choice
 silence. `GENDER_BUCKET` in `query.ts` is the one expression the filter and its
 facet count both read.
 
+**A field described only by its unknown branch collapses onto it.**
+`seeking_gender` had no wording guidance anywhere: rule 7 named it as a field
+where silence wins, and the schema's only `.describe()` was `"any" = no gender
+rule stated`. Everything the model saw about the field pointed at "any", and it
+answered "any" — measured on the real prompt and the real schema, 8 of 22 calls
+correct across eight posts, with "kun for damer" and "women or trans/non-binary
+people" reading "any" on every attempt. The `KØN` paragraph in `prompt.ts` is
+the fix and it took 38 of 41. Three things it had to say that were not obvious.
+**A soft preference is still a stated rule** — "helst en pige", "vi ser helst du
+er pige" was the single largest bucket of misses, and "any" claims the post said
+nothing. **Read Norwegian**: "jente" and "gut" carry these posts, and an audit
+regex that knows only Danish and English scores its own blind spots as model
+errors — two rows first written down as invented genders turned out to be
+correct Norwegian readings. And **the gendered noun must describe the person
+SOUGHT, not the people writing**: half these ads open with "Vi er tre piger",
+which asks nothing of the reader. That last one is where the remaining 3 of 41
+sit, and it is the direction to watch when this paragraph is next touched — the
+old prompt only ever scored those controls right by answering "any" to
+everything. No `SCHEMA_VERSION` bump and no backfill: new posts carry it and the
+corpus turns over in `FRESH_DAYS`.
+
 **`open_ended` from the model is verified against the post text.** It hands the
 label out for the mere absence of an end date: 8 of 23 open-ended rows had no
 such wording anywhere, just ordinary roomie ads that never said how long.
