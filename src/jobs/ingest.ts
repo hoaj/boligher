@@ -77,8 +77,9 @@ export function limitFor(state: IngestState): number {
  * cron actually fires in, and 07 is that window's first slot — the morning mail
  * goes out at 09:00 Danish in summer, 08:00 in winter, because Railway's cron is
  * UTC and does not follow summer time. Move the window without moving this
- * number and the gate never opens: no agent digests, no cost snapshot, no image
- * prune, and not one error anywhere. See CADENCE.md.
+ * number and the gate never opens: no agent digests, no image prune, and not one
+ * error anywhere. The cost reading is not on the gate any more, so /forbrug is
+ * the one thing that keeps working. See CADENCE.md.
  */
 const DAILY_JOBS_UTC_HOUR = 7;
 
@@ -309,15 +310,34 @@ async function main(runStarted: Date): Promise<void> {
 
   const { ok, failed } = await extractPending();
 
+  // The cost reading for /forbrug, on every cycle rather than once a night: a
+  // cycle that has just paid Apify and the model is exactly the moment the
+  // meters moved, and a figure that is up to sixteen hours old is one an
+  // operator cannot act on. After extraction so this cycle's own spend is in
+  // the numbers, and isolated because a billing API being down is not a reason
+  // to fail an ingest that already stored posts.
+  //
+  // Repeating within a day costs nothing in the reading: usagePayload() takes
+  // the LAST snapshot of each Danish day, so an extra reading sharpens a bar
+  // instead of doubling it. What it does cost is the Apify run re-sync, which
+  // is why that window came down to six hours with this change.
+  try {
+    const { errors } = await collectUsage();
+    const failedProviders = errors.map((e) => e.provider).join(", ");
+    console.log(`[usage] reading stored${failedProviders ? ` (${failedProviders} failed)` : ""}`);
+  } catch (error) {
+    console.error(`[usage] ${describe(error)}`);
+  }
+
   // Housekeeping that belongs to the day, not to the cycle. The cron fires
-  // sixteen times a day and exactly one of those slots is hour 07 UTC, so mail,
-  // the cost reading and the photo prune keep their once-a-day rhythm.
+  // sixteen times a day and exactly one of those slots is hour 07 UTC, so mail
+  // and the photo prune keep their once-a-day rhythm. The cost reading used to
+  // sit here too and now runs every cycle, above.
   //
   // Ungated, digests would not duplicate content (agent_notified is keyed per
   // listing) but a broad agent would get sixteen dribbles instead of one
-  // morning mail, and collectUsage would re-read three days of Apify runs every
-  // hour. Drop below hourly and this test needs the minute too: `*/30` hits
-  // both 07:00 and 07:30 and would mail twice.
+  // morning mail. Drop below hourly and this test needs the minute too: `*/30`
+  // hits both 07:00 and 07:30 and would mail twice.
   //
   // Logged on every cycle, open or shut: a cron that no longer contains
   // DAILY_JOBS_UTC_HOUR fails by doing nothing at all, and one line naming the
@@ -329,7 +349,7 @@ async function main(runStarted: Date): Promise<void> {
   if (dailyJobs) {
     // Agent digests and stale-listing warnings, right after extraction so the
     // night's new listings go out while they are hours old. Isolated like the
-    // usage block below: Resend being down is not a reason to fail an ingest
+    // usage block above: Resend being down is not a reason to fail an ingest
     // that already stored posts.
     try {
       const notify = await runNotify();
@@ -341,19 +361,8 @@ async function main(runStarted: Date): Promise<void> {
       console.error(`[notify] ${describe(error)}`);
     }
 
-    // The nightly cost reading for /forbrug. After extraction so the night's own
-    // spend is in the numbers; isolated because a billing API being down is not
-    // a reason to fail an ingest that already stored posts.
-    try {
-      const { errors } = await collectUsage();
-      const failedProviders = errors.map((e) => e.provider).join(", ");
-      console.log(`[usage] reading stored${failedProviders ? ` (${failedProviders} failed)` : ""}`);
-    } catch (error) {
-      console.error(`[usage] ${describe(error)}`);
-    }
-
     // Retention: drop photos of listings the default view no longer shows.
-    // Isolated like usage — a failed cleanup is not a reason to fail an ingest
+    // Isolated like usage: a failed cleanup is not a reason to fail an ingest
     // that already stored posts.
     try {
       const pruned = await pruneStaleImages();

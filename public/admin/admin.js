@@ -123,19 +123,24 @@ export function setCurrencyPreference(currency) {
 
 /* ---------- page shell ---------- */
 
-/* The house from the public pages plus the panel's own name. Not a link: an
-   anchor reading "Admin" that lands on the public front page is a mislabelled
-   link, and the tabs beside it are all the navigation this chrome owes.
+/* The house from the public pages plus the panel's own name. Only the mark is
+   the link, and it goes to forsiden the way it does on every public page. The
+   name stays plain text: an anchor whose accessible name reads "Admin" and
+   lands on the public front page is a mislabelled link, and the tabs beside it
+   are all the navigation this chrome owes. The aria-label carries the name
+   because the svg inside is aria-hidden, so without it the anchor would ship
+   with no accessible name at all.
    Static markup, so innerHTML — el() cannot build SVG, whose className is
    read-only. */
 function wordmark() {
   const brand = el("div", { class: "wordmark" });
   brand.innerHTML =
+    '<a class="wm-home" href="/" aria-label="boligher forside">' +
     '<svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">' +
     '<path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"' +
     ' stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>' +
     '<circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>' +
-    '</svg><span class="wm-text">Admin</span>';
+    '</svg></a><span class="wm-text">Admin</span>';
   return brand;
 }
 

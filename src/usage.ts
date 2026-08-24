@@ -87,10 +87,16 @@ async function syncApifyRuns(): Promise<void> {
   if (!token) throw new Error("APIFY_TOKEN mangler i miljøet");
   const headers = { authorization: `Bearer ${token}` };
 
-  // Runs already stored are revisited three days back: one may still have
-  // been RUNNING at the last sync, and its charges grow until it ends.
+  // Runs already stored are revisited six hours back: one may still have been
+  // RUNNING at the last sync, and its charges grow until it ends. Six, not the
+  // three days this used to be, because the collector runs every cycle now and
+  // a run is finished or aborted within waitSecs — revisiting three days of
+  // final runs sixteen times a day is ~480 detail GETs per cycle for numbers
+  // that cannot move. A gap is still covered: the floor hangs off the newest
+  // run STORED, so a worker that was down for a day resumes from where it
+  // stopped rather than from six hours ago.
   const [newest] = await sql<Array<{ floor: string | null }>>`
-    SELECT (max(started_at) - interval '3 days')::text AS floor FROM apify_runs`;
+    SELECT (max(started_at) - interval '6 hours')::text AS floor FROM apify_runs`;
   const floor = newest?.floor ? Date.parse(newest.floor) : 0;
 
   const pending: Array<{ id: string }> = [];
