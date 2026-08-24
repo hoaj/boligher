@@ -560,7 +560,7 @@
 <a class="skip" href="#main" id="skip">Spring til indholdet</a>
 
 <!-- Ét ikonsæt: 24×24, 1,9px streg, runde hjørner og ender, ingen udfyldning
-     bortset fra bogmærket og "mere". De arver currentColor, så de følger temaet
+     bortset fra "mere". De arver currentColor, så de følger temaet
      af sig selv, og de ligger her frem for i en ikonpakke, fordi siden ikke
      laver eksterne requests. Google- og Facebook-mærkerne er de eneste med
      faste farver — et logo er ikke vores at farve om. -->
@@ -569,7 +569,7 @@
   <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.4 2.9-6 6.5-6s6.5 2.6 6.5 6"/></symbol>
-  <symbol id="i-saved" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></symbol>
+  <symbol id="i-saved" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
@@ -906,15 +906,12 @@ const T = {
     loadingAccount: "Henter din konto…",
     accountLoadFailed: "Din konto kunne ikke hentes.",
     loggedIn: "Du er logget ind.",
-    emailVerified: "Bekræftet",
-    emailNotVerified: "Ikke bekræftet",
     noEmailYet: "Ingen mailadresse",
     emailVerifiedNote: "Din mailadresse er bekræftet.",
     yourThings: "Dine ting",
     roleTitle: "Jeg bruger boligher til",
     roleShortTenant: "At finde bolig",
     roleShortLandlord: "At leje ud",
-    roleNote: "Rollen ændrer kun, hvor du lander, når du åbner boligher. Alt er tilgængeligt uanset hvad du vælger.",
     securityTitle: "Sikkerhed",
     appearanceTitle: "Udseende",
     themeHint: "Valget gemmes i denne browser, ikke på kontoen.",
@@ -1094,15 +1091,12 @@ const T = {
     loadingAccount: "Loading your account…",
     accountLoadFailed: "Your account could not be loaded.",
     loggedIn: "You are logged in.",
-    emailVerified: "Confirmed",
-    emailNotVerified: "Not confirmed",
     noEmailYet: "No email address",
     emailVerifiedNote: "Your email address is confirmed.",
     yourThings: "Your things",
     roleTitle: "I use boligher to",
     roleShortTenant: "Find a home",
     roleShortLandlord: "Rent one out",
-    roleNote: "The role only changes where you land when you open boligher. Everything is available whatever you pick.",
     securityTitle: "Security",
     appearanceTitle: "Appearance",
     themeHint: "The choice is kept in this browser, not on the account.",
@@ -2417,9 +2411,10 @@ function identityCard(user) {
   const main = el("div", "id-main");
   const who = user.email || user.name;
   main.append(el("span", "id-name", who || t("loggedIn")));
+  // No badge for the verification state: an address Google handed us reads
+  // "Bekræftet" though nobody clicked anything, and the flag only gates mail,
+  // which emailSection below says in words when it matters.
   if (!user.email) main.append(pill("pill", null, t("noEmailYet")));
-  else if (user.emailVerified) main.append(pill("pill ok", "check", t("emailVerified")));
-  else main.append(pill("pill warn", "clock", t("emailNotVerified")));
   card.append(main);
   return card;
 }
@@ -2460,11 +2455,6 @@ function renderAccount(user) {
   }));
   main.append(capSection("yourThings", things));
 
-  const langErr = statusMsg("msg error");
-  const langSeg = segControl(LANGS, LANG, t("languageTitle"),
-    (value, group) => chooseLang(value, group, langErr, () => renderAccount(user)));
-  main.append(capSection("languageTitle", langSeg, langErr));
-
   const roleErr = statusMsg("msg error");
   const roleSeg = segControl(
     [["lejer", t("roleShortTenant")], ["udlejer", t("roleShortLandlord")]],
@@ -2483,6 +2473,11 @@ function renderAccount(user) {
       setPressed(group, user.role);
     });
   main.append(capSection("roleTitle", roleSeg, roleErr));
+
+  const langErr = statusMsg("msg error");
+  const langSeg = segControl(LANGS, LANG, t("languageTitle"),
+    (value, group) => chooseLang(value, group, langErr, () => renderAccount(user)));
+  main.append(capSection("languageTitle", langSeg, langErr));
 
   const themeSeg = segControl(
     [["dark", t("themeDark")], ["light", t("themeLight")], ["auto", t("themeAuto")]],
@@ -2510,7 +2505,6 @@ function renderAccount(user) {
   security.append(logoutForm);
   main.append(capSection("securityTitle", security));
 
-  main.append(noteCard("info", null, t("roleNote")));
 
   // The one-shot params (velkommen, login, bekraeftet, next) are spent once
   // the account view is up — a reload must not replay them.
