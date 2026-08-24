@@ -26,6 +26,7 @@ import {
   createManualListing,
   deleteOwnListing,
   listOwnListings,
+  looksLikeEmail,
   moderationQueue,
   ownListing,
   renewListing,
@@ -39,6 +40,7 @@ import {
   groupListingCounts,
   iso,
   listingById,
+  matchingIds,
   ownerListingById,
   parseFilters,
   priceSeries,
@@ -84,6 +86,75 @@ const json = (
 
 const shortHash = (input: string) => sha256Hex(input, 12);
 
+const noStore = { "cache-control": "no-store" };
+
+/**
+ * Set on every response in one place (see the fetch wrapper), so a new route
+ * cannot ship without them. The site loads zero external resources — inline
+ * <style> and inline <script type="module"> only, images and the favicon
+ * same-origin, blob: previews on opret.html — so the policy can be tight:
+ * 'self' everywhere, data:/blob: for images, frame-ancestors none.
+ *
+ * ponytail: script/style keep 'unsafe-inline' — the no-build, edge-cached,
+ * all-inline design (CLAUDE.md) has no place to hang a per-request nonce, and
+ * the XSS surface is already textContent-only. Upgrade path if that changes:
+ * template a nonce into the shell and drop 'unsafe-inline' from script-src.
+ */
+const SECURITY_HEADERS: Record<string, string> = {
+  "content-security-policy":
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob:; " +
+    "font-src 'self'; " +
+    "connect-src 'self'; " +
+    "form-action 'self'; " +
+    "frame-ancestors 'none'; " +
+    "base-uri 'self'; " +
+    "object-src 'none'",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+};
+
+/** Stamp the security headers onto a response on its way out. */
+function secure(response: Response): Response {
+  for (const key in SECURITY_HEADERS) response.headers.set(key, SECURITY_HEADERS[key]!);
+  return response;
+}
+
+/**
+ * The prelude every Origin-guarded POST route runs: 405 on any other method,
+ * then the CSRF Origin check (see sameOrigin). One definition, so a new POST
+ * route cannot lose the Origin half to a copy-paste slip.
+ */
+function postGuard(request: Request, origin: string, lang: Lang): Response | null {
+  if (request.method !== "POST") {
+    return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
+  }
+  if (!sameOrigin(request, origin)) {
+    return json({ error: t(lang, "badRequest") }, request, noStore, 403);
+  }
+  return null;
+}
+
+/**
+ * currentUser plus the answer-in-their-language rule (see handle()'s lang
+ * comment): a signed-in visitor is answered in their own language from the
+ * moment they are looked up. The 401 comes back as a Response; on success the
+ * caller reassigns its lang from the result.
+ */
+async function requireUser(
+  request: Request,
+  lang: Lang,
+): Promise<{ user: AuthUser; lang: Lang } | Response> {
+  const user = await currentUser(request);
+  if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
+  return { user, lang: user.lang ?? lang };
+}
+
 /**
  * The extractor writes once a day, but every listings request needs the version
  * to build its ETag — without this each one would pay an aggregate scan just to
@@ -111,6 +182,8 @@ function matchesEtag(header: string | null, etag: string): boolean {
     });
 }
 
+const staticCache = new Map<string, { mtime: number; body: string; gzipped: Uint8Array | null }>();
+
 async function serveStatic(
   pathname: string,
   cacheControl: string,
@@ -131,7 +204,24 @@ async function serveStatic(
   const headers = { "cache-control": cacheControl, "content-type": file.type };
   // Only text compresses usefully; a JPEG through gzip costs CPU to grow.
   if (request && /^(text\/|image\/svg|application\/(json|javascript))/.test(file.type)) {
-    return compressed(await file.text(), request, headers, 200);
+    // Read and gzipped once per deploy rather than per request: index.html is
+    // 359 KB, and a per-request gzip blocks the event loop on the hottest
+    // route. The mtime key keeps local dev honest, where files change under a
+    // running server. Bounded by the files in public/.
+    const mtime = file.lastModified;
+    let entry = staticCache.get(decoded);
+    if (!entry || entry.mtime !== mtime) {
+      const body = await file.text();
+      entry = { mtime, body, gzipped: body.length < MIN_GZIP_BYTES ? null : Bun.gzipSync(body) };
+      staticCache.set(decoded, entry);
+    }
+    const accepts = request.headers.get("accept-encoding")?.includes("gzip") ?? false;
+    if (accepts && entry.gzipped) {
+      return new Response(entry.gzipped, {
+        headers: { ...headers, "content-encoding": "gzip", vary: "accept-encoding" },
+      });
+    }
+    return new Response(entry.body, { headers });
   }
   return new Response(file, { headers: { "cache-control": cacheControl } });
 }
@@ -241,9 +331,6 @@ const shellPage = (lang: Lang, body: string, status: number) =>
 const htmlPage = (lang: Lang, message: string, status: number) =>
   shellPage(lang, `<p>${escapeHtml(message)}</p><p><a href="/">${t(lang, "toFrontPage")}</a></p>`, status);
 
-/** Syntactic check only — the verification mail is the real proof. */
-const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 /** Long enough that the per-address brake below is the binding constraint. */
 const MIN_PASSWORD = 8;
 const weakPassword = (value: string) => [...value].length < MIN_PASSWORD;
@@ -322,17 +409,12 @@ const mailShell = (body: string) =>
  *  - Nothing here links or merges accounts by email. Same rule as resolveUser().
  */
 async function credentialApi(url: URL, request: Request, origin: string): Promise<Response> {
-  const noStore = { "cache-control": "no-store" };
   // Accept-Language and nothing else, on every route here: three of the four are
   // unauthenticated by definition, and the signup mail goes out BEFORE the user
   // has been asked which language they want — the row barely exists yet.
   const lang = acceptLang(request.headers.get("accept-language"));
-  if (request.method !== "POST") {
-    return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-  }
-  if (!sameOrigin(request, origin)) {
-    return json({ error: t(lang, "badRequest") }, request, noStore, 403);
-  }
+  const guard = postGuard(request, origin, lang);
+  if (guard) return guard;
   const body = await jsonBody(request);
   if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
 
@@ -489,13 +571,62 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  * otherwise widen the agent to the whole corpus and mail everything.
  */
 const AGENT_QUERY_KEYS = new Set([
-  "form", "type", "dwelling", "shared", "neighborhood", "furnishing", "cpr", "gender",
+  "form", "type", "dwelling", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender",
   "rentMin", "rentMax", "roomSqmMin", "roomSqmMax",
   "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
 
 /** How many agents one user may keep — enough for real use, a lid on abuse. */
 const AGENT_CAP = 5;
+
+/**
+ * The one definition of what a stored søgning may say: reject unknown keys,
+ * parse → serialize to the canonical spelling, refuse an empty query. Create
+ * and update both route through here, so a stored query can never mean one
+ * thing when created and another when edited.
+ */
+function canonicalAgentQuery(
+  raw: string,
+  request: Request,
+  lang: Lang,
+): { query: string; filters: Filters } | Response {
+  // The same URLSearchParams both validates and parses: it strips a leading
+  // "?" where new URL() would keep it as part of the first key, and the two
+  // steps must see identical keys or a rejected spelling could still parse.
+  const submitted = new URLSearchParams(raw);
+  for (const key of submitted.keys()) {
+    if (!AGENT_QUERY_KEYS.has(key)) {
+      return json({ error: t(lang, "unknownFilter", { key }) }, request, noStore, 422);
+    }
+  }
+  // Parse → serialize: the stored string is canonical, so the digest job, the
+  // konto chips and the match link all read the same spelling.
+  const filters = parseFilters(new URL(`http://x/?${submitted}`));
+  const query = serializeFilters(filters);
+  // No criteria means every new opslag, every night. The page keeps its
+  // trigger dead until a filter is up; this is the same rule where it cannot
+  // be skipped. Canonical, so a query of nothing but view preferences lands
+  // here too.
+  if (!query) return json({ error: t(lang, "agentNeedsFilter") }, request, noStore, 422);
+  return { query, filters };
+}
+
+/**
+ * Marks every id in `groups` as already mailed, inside the caller's
+ * transaction. Create and a re-filtering update lay down the same seed: an
+ * agent committed without it would mail the whole backlog as "nye boliger".
+ */
+async function seedNotified(tx: typeof sql, agentId: string, groups: string[]): Promise<void> {
+  if (!groups.length) return;
+  const rows = groups.map((grp) => ({ grp }));
+  // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify would
+  // double-encode it into a jsonb string. See src/store.ts.
+  await tx`
+    INSERT INTO agent_notified (agent_id, listing_group)
+    SELECT ${agentId}, v.grp
+    FROM jsonb_to_recordset(${rows}::jsonb) AS v(grp text)
+    ON CONFLICT DO NOTHING`;
+}
 
 const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
 const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
@@ -580,6 +711,9 @@ function defaultAgentName(f: Filters): string {
   } else {
     parts.push(...dwellings);
   }
+  // Proper nouns both, in the panel's own order: kommuner stand before the
+  // single områder, exactly as composedAgentName() spells the chips.
+  parts.push(...f.kommuner);
   parts.push(...f.neighborhoods);
   for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
   for (const value of f.cpr) parts.push(CPR_LABEL[value] ?? value);
@@ -667,7 +801,7 @@ async function readPhotoParts(form: MultipartForm, lang: Lang): Promise<{ images
  */
 async function readMultipart(request: Request, lang: Lang): Promise<MultipartForm | Response> {
   const err = (msg: string, status: number) =>
-    json({ error: msg }, request, { "cache-control": "no-store" }, status);
+    json({ error: msg }, request, noStore, status);
   const declared = declaredLength(request);
   if (declared === null) return err(t(lang, "missingContentLength"), 411);
   if (declared > MAX_UPLOAD_BYTES) return err(t(lang, "requestTooLarge"), 413);
@@ -756,11 +890,11 @@ async function handle(request: Request): Promise<Response> {
   // refresh is a POST.
   if (url.pathname.startsWith("/api/admin/")) {
     if (!adminKeyOk(url, request)) {
-      return json({ error: t(lang, "adminKeyBad") }, request, { "cache-control": "no-store" }, 403);
+      return json({ error: t(lang, "adminKeyBad") }, request, noStore, 403);
     }
     if (url.pathname === "/api/admin/usage") {
       const period = parsePeriod(url, 7);
-      return json({ ...(await usagePayload(period)), period, errors: [] }, request, { "cache-control": "no-store" });
+      return json({ ...(await usagePayload(period)), period, errors: [] }, request, noStore);
     }
     if (url.pathname === "/api/admin/usage/refresh") {
       if (request.method !== "POST") {
@@ -768,32 +902,40 @@ async function handle(request: Request): Promise<Response> {
       }
       const period = parsePeriod(url, 7);
       const { errors } = await collectUsage();
-      return json({ ...(await usagePayload(period)), period, errors }, request, { "cache-control": "no-store" });
+      return json({ ...(await usagePayload(period)), period, errors }, request, noStore);
     }
     if (url.pathname === "/api/admin/indhentning") {
       const { from, to } = parsePeriod(url, 7);
-      const period = await groupPeriod(from, to);
+      // Independent reads; ingestRuns is the slow one, so the page's latency
+      // is the slowest query rather than the sum of five.
+      const [period, groups, runs, daily, usdToDkk] = await Promise.all([
+        groupPeriod(from, to),
+        groupStatuses(),
+        ingestRuns(from, to),
+        groupDaily(from, to),
+        latestFxRate(),
+      ]);
       return json(
         {
-          groups: await groupStatuses(),
-          runs: await ingestRuns(from, to),
-          groupDaily: await groupDaily(from, to),
+          groups,
+          runs,
+          groupDaily: daily,
           groupPeriod: period.groups,
           paidFrom: period.paidFrom,
           period: { from, to },
           postUsd: ACTOR_USD_PER_POST,
           runUsd: ACTOR_USD_PER_RUN,
-          usdToDkk: await latestFxRate(),
+          usdToDkk,
         },
         request,
-        { "cache-control": "no-store" },
+        noStore,
       );
     }
     if (url.pathname === "/api/admin/moderation") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
-      return json(await moderationQueue(), request, { "cache-control": "no-store" });
+      return json(await moderationQueue(), request, noStore);
     }
     // Visitor-suggested groups, newest first — one row per suggestion, NOT per
     // group, because each row carries its own note and its own status. Rows are
@@ -826,25 +968,21 @@ async function handle(request: Request): Promise<Response> {
           })),
         },
         request,
-        { "cache-control": "no-store" },
+        noStore,
       );
     }
     // Marks a suggestion only. Adding the group is a deploy and a paid cold
     // start, so no button here may write to GROUP_URLS.
     const suggestion = /^\/api\/admin\/forslag\/([^/]+)\/(handled|rejected)$/.exec(url.pathname);
     if (suggestion) {
-      if (request.method !== "POST") {
-        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-      }
-      if (!sameOrigin(request, origin)) {
-        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
-      }
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
       const rows = await sql<Array<{ id: string }>>`
         UPDATE group_suggestions SET status = ${suggestion[2]!}
         WHERE id = ${decodeURIComponent(suggestion[1]!)}
         RETURNING id`;
-      if (!rows.length) return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
-      return json({ ok: true }, request, { "cache-control": "no-store" });
+      if (!rows.length) return json({ error: t(lang, "notFound") }, request, noStore, 404);
+      return json({ ok: true }, request, noStore);
     }
 
     // Visitor reports, grouped by the lejemål they are about rather than one row
@@ -896,7 +1034,7 @@ async function handle(request: Request): Promise<Response> {
           })),
         },
         request,
-        { "cache-control": "no-store" },
+        noStore,
       );
     }
     // Skjul takes the lejemål out of the grid, the search and every agent digest
@@ -905,12 +1043,8 @@ async function handle(request: Request): Promise<Response> {
     // for a skjul, which is why one action pair covers three buttons.
     const report = /^\/api\/admin\/rapporter\/([^/]+)\/(skjul|afvis)$/.exec(url.pathname);
     if (report) {
-      if (request.method !== "POST") {
-        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-      }
-      if (!sameOrigin(request, origin)) {
-        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
-      }
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
       // updated_at by hand: it is the ETag basis, and a hide nobody's cache
       // hears about is a hide that did not happen.
       const rows = await sql<Array<{ listing_group: string }>>`
@@ -918,27 +1052,23 @@ async function handle(request: Request): Promise<Response> {
         SET status = ${report[2] === "skjul" ? "hidden" : "dismissed"}, updated_at = now()
         WHERE listing_group = ${decodeURIComponent(report[1]!)} AND status <> 'dismissed'
         RETURNING listing_group`;
-      if (!rows.length) return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
-      return json({ ok: true }, request, { "cache-control": "no-store" });
+      if (!rows.length) return json({ error: t(lang, "notFound") }, request, noStore, 404);
+      return json({ ok: true }, request, noStore);
     }
 
     const moderation = /^\/api\/admin\/moderation\/([^/]+)\/(approve|reject)$/.exec(url.pathname);
     if (moderation) {
-      if (request.method !== "POST") {
-        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-      }
       // The admin key can ride in ?key=, which a cross-site form could carry
       // too — so the moderation POSTs take the same Origin check as the
       // cookie-authenticated routes.
-      if (!sameOrigin(request, origin)) {
-        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
-      }
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
       const id = decodeURIComponent(moderation[1]!);
       const ok = await adminSetStatus(id, moderation[2] === "approve" ? "live" : "rejected");
-      if (!ok) return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
-      return json({ ok: true }, request, { "cache-control": "no-store" });
+      if (!ok) return json({ error: t(lang, "notFound") }, request, noStore, 404);
+      return json({ ok: true }, request, noStore);
     }
-    return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
+    return json({ error: t(lang, "notFound") }, request, noStore, 404);
   }
 
   // Auth polices its own methods — logout is a POST, the rest are GET
@@ -955,15 +1085,11 @@ async function handle(request: Request): Promise<Response> {
       }
     }
     if (url.pathname === "/auth/logout") {
-      if (request.method !== "POST") {
-        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-      }
-      if (!sameOrigin(request, origin)) {
-        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
-      }
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
       return logout(request, origin);
     }
-    return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
+    return json({ error: t(lang, "notFound") }, request, noStore, 404);
   }
 
   // Also above the global guard: every credential route is a POST.
@@ -978,8 +1104,8 @@ async function handle(request: Request): Promise<Response> {
       // A signed-in visitor is answered in their own language from here on; an
       // unset lang keeps the Accept-Language answer.
       if (user?.lang) lang = user.lang;
-      if (!user) return json({ user: null }, request, { "cache-control": "no-store" });
-      return json(await mePayload(user), request, { "cache-control": "no-store" });
+      if (!user) return json({ user: null }, request, noStore);
+      return json(await mePayload(user), request, noStore);
     }
 
     if (
@@ -988,27 +1114,22 @@ async function handle(request: Request): Promise<Response> {
       url.pathname === "/api/me/email" ||
       url.pathname === "/api/me/password"
     ) {
-      if (request.method !== "POST") {
-        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-      }
-      if (!sameOrigin(request, origin)) {
-        return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 403);
-      }
-      const user = await currentUser(request);
-      if (user?.lang) lang = user.lang;
-      if (!user) {
-        return json({ error: t(lang, "mustBeLoggedIn") }, request, { "cache-control": "no-store" }, 401);
-      }
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      const { user } = auth;
+      lang = auth.lang;
       const body = await jsonBody(request);
-      if (!body) return json({ error: t(lang, "badRequest") }, request, { "cache-control": "no-store" }, 400);
+      if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
 
       if (url.pathname === "/api/me/role") {
         const role = body.role;
         if (role !== "lejer" && role !== "udlejer") {
-          return json({ error: t(lang, "badRole") }, request, { "cache-control": "no-store" }, 422);
+          return json({ error: t(lang, "badRole") }, request, noStore, 422);
         }
         await sql`UPDATE users SET role = ${role} WHERE id = ${user.id}`;
-        return json(await mePayload({ ...user, role }), request, { "cache-control": "no-store" });
+        return json(await mePayload({ ...user, role }), request, noStore);
       }
 
       // The language lives on the row and not in localStorage because the
@@ -1018,11 +1139,11 @@ async function handle(request: Request): Promise<Response> {
       if (url.pathname === "/api/me/lang") {
         const chosen = body.lang;
         if (chosen !== "da" && chosen !== "en") {
-          return json({ error: t(lang, "badLang") }, request, { "cache-control": "no-store" }, 422);
+          return json({ error: t(lang, "badLang") }, request, noStore, 422);
         }
         await sql`UPDATE users SET lang = ${chosen} WHERE id = ${user.id}`;
         lang = chosen;
-        return json(await mePayload({ ...user, lang: chosen }), request, { "cache-control": "no-store" });
+        return json(await mePayload({ ...user, lang: chosen }), request, noStore);
       }
 
       if (url.pathname === "/api/me/password") {
@@ -1030,7 +1151,7 @@ async function handle(request: Request): Promise<Response> {
         if (weakPassword(password)) {
           return json(
             { error: t(lang, "passwordTooShort", { n: MIN_PASSWORD }) },
-            request, { "cache-control": "no-store" }, 422,
+            request, noStore, 422,
           );
         }
         const [row] = await sql<Array<{ password_hash: string | null }>>`
@@ -1043,7 +1164,7 @@ async function handle(request: Request): Promise<Response> {
           if (!(await verifyPassword(current, row.password_hash))) {
             return json(
               { error: t(lang, "wrongCurrentPassword") },
-              request, { "cache-control": "no-store" }, 403,
+              request, noStore, 403,
             );
           }
         }
@@ -1062,7 +1183,7 @@ async function handle(request: Request): Promise<Response> {
 
       const email = typeof body.email === "string" ? body.email.trim() : "";
       if (!looksLikeEmail(email)) {
-        return json({ error: t(lang, "notAnEmail") }, request, { "cache-control": "no-store" }, 422);
+        return json({ error: t(lang, "notAnEmail") }, request, noStore, 422);
       }
       const failure = await mailToken(lang, "verify", user.id, email, 24 * 60, (token) => {
         const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
@@ -1080,18 +1201,16 @@ async function handle(request: Request): Promise<Response> {
         };
       });
       // The 429 texts name the cooldown, so they are answered verbatim.
-      if (failure) return json({ error: failure.error }, request, { "cache-control": "no-store" }, failure.status);
-      return json({ ok: true }, request, { "cache-control": "no-store" });
+      if (failure) return json({ error: failure.error }, request, noStore, failure.status);
+      return json({ ok: true }, request, noStore);
     }
 
-    return json({ error: t(lang, "notFound") }, request, { "cache-control": "no-store" }, 404);
+    return json({ error: t(lang, "notFound") }, request, noStore, 404);
   }
 
   // Gemte søgninger (agents-tabellen). Login required everywhere; ownership is the only authorization
   // — no role checks, a "lejer" label grants nothing.
   if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
-    const noStore = { "cache-control": "no-store" };
-
     if (url.pathname === "/api/agents") {
       const listing = request.method === "GET" || request.method === "HEAD";
       if (!listing && request.method !== "POST") {
@@ -1100,9 +1219,10 @@ async function handle(request: Request): Promise<Response> {
       if (!listing && !sameOrigin(request, origin)) {
         return json({ error: t(lang, "badRequest") }, request, noStore, 403);
       }
-      const user = await currentUser(request);
-      if (user?.lang) lang = user.lang;
-      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      const { user } = auth;
+      lang = auth.lang;
 
       if (listing) {
         const rows = await sql<AgentRow[]>`
@@ -1133,15 +1253,9 @@ async function handle(request: Request): Promise<Response> {
       if (!body || typeof body.query !== "string") {
         return json({ error: t(lang, "badRequest") }, request, noStore, 400);
       }
-      // The same URLSearchParams both validates and parses: it strips a leading
-      // "?" where new URL() would keep it as part of the first key, and the two
-      // steps must see identical keys or a rejected spelling could still parse.
-      const submitted = new URLSearchParams(body.query);
-      for (const key of submitted.keys()) {
-        if (!AGENT_QUERY_KEYS.has(key)) {
-          return json({ error: t(lang, "unknownFilter", { key }) }, request, noStore, 422);
-        }
-      }
+      const canonical = canonicalAgentQuery(body.query, request, lang);
+      if (canonical instanceof Response) return canonical;
+      const { query, filters } = canonical;
       const [cap] = await sql<Array<{ n: number }>>`
         SELECT count(*)::int AS n FROM agents WHERE user_id = ${user.id}`;
       if ((cap?.n ?? 0) >= AGENT_CAP) {
@@ -1151,17 +1265,6 @@ async function handle(request: Request): Promise<Response> {
         );
       }
 
-      // Parse → serialize: the stored string is canonical, so the digest job,
-      // the konto chips and the match link all read the same spelling.
-      const filters = parseFilters(new URL(`http://x/?${submitted}`));
-      const query = serializeFilters(filters);
-      // No criteria means every new opslag, every night. The page keeps its
-      // trigger dead until a filter is up; this is the same rule where it
-      // cannot be skipped. Canonical, so a query of nothing but view
-      // preferences lands here too.
-      if (!query) {
-        return json({ error: t(lang, "agentNeedsFilter") }, request, noStore, 422);
-      }
       const givenName = typeof body.name === "string" ? body.name.trim() : "";
       const name = (givenName || defaultAgentName(filters)).slice(0, 120);
       // A search saved with the mail tick off is stored inactive — the same
@@ -1171,30 +1274,18 @@ async function handle(request: Request): Promise<Response> {
 
       const id = newId("a");
       // Everything matching today counts as already seen: the first digest must
-      // only carry what arrives after the agent existed. Direct queryListings
-      // call — the 500-row wire cap lives in parseFilters, not here. The seed
-      // SELECT runs before the transaction (queryListings uses the shared
-      // pool), and both inserts commit together: an agent committed without
-      // its seed would mail the whole backlog as "nye boliger" — and the user,
-      // shown an error, would create a duplicate on top.
-      const seeded = await queryListings({
-        ...filters, includeExpired: false, sort: "newest", offset: 0, limit: 10_000,
-      });
-      const groups = (seeded.listings as Array<{ id: string }>).map((l) => ({ grp: l.id }));
+      // only carry what arrives after the agent existed. The seed SELECT runs
+      // before the transaction (the shared pool), and both inserts commit
+      // together: an agent committed without its seed would mail the whole
+      // backlog as "nye boliger" — and the user, shown an error, would create
+      // a duplicate on top.
+      const groups = await matchingIds({ ...filters, includeExpired: false });
       const agent = await sql.begin(async (tx) => {
         const [row] = await tx<AgentRow[]>`
           INSERT INTO agents (id, user_id, name, query, active, unsubscribe_token)
           VALUES (${id}, ${user.id}, ${name}, ${query}, ${active}, ${randomToken()})
           RETURNING id, name, query, active, created_at, last_run_at`;
-        if (groups.length) {
-          // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify
-          // would double-encode it into a jsonb string. See src/store.ts.
-          await tx`
-            INSERT INTO agent_notified (agent_id, listing_group)
-            SELECT ${id}, v.grp
-            FROM jsonb_to_recordset(${groups}::jsonb) AS v(grp text)
-            ON CONFLICT DO NOTHING`;
-        }
+        await seedNotified(tx, id, groups);
         return row!;
       });
       return json({ agent: agentPayload(agent) }, request, noStore, 201);
@@ -1202,15 +1293,12 @@ async function handle(request: Request): Promise<Response> {
 
     const action = /^\/api\/agents\/([^/]+)\/(toggle|delete|update)$/.exec(url.pathname);
     if (action) {
-      if (request.method !== "POST") {
-        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-      }
-      if (!sameOrigin(request, origin)) {
-        return json({ error: t(lang, "badRequest") }, request, noStore, 403);
-      }
-      const user = await currentUser(request);
-      if (user?.lang) lang = user.lang;
-      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      const { user } = auth;
+      lang = auth.lang;
 
       // The one ownership lookup every branch shares. A foreign id gets the
       // same 404 as a missing one — a 403 would leak that it exists.
@@ -1232,18 +1320,14 @@ async function handle(request: Request): Promise<Response> {
         if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
 
         let query = owned.query;
+        let filters: Filters | null = null;
         // An absent query means "only the name/mail changed" — the stored
         // criteria stay exactly as they were, seed and all.
-        const requery = typeof body.query === "string";
-        if (requery) {
-          const submitted = new URLSearchParams(body.query as string);
-          for (const key of submitted.keys()) {
-            if (!AGENT_QUERY_KEYS.has(key)) {
-              return json({ error: t(lang, "unknownFilter", { key }) }, request, noStore, 422);
-            }
-          }
-          query = serializeFilters(parseFilters(new URL(`http://x/?${submitted}`)));
-          if (!query) return json({ error: t(lang, "agentNeedsFilter") }, request, noStore, 422);
+        if (typeof body.query === "string") {
+          const canonical = canonicalAgentQuery(body.query, request, lang);
+          if (canonical instanceof Response) return canonical;
+          query = canonical.query;
+          filters = canonical.filters;
         }
 
         const givenName = typeof body.name === "string" ? body.name.trim() : "";
@@ -1255,11 +1339,8 @@ async function handle(request: Request): Promise<Response> {
         // matching the NEW query today is therefore marked seen — the same seed
         // the create path lays down, for the same reason. Read outside the
         // transaction, exactly as creation does.
-        const groups = requery && query !== owned.query
-          ? ((await queryListings({
-              ...parseFilters(new URL(`http://x/?${query}`)),
-              includeExpired: false, sort: "newest", offset: 0, limit: 10_000,
-            })).listings as Array<{ id: string }>).map((l) => ({ grp: l.id }))
+        const groups = filters && query !== owned.query
+          ? await matchingIds({ ...filters, includeExpired: false })
           : [];
 
         const agent = await sql.begin(async (tx) => {
@@ -1268,15 +1349,7 @@ async function handle(request: Request): Promise<Response> {
                               active = ${active ?? sql`active`}
             WHERE id = ${id}
             RETURNING id, name, query, active, created_at, last_run_at`;
-          if (groups.length) {
-            // Raw array to ::jsonb — Bun encodes it, and JSON.stringify would
-            // double-encode it into a jsonb string. See src/store.ts.
-            await tx`
-              INSERT INTO agent_notified (agent_id, listing_group)
-              SELECT ${id}, v.grp
-              FROM jsonb_to_recordset(${groups}::jsonb) AS v(grp text)
-              ON CONFLICT DO NOTHING`;
-          }
+          await seedNotified(tx, id, groups);
           return row!;
         });
         return json({ agent: agentPayload(agent) }, request, noStore);
@@ -1317,8 +1390,6 @@ async function handle(request: Request): Promise<Response> {
   //
   // Every one of these UPDATEs sets updated_at = now() (the ETag basis).
   if (url.pathname === "/api/mine" || url.pathname.startsWith("/api/mine/")) {
-    const noStore = { "cache-control": "no-store" };
-
     if (url.pathname === "/api/mine") {
       const listing = request.method === "GET" || request.method === "HEAD";
       if (!listing && request.method !== "POST") {
@@ -1327,9 +1398,10 @@ async function handle(request: Request): Promise<Response> {
       if (!listing && !sameOrigin(request, origin)) {
         return json({ error: t(lang, "badRequest") }, request, noStore, 403);
       }
-      const user = await currentUser(request);
-      if (user?.lang) lang = user.lang;
-      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      const { user } = auth;
+      lang = auth.lang;
 
       if (listing) {
         return json({ listings: await listOwnListings(user.id) }, request, noStore);
@@ -1378,9 +1450,10 @@ async function handle(request: Request): Promise<Response> {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
       }
-      const user = await currentUser(request);
-      if (user?.lang) lang = user.lang;
-      if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      const { user } = auth;
+      lang = auth.lang;
       const owned = await ownListing(id, user.id);
       if (!owned) return json({ error: t(lang, "notFound") }, request, noStore, 404);
       const detail = await ownerListingById(id);
@@ -1388,15 +1461,13 @@ async function handle(request: Request): Promise<Response> {
       return json(detail, request, noStore);
     }
 
-    if (request.method !== "POST") {
-      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-    }
-    if (!sameOrigin(request, origin)) {
-      return json({ error: t(lang, "badRequest") }, request, noStore, 403);
-    }
-    const user = await currentUser(request);
-    if (user?.lang) lang = user.lang;
-    if (!user) return json({ error: t(lang, "mustBeLoggedIn") }, request, noStore, 401);
+    const guard = postGuard(request, origin, lang);
+
+    if (guard) return guard;
+    const auth = await requireUser(request, lang);
+    if (auth instanceof Response) return auth;
+    const { user } = auth;
+    lang = auth.lang;
     // The one ownership lookup every branch shares. A foreign id gets the
     // same 404 as a missing one — a 403 would leak that it exists.
     const owned = await ownListing(id, user.id);
@@ -1664,8 +1735,6 @@ async function handle(request: Request): Promise<Response> {
   // The groups behind the site, and the suggestion box on the same page. Above
   // the global guard because the suggestion is a POST.
   if (url.pathname === "/api/grupper" || url.pathname === "/api/grupper/forslag") {
-    const noStore = { "cache-control": "no-store" };
-
     if (url.pathname === "/api/grupper") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
@@ -1693,20 +1762,14 @@ async function handle(request: Request): Promise<Response> {
       );
     }
 
-    if (request.method !== "POST") {
-      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-    }
-    if (!sameOrigin(request, origin)) {
-      return json({ error: t(lang, "badRequest") }, request, noStore, 403);
-    }
+    const guard = postGuard(request, origin, lang);
+
+    if (guard) return guard;
     const body = await jsonBody(request);
     if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
     const suggested = facebookGroupUrl(typeof body.url === "string" ? body.url : "");
     if (!suggested) {
-      return json(
-        { error: "Det ligner ikke et link til en Facebook-gruppe. Kopiér adressen fra gruppens forside" },
-        request, noStore, 422,
-      );
+      return json({ error: t(lang, "notAGroupLink") }, request, noStore, 422);
     }
     const note = (typeof body.note === "string" ? body.note : "").trim().slice(0, 500);
     // Never keyed on the IP — Cloudflare appends to X-Forwarded-For and the
@@ -1734,13 +1797,8 @@ async function handle(request: Request): Promise<Response> {
   // rarely the person with an account. Above the global guard because it is a
   // POST.
   if (url.pathname === "/api/rapport") {
-    const noStore = { "cache-control": "no-store" };
-    if (request.method !== "POST") {
-      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
-    }
-    if (!sameOrigin(request, origin)) {
-      return json({ error: t(lang, "badRequest") }, request, noStore, 403);
-    }
+    const guard = postGuard(request, origin, lang);
+    if (guard) return guard;
     const body = await jsonBody(request);
     if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
     // Length-bounded before it becomes a brake key. The counter is an in-process
@@ -1847,9 +1905,9 @@ async function handle(request: Request): Promise<Response> {
     // response to an unreachable database — so this reports the query, not uptime.
     try {
       const [row] = await sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM listings`;
-      return json({ ok: true, listings: row?.n ?? 0 }, request, { "cache-control": "no-store" });
+      return json({ ok: true, listings: row?.n ?? 0 }, request, noStore);
     } catch (error) {
-      return json({ ok: false, error: describe(error) }, request, { "cache-control": "no-store" }, 503);
+      return json({ ok: false, error: describe(error) }, request, noStore, 503);
     }
   }
 
@@ -1898,12 +1956,12 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname.startsWith("/api/listing/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/listing/".length));
     const listing = id ? await listingById(id) : null;
-    if (!listing) return json({ error: t(lang, "listingNotFound") }, request, { "cache-control": "no-store" }, 404);
+    if (!listing) return json({ error: t(lang, "listingNotFound") }, request, noStore, 404);
     // A manual listing that is no longer live answers a tombstone, so the
     // detail page can say "sandsynligvis udlejet" instead of the generic
     // missing-post line. Still a 404: the listing is not publicly there.
     if ("inactive" in listing) {
-      return json({ error: t(lang, "listingInactive"), inactive: true }, request, { "cache-control": "no-store" }, 404);
+      return json({ error: t(lang, "listingInactive"), inactive: true }, request, noStore, 404);
     }
     return json(listing, request, { "cache-control": "public, max-age=60" });
   }
@@ -1965,25 +2023,25 @@ const server = Bun.serve({
     // got as far as looking the user up.
     const lang = acceptLang(request.headers.get("accept-language"));
     try {
-      return await handle(request);
+      return secure(await handle(request));
     } catch (error) {
       // argon2id holds 19 MB per call, so the credential routes refuse rather
       // than queue once a few are in flight. Caught here so all five of them
       // share one answer.
       if (error === PASSWORD_BUSY) {
-        return json({ error: t(lang, "busy") }, request, { "cache-control": "no-store" }, 429);
+        return secure(json({ error: t(lang, "busy") }, request, noStore, 429));
       }
       // A malformed filter or a dropped connection costs one request, not the process.
       console.error(`[web] ${request.method} ${new URL(request.url).pathname}: ${describe(error)}`);
-      return json({ error: t(lang, "serverError") }, request, { "cache-control": "no-store" }, 500);
+      return secure(json({ error: t(lang, "serverError") }, request, noStore, 500));
     }
   },
   error(error) {
     console.error(`[web] ${describe(error)}`);
-    return new Response(JSON.stringify({ error: t("da", "serverError") }), {
+    return secure(new Response(JSON.stringify({ error: t("da", "serverError") }), {
       status: 500,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-    });
+    }));
   },
 });
 

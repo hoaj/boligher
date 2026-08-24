@@ -4,6 +4,11 @@ import { NEIGHBORHOODS, type ExtractedListing, type Neighborhood } from "./schem
  * Kommune per neighborhood, so "everything in Københavns Kommune" is one
  * filter. Keyed on the enum value rather than a display string — the previous
  * project kept two key conventions for the same map and it caused bugs.
+ * Only the entries that differ from the neighborhood itself: the lookup falls
+ * back to the neighborhood, so Frederiksberg needs no row.
+ * Mirrored as KOMMUNE_OF in public/index.html, where the filter groups the
+ * område list by kommune — a new entry here needs the same entry there, or the
+ * filter shows the område under the wrong kommune.
  */
 const KOMMUNE: Partial<Record<Neighborhood, string>> = {
   "Indre By": "København", Christianshavn: "København", Vesterbro: "København",
@@ -11,9 +16,12 @@ const KOMMUNE: Partial<Record<Neighborhood, string>> = {
   "Bispebjerg / Nordvest": "København", "Brønshøj-Husum": "København",
   "Vanløse": "København", Valby: "København", Sydhavn: "København",
   Amager: "København", "Islands Brygge": "København", "Ørestad": "København",
-  Frederiksberg: "Frederiksberg", Hellerup: "Gentofte", Gentofte: "Gentofte",
-  Skovlunde: "Ballerup", Ballerup: "Ballerup",
+  Hellerup: "Gentofte", Skovlunde: "Ballerup",
 };
+
+/** The same lookup for a single name — the `kommune=` filter expands through it. */
+export const kommuneFor = (neighborhood: Neighborhood): string =>
+  KOMMUNE[neighborhood] ?? neighborhood;
 
 /**
  * Neighborhoods we consider "greater Copenhagen" for the in-scope gate.
@@ -378,15 +386,28 @@ const TITLE_KIND: Record<Dwelling, string> = {
   kollegium: "Kollegium", kolonihave: "Kolonihavehus", unknown: "Lejemål",
 };
 
-export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknown"): string {
-  const raw = (listing.title ?? "")
+/**
+ * The normalisation titleFor() applies before judging a title. Exported so
+ * manual-listing validation enforces the exact same rule — a title that
+ * validates there is one titleFor() keeps verbatim.
+ */
+export function normalizeTitle(raw: string): string {
+  return raw
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^[^\p{Letter}\p{Number}]+/u, "");
-  const letters = raw.replace(/[^\p{Letter}]/gu, "");
-  const shouted = letters.length > 6 && letters === letters.toUpperCase();
+}
+
+/** ALL-CAPS test shared with manual-listing validation, same reason as above. */
+export function isShouted(title: string): boolean {
+  const letters = title.replace(/[^\p{Letter}]/gu, "");
+  return letters.length > 6 && letters === letters.toUpperCase();
+}
+
+export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknown"): string {
+  const raw = normalizeTitle(listing.title ?? "");
   const usable =
-    raw.length >= 12 && raw.length <= 90 && !shouted && !/^unknown$/i.test(raw);
+    raw.length >= 12 && raw.length <= 90 && !isShouted(raw) && !/^unknown$/i.test(raw);
   if (usable) return raw;
 
   const kind = listing.record_type === "home_offer" ? TITLE_KIND[dwelling] : "Værelse";

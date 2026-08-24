@@ -89,7 +89,7 @@
     align-items: center; justify-content: center;
     min-width: 44px; height: 32px; padding: 0;
     border: 0; background: none; color: var(--muted);
-    font: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+    font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
   }
   .burger:hover,
   .burger[aria-expanded="true"] { color: var(--ink); }
@@ -248,24 +248,26 @@
   .glist li:nth-child(2) .sk { max-width: 44%; }
   .glist li:nth-child(3) .sk { max-width: 53%; }
 
-  /* <details>, not a JS toggle: the platform brings the open state, the
-     keyboard and the accessible name, and three rows are enough to say what
-     the list is. */
-  .more > summary {
+  /* A button after the rows it reveals, not a <details>: a summary must be
+     the details' first child, so an open list left "Vis færre" standing
+     between row 3 and row 4. The button keeps DOM and visual order the same —
+     the toggle always follows the last visible row. */
+  .more {
     display: flex; align-items: center; justify-content: center;
+    width: 100%;
     /* A row's own height, so the fourth placeholder below can stand in for it
        and the card does not grow under the reader when the list lands. */
     min-height: 58px; padding: 8px 14px;
-    border-top: 1px solid var(--line);
-    color: var(--accent); font-size: 13px; font-weight: 600;
-    list-style: none; cursor: pointer;
+    border: 0; border-top: 1px solid var(--line);
+    background: none;
+    color: var(--accent); font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
   }
-  .more > summary::-webkit-details-marker { display: none; }
   @media (hover: hover) {
-    .more > summary:hover { background: var(--accent-soft); }
+    .more:hover { background: var(--accent-soft); }
   }
-  .more[open] .more-show { display: none; }
-  .more:not([open]) .more-hide { display: none; }
+  .more[aria-expanded="true"] .more-show { display: none; }
+  .more[aria-expanded="false"] .more-hide { display: none; }
 
   /* The one green box on the page, because it is the one thing the page asks
      the reader for. Accent, not ochre: a control, never a claim about a lejemål. */
@@ -582,29 +584,33 @@
     return item;
   }
 
-  /* Three rows and a disclosure: the list is the footnote to the two numbers
+  /* Three rows and a toggle: the list is the footnote to the two numbers
      above it, not the reason anyone opened the page. With one group over the
-     limit the disclosure would hide a single row behind a click, so it is only
-     built when it saves the reader more than it costs. */
+     limit the toggle would hide a single row behind a click, so it is only
+     built when it saves the reader more than it costs. One list and a button
+     below it, so "Vis færre" follows the last row instead of standing where
+     "Vis alle" stood, in the middle of the opened list. */
   const COLLAPSE_AFTER = 3;
 
   function renderGroups(groups, list, card) {
     list.setAttribute("aria-busy", "false");
-    if (groups.length <= COLLAPSE_AFTER + 1) {
-      list.replaceChildren(...groups.map(groupRow));
-      return;
-    }
-    list.replaceChildren(...groups.slice(0, COLLAPSE_AFTER).map(groupRow));
-    const more = el("details", "more");
-    const summary = document.createElement("summary");
+    list.replaceChildren(...groups.map(groupRow));
+    if (groups.length <= COLLAPSE_AFTER + 1) return;
+    const rest = [...list.children].slice(COLLAPSE_AFTER);
+    for (const item of rest) item.hidden = true;
+    const more = el("button", "more");
+    more.type = "button";
+    more.setAttribute("aria-expanded", "false");
     const show = el("span", "more-show");
     show.textContent = t("showAll");
     const hide = el("span", "more-hide");
     hide.textContent = t("showFewer");
-    summary.append(show, hide);
-    const rest = el("ul", "glist");
-    rest.append(...groups.slice(COLLAPSE_AFTER).map(groupRow));
-    more.append(summary, rest);
+    more.append(show, hide);
+    more.addEventListener("click", () => {
+      const open = more.getAttribute("aria-expanded") !== "true";
+      more.setAttribute("aria-expanded", String(open));
+      for (const item of rest) item.hidden = !open;
+    });
     card.append(more);
   }
 

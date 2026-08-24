@@ -1,3 +1,5 @@
+import { BLOCKED_DOMAINS } from "./config";
+import { sha256Hex } from "./runner";
 import type { FacebookGroupPost } from "./types";
 
 /**
@@ -6,15 +8,6 @@ import type { FacebookGroupPost } from "./types";
  * listing, so short posts fall back to being unique per post id.
  */
 const MIN_HASH_LENGTH = 100;
-
-/**
- * Domains whose presence disqualifies a post outright. These are referral sites
- * that repost other people's homes behind their own funnel: the post is an ad
- * for the funnel, the rent is bait, and the reader who clicks never reaches a
- * landlord. Matching on the domain and not the bare word is deliberate -
- * "boligskift" is ordinary Danish for moving house.
- */
-const BLOCKED_DOMAINS = ["boligskift.dk"];
 
 const BLOCKED_RE = new RegExp(
   `(?:^|[^a-z0-9-])(?:${BLOCKED_DOMAINS.map((d) => d.replaceAll(".", "\\.")).join("|")})(?![a-z0-9-])`,
@@ -86,6 +79,5 @@ export function contentHash(post: FacebookGroupPost): string {
   if (normalized.length < MIN_HASH_LENGTH) {
     return `post:${post.id ?? post.url ?? normalized}`;
   }
-  const digest = new Bun.CryptoHasher("sha256").update(normalized).digest("hex");
-  return `text:${digest}`;
+  return `text:${sha256Hex(normalized)}`;
 }

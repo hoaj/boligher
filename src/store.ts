@@ -1,15 +1,18 @@
 import { sql } from "./db/pg";
 import { contentHash, linksToBlockedDomain, normalizeText, resolveListedAt, resolveText } from "./dedup";
+import { sha256Hex } from "./runner";
 import { SCHEMA_VERSION } from "./schema";
 import {
   AUTHOR_SIMILARITY_THRESHOLD,
   SIMILARITY_THRESHOLD,
   UnionFind,
+  containedRewrite,
   jaccard,
   numericFingerprint,
-  sameSet,
   sameByNumbers,
+  sameSet,
   shingles,
+  stripNumericDates,
   wordSet,
 } from "./similarity";
 import type { FacebookGroupPost } from "./types";
@@ -216,7 +219,10 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
       author: row.author_id,
       grams: shingles(normalized),
       words: wordSet(normalized),
-      nums: numericFingerprint(normalized),
+      // Numeric dates are stripped from the raw text: after normalization
+      // they are indistinguishable from a real number the fingerprint must
+      // keep. See NUMERIC_DATE in similarity.ts.
+      nums: numericFingerprint(normalizeText(stripNumericDates(row.text))),
     });
   }
 
@@ -231,10 +237,22 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
     }
   }
 
+  // A short draft rewritten with interleaved words shares NO shingle with its
+  // rewrite, so the shingle index never proposes the pair and the same-author
+  // gate below never runs on it — the Vesterbro case. Same-author posts are
+  // always candidates; the gates still decide.
+  const byAuthor = new Map<string, string[]>();
+  for (const [id, { author }] of prints) {
+    if (author === null) continue;
+    const bucket = byAuthor.get(author);
+    if (bucket) bucket.push(id);
+    else byAuthor.set(author, [id]);
+  }
+
   const compared = new Set<string>();
   const windowMs = WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
-  for (const bucket of index.values()) {
+  for (const bucket of [...index.values(), ...byAuthor.values()]) {
     if (bucket.length < 2) continue;
     for (let i = 0; i < bucket.length; i++) {
       for (let j = i + 1; j < bucket.length; j++) {
@@ -255,40 +273,28 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
         // fail the shingle bar on a single edited word. Word overlap plus an
         // unchanged numeric fingerprint separates that from the same author's
         // agency template, where the differing number *is* the listing.
+        // Containment catches the draft⊂rewrite shape word Jaccard cannot: a
+        // short first version reposted with lines added scores well under the
+        // bar on the additions alone. The unchanged fingerprint stays the
+        // guard either way.
         if (
           pa.author !== null &&
           pa.author === pb.author &&
-          jaccard(pa.words, pb.words) >= AUTHOR_SIMILARITY_THRESHOLD &&
-          sameSet(pa.nums, pb.nums)
+          sameSet(pa.nums, pb.nums) &&
+          (jaccard(pa.words, pb.words) >= AUTHOR_SIMILARITY_THRESHOLD ||
+            containedRewrite(pa.words, pb.words))
         ) {
           uf.union(a, b);
         }
-      }
-    }
-  }
-
-  // The shingle index above can never bring a translation together: the Danish
-  // and English copies of one listing share no 5-gram, so they land in no
-  // common bucket and are never compared at all. Author is the only index that
-  // survives a rewrite, and it is cheap — one author's posts inside the window
-  // are a handful.
-  const byAuthor = new Map<string, string[]>();
-  for (const [id, { author }] of prints) {
-    if (author === null) continue;
-    const bucket = byAuthor.get(author);
-    if (bucket) bucket.push(id);
-    else byAuthor.set(author, [id]);
-  }
-  for (const bucket of byAuthor.values()) {
-    for (let i = 0; i < bucket.length; i++) {
-      for (let j = i + 1; j < bucket.length; j++) {
-        const a = bucket[i]!;
-        const b = bucket[j]!;
-        if (uf.find(a) === uf.find(b)) continue;
-        const pa = prints.get(a)!;
-        const pb = prints.get(b)!;
-        if (Math.abs(pa.at - pb.at) > windowMs) continue;
-        if (sameByNumbers(pa.nums, pb.nums)) uf.union(a, b);
+        // A translation shares neither words nor shingles with itself: the
+        // Danish and English copies of the Nordhavn flat score 0.07 on words
+        // and exactly 0.00 on 5-grams, so both gates above are blind to it
+        // however they are tuned. The numbers survive being translated;
+        // sameByNumbers() decides when there are enough of them to mean
+        // anything. Union on an already-joined pair is a no-op.
+        if (pa.author !== null && pa.author === pb.author && sameByNumbers(pa.nums, pb.nums)) {
+          uf.union(a, b);
+        }
       }
     }
   }
@@ -520,7 +526,7 @@ export async function setWatermark(
 
 /** Identity of the text an extraction was made from; half a sha256 is plenty. */
 export function textHash(text: string): string {
-  return new Bun.CryptoHasher("sha256").update(text).digest("hex").slice(0, 32);
+  return sha256Hex(text, 32);
 }
 
 /**
@@ -593,16 +599,33 @@ export async function beginIngestRun(startedAt: Date): Promise<void> {
 }
 
 /** Per-group outcome of one run — cost and yield per group per day. */
+/**
+ * The newest successful runs for one group, newest first — what the ingest
+ * backoff reads to decide whether this cycle is worth paying for. Failed runs
+ * are excluded: an error says nothing about whether the group was empty.
+ */
+export async function recentGroupRuns(
+  groupUrl: string,
+  limit: number,
+): Promise<Array<{ runStartedAt: Date; fetched: number; markers: number }>> {
+  const rows = await sql<Array<{ run_started_at: Date; fetched: number; markers: number }>>`
+    SELECT run_started_at, fetched, markers FROM ingest_group_runs
+    WHERE group_url = ${groupUrl} AND ok
+    ORDER BY run_started_at DESC LIMIT ${limit}`;
+  return rows.map((r) => ({ runStartedAt: r.run_started_at, fetched: r.fetched, markers: r.markers }));
+}
+
 export async function recordGroupRun(entry: {
   runStartedAt: Date;
   groupUrl: string;
   ok: boolean;
   fetched: number;
   newPosts: number;
+  markers?: number;
   error?: string;
 }): Promise<void> {
   await sql`
-    INSERT INTO ingest_group_runs (run_started_at, group_url, ok, fetched, new_posts, error)
+    INSERT INTO ingest_group_runs (run_started_at, group_url, ok, fetched, new_posts, markers, error)
     VALUES (${entry.runStartedAt}, ${entry.groupUrl}, ${entry.ok}, ${entry.fetched},
-            ${entry.newPosts}, ${entry.error ?? null})`;
+            ${entry.newPosts}, ${entry.markers ?? 0}, ${entry.error ?? null})`;
 }

@@ -40,6 +40,22 @@ run fee cycles/day × 10 groups × $0.001 × 365           = $3.65/yr per cycle
 **One extra daily cycle across all 10 groups costs $3.65/yr.** That is the whole
 model. Everything below is arithmetic on that number.
 
+**The base term hides a second cadence-scaled cost: empty-run markers.** A run
+whose window holds nothing new still returns one dataset item — `{"error":
+"no_items"}` — and Apify bills it at the full $0.005 post rate (verified against
+`usageTotalUsd` per run, 2026-08-21: a marker-only run costs $0.006). One marker
+per quiet (group, cycle) pair means an extra daily cycle adds up to 10 markers a
+day, ~$18/yr — five times the run fee the model names. Measured 19–21 Aug, the
+markers are 63–83 of the daily billed items, roughly $130/yr of the bill.
+Genuine re-buys of known posts are zero (measured 19–21 Aug: 1 post in three
+days). Any cadence arithmetic must count $0.006, not $0.001, as the price of a
+quiet cycle per group. Since 2026-08-21 `ingest_group_runs` carries them in
+their own `markers` column and `fetched` holds only real posts (backfilled from
+Apify's run archive), so the admin funnel's Hentet is honest and the price
+formula reads `fetched + markers`. What can and cannot be done about the
+markers is written out in "The marker bill, and every exit that was checked"
+below; the answer that shipped is the empty-streak backoff.
+
 There is no re-bill term any more. `FLOOR_MS` was 20 minutes until 2026-08-18
 and re-bought the ~6 minutes between itself and the actor's visibility horizon,
 about $0.93/yr per daily cycle; at zero the window opens at the watermark and
@@ -116,6 +132,76 @@ and a tenth group makes run fees larger for the flat schedule too:
 Flat 90 min is cheaper, fresher and simpler. **Tiering is dominated at every
 budget we can actually afford.** It would only start to pay if the run fee rose
 or the group count grew several times over.
+
+**Caveat, 2026-08-21: the arithmetic above prices a quiet cycle at $0.001 and
+that number is wrong** — the no_items marker makes it $0.006 (see the cost
+model). That does not resurrect the interval table: what shipped instead is the
+empty-streak backoff below, which is tiering driven by the run log rather than
+by configuration, with no table and no modulo test.
+
+## The marker bill, and every exit that was checked
+
+The problem, precisely: **31% of billed items are not posts.** A run whose
+window holds nothing new returns exactly one `{"error": "no_items"}` item and
+the actor charges its "post" event for it — $0.005, same as a real post —
+measured over 48 h on 2026-08-21: 519 billed items = 355 real posts + 163
+markers + 1 textless. At 16 cycles × 10 groups that is 63–83 markers a day,
+roughly $130–150/yr, and the four quiet groups (empty in 10–11 of 16 cycles)
+produce most of them. Every exit was explored the same day; keep this list so
+nobody re-walks the dead ends:
+
+- **An actor input that suppresses the marker: does not exist.** The input
+  schema holds startUrls, resultsLimit, viewOption, search fields and
+  onlyPostsNewerThan — nothing else. Checked against the live build.
+- **Complaining to Apify: sanctioned, not a bug.** Apify's own pay-per-event
+  documentation tells actor developers to push an error item for an empty
+  search *and charge for it*, "to prevent users running your Actor for free" —
+  the run did spend resources discovering the emptiness. A polite ask for a
+  cheaper error-item tier costs nothing but expect "working as intended".
+- **Another actor: nothing wins.** Every Facebook-group actor in the store is
+  pay-per-event (checked all 22). The only candidate that beats the current
+  bill is memo23 ($0.0015/post, but $0.008/start — 8× ours) and only when all
+  10 groups share one run per cycle, ~$210/yr — paid for with a different
+  output schema (the whole dedup/bump layer is built on the current one), a
+  shared date filter that re-buys the overlap every cycle, and an actor with
+  2% of the user base. Judged not worth the migration risk for ~$120/yr.
+- **Batching our 10 groups into one run of the current actor: dead.**
+  `onlyPostsNewerThan` is one value per run, and the group watermarks are days
+  apart — the window would open at the oldest watermark and re-buy every post
+  after it, every cycle, for every busier group in the batch. That is the
+  `watermark − 6h` disease with a new name.
+
+**What shipped: the empty-streak backoff** (`backoffDecision` in
+`src/jobs/ingest.ts`). A group whose last 3 successful runs were all
+marker-only is asked every 2 hours instead of every cycle; at 6 straight empty
+runs, every 4 hours. The streak is read from `ingest_group_runs` (a failed run
+neither counts nor resets; a skipped cycle writes no row, so the streak stands
+until a real run settles it), the first real post resets everything, and the
+watermark is untouched by a skip — the next run's window still opens at
+watermark + 1s, so a post in a resting group is delayed, never lost. The price
+is that the quiet groups' 4-9 posts/day can wait up to 2-4 h instead of 1 h.
+The knobs (3 -> 2 h, 6 -> 4 h, 10 min slack) live in `backoffRestMs` with the
+reasoning; the `[done]` line prints `N grupper hviler`, and a cycle where every
+group runs prints nothing new.
+
+**Measured after three days, and it saves a fifth of what was predicted.**
+Cycles now log 7-9 group runs instead of 10 — the mechanism does exactly what
+it says — but markers only fell from ~82/day to ~70/day: **~$22/yr, not the
+$60-90/yr estimated when it was written.** The estimate assumed a quiet group's
+empty cycles arrive in long consecutive runs. They do not. Of 204 empty runs in
+the three days after it shipped, **81 (40%) were the first empty run after a
+run that found posts** — a streak rule can never avoid those, because running
+is how the emptiness is discovered — and every streak that does form pays its
+first three markers before the rest begins. The four quiet groups each still
+buy ~24 markers per three days, against 30-37 before.
+
+Do not "fix" this by dropping the threshold to 1 or 2 without doing the
+arithmetic first: at threshold 1 every group rests after any single empty
+cycle, which is a 2-hour cadence for the whole site on the days the corpus is
+slow, and the 40% first-empty term survives regardless. The remaining marker
+bill (~$130/yr, minus this) is best read as the standing price of asking ten
+groups sixteen times a day whether anything is new — the honest lever on it is
+dropping a group, which the admin funnel's Tomme column now prices.
 
 ## Before dropping below one hour
 

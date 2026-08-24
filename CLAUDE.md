@@ -236,13 +236,17 @@ Signup answers 409 when the address already has an account, which does confirm
 that the account exists. Deliberate: an immediate "du har allerede en konto"
 beats hiding a fact this site does not treat as secret.
 
-**A post that links to a blocked domain is refused at the door, not filtered
-later.** `linksToBlockedDomain()` in `src/dedup.ts` holds the list (today:
-`boligskift.dk` — a referral site that reposts other people's homes behind its
-own funnel) and `upsertPosts` drops the post before it ever reaches `posts`. That
-placement is the whole point: no row means no image download — `storePostImages`
-checks for the parent row before it fetches bytes — no model call, no cluster
-slot, and nothing downstream that has to remember to exclude it.
+**A post that links to a blocked domain is refused at the door AND purged from
+the archive — one list, `BLOCKED_DOMAINS` in `src/config.ts`, drives both.**
+`linksToBlockedDomain()` in `src/dedup.ts` is the one predicate: `upsertPosts`
+drops a new post before it ever reaches `posts` (no row means no image
+download — `storePostImages` checks for the parent row before it fetches
+bytes — no model call, no cluster slot, and nothing downstream that has to
+remember to exclude it), and `purgeBlockedPosts()` in `src/images.ts` applies
+the same verdict to already-stored rows every ingest, so adding a domain also
+cleans the archive on the next cycle, S3 photos included. The purge's SQL is
+only a coarse prefilter; the decision is the shared function, so the two paths
+cannot drift apart.
 
 Three things the check gets right and a naive one would not. It searches the
 **whole payload, not the body text**: of the 17 such posts in the corpus all 17
@@ -252,8 +256,11 @@ people — without that, a stranger could delete an honest post from the site by
 commenting a referral link under it. And it matches the **domain, not the word**:
 `boligskift` is ordinary Danish for moving house, so a bare substring test would
 have eaten real posts. Validated against the full corpus: 17/17 caught, 0 false
-positives in the other 1646. Adding a domain is one entry in `BLOCKED_DOMAINS`;
-posts already stored are removed separately, since the gate only sees new ones.
+positives in the other 1646. A fourth learned later: the whole-payload search
+also covers `ocrText` — one findroommate.dk post carried the domain only in
+Facebook's OCR of its own photos, screenshots of the aggregator, never in link
+or body. Adding a domain is one entry in `BLOCKED_DOMAINS`; the purge removes
+what is already stored on the next ingest.
 
 **Manual (landlord) listings must never re-enter the ingest pipeline.** They
 share `posts`/`listings` with the scraper and are protected only by the
@@ -303,6 +310,19 @@ Renaming or re-keying a filter parameter silently changes what every stored
 agent matches; keep `serializeFilters` the exact inverse of `parseFilters` for
 the matching fields.
 
+**A kommune is stored as ONE `kommune=` value and expanded at query time.**
+`kommuneFor()` in `src/derive.ts` is the one map; `listingWhere()` turns
+`kommune=København` into its 14 member områder in the WHERE clause, so a gemt
+søgning on the kommune starts matching a new bydel the day `NEIGHBORHOODS`
+gains one — which a stored list of `neighborhood=` values never could. Two
+consequences. The panel writes `kommune=` only for a kommune that HAS several
+områder; a single-område kommune stays a plain `neighborhood=` tick, which is
+the spelling every old link and stored agent already carries, so nothing had to
+be migrated. And the two spellings are one axis everywhere they are read
+together: one `RELAX_GROUPS` entry, one pill, one `isActive` case — split, the
+empty state would offer to clear the place filter twice. `KOMMUNE_OF` in
+`public/index.html` mirrors the map for the grouping; a new entry needs both.
+
 **A row in `agents` is a "gemt søgning" everywhere the user can see it**, and
 `agents.active` is only whether it also mails — not whether it exists. The two
 were one product from the start (the same stored query the digest reads is the
@@ -318,6 +338,18 @@ auto-touch the column, so a forgotten touch means an approve or deactivate
 that never busts the `/api/listings` cache.
 
 ## Behaviour that looks like a bug but is not
+
+**A quiet group is not fetched every cycle, on purpose.** An empty Apify run
+still bills a no_items marker at the full post rate ($0.006 per quiet group per
+cycle, ~$130/yr — the whole story is in `CADENCE.md`), so `backoffDecision` in
+`src/jobs/ingest.ts` rests a group after 3 straight marker-only runs (every
+2 h) and deeper after 6 (every 4 h). Consequences that look wrong but are not:
+a healthy cycle can log fewer than 10 groups and print "N grupper hviler" in
+`[done]`; a resting group writes no `ingest_group_runs` row, so its admin
+status and last-run age go stale by up to 4 h; and a post in a quiet group can
+be up to 4 h old before it appears. The first real post resets the group to
+hourly, and a skip never touches the watermark, so nothing is lost — only
+delayed.
 
 **`includeUnknown` defaults to true and must stay that way.** With LLM
 extraction, "the post doesn't say" is the most common value for half the fields.
@@ -347,21 +379,23 @@ See layer 4 in `ARCHITECTURE.md` and `numericFingerprint` in `src/similarity.ts`
 
 **A translated repost shares no words with itself, so the numbers are the only
 handle.** One author posted the Nordhavn flat in Danish and again in English 24
-minutes later: word overlap 0.07, 5-gram overlap exactly zero — which also
-means the shingle index never put the pair in a bucket, so no rule could have
-fired however it was tuned. `sameByNumbers()` gets its own author-keyed pass in
-`clusterListings()` for that reason. Two guards are what keep it from hiding
-honest homes behind each other, and both were measured rather than guessed. The
-fingerprint must hold **at least 8 distinct numbers**: an agency's room ads
-carry six or seven and every ad then matches every other, so seven admits "Rent
-a Room Copenhagen" reposting a dozen different rooms at one price. And it
-matches on **overlap ≥ 0.7, not equality** — whoever retyped the Nordhavn ad
-wrote the deposit as 36.500 in Danish and 36.250 in English. Over 120 days,
-1847 same-author pairs inside the window, 14 clear the bar and all 14 are the
-same home twice (three DA/EN translations, two rewrites, one bare link repost).
-A wrong merge here does not delete anything — both `posts` rows survive and only
-share a `listing_group` — but it does hide one home behind another, which is why
-the floor is a count and not a taste.
+minutes later: word overlap 0.07, 5-gram overlap exactly **zero**. Both
+same-author gates read words, so neither could have fired however it was tuned
+— `sameByNumbers()` is a third clause beside them, on the author index the
+Vesterbro case already built. Two guards keep it from hiding honest homes
+behind each other, and both were measured rather than guessed. The fingerprint
+must hold **at least 8 distinct numbers**: an agency's room ads carry six or
+seven and every ad then matches every other, so at six "Rent a Room Copenhagen"
+floods in with a dozen different rooms at one price. And it matches on
+**overlap ≥ 0.7, not equality**, so `sameSet()` cannot be reused here — whoever
+retyped the Nordhavn ad wrote the deposit as 36.500 in Danish and 36.250 in
+English. Measured over 120 days: of the 738 same-author pairs the older rules
+leave unmerged, 10 clear this bar across 4 authors and all 10 are the same home
+posted twice (one translation, two rewrites, one bare link repost). Seven was
+also clean; the floor sits at eight to keep a step of margin from six, where it
+is not. A wrong merge here deletes nothing — both `posts` rows survive and only
+share a `listing_group` — but it hides one home behind another, which is why
+the floor is a measured count and not a taste.
 
 One consequence to know: the merged cluster extracts its **newest** copy, so a
 Danish listing whose English translation was posted last is served in English.
@@ -495,9 +529,12 @@ behind the log would put five days of cost over seven days of homes and read
 first day, and the foot names that date. The funnel columns beside them keep the
 whole period on purpose: they are counts, not money. Once the log is older than
 any period the page offers, the clamp is a no-op forever. The price itself is
-`fetched × ACTOR_USD_PER_POST + runs × ACTOR_USD_PER_RUN`: leave the run fee out
-and a group that fetches three posts a day looks half price, because at twelve
-cycles the fee is the larger half of its bill.
+`(fetched + markers) × ACTOR_USD_PER_POST + runs × ACTOR_USD_PER_RUN`, where
+`markers` are the billed no_items items from empty runs — `fetched` holds only
+real posts since 2026-08-21, so a price computed from it alone underpays every
+quiet group. Leave the run fee out and a group that fetches three posts a day
+looks half price, because at twelve cycles the fee is the larger half of its
+bill.
 
 ## Adding a data point to a post
 
@@ -575,6 +612,18 @@ calls, not 339. The whole corpus only ever gets re-extracted by a deliberate
 it as `null`, `derive.ts` falls back, and the next natural re-extraction fills it
 in. Say in the report which posts you verified on and what the rest of the
 corpus therefore still lacks.
+
+**Never backfill history on your own initiative — for prompt changes or
+anything else.** Stated as a standing order by the user, 2026-08-21. The
+architecture already makes backfills pointless in the common cases: a prompt or
+schema change reaches new posts at the next ingest, a derive change is `bun run
+rederive` (free, whole corpus), a new field reads NULL on old rows, and the
+listing corpus turns over in `FRESH_DAYS` anyway — history corrects itself by
+aging out. The one backfill that has happened (splitting no_items markers out
+of `ingest_group_runs.fetched`, 2026-08-21) targeted an append-only operational
+log that never expires, and even that only ran because the user had asked for
+the historic numbers to be made correct. Default to forward-only; if a backfill
+ever seems warranted, name it as a question and wait.
 
 ## Commands
 

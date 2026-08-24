@@ -19,6 +19,26 @@ export function wordSet(normalized: string): Set<string> {
   return new Set(normalized.split(" ").filter(Boolean));
 }
 
+/** Whether the smaller word set is (nearly) contained in the larger. A first
+ * draft rewritten five minutes later fails Jaccard on the added lines alone —
+ * the Vesterbro case: a 7-word draft whose every word survived into the
+ * 11-word rewrite scored 0.64 against the 0.75 bar. Containment barely moves
+ * on additions, so it reads the draft⊂rewrite shape Jaccard cannot. The floor
+ * keeps a degenerate three-word post from being "contained" in half the
+ * corpus; the caller still demands an identical numeric fingerprint, which is
+ * what separates a rewrite from the same author's second room at the same
+ * rent and a stated size. */
+const AUTHOR_CONTAINMENT_THRESHOLD = 0.9;
+const MIN_CONTAINMENT_WORDS = 5;
+
+export function containedRewrite(a: Set<string>, b: Set<string>): boolean {
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  if (small.size < MIN_CONTAINMENT_WORDS) return false;
+  let shared = 0;
+  for (const s of small) if (large.has(s)) shared++;
+  return shared / small.size >= AUTHOR_CONTAINMENT_THRESHOLD;
+}
+
 const MONTHS = new Set(
   (
     "januar februar marts april maj juni juli august september oktober november december " +
@@ -34,6 +54,18 @@ const isDatePart = (token: string): boolean => {
   const n = Number(token);
   return n <= 31 || (n >= 1900 && n <= 2099);
 };
+
+/** Dates written numerically — "1/9-2026", "01.09.26", "1/9" — deserve the
+ * same excuse as the month-name dates below, but normalizeText strips their
+ * separators and mashes them into one junk number ("192026") before
+ * numericFingerprint can see them. So they are removed from the RAW text,
+ * ahead of normalization. The lookarounds keep thousands separators intact:
+ * "15.750" never matches because its final group is three digits wide. */
+const NUMERIC_DATE = /(?<!\d)\d{1,2}[\/.–—-]\d{1,2}(?:[\/.–—-]\d{2,4})?(?!\d)/g;
+
+export function stripNumericDates(raw: string): string {
+  return raw.replace(NUMERIC_DATE, " ");
+}
 
 /**
  * The numbers that identify a listing: rent, room count, square metres,
@@ -122,10 +154,10 @@ export class UnionFind {
  * someone retyping an ad introduces a typo: the Nordhavn post asks 36.500 kr.
  * deposit in Danish and 36.250 in English.
  *
- * Measured over 120 days of the corpus: of 1847 same-author pairs inside the
- * window, 14 clear this bar and all 14 are the same home posted twice. The
- * next rung down (seven numbers) admits an agency that reposts a dozen
- * different rooms at one price.
+ * Measured over 120 days of the corpus: of the 738 same-author pairs the rules
+ * above leave unmerged, 10 clear this bar across 4 authors and all 10 are the
+ * same home posted twice. Seven numbers was clean too; the floor sits at eight
+ * to keep a step of margin from six, where one agency's room ads flood in.
  */
 const FINGERPRINT_MIN_SIZE = 8;
 const FINGERPRINT_THRESHOLD = 0.7;

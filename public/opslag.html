@@ -104,7 +104,7 @@
     align-items: center; justify-content: center;
     min-width: 44px; height: 32px; padding: 0;
     border: 0; background: none; color: var(--muted);
-    font: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+    font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
   }
   .burger:hover,
   .burger[aria-expanded="true"] { color: var(--ink); }
@@ -189,6 +189,17 @@
     background: var(--accent-soft); border: 1px solid var(--line);
   }
   .gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Every copy sits side by side in one snap-scrolling row: a swipe is the
+     native way through them on touch, the two arrows the pointer's way. The
+     scrollbar is hidden — the counter and the strip already say where you are. */
+  .g-track {
+    display: flex; height: 100%;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .g-track::-webkit-scrollbar { display: none; }
+  .g-track img { flex: none; scroll-snap-align: start; scroll-snap-stop: always; }
   /* No photos is still a gallery: the frame holds the back and del controls,
      which a listing without pictures needs exactly as much. */
   .lead.empty { display: grid; place-items: center; }
@@ -209,16 +220,17 @@
   }
   .g-btn svg { width: 20px; height: 20px; }
   .g-btn:hover { color: var(--accent); }
-  .g-badge,
+  .g-btn:disabled { opacity: 0.35; color: var(--ink); cursor: default; }
+  .g-nav { position: absolute; top: 50%; translate: 0 -50%; }
+  .g-nav.prev { left: 8px; }
+  .g-nav.next { right: 8px; }
   .g-count {
-    position: absolute; bottom: 8px;
+    position: absolute; bottom: 8px; right: 8px;
     display: inline-flex; align-items: center; gap: 5px;
     padding: 4px 10px; border-radius: var(--radius-pill);
     background: var(--scrim); color: var(--scrim-ink); font-size: 12px; line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
-  .g-badge { left: 8px; }
-  .g-badge svg { flex: none; width: 13px; height: 13px; }
-  .g-count { right: 8px; font-variant-numeric: tabular-nums; }
   /* The receipt for "del" when the platform has no share sheet and the link
      went to the clipboard instead. Empty is invisible, so it reserves nothing. */
   .toast {
@@ -228,7 +240,6 @@
     background: var(--scrim); color: var(--scrim-ink); font-size: 13px; text-align: center;
   }
   .toast:empty { display: none; }
-  .lead.loading img { opacity: 0; }
   .lead.loading::after {
     content: ""; position: absolute; inset: 0; margin: auto;
     width: 44px; height: 44px;
@@ -243,6 +254,7 @@
      ring (2px outline, 1px offset) needs 3px of padding to render; the
      negative margin keeps the thumbs aligned with the lead image. */
   .strip {
+    position: relative; /* offsetLeft of a thumb is then strip-relative */
     display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 8px;
     overflow-x: auto; padding: 3px 3px 7px; margin: -3px;
   }
@@ -254,21 +266,17 @@
 
   /* ---------- key figures ---------- */
 
-  /* Four figures a reader compares between lejemål, each behind its own glyph,
-     and the move-in total across both columns because it is one number with a
-     footnote rather than one of a pair. Two columns at every width: the tiles
-     are read in pairs — rent against size, move-in against how long. */
+  /* Six (room) or eight (whole home) fixed figures a reader compares between
+     lejemål, each behind its own glyph. Two columns at every width: even
+     counts, so the tiles are read in full pairs — rent against size, move-in
+     against how long. */
   .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .kf {
     display: flex; align-items: center; gap: 10px;
     min-width: 0; padding: 11px 12px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   }
-  .kf.wide { grid-column: 1 / -1; }
   .kf > svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
-  /* The deposit tile is a term, not an offer — muted, so the four green glyphs
-     above stay the ones the eye counts. */
-  .kf.wide > svg { color: var(--muted); }
   .kf > span { min-width: 0; }
   .kfl { display: block; font-size: 11px; line-height: 1.4; color: var(--faint); }
   .kfv {
@@ -276,11 +284,12 @@
     font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
   }
   .kfv.none { font-weight: 500; color: var(--faint); }
-  .kfv .sub { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--faint); }
-  /* Past the phone the four tiles are one row: two of them stretched over 400px
-     each is a lot of panel around eleven characters. */
+  /* Past the phone the column count must divide the tile count, or the last
+     row sits ragged beside a hole: three columns for the six-tile room set
+     (3+3), four for the eight-tile whole-home set (4+4). */
   @media (min-width: 700px) {
-    .keys { grid-template-columns: repeat(4, 1fr); }
+    .keys { grid-template-columns: repeat(3, 1fr); }
+    .keys.of-eight { grid-template-columns: repeat(4, 1fr); }
   }
 
   /* ---------- chips ---------- */
@@ -406,6 +415,23 @@
   }
 
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
+  /* A same-shape skeleton until /api/listing answers: the hero at the
+     gallery's ratio, a title line and the key-figure grid, so the page never
+     goes from blank to everything in one pop. Removed by the render's own
+     replaceChildren, and by the error paths by id. */
+  #skeleton { display: grid; gap: 14px; }
+  .skel {
+    border-radius: var(--radius-sm);
+    background: var(--line);
+    animation: skel-pulse 1.4s ease-in-out infinite;
+  }
+  .skel-hero { aspect-ratio: 3 / 2; max-height: 420px; border-radius: var(--radius); }
+  .skel-title { height: 26px; width: 70%; }
+  .skel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .skel-card { height: 72px; border-radius: var(--radius); }
+  .skel-line { height: 14px; }
+  @keyframes skel-pulse { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 </style>
 </head>
 <body>
@@ -438,8 +464,21 @@
   </div>
 </header>
 
-<main id="main">
-  <p class="state" id="state">Henter lejemålet…</p>
+<main id="main" aria-busy="true">
+  <div id="skeleton" aria-hidden="true">
+    <div class="skel skel-hero"></div>
+    <div class="skel skel-title"></div>
+    <div class="skel-cards">
+      <div class="skel skel-card"></div>
+      <div class="skel skel-card"></div>
+      <div class="skel skel-card"></div>
+      <div class="skel skel-card"></div>
+    </div>
+    <div class="skel skel-line"></div>
+    <div class="skel skel-line" style="width: 82%;"></div>
+    <div class="skel skel-line" style="width: 64%;"></div>
+  </div>
+  <p class="state" id="state" hidden>Henter lejemålet…</p>
 </main>
 
 <!-- One set, one grid: 24x24, 1.9 stroke, round caps and joins, no fill, and
@@ -450,9 +489,12 @@
   <svg data-i="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
   <svg data-i="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="17" cy="6" r="2.6"/><circle cx="7" cy="12" r="2.6"/><circle cx="17" cy="18" r="2.6"/><path d="m9.3 10.8 5.4-3.4"/><path d="m9.3 13.2 5.4 3.4"/></svg>
   <svg data-i="photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg>
+  <svg data-i="prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg>
+  <svg data-i="next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6 6 6-6 6"/></svg>
   <svg data-i="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
   <svg data-i="rent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
   <svg data-i="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg>
+  <svg data-i="rooms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v15.5"/><path d="M4 20.5h16"/><path d="M14 11.5h.01"/></svg>
   <svg data-i="calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>
   <svg data-i="clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
   <svg data-i="deposit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2V7"/><path d="M3 12h18"/></svg>
@@ -601,10 +643,11 @@ const T = {
     leaseExtension: "{lease} med evt. forlængelse",
 
     /* --- nøgletal og faktarækker --- */
-    labelRentalUnit: "Lejemål",
+    labelRentalUnit: "Boligform",
     labelArea: "Område",
     labelRent: "Husleje",
     labelSize: "Størrelse",
+    labelRooms: "Antal værelser",
     labelMoveIn: "Indflytning",
     labelLeasePeriod: "Lejeperiode",
     labelAtMoveIn: "Ved indflytning",
@@ -633,14 +676,10 @@ const T = {
     priceUnknown: "(pris ikke oplyst)",
     depositMonth: "1 måneds husleje",
     depositMonths: "{n} måneders husleje",
-    /* Fodnoten på nøgletallet "Ved indflytning" — kort, fordi den står inde i
-       tallet. Faktatabellen bruger stadig de lange former ovenfor. */
-    depositShortMonth: "1 md. depositum",
-    depositShortMonths: "{n} mdr. depositum",
-    depositShortKr: "{amount} depositum",
     dinnerOnce: "1 gang om ugen",
     dinnersPerWeek: "{n} gange om ugen",
     ageBetween: "{min}–{max} år",
+    ageExact: "{n} år",
     ageFrom: "fra {min} år",
     ageUpTo: "op til {max} år",
     ageSoft: "{span} (fleksibelt)",
@@ -658,6 +697,8 @@ const T = {
     photoCounter: "{n} / {total}",
     galleryBack: "Tilbage",
     galleryShare: "Del lejemålet",
+    galleryPrev: "Forrige billede",
+    galleryNext: "Næste billede",
     shareCopied: "Linket er kopieret",
     shareFailed: "Linket kunne ikke kopieres",
 
@@ -685,7 +726,7 @@ const T = {
     postNoText: "Opslaget har ingen tekst.",
     sectionDetails: "Detaljer",
     sectionAiRead: "Læst af AI",
-    sectionAiCheck: "— tjek altid mod opslaget",
+    sectionAiCheck: " — tjek altid mod opslaget",
     provCreatedBy: "Oprettet af {author}",
     provPostedBy: "Slået op af {author}",
     provCopies: "slået op {n} gange",
@@ -787,6 +828,7 @@ const T = {
     labelArea: "Area",
     labelRent: "Rent",
     labelSize: "Size",
+    labelRooms: "Rooms",
     labelMoveIn: "Move-in",
     labelLeasePeriod: "Rental period",
     labelAtMoveIn: "Due at move-in",
@@ -815,12 +857,10 @@ const T = {
     priceUnknown: "(price not stated)",
     depositMonth: "1 month's rent",
     depositMonths: "{n} months' rent",
-    depositShortMonth: "1 month's deposit",
-    depositShortMonths: "{n} months' deposit",
-    depositShortKr: "{amount} deposit",
     dinnerOnce: "once a week",
     dinnersPerWeek: "{n} times a week",
     ageBetween: "{min}–{max} years",
+    ageExact: "{n} years",
     ageFrom: "from {min} years",
     ageUpTo: "up to {max} years",
     ageSoft: "{span} (flexible)",
@@ -835,6 +875,8 @@ const T = {
     photoCounter: "{n} / {total}",
     galleryBack: "Back",
     galleryShare: "Share the listing",
+    galleryPrev: "Previous photo",
+    galleryNext: "Next photo",
     shareCopied: "Link copied",
     shareFailed: "The link could not be copied",
 
@@ -856,7 +898,7 @@ const T = {
     postNoText: "The post has no text.",
     sectionDetails: "Details",
     sectionAiRead: "Read by AI",
-    sectionAiCheck: "— always check against the post",
+    sectionAiCheck: " — always check against the post",
     provCreatedBy: "Created by {author}",
     provPostedBy: "Posted by {author}",
     provCopies: "posted {n} times",
@@ -1109,7 +1151,7 @@ async function shareListing(say) {
   }
 }
 
-function gallery(images, l, d) {
+function gallery(images) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
 
@@ -1131,25 +1173,68 @@ function gallery(images, l, d) {
   };
 
   if (images.length) {
-    const img = document.createElement("img");
-    img.alt = "";
-    img.decoding = "async";
-    // Spinner while the full-size image is in flight — on first load and on
-    // every thumbnail swap. Cleared on error too, or it would spin forever.
-    const setLead = (hash) => {
-      const src = `/img/${encodeURIComponent(hash)}`;
-      // Re-selecting the current image fires no load event — don't spin for it.
-      if (img.src.endsWith(src)) return;
-      lead.classList.add("loading");
-      img.src = src;
+    const track = el("div", "g-track");
+    const slides = images.map((image, i) => {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      if (i) img.loading = "lazy";
+      // The strip shows the card rendition; the track always gets the original.
+      img.src = `/img/${encodeURIComponent(image.hash)}`;
+      track.append(img);
+      return img;
+    });
+    lead.append(track);
+
+    const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    let cur = 0;
+    const marks = []; // the strip's buttons, when there is a strip
+    let syncNav = () => {};
+    // Spinner while the copy on screen is still in flight. `complete` is true
+    // after an error too, so a dead image cannot spin forever.
+    const spin = () => lead.classList.toggle("loading", !slides[cur].complete);
+    slides.forEach((img) => {
+      img.addEventListener("load", spin);
+      img.addEventListener("error", spin);
+    });
+    // The scroll position is the one source of truth for which copy is on
+    // screen — a swipe, an arrow and a thumb all funnel through here.
+    const setCurrent = (i) => {
+      if (i === cur) return;
+      cur = i;
+      setCount(i);
+      marks.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+      const mark = marks[i];
+      if (mark) mark.parentElement.scrollTo({ left: mark.offsetLeft - (mark.parentElement.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
+      syncNav();
+      spin();
     };
-    img.addEventListener("load", () => lead.classList.remove("loading"));
-    img.addEventListener("error", () => lead.classList.remove("loading"));
-    setLead(images[0].hash);
-    lead.append(img);
+    track.addEventListener("scroll", () => {
+      setCurrent(Math.max(0, Math.min(images.length - 1, Math.round(track.scrollLeft / track.clientWidth))));
+    }, { passive: true });
+    spin();
     setCount(0);
 
     if (images.length > 1) {
+      const goTo = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth });
+
+      const navBtn = (dir, step) => {
+        const button = el("button", `g-btn g-nav ${dir}`);
+        button.type = "button";
+        button.setAttribute("aria-label", t(dir === "prev" ? "galleryPrev" : "galleryNext"));
+        button.append(icon(dir));
+        button.addEventListener("click", () => goTo(cur + step));
+        return button;
+      };
+      const prev = navBtn("prev", -1);
+      const next = navBtn("next", 1);
+      syncNav = () => {
+        prev.disabled = cur === 0;
+        next.disabled = cur === images.length - 1;
+      };
+      syncNav();
+      lead.append(prev, next);
+
       const strip = el("div", "strip");
       images.forEach((image, i) => {
         const button = el("button");
@@ -1158,18 +1243,13 @@ function gallery(images, l, d) {
         if (i === 0) button.setAttribute("aria-current", "true");
         // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
         const thumb = document.createElement("img");
-        // The strip shows the card rendition; the lead always gets the original.
         thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
         thumb.alt = "";
         thumb.loading = "lazy";
         thumb.decoding = "async";
         button.append(thumb);
-        button.addEventListener("click", () => {
-          setLead(image.hash);
-          setCount(i);
-          for (const other of strip.children) other.removeAttribute("aria-current");
-          button.setAttribute("aria-current", "true");
-        });
+        button.addEventListener("click", () => goTo(i));
+        marks.push(button);
         strip.append(button);
       });
       wrap.append(lead, strip);
@@ -1182,23 +1262,16 @@ function gallery(images, l, d) {
     wrap.append(lead);
   }
 
-  // What is on offer, said once and said here: the title above says where and
-  // how big, and repeating "værelse" in both is one word too many.
-  const unit = rentalUnitText(l, d);
-  if (unit) {
-    const badge = el("span", "g-badge");
-    badge.append(icon("bed"), el("span", null, unit));
-    lead.append(badge);
-  }
   if (count) lead.append(count);
   lead.append(galleryChrome(say), toast);
   return wrap;
 }
 
 // One label, one question: what do you rent? Splitting it into "Type: Værelse"
-// and "Boligform: Lejlighed" read as a contradiction. The label here is
-// "Lejemål" — the thing on offer, e.g. "Værelse i lejlighed" — and the value
-// is shared by the key figures and the facts table so the two never disagree.
+// and "Boligform: Lejlighed" read as a contradiction, so one "Boligform" —
+// the filter panel's word — carries the whole answer, e.g. "Værelse i
+// lejlighed". The value is shared by the key figures and the facts table so
+// the two never disagree.
 function rentalUnitText(l, d) {
   const specific =
     l.record_type === "room_offer" ? labelOf(ROOM_IN_DWELLING, d.dwelling) :
@@ -1213,55 +1286,53 @@ function rentalUnitText(l, d) {
 function ageSpan(range) {
   if (!range || (range.min == null && range.max == null)) return null;
   const { min, max, is_soft } = range;
-  const span = min != null && max != null ? t("ageBetween", { min, max })
+  // A one-year window is an age, not a range: "23–23 år" reads as a bug.
+  const span = min != null && max != null
+    ? (min === max ? t("ageExact", { n: min }) : t("ageBetween", { min, max }))
     : min != null ? t("ageFrom", { min }) : t("ageUpTo", { max });
   return is_soft ? t("ageSoft", { span }) : span;
 }
 
-/** The footnote on "Ved indflytning": the deposit the total is mostly made of,
-    in the unit the post gave it in. */
-function depositNote(l, d) {
-  if (l.deposit?.months != null) {
-    return l.deposit.months === 1 ? t("depositShortMonth") : t("depositShortMonths", { n: l.deposit.months });
-  }
-  // The months branch always names a second unit; kroner do not, so a deposit
-  // that IS the whole move-in total would print the same figure twice.
-  const amount = kr(d.deposit_dkk);
-  return amount && amount !== kr(d.move_in_cost_dkk) ? t("depositShortKr", { amount }) : null;
-}
+/** Where it is, deduped: the model sometimes reads the same name into both
+    fields. Shared by the title's meta line and the key-figure tile. */
+const placeText = (l, d) => [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
 
 /**
- * The four figures a reader compares between lejemål, and the move-in total
- * under them. What it is moved onto the gallery's badge and where it is onto
- * the line under the title — a tile each is a tile spent on something the eye
- * does not compare. An unread figure keeps its tile and says "Ikke oplyst":
- * a missing number is never a hidden one.
+ * The fixed figures a reader compares between lejemål: six for a room, eight
+ * for a whole home — the room count and the deposit are whole-unit facts.
+ * Every tile keeps its place even unread ("Ikke oplyst" on a missing number is
+ * never a hidden one), and the sets are fixed rather than filled with whatever
+ * the post states: everything else the model read lives in the chips and the
+ * facts table, and a tile that doubles a chip says the same thing twice.
  */
 function keyFigures(l, d) {
-  const grid = el("div", "keys");
-  const add = (name, label, value, sub) => {
+  const whole = l.record_type === "home_offer";
+  const grid = el("div", whole ? "keys of-eight" : "keys");
+  const add = (name, label, value) => {
     const cell = el("div", "kf");
     cell.append(icon(name));
     const box = el("span");
     box.append(el("span", "kfl", label));
-    const figure = el("span", value ? "kfv" : "kfv none", value ?? t("notStated"));
-    if (sub) figure.append(el("span", "sub", ` · ${sub}`));
-    box.append(figure);
+    box.append(el("span", value ? "kfv" : "kfv none", value ?? t("notStated")));
     cell.append(box);
     grid.append(cell);
-    return cell;
   };
+  add("bed", t("labelRentalUnit"), rentalUnitText(l, d));
   add("rent", t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
   // room. The facts table below still carries that figure as "Hele lejemålet".
   const sqm = l.record_type === "room_offer" ? l.room_sqm : (l.room_sqm ?? l.home_sqm);
   add("size", t("labelSize"), sqm != null ? `${nf.format(sqm)} ${t("unitSqm")}` : null);
+  // The room count is a whole-unit fact: a room offer's flat may be
+  // "4-værelses", but its own key figures describe the room being let.
+  if (whole) add("rooms", t("labelRooms"), l.rooms != null ? nf.format(l.rooms) : null);
   // An asap row's available_from is the model echoing the post's own date, so
   // it must not print; null renders the tile's usual "Ikke oplyst".
   add("calendar", t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
   add("clock", t("labelLeasePeriod"), leaseText(d));
-  add("deposit", t("labelAtMoveIn"), kr(d.move_in_cost_dkk), depositNote(l, d)).classList.add("wide");
+  add("pin", t("labelArea"), placeText(l, d) || null);
+  if (whole) add("deposit", t("labelDeposit"), kr(d.deposit_dkk) ?? (l.deposit?.months != null ? depositMonths(l.deposit.months) : null));
   return grid;
 }
 
@@ -1331,11 +1402,15 @@ function aiFacts(l, d) {
   row(t("labelPricePerSqm"), d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} ${t("unitKr")}` : null);
   row(t("labelDeposit"), kr(d.deposit_dkk) ?? (l.deposit?.months != null ? depositMonths(l.deposit.months) : null));
   row(t("labelPrepaidRent"), kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? maaneder(l.prepaid_rent_months) : null));
+  // The move-in total lost its key-figure tile to the fixed sets; the table is
+  // where the summed figure lives now.
+  row(t("labelAtMoveIn"), kr(d.move_in_cost_dkk));
   row(t("labelSize"), l.room_sqm != null ? `${nf.format(l.room_sqm)} ${t("unitSqm")}` : null);
   row(
     t(HOME_SQM_LABEL[d.dwelling] ?? "labelWholeHome"),
     l.home_sqm != null ? `${nf.format(l.home_sqm)} ${t("unitSqm")}` : null,
   );
+  row(t("labelRooms"), l.rooms != null ? nf.format(l.rooms) : null);
   row(t("labelMoveIn"), d.move_in_asap ? null : longDate(l.available_from));
   row(t("labelMoveOut"), longDate(l.tenancy?.end_date));
   // No separate "Mindste lejetid" row: leaseText already prints the minimum as
@@ -1453,6 +1528,7 @@ function render(l) {
   const d = l.derived ?? {};
   const main = $("#main");
   main.replaceChildren();
+  main.removeAttribute("aria-busy");
 
   document.title = `${d.title ?? t("untitledListing")} — boligher`;
 
@@ -1465,15 +1541,14 @@ function render(l) {
   // the gallery is where back and del live — so it is rendered even when
   // there is no photograph to put in it.
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
-  main.append(gallery(images, l, d));
+  main.append(gallery(images));
 
   const head = el("div", "head");
   head.append(el("h1", null, d.title || l.title || t("untitledListing")));
   // Where and how old, on one line: the two facts that decide whether the rest
-  // is worth reading. Set is what keeps "Nørrebro, Nørrebro" from happening
-  // when the model read the same name into both fields.
+  // is worth reading.
   const meta = el("div", "meta");
-  const place = [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
+  const place = placeText(l, d);
   const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
   if (place) meta.append(el("span", null, place));
   if (place && age) meta.append(el("span", "dot", "·"));
@@ -1563,10 +1638,19 @@ function render(l) {
   main.append(prov);
 }
 
+/* The skeleton stands until the answer does; an error takes its place. */
+function showState(text) {
+  $("#skeleton")?.remove();
+  $("#main").removeAttribute("aria-busy");
+  const state = $("#state");
+  state.hidden = false;
+  state.textContent = text;
+}
+
 async function load() {
   const id = decodeURIComponent(location.pathname.replace(/^\/opslag\//, "").replace(/\/$/, ""));
   if (!id) {
-    $("#state").textContent = t("missingId");
+    showState(t("missingId"));
     return;
   }
   try {
@@ -1584,13 +1668,13 @@ async function load() {
         render(await mine.json());
         return;
       }
-      $("#state").textContent = t(body && body.inactive ? "listingInactive" : "listingGone");
+      showState(t(body && body.inactive ? "listingInactive" : "listingGone"));
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
     render(await res.json());
   } catch {
-    $("#state").textContent = t("listingLoadFailed");
+    showState(t("listingLoadFailed"));
   }
 }
 

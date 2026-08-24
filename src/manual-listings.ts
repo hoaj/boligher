@@ -1,6 +1,6 @@
 import { newId, type AuthUser } from "./auth";
 import { sql } from "./db/pg";
-import { METRO, derive, type Derived, type Dwelling } from "./derive";
+import { METRO, derive, isShouted, normalizeTitle, type Derived, type Dwelling } from "./derive";
 import { SCHEMA_VERSION, listingSchema, type ExtractedListing, type Neighborhood } from "./schema";
 import { textHash } from "./store";
 import { iso } from "./web/query";
@@ -21,15 +21,13 @@ export const MANUAL_CAP = 10;
 /** The boligtyper the form offers; kolonihave is deliberately not lettable here. */
 const DWELLINGS = new Set<Dwelling>(["lejlighed", "hus", "kollektiv", "kollegium"]);
 
-// Mirrors of listingSchema's enums. listingSchema.parse() at the end enforces
-// them at runtime; these sets exist to produce field-level Danish errors first.
-const FURNISHINGS = new Set(["furnished", "partly_furnished", "unfurnished", "tenant_choice", "unknown"]);
-const CPR_REGISTRATIONS = new Set(["allowed", "not_allowed", "unknown"]);
-const GENDERS = new Set(["any", "woman", "man", "nonbinary", "woman_or_nonbinary", "man_or_nonbinary"]);
-const RESTRICTIONS = new Set([
-  "no_children", "no_pets", "no_smoking_indoors", "no_couples",
-  "couples_welcome", "children_welcome", "pets_welcome",
-]);
+// listingSchema's enums, read from the schema itself so they cannot desync.
+// listingSchema.parse() at the end enforces them at runtime; these sets exist
+// to produce field-level Danish errors first.
+const FURNISHINGS = new Set<string>(listingSchema.shape.furnishing.options);
+const CPR_REGISTRATIONS = new Set<string>(listingSchema.shape.cpr_registration.options);
+const GENDERS = new Set<string>(listingSchema.shape.seeking_gender.options);
+const RESTRICTIONS = new Set<string>(listingSchema.shape.restrictions.element.options);
 
 const RENT_MIN = 500;
 const RENT_MAX = 150_000;
@@ -57,8 +55,10 @@ const asNumber = (value: unknown): number | null => {
 const isIsoDate = (value: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
-/** Syntactic checks only — the ad's contact details are the landlord's claim. */
-const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+/** Syntactic checks only — the ad's contact details are the landlord's claim.
+ * Exported: server.ts gates signup and reset on the same definition of "looks
+ * like a mail address", where the verification mail is the real proof. */
+export const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const looksLikePhone = (value: string) => /^\+?[\d\s\-()]{6,24}$/.test(value);
 
 export interface ManualListing {
@@ -117,6 +117,19 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   };
   const roomSqm = sqm("room_sqm", recordType === "room_offer", "Angiv værelsets størrelse i kvm");
   const homeSqm = sqm("home_sqm", recordType === "home_offer", "Angiv boligens størrelse i kvm");
+
+  // The landlord states the count; whole integers only — the schema's halves
+  // ("3,5 værelses") are an extraction reading, not a form option. The form
+  // only asks for a whole home, so a room offer stays null ("not stated").
+  let rooms: number | null = null;
+  if (recordType === "home_offer") {
+    const n = asNumber(payload.rooms);
+    if (n === null || !Number.isInteger(n) || n < 1 || n > 50) {
+      errors.rooms = "Angiv antal værelser";
+    } else {
+      rooms = n;
+    }
+  }
 
   const rentDkk = asNumber(payload.rent_dkk);
   if (rentDkk === null || rentDkk < RENT_MIN || rentDkk > RENT_MAX) {
@@ -246,17 +259,13 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     }
   }
 
-  // The exact normalisation titleFor() applies, so a title that validates here
-  // is one titleFor() keeps verbatim — the repair must never fire on validated
+  // titleFor()'s own normalisation, so a title that validates here is one
+  // titleFor() keeps verbatim — the repair must never fire on validated
   // landlord input. The 12-char floor also rules out its "unknown" trigger.
-  const title = (typeof payload.title === "string" ? payload.title : "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^[^\p{Letter}\p{Number}]+/u, "");
-  const titleLetters = title.replace(/[^\p{Letter}]/gu, "");
+  const title = normalizeTitle(typeof payload.title === "string" ? payload.title : "");
   if (title.length < 12 || title.length > 70) {
     errors.title = "Overskriften skal være på 12-70 tegn";
-  } else if (titleLetters.length > 6 && titleLetters === titleLetters.toUpperCase()) {
+  } else if (isShouted(title)) {
     errors.title = "Skriv overskriften med små og store bogstaver — ikke KUN store";
   }
 
@@ -283,6 +292,7 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     neighborhood_raw: neighborhoodRaw,
     room_sqm: roomSqm,
     home_sqm: homeSqm,
+    rooms,
     rent: {
       dkk: rentDkk!,
       period_total_dkk: null,

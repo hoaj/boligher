@@ -1,9 +1,18 @@
 import { sql } from "../db/pg";
 import { FRESH_DAYS } from "../config";
+import { kommuneFor } from "../derive";
+import { sha256Hex } from "../runner";
 import { NEIGHBORHOODS } from "../schema";
 
 export interface Filters {
   neighborhoods: string[];
+  /**
+   * Whole municipalities, stored as ONE value each ("København") and expanded
+   * to their member områder at query time through kommuneFor() — so a søgning
+   * saved on the kommune starts matching a new bydel the day the schema gains
+   * one, which a stored list of neighborhood= values never could.
+   */
+  kommuner: string[];
   /** Legacy wire parameter; the panel writes `forms` now. Still honoured so old links keep filtering. */
   types: string[];
   /**
@@ -63,6 +72,7 @@ export interface Filters {
 
 export const DEFAULT_FILTERS: Filters = {
   neighborhoods: [],
+  kommuner: [],
   types: [],
   forms: [],
   dwellings: [],
@@ -148,6 +158,7 @@ export function parseFilters(url: URL): Filters {
   return {
     ...DEFAULT_FILTERS,
     neighborhoods: list("neighborhood"),
+    kommuner: list("kommune"),
     types: list("type"),
     forms: list("form"),
     // The panel's "Kollektiv/kollegie" tick is sugar for two dwelling values;
@@ -198,6 +209,7 @@ export function serializeFilters(f: Filters): string {
   } else {
     for (const value of dwellings) p.append("dwelling", value);
   }
+  for (const value of f.kommuner) p.append("kommune", value);
   for (const value of f.neighborhoods) p.append("neighborhood", value);
   for (const value of f.furnishing) p.append("furnishing", value);
   for (const value of f.cpr) p.append("cpr", value);
@@ -450,7 +462,17 @@ function listingWhere(
   };
   // Neighborhood and record_type have no unknown token: a listing with no
   // neighborhood is already out of scope, and record_type is the scope gate.
-  oneOf("l.neighborhood", f.neighborhoods);
+  // A kommune value expands to its member områder HERE, at query time, so the
+  // stored filter is one word and follows the schema. An unknown kommune
+  // expands to itself and matches nothing — the same answer an unknown
+  // neighborhood= gives.
+  oneOf("l.neighborhood", [...new Set([
+    ...f.neighborhoods,
+    ...f.kommuner.flatMap((kommune) => {
+      const members = NEIGHBORHOODS.filter((name) => kommuneFor(name) === kommune);
+      return members.length ? members : [kommune];
+    }),
+  ])]);
   oneOf("l.record_type", f.types);
   // No unknown escape: the sidebar prints a count beside "Kun kollektiv/
   // kollegie", and the escape made that 32 return 62 — every home whose
@@ -630,6 +652,17 @@ function listingWhere(
 const NOT_HIDDEN =
   `NOT EXISTS (SELECT 1 FROM listing_reports lr
      WHERE lr.listing_group = l.listing_group AND lr.status = 'hidden')`;
+
+/**
+ * The full visibility gate, composed once: what the list shows is what every
+ * count counts. The seven facet statements and groupListingCounts interpolate
+ * this, so a new gate term reaches all of them in one edit — threading
+ * NOT_HIDDEN into each statement by hand is how a facet count nearly lied
+ * once (see the totals statement). The totals statement keeps its bespoke
+ * split, and priceSeries deliberately reads none of this.
+ */
+const VISIBLE_LISTING =
+  `l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`;
 
 export async function queryListings(
   f: Filters,
@@ -907,7 +940,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+      WHERE ${VISIBLE_LISTING}
         AND l.neighborhood IS NOT NULL
       GROUP BY l.neighborhood ORDER BY n DESC`),
     // The merged panel axis plus its shared-living refinement. Same combos the
@@ -925,7 +958,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`),
+      WHERE ${VISIBLE_LISTING}`),
     // periodMatch verbatim, not a paraphrase: the number printed beside a tick
     // has to be the number of rows that ticking it returns. `unknown` is the
     // half of the corpus that states no length — printed as a note under the
@@ -939,7 +972,7 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.stay_min_months IS NULL))::int AS "unknown"
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`),
+      WHERE ${VISIBLE_LISTING}`),
     // Møblering, same contract as the period counts: exact, not floors, because
     // the ticks partition the corpus. A GROUP BY rather than a column per value
     // so a new enum member shows up without editing this statement — the panel
@@ -947,7 +980,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ furnishing: string; n: number }>>(`
       SELECT coalesce(l.furnishing, 'unknown') AS furnishing, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+      WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
     // CPR-registrering, same shape again. The coalesce is what folds the rows
     // extracted before the field existed into 'unknown', so the tick's count is
@@ -955,7 +988,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ cpr: string; n: number }>>(`
       SELECT coalesce(l.cpr_registration, 'unknown') AS cpr, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+      WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
     // Køn, folded to the panel's four ticks by GENDER_BUCKET — the same
     // expression the filter matches on, so each number is what ticking it
@@ -963,7 +996,7 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ gender: string; n: number }>>(`
       SELECT ${GENDER_BUCKET} AS gender, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+      WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
@@ -991,7 +1024,7 @@ export async function facets(): Promise<unknown> {
              count(*)::int AS n
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+      WHERE ${VISIBLE_LISTING}
         AND l.rent_all_in IS NOT NULL
       GROUP BY 1 ORDER BY 1`),
   ]);
@@ -1039,7 +1072,9 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
   // twice with two different numbers, and neither could be delivered by the one
   // control that clears them together.
   { key: "forms", clear: () => ({ forms: [], types: [], dwellings: [] }) },
-  { key: "neighborhoods", clear: () => ({ neighborhoods: [] }) },
+  // One entry for the whole place axis: the panel's Område fieldset writes
+  // both kommune= and neighborhood=, so they relax as one.
+  { key: "neighborhoods", clear: () => ({ neighborhoods: [], kommuner: [] }) },
   { key: "rent", clear: () => ({ rentMin: null, rentMax: null }) },
   { key: "sqm", clear: () => ({ roomSqmMin: null, roomSqmMax: null }) },
   { key: "availableFrom", clear: () => ({ availableFrom: null }) },
@@ -1054,7 +1089,7 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
 export const isActive = (f: Filters, key: string): boolean => {
   switch (key) {
     case "forms": return f.forms.length > 0 || f.types.length > 0 || f.dwellings.length > 0;
-    case "neighborhoods": return f.neighborhoods.length > 0;
+    case "neighborhoods": return f.neighborhoods.length > 0 || f.kommuner.length > 0;
     case "rent": return f.rentMin !== null || f.rentMax !== null;
     case "sqm": return f.roomSqmMin !== null || f.roomSqmMax !== null;
     case "availableFrom": return f.availableFrom !== null;
@@ -1102,6 +1137,25 @@ export async function relaxCounts(
   // Only the ones that would actually help, best first. A relaxation that still
   // returns nothing is not a way out.
   return counted.filter((c) => c.n > 0).sort((a, b) => b.n - a.n);
+}
+
+/**
+ * The ids queryListings would return for these filters — the agent seed needs
+ * the set, not the cards, so like relaxCounts this skips LISTING_SOURCE's
+ * image aggregation, copy counts and window function. No LIMIT: the seed's
+ * old queryListings call capped at 10 000, far above what the freshness gate
+ * lets through, so the sets are the same.
+ */
+export async function matchingIds(f: Filters): Promise<string[]> {
+  const params: unknown[] = [];
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere(f, bind);
+  const rows = await sql.unsafe<Array<{ id: string }>>(
+    `SELECT l.listing_group AS id ${SERIES_SOURCE}
+     WHERE ${where.join(" AND ")} AND ${NOT_HIDDEN}`,
+    params,
+  );
+  return rows.map((r) => r.id);
 }
 
 interface VersionRow {
@@ -1166,7 +1220,7 @@ export async function dataVersion(): Promise<string> {
     row?.today ?? "",
   ].join("|");
 
-  return new Bun.CryptoHasher("sha256").update(basis).digest("hex").slice(0, 16);
+  return sha256Hex(basis, 16);
 }
 
 /**
@@ -1186,7 +1240,7 @@ export async function groupListingCounts(): Promise<Record<string, number>> {
     JOIN listings l ON l.listing_group = p.listing_group
     LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
     WHERE p.group_url IS NOT NULL
-      AND l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}
+      AND ${VISIBLE_LISTING}
     GROUP BY 1`);
   return Object.fromEntries(rows.map((row) => [row.group_url, row.n]));
 }

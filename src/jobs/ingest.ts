@@ -11,6 +11,7 @@ import {
   clusterListings,
   postsNeedingImages,
   getWatermark,
+  recentGroupRuns,
   recordGroupRun,
   recordIngestRun,
   setWatermark,
@@ -89,6 +90,48 @@ const DAILY_JOBS_UTC_HOUR = 7;
  */
 const FETCH_CONCURRENCY = 4;
 
+/**
+ * How long a group that keeps coming back empty may rest before it is asked
+ * again. An empty run is not free — the actor bills one no_items marker at
+ * the full post rate, so a quiet (group, cycle) pair costs $0.006 where the
+ * old cost model said $0.001. The four quiet groups are empty in 10-11 of 16
+ * cycles; resting them saves most of that bill (~$60-90/yr, see CADENCE.md)
+ * at the price of their posts waiting up to the rest length.
+ *
+ * The streak is read from ingest_group_runs, newest first: consecutive ok
+ * runs that returned only a marker. Any run with a real post resets it, a
+ * failed run neither counts nor resets (an error says nothing about whether
+ * the group was empty), and a skipped cycle writes no row, so the streak
+ * stands until a real run settles the question. The watermark is untouched
+ * by a skip: the next real run's window still opens at watermark + 1s and
+ * nothing is lost, only delayed.
+ *
+ * Ten minutes of slack keep the comparison from losing to cron jitter — a
+ * rest of exactly two cycles measures as slightly under two hours.
+ */
+export function backoffRestMs(streak: number): number {
+  const SLACK_MS = 10 * 60_000;
+  if (streak >= 6) return 4 * 3600_000 - SLACK_MS;
+  if (streak >= 3) return 2 * 3600_000 - SLACK_MS;
+  return 0;
+}
+
+/** Empty-streak and elapsed time from the newest runs (newest first). */
+export function backoffDecision(
+  runs: Array<{ runStartedAt: Date; fetched: number; markers: number }>,
+  now: Date,
+): { skip: boolean; streak: number } {
+  let streak = 0;
+  for (const run of runs) {
+    if (run.fetched === 0 && run.markers > 0) streak++;
+    else break;
+  }
+  const rest = backoffRestMs(streak);
+  const newest = runs[0];
+  const elapsed = newest ? now.getTime() - newest.runStartedAt.getTime() : Infinity;
+  return { skip: elapsed < rest, streak };
+}
+
 export function sinceFor(state: IngestState): string {
   if (!state.lastPostAt) return COLD_START;
   const floor = (state.lastRunAt ?? state.lastPostAt).getTime() - FLOOR_MS;
@@ -99,7 +142,10 @@ export function sinceFor(state: IngestState): string {
   return new Date(Math.min(state.lastPostAt.getTime() + 1000, floor)).toISOString();
 }
 
-async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<FacebookGroupPost[]> {
+async function fetchGroup(
+  client: ApifyClient,
+  groupUrl: string,
+): Promise<{ posts: FacebookGroupPost[]; markers: number }> {
   const state = await getWatermark(groupUrl);
   const since = sinceFor(state);
   const limit = limitFor(state);
@@ -128,16 +174,21 @@ async function fetchGroup(client: ApifyClient, groupUrl: string): Promise<Facebo
   }
 
   const { items } = await client.dataset<FacebookGroupPost>(run.defaultDatasetId).listItems();
+  // An empty window still returns one billed item: {"error": "no_items"}. It
+  // is not a post, so it is split off here — "fetched" means real posts
+  // everywhere downstream, and the marker count rides along for the bill.
+  const markers = items.filter((p) => (p as { error?: string }).error != null).length;
+  const posts = items.filter((p) => (p as { error?: string }).error == null);
   // The only place the watermark advances past posts we never stored: the
   // batch truncates newest-first, so the middle of the gap is lost for good.
   // Without this line a truncated run looks exactly like a busy one. A cold
   // start is exempt: hitting COLD_START_LIMIT is the point of it, and the line
   // above already says so.
-  if (state.lastPostAt && items.length >= limit) {
+  if (state.lastPostAt && posts.length >= limit) {
     console.warn(`[fetch] ${groupUrl} TRUNCATED at ${limit} — older posts in this window were dropped`);
   }
-  console.log(`[fetch] ${items.length} posts returned`);
-  return items;
+  console.log(`[fetch] ${posts.length} posts returned${markers > 0 ? ` · ${markers} tomme markører` : ""}`);
+  return { posts, markers };
 }
 
 /**
@@ -180,9 +231,16 @@ async function main(runStarted: Date): Promise<void> {
   // Each group has its own watermark and its own failure handling, so they are
   // independent; awaiting them in turn made the cron take the sum of four Apify
   // runs instead of the longest one.
+  let groupsResting = 0;
   await mapLimit(GROUP_URLS, FETCH_CONCURRENCY, async (groupUrl) => {
     try {
-      const posts = await fetchGroup(client, groupUrl);
+      const { skip, streak } = backoffDecision(await recentGroupRuns(groupUrl, 10), runStarted);
+      if (skip) {
+        console.log(`[fetch] ${groupUrl}\n        resting — ${streak} tomme kørsler i træk`);
+        groupsResting += 1;
+        return;
+      }
+      const { posts, markers } = await fetchGroup(client, groupUrl);
       const stats = await upsertPosts(posts);
       totalNew += stats.inserted;
       totalFetched += posts.length;
@@ -205,6 +263,7 @@ async function main(runStarted: Date): Promise<void> {
         ok: true,
         fetched: posts.length,
         newPosts: stats.inserted,
+        markers,
       });
     } catch (error) {
       const message = describe(error);
@@ -311,7 +370,8 @@ async function main(runStarted: Date): Promise<void> {
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(
     `\n[done] ${elapsed}s · ${totalNew} new posts · ${storedImages} images · ` +
-      `${ok} extracted · ${failed} failed`,
+      `${ok} extracted · ${failed} failed` +
+      (groupsResting > 0 ? ` · ${groupsResting} grupper hviler` : ""),
   );
 
   // Every extraction failing while posts arrived means the model or its
