@@ -178,11 +178,30 @@ runs, every 4 hours. The streak is read from `ingest_group_runs` (a failed run
 neither counts nor resets; a skipped cycle writes no row, so the streak stands
 until a real run settles it), the first real post resets everything, and the
 watermark is untouched by a skip — the next run's window still opens at
-watermark + 1s, so a post in a resting group is delayed, never lost. Expected
-saving ~$60–90/yr; the price is that the quiet groups' 4–9 posts/day can wait
-up to 2–4 h instead of 1 h. The knobs (3 → 2 h, 6 → 4 h, 10 min slack) live in
-`backoffRestMs` with the reasoning; the `[done]` line prints `N grupper
-hviler`, and a cycle where every group runs prints nothing new.
+watermark + 1s, so a post in a resting group is delayed, never lost. The price
+is that the quiet groups' 4-9 posts/day can wait up to 2-4 h instead of 1 h.
+The knobs (3 -> 2 h, 6 -> 4 h, 10 min slack) live in `backoffRestMs` with the
+reasoning; the `[done]` line prints `N grupper hviler`, and a cycle where every
+group runs prints nothing new.
+
+**Measured after three days, and it saves a fifth of what was predicted.**
+Cycles now log 7-9 group runs instead of 10 — the mechanism does exactly what
+it says — but markers only fell from ~82/day to ~70/day: **~$22/yr, not the
+$60-90/yr estimated when it was written.** The estimate assumed a quiet group's
+empty cycles arrive in long consecutive runs. They do not. Of 204 empty runs in
+the three days after it shipped, **81 (40%) were the first empty run after a
+run that found posts** — a streak rule can never avoid those, because running
+is how the emptiness is discovered — and every streak that does form pays its
+first three markers before the rest begins. The four quiet groups each still
+buy ~24 markers per three days, against 30-37 before.
+
+Do not "fix" this by dropping the threshold to 1 or 2 without doing the
+arithmetic first: at threshold 1 every group rests after any single empty
+cycle, which is a 2-hour cadence for the whole site on the days the corpus is
+slow, and the 40% first-empty term survives regardless. The remaining marker
+bill (~$130/yr, minus this) is best read as the standing price of asking ten
+groups sixteen times a day whether anything is new — the honest lever on it is
+dropping a group, which the admin funnel's Tomme column now prices.
 
 ## Before dropping below one hour
 
