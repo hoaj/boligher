@@ -830,6 +830,12 @@ const T = {
     chipCprAllowed: "cpr-registrering mulig",
     chipCprNot: "cpr-registrering ikke mulig",
     chipCprUnknown: "cpr-registrering ikke oplyst",
+    chipRooms1: "1 værelse",
+    chipRooms2: "2 værelser",
+    chipRooms3: "3 værelser",
+    chipRooms4: "4 værelser",
+    chipRooms5plus: "5+ værelser",
+    chipRoomsUnknown: "antal værelser ikke oplyst",
     chipWoman: "kvinde",
     chipMan: "mand",
     chipOtherGender: "andet køn",
@@ -1015,6 +1021,12 @@ const T = {
     chipCprAllowed: "CPR registration possible",
     chipCprNot: "CPR registration not possible",
     chipCprUnknown: "CPR registration not stated",
+    chipRooms1: "1 room",
+    chipRooms2: "2 rooms",
+    chipRooms3: "3 rooms",
+    chipRooms4: "4 rooms",
+    chipRooms5plus: "5+ rooms",
+    chipRoomsUnknown: "number of rooms not stated",
     chipWoman: "woman",
     chipMan: "man",
     chipOtherGender: "another gender",
@@ -1951,6 +1963,11 @@ const GENDER_LABEL = {
   woman_or_nonbinary: "chipWomanOrNonbinary", man_or_nonbinary: "chipManOrNonbinary",
 };
 
+const ROOMS_LABEL = {
+  "1": "chipRooms1", "2": "chipRooms2", "3": "chipRooms3", "4": "chipRooms4",
+  "5plus": "chipRooms5plus", unknown: "chipRoomsUnknown",
+};
+
 /** A wire token as a chip: the mapped label, or the raw token when it is new. */
 const chipOf = (map, value) => (map[value] ? t(map[value]) : value);
 
@@ -1989,6 +2006,7 @@ function criteriaChips(query) {
   for (const value of p.getAll("furnishing")) chips.push(chipOf(FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(CPR_LABEL, value));
   for (const value of p.getAll("gender")) chips.push(chipOf(GENDER_LABEL, value));
+  for (const value of p.getAll("rooms")) chips.push(chipOf(ROOMS_LABEL, value));
   const rent = rangeLabel(p.get("rentMin"), p.get("rentMax"), t("unitKr"));
   if (rent) chips.push(rent);
   const sqm = rangeLabel(p.get("roomSqmMin"), p.get("roomSqmMax"), t("unitSqm"));

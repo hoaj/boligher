@@ -87,6 +87,12 @@ export async function migrate(): Promise<void> {
       ["neighborhood", "text", "data->>'neighborhood'"],
       ["room_sqm", "double precision", "(data->>'room_sqm')::double precision"],
       ["home_sqm", "double precision", "(data->>'home_sqm')::double precision"],
+      // double precision, not int: "3,5 værelses" is a reading the schema allows
+      // (src/prompt.ts). NULL for every row extracted before rooms existed,
+      // which the filter's own "Ikke oplyst i opslaget" tick counts — the same
+      // window cpr_registration opened, and no SCHEMA_VERSION bump buys
+      // anything a fortnight of turnover does not.
+      ["rooms", "double precision", "(data->>'rooms')::double precision"],
       ["furnishing", "text", "data->>'furnishing'"],
       // NULL for every row extracted before the field existed. The filter reads
       // NULL as "Ikke oplyst", which is what an unread post is, so the corpus

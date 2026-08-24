@@ -152,6 +152,11 @@ const CPR_LABEL: Record<string, Key> = {
 const GENDER_LABEL: Record<string, Key> = {
   woman: "chipWoman", man: "chipMan", other: "chipOtherGender", unknown: "chipAnyGender",
 };
+
+const ROOMS_LABEL: Record<string, Key> = {
+  "1": "chipRooms1", "2": "chipRooms2", "3": "chipRooms3", "4": "chipRooms4",
+  "5plus": "chipRooms5plus", unknown: "chipRoomsUnknown",
+};
 const PERIOD_LABEL: Record<string, Key> = {
   lt3: "chipPeriodLt3", "3to6": "chipPeriod3to6", "6to12": "chipPeriod6to12",
   "12plus": "chipPeriod12plus", open: "chipPeriodOpen", unknown: "chipPeriodUnknown",
@@ -203,6 +208,7 @@ function criteriaOf(f: Filters, lang: Lang): string {
   for (const value of f.cpr) parts.push(label(lang, CPR_LABEL, value));
   for (const value of f.types) parts.push(label(lang, TYPE_LABEL, value));
   for (const value of f.gender) parts.push(label(lang, GENDER_LABEL, value));
+  for (const value of f.rooms) parts.push(label(lang, ROOMS_LABEL, value));
   for (const value of f.periods) parts.push(label(lang, PERIOD_LABEL, value));
   const rent = rangeLabel(f.rentMin, f.rentMax, t(lang, "unitKr"), lang);
   if (rent) parts.push(rent);

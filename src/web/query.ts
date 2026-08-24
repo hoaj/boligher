@@ -51,6 +51,12 @@ export interface Filters {
    */
   gender: string[];
   /**
+   * Antal værelser i HELE boligen, as six ticks: "1".."4", "5plus" and
+   * "unknown". Like Lejeperiode, Møblering, CPR, Boligform and Køn the ticks
+   * partition the corpus, so includeUnknown is not consulted — see ROOMS_BUCKET.
+   */
+  rooms: string[];
+  /**
    * Whether a listing with no value for an active numeric filter still shows.
    * Defaults to true: with LLM extraction "unknown" is the most common value,
    * and the previous version of this project silently hid those rows.
@@ -85,6 +91,7 @@ export const DEFAULT_FILTERS: Filters = {
   furnishing: [],
   cpr: [],
   gender: [],
+  rooms: [],
   includeUnknown: true,
   qualityOnly: false,
   includeExpired: false,
@@ -170,6 +177,7 @@ export function parseFilters(url: URL): Filters {
     furnishing: list("furnishing"),
     cpr: list("cpr"),
     gender: list("gender"),
+    rooms: list("rooms"),
     periods: list("period"),
     rentMin: num("rentMin"),
     rentMax: num("rentMax"),
@@ -214,6 +222,7 @@ export function serializeFilters(f: Filters): string {
   for (const value of f.furnishing) p.append("furnishing", value);
   for (const value of f.cpr) p.append("cpr", value);
   for (const value of f.gender) p.append("gender", value);
+  for (const value of f.rooms) p.append("rooms", value);
   for (const value of f.periods) p.append("period", value);
   if (f.rentMin !== null) p.set("rentMin", String(f.rentMin));
   if (f.rentMax !== null) p.set("rentMax", String(f.rentMax));
@@ -273,6 +282,25 @@ const GENDER_BUCKET = `(CASE
     WHEN l.gender IN ('woman', 'man') THEN l.gender
     WHEN l.gender IS NULL OR l.gender = 'any' THEN 'unknown'
     ELSE 'other' END)`;
+
+/**
+ * Six ticks, one axis. The count is the WHOLE dwelling's, so it is a question
+ * about a hel bolig — which is why the panel only shows the group under
+ * Lejlighed.
+ *
+ * The buckets FLOOR rather than compare equal: "3,5 værelses" is a reading the
+ * schema allows and belongs beside the 3-værelses, not in a seventh tick.
+ * Everything from five up shares one tick; five permanent near-zeroes are panel
+ * noise. GREATEST guards a model that ever answers below one, which would
+ * otherwise fall into no tick at all and be invisible to every one of them.
+ *
+ * One expression for the filter AND its facet count, like GENDER_BUCKET above:
+ * a number printed beside a tick has to be what ticking it returns.
+ */
+const ROOMS_BUCKET = `(CASE
+    WHEN l.rooms IS NULL THEN 'unknown'
+    WHEN l.rooms >= 5 THEN '5plus'
+    ELSE GREATEST(floor(l.rooms), 1)::int::text END)`;
 
 /**
  * Expiry is a question about today, not a fact about the row. Evaluating it in
@@ -545,6 +573,22 @@ function listingWhere(
    */
   if (f.gender.length) {
     where.push(`${GENDER_BUCKET} IN (${f.gender.map((v) => bind(v)).join(",")})`);
+  }
+
+  /**
+   * Antal værelser, the same shape as Køn: the bucket expression is shared with
+   * the facet count, and the six ticks partition the corpus so includeUnknown
+   * has nothing to say here either.
+   *
+   * Deliberately NOT gated on record_type/dwelling. A room offer can carry a
+   * rooms figure — the flat it sits in is "4-værelses" — and a wire parameter
+   * that quietly also meant "lejlighed" would be a condition hidden inside a
+   * filter. The panel ANDs Lejlighed in, because that is the only state it
+   * shows the group in; the facet count IS scoped to that state, and facets()
+   * says why the two differ.
+   */
+  if (f.rooms.length) {
+    where.push(`${ROOMS_BUCKET} IN (${f.rooms.map((v) => bind(v)).join(",")})`);
   }
 
   /**
@@ -955,7 +999,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows, rentRows, sqmRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows, rentRows, sqmRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -1017,6 +1061,18 @@ export async function facets(): Promise<unknown> {
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
+    // Antal værelser, scoped to lejligheder — the ONLY state the panel shows
+    // this group in, so the number beside a tick is what ticking it returns for
+    // the reader who can see it. Unscoped, "Ikke oplyst i opslaget" would print
+    // the whole værelse corpus over a list of forty lejligheder, which is the
+    // visible lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
+    // paraphrase.
+    sql.unsafe<Array<{ rooms: string; n: number }>>(`
+      SELECT ${ROOMS_BUCKET} AS rooms, count(*)::int AS n FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE ${VISIBLE_LISTING}
+        AND l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'
+      GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
     // sidebar would count hidden manual listings and disagree with the list.
@@ -1069,6 +1125,12 @@ export async function facets(): Promise<unknown> {
     // "Andet" is empty most days: without this its tick would stand with no
     // number at all beside three that have one, and never dim itself.
     gender: { woman: 0, man: 0, other: 0, unknown: 0, ...Object.fromEntries(genderRows.map((r) => [r.gender, r.n])) },
+    // Seeded at zero for the reason gender is: a GROUP BY emits only the
+    // buckets that exist, and 4 and 5plus are empty most days — without this
+    // their ticks would stand with no number beside four that have one, and
+    // could never dim themselves.
+    rooms: { "1": 0, "2": 0, "3": 0, "4": 0, "5plus": 0, unknown: 0,
+      ...Object.fromEntries(roomsRows.map((r) => [r.rooms, r.n])) },
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
     // The distribution the rent slider is drawn on top of. Same gate as every
@@ -1126,6 +1188,7 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
   { key: "furnishing", clear: () => ({ furnishing: [] }) },
   { key: "cpr", clear: () => ({ cpr: [] }) },
   { key: "gender", clear: () => ({ gender: [] }) },
+  { key: "rooms", clear: () => ({ rooms: [] }) },
   { key: "search", clear: () => ({ search: null }) },
   { key: "quality", clear: () => ({ qualityOnly: false }) },
 ];
@@ -1141,6 +1204,7 @@ export const isActive = (f: Filters, key: string): boolean => {
     case "furnishing": return f.furnishing.length > 0;
     case "cpr": return f.cpr.length > 0;
     case "gender": return f.gender.length > 0;
+    case "rooms": return f.rooms.length > 0;
     case "search": return Boolean(f.search);
     case "quality": return f.qualityOnly;
     default: return false;
