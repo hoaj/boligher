@@ -2221,11 +2221,14 @@
     main { grid-template-columns: minmax(0, 1fr); }
     /* One row at every phone width: the mark, the view switch, the burger. The
        two-cluster band this replaces wanted 358 of the 358px a 390px phone
-       gives the row, and wrapped to a third below 376px — 141px of header. 8px
-       of side padding on the view labels instead of 10 is what keeps a 375px
-       screen off that threshold; no label text changes. */
-    .burger { display: inline-flex; margin-left: auto; }
-    .view-nav button { padding-inline: 8px; }
+       gives the row, and wrapped to a third below 376px — 141px of header.
+       The switch keeps its words on this tier as it has them above the
+       breakpoint: the wordmark's letters are already sr-only here, which is
+       what buys the room, and two glyphs alone never said which view they
+       swapped to. The auto margin rides .view-nav at every width now, so the
+       burger takes none of its own — two auto margins split the slack and
+       leave a hole between the switch and the button. */
+    .burger { display: inline-flex; }
     /* Closed, the cluster must neither paint nor count toward --header-h.
        .user-nav's own display:flex is an author rule and beats the UA's
        [popover] hide by origin, so the hide is restated here. */
@@ -2252,6 +2255,11 @@
       width: auto;
       height: auto;
       min-width: 210px;
+      /* One full-width column. Without it the grid inherits the flex-end from
+         #userNav's desktop rule, which right-aligns a lone max-content column
+         inside the 210px box and leaves 88px of dead space down the left of
+         every row — a menu that looks mis-padded rather than deliberate. */
+      grid-template-columns: 1fr;
       gap: 0;
       margin: 0;
       padding: 6px;
@@ -2330,17 +2338,6 @@
        is a thumb's control wherever it stands, so it keeps the thumb floor. */
     #sort { min-height: 44px; }
     #sortDir { min-width: 40px; height: 44px; }
-    /* Icons alone in the view switch: the words do not fit beside the count on
-       a 390px row, and aria-label plus title keep the names. */
-    .view-nav .view-word {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
     .view-nav button { padding: 0 10px; }
     /* The bar goes under the open sheet rather than beside it: the sheet is
        modal, and a rail of pills peeping out below it would be a second way in
@@ -2388,6 +2385,12 @@
      the mark is its full size. */
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
+    /* The switch keeps both words this far down, and 11px is what it costs to
+       hold the row at 320: 2px off each side padding and 2px off the gap
+       between glyph and word. Measured, not guessed — at the tier's own 10px
+       and 7px the row wanted 300 of the 296px a 320px screen leaves inside the
+       padding, and the burger dropped to a second line. */
+    .view-nav button { padding: 0 8px; gap: 5px; }
     /* The one cut this tier makes: the direction arrow leaves the bar so the
        field, the filter, the order and the bookmark hold one row down to
        320px. The order itself survives — the select still picks the field,
@@ -8275,13 +8278,17 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
   });
 }
 
-/* Above 861px the switch rides the header, ahead of the account cluster's
-   hairline, and the order rides the filter bar's right end; below, both sit
-   beside the count, where the thumb finds them in the flow — a bar fixed to a
-   phone's bottom edge has no room for them. MOVED, never cloned — the same
-   rule as #apply and #pricePresets: paintChrome, fitSort and the click wiring
-   hold these nodes by id, and a twin would answer for a node no longer on
-   screen. */
+/* The switch rides the header at every width: the two views are where the site
+   goes, and that belongs in the chrome rather than in the row around the
+   results. Seated before #burger, which is display:none above 861px, so the one
+   insert gives the desktop order (the switch, then the account cluster's
+   hairline) and the phone order (the switch, then the burger) alike.
+
+   The order is the half that still moves: the bar's right end above 861px,
+   beside the count below it, because a bar fixed to a phone's bottom edge has
+   no room for it. MOVED, never cloned, the same rule as #apply and
+   #pricePresets: paintChrome, fitSort and the click wiring hold these nodes by
+   id, and a twin would answer for a node no longer on screen. */
 const viewNavEl = $(".view-nav");
 /* The pill is .view-nav::before and the two buttons are different widths, so
    where it stands can only be measured. Two callers: paintChrome(), the one
@@ -8300,12 +8307,12 @@ function syncViewPill() {
 }
 
 const sortGroupEl = $(".sort-group");
+$(".site-header").insertBefore(viewNavEl, $("#burger"));
 function seatViewNav() {
   if (wideFilters.matches) {
-    $(".site-header").insertBefore(viewNavEl, $("#userNav"));
     $("#filterBar").append(sortGroupEl);
   } else {
-    $(".listhead").append(viewNavEl, sortGroupEl);
+    $(".listhead").append(sortGroupEl);
   }
   // The move is to a row whose other tier clips the word away, so the two
   // buttons are a different width on either side of the breakpoint: re-measure.
