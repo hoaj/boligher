@@ -556,7 +556,9 @@
   /* ---------- bundbjaelken ---------- */
 
   .formfoot {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    /* --kb is what the on-screen keyboard covers; without it this bar, and the
+       button that submits the form, sit behind the keyboard on a phone. */
+    position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 15;
     background: var(--panel);
     border-top: 1px solid var(--line);
     box-shadow: var(--shadow);
@@ -2596,6 +2598,24 @@ await boot();
     const height = Math.round(siteHeader.getBoundingClientRect().height);
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
+
+  /* What the on-screen keyboard covers, for .formfoot. A phone keyboard is
+     drawn over the layout viewport without shrinking it, so a bar at bottom: 0
+     hides behind it — on this page that is the button that submits the form,
+     under a field the reader is typing in. index.html carries the same
+     listener; the pages are self-contained by design.
+
+     120px floor: a keyboard is 250-350, the collapsing URL bar about 56. */
+  const kbViewport = window.visualViewport;
+  if (kbViewport) {
+    const readKeyboard = () => {
+      const covered = innerHeight - kbViewport.height - kbViewport.offsetTop;
+      document.documentElement.style.setProperty("--kb", covered > 120 ? Math.round(covered) + "px" : "0px");
+    };
+    kbViewport.addEventListener("resize", readKeyboard);
+    kbViewport.addEventListener("scroll", readKeyboard);
+    readKeyboard();
+  }
 </script>
 </body>
 </html>

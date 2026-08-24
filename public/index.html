@@ -45,6 +45,11 @@
      This value is only the pre-JS fallback; the observer writes the real one. */
   :root { --filterbar-h: 64px; }
 
+  /* How much of the viewport the on-screen keyboard covers, written by the
+     visualViewport listener at the foot of the module. 0 on a desktop and
+     whenever no keyboard is up, so every calc below it is inert until it is. */
+  :root { --kb: 0px; }
+
   /* ---------- header ---------- */
 
   .site-header {
@@ -561,10 +566,17 @@
     cursor: pointer;
   }
   #sortDir:hover { color: var(--accent); }
-  #sortDir svg { width: 12px; height: 14px; }
-  /* The arrow points the way the list runs, so the state is on screen and not
-     only in the button's name. */
-  #sortDir[data-dir="asc"] svg { transform: rotate(180deg); }
+  #sortDir svg { width: 16px; height: 14px; }
+  /* Two states, each drawn rather than one rotated: the arrow points the way
+     the list runs and the three bars are the sizes themselves, longest to
+     shortest reading down the column, so the glyph says "stort til lille"
+     instead of leaving it to the button's name. A rotation cannot do this —
+     turning the descending icon upside down puts the bars on the wrong side of
+     the arrow and mirrors them, so the two orders are separate groups and the
+     data-dir attribute picks one. */
+  #sortDir .sd-asc { display: none; }
+  #sortDir[data-dir="asc"] .sd-desc { display: none; }
+  #sortDir[data-dir="asc"] .sd-asc { display: block; }
   /* Nothing around the content may change with the view: the bar, the count
      and the switch are identical on the grid and the curve, so swapping back
      and forth moves nothing. The curve's own period count lives inside its
@@ -1438,12 +1450,15 @@
 
   @media (max-width: 860px) {
     .sheet {
-      inset: auto 0 0;
+      inset: auto 0 var(--kb);
       /* A fixed height, not a cap: the modal is ONE surface whose content
          swaps in place, and it may never change size between the menu and a
          group — a modal that grows and shrinks per group reads as a new modal
          each time. */
-      height: calc(100dvh - var(--header-h) - 12px);
+      /* The keyboard comes off the height as well as the offset, so the top
+         edge stays under the header instead of the whole sheet riding up out
+         of the screen: område's søgefelt and the naming row both live in here. */
+      height: calc(100dvh - var(--header-h) - 12px - var(--kb));
       max-height: none;
       border: 0;
       border-radius: 20px 20px 0 0;
@@ -2330,7 +2345,8 @@
        bottom: it separates the bar from the cards passing under it. */
     .filterbar {
       position: fixed;
-      inset: auto 0 0;
+      /* Above the keyboard, not behind it: the søgefelt is in this bar. */
+      inset: auto 0 var(--kb);
       z-index: 16;
       gap: 8px;
       margin: 0;
@@ -2928,9 +2944,16 @@
         <button type="button" id="sortDir" data-dir="desc"
                 aria-label="Faldende rækkefølge — skift til stigende"
                 title="Faldende rækkefølge — skift til stigende">
-          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
-            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
-                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <g class="sd-desc">
+              <path d="M3.75 1.75v10.5"/><path d="M1.25 9.75 3.75 12.25l2.5-2.5"/>
+              <path d="M8.75 2.75h5.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h1.5"/>
+            </g>
+            <g class="sd-asc">
+              <path d="M3.75 12.25V1.75"/><path d="M1.25 4.25 3.75 1.75l2.5 2.5"/>
+              <path d="M8.75 2.75h1.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h5.5"/>
+            </g>
           </svg>
         </button>
       </div>
@@ -8427,6 +8450,28 @@ const measure = (node, prop) => new ResizeObserver(() => {
   if (height) document.documentElement.style.setProperty(prop, `${height}px`);
 }).observe(node);
 measure($(".site-header"), "--header-h");
+
+/* What the on-screen keyboard covers, as a length the fixed furniture can read.
+   A phone keyboard is drawn over the LAYOUT viewport and does not shrink it, so
+   anything at `bottom: 0` — the filter bar with the søgefelt in it, the sheet,
+   opret's bundbjælke — sits underneath the keyboard the moment a field takes
+   focus, and the reader types into a box they cannot see. visualViewport is the
+   only thing that reports the covered height; there is no CSS length for it
+   that works in both engines today.
+
+   The floor is 120px because a keyboard is 250-350 and the collapsing URL bar
+   is about 56: without it the bar would twitch up and down on every scroll. */
+const kbViewport = window.visualViewport;
+if (kbViewport) {
+  const readKeyboard = () => {
+    const covered = innerHeight - kbViewport.height - kbViewport.offsetTop;
+    document.documentElement.style.setProperty("--kb", covered > 120 ? `${Math.round(covered)}px` : "0px");
+  };
+  kbViewport.addEventListener("resize", readKeyboard);
+  kbViewport.addEventListener("scroll", readKeyboard);
+  readKeyboard();
+}
+
 measure($(".filterbar"), "--filterbar-h");
 
 /* A link always wins: a query string carrying filters is someone's shared search
