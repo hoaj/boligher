@@ -1937,7 +1937,7 @@ async function handle(request: Request): Promise<Response> {
     // `period` existed revalidates to 304 on the same filters and range — and
     // the new statsPanel then reads a field that body does not carry. The whole
     // chart answers "Noget gik galt", and "Prøv igen" replays the same cache.
-    const PRICE_SHAPE = 2;
+    const PRICE_SHAPE = 3;
     const filters = parseFilters(url);
     const range = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
     // The requested range is part of the key, or two periods would share one

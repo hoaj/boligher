@@ -784,7 +784,7 @@ export interface PricePoint {
 }
 
 /** A bucket, or — where `date` is null — the total row the extra grouping set adds. */
-type SeriesRow = Omit<PricePoint, "date"> & { date: string | null };
+type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknown };
 
 /**
  * Average rent over time for the same filters the list uses.
@@ -811,6 +811,18 @@ export async function priceSeries(
    * where the period holds no price at all.
    */
   period: { avg: number | null; n: number };
+  /**
+   * Every rent in from..to, ascending — the same rows `period` is measured on.
+   * Raw values rather than a finished histogram: the bin width comes from the
+   * range, which is not known until the rows are in, and the browser re-bins
+   * for free on every resize. The percentiles it computes are the same linear
+   * interpolation percentile_cont does, so a figure drawn there and one from
+   * the database are the same number.
+   * ponytail: the array is the period's row count — a few hundred ints at 90
+   * dage, ~12 kB. If a period ever carries thousands, bin it in SQL with
+   * width_bucket the way facets() already does and send counts instead.
+   */
+  rents: number[];
 }> {
   const params: unknown[] = [];
   const bind = (value: unknown) => `$${params.push(value)}`;
@@ -840,7 +852,8 @@ export async function priceSeries(
   const rows = await sql.unsafe<SeriesRow[]>(
     `SELECT to_char(date_trunc('${bucket}', ${OBSERVED_ON}), 'YYYY-MM-DD') AS date,
             round(avg(l.rent_all_in))::int AS avg,
-            count(*)::int AS n
+            count(*)::int AS n,
+            coalesce(json_agg(l.rent_all_in::int ORDER BY l.rent_all_in), '[]'::json) AS rents
      ${source}
        AND l.rent_all_in IS NOT NULL
        AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
@@ -849,7 +862,12 @@ export async function priceSeries(
   );
   // The empty grouping set answers even when nothing matched, so the total row
   // is always there — with a zero count and null figures.
-  const points = rows.filter((row): row is PricePoint => row.date !== null);
+  // Mapped down rather than filtered: `rents` rides on every grouping-set row,
+  // and only the whole-period one is wanted — at the daily bucket the payload
+  // would otherwise carry the same numbers ninety times over.
+  const points: PricePoint[] = rows
+    .filter((row) => row.date !== null)
+    .map(({ date, avg, n }) => ({ date: date as string, avg, n }));
   const whole = rows.find((row) => row.date === null);
 
   // A bucket nobody posted a price in is simply absent — the caller draws the
@@ -862,6 +880,7 @@ export async function priceSeries(
     points,
     total: points.reduce((sum, p) => sum + p.n, 0),
     period: { avg: whole?.avg ?? null, n: whole?.n ?? 0 },
+    rents: asArray(whole?.rents) as number[],
   };
 }
 

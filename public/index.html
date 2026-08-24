@@ -1136,8 +1136,9 @@
      lighter until it still reads as green at bar size, and out-of-range is the
      grålige grøn the site spends everywhere else. --accent-soft cannot simply be
      borrowed for the second: its dark value (#263229) on the sheet's --panel
-     (#252725) is an invisible bar. Decorative and aria-hidden, so no contrast
-     floor applies. Page-local rather than in tokens.css, beside --series-avg
+     (#252725) is an invisible bar. Decorative, and every surface they
+     paint — the slider bars and the fordeling's histogram — names its numbers
+     in text beside it, so no contrast floor applies. Page-local rather than in tokens.css, beside --series-avg
      below and for its reason: touching that file forces a ?v= bump on every
      page. */
   :root { --hist-in: #4a9c73; --hist-out: #dde7df; }
@@ -1997,13 +1998,19 @@
   body.view-priser #chart { display: grid; gap: 14px; }
   body.view-priser #cards,
   body.view-priser #more { display: none; }
+  /* The chart view's count is two sentences, not a phrase: what the curve is
+     built on, and what it counts that the list does not. The one-line ellipsis
+     is the GRID's rule — there the line is a phrase in a row of controls — and
+     it would render this as "48 lejemål med pris i perio…". */
+  body.view-priser .summary { white-space: normal; overflow: visible; text-overflow: clip; }
+  body.view-priser .listhead { margin-bottom: 18px; }
 
   /* The one frame the admin pages use (.panel in public/admin/admin.css) — the
      same border/radius/background/shadow quartet .card already wears here, so
      nothing new is introduced. The period bar and both panels renderChart builds
      take it: framing only the control would make the control outrank the chart. */
   .panel {
-    padding: 18px 20px 20px;
+    padding: 20px 20px 22px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--panel);
@@ -2021,7 +2028,21 @@
   }
   /* The graph panel's title block: the caption, and under it the one figure the
      caption names. */
-  .price-head { display: grid; gap: 8px; margin-bottom: 14px; }
+  /* The caption and the Udvikling/Fordeling switch share the top row; the
+     figure always takes its own. flex-wrap rather than a media query: when the
+     caption's 12ch and the two pills no longer fit — a 288px card on a 360px
+     phone — the switch drops under the caption by itself. */
+  .price-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 18px;
+  }
+  .price-head h2 { flex: 1 1 12ch; }
+  .price-head > .seg { flex: none; }
+  .price-head .price-figure { flex: 1 0 100%; }
 
   /* The admin pages' period bar (periodBar in admin.js, styled in admin.css):
      the same presets, the same two free dates, the same 34px pills. Copied
@@ -2030,7 +2051,7 @@
   /* Only when the bar sits inside the card, under the curve: the svg's x-labels
      end at its bottom edge, so without this the pills stand on the axis. Parked
      in #chart the grid's own gap already provides the air. */
-  .panel .picks { margin-top: 14px; }
+  .panel .picks { margin-top: 18px; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; }
   /* Weight is constant and only colour changes on the current choice: a button
      that turns bold when picked widens, and the row of them shuffles underfoot. */
@@ -2139,13 +2160,21 @@
   .price-change.up { color: var(--warn); }
   .price-change svg { flex: none; width: 14px; height: 14px; }
   .price-change.down svg { transform: rotate(180deg); }
+  /* The fordeling's own second figure. NOT folded into .price-change: that one
+     is an inline-flex box carrying an arrow, and its centred items do not sit on
+     the figure row's baseline — and a class named after a change must not carry
+     a range. */
+  .price-band { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* The percentile markers over the bars, and the numbers above them. */
+  .dist-rule { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .dist-rule.median { stroke-dasharray: none; stroke-width: 2; }
 
   /* No frame of its own: the panels inside bring theirs. No horizontal padding
      either — the svg is drawn at .chart-plot's clientWidth, and padding here
      would be counted twice. */
   /* Room reserved before the first answer: the curve's card otherwise arrives
      in two visible phases on the first open. */
-  .chart-box { display: grid; gap: 14px; min-height: 340px; align-content: start; }
+  .chart-box { display: grid; gap: 14px; min-height: 400px; align-content: start; }
   /* The same dim .cards.is-loading gets, off the attribute that is already set
      for the whole round trip. It now covers the tiles as well as the curve: a
      stale figure in 20px type must not look current while a new one is inflight. */
@@ -3395,6 +3424,18 @@ const T = {
     noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
     tableCaption: "Husleje: gennemsnit pr. periode",
     thAverage: "Gennemsnit",
+    chartModeAria: "Hvad grafen viser",
+    modeTrend: "Udvikling",
+    modeDist: "Fordeling",
+    distHead: "Prisniveau · dine filtre",
+    distMiddleHalf: "midterste halvdel {lo}–{hi}",
+    pctLabel: "{p} %",
+    distMiddle: "Medianen er {p50}, og halvdelen af lejemålene ligger mellem {p25} og {p75} om måneden.",
+    distTail: "Hver tiende koster over {p90} om måneden.",
+    distAria: "Fordeling af huslejer i perioden, bygger på {basis}. Medianen er {p50}, og halvdelen ligger mellem {p25} og {p75} om måneden. Tallene står også i tabellen under grafen.",
+    distTableCaption: "Antal lejemål pr. prisspænd",
+    thBand: "Prisspænd",
+    distBand: "{lo}–{hi}",
 
     /* --- konto og gemte søgninger --- */
     login: "Log ind",
@@ -3738,6 +3779,18 @@ const T = {
     noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
     tableCaption: "Rent: average per period",
     thAverage: "Average",
+    chartModeAria: "What the chart shows",
+    modeTrend: "Trend",
+    modeDist: "Distribution",
+    distHead: "Price level · your filters",
+    distMiddleHalf: "middle half {lo}–{hi}",
+    pctLabel: "{p}%",
+    distMiddle: "The median is {p50}, and half the listings sit between {p25} and {p75} a month.",
+    distTail: "One in ten costs more than {p90} a month.",
+    distAria: "Distribution of rents in the period, based on {basis}. The median is {p50}, and half sit between {p25} and {p75} a month. The figures are also in the table below the chart.",
+    distTableCaption: "Listings per price band",
+    thBand: "Price band",
+    distBand: "{lo}–{hi}",
 
     login: "Log in",
     loginWithMail: "Log in with email",
@@ -4380,7 +4433,7 @@ function currentParams() {
   // does the default period, which is recomputed from the data on every load.
   // Only a period the reader set themselves is state a link has to carry.
   if (chartView) {
-    p.set("view", "priser");
+    p.set("view", priceMode === "dist" ? "fordeling" : "priser");
     // A preset is one word and stays true tomorrow; the two dates are written
     // only when they ARE the period — typed in the fields or carried in by a
     // link — so a preset is never frozen into the dates it happened to mean.
@@ -4438,7 +4491,11 @@ function restore(p) {
     : days === "all" ? "all"
     : PRICE_STEP_DAYS.includes(Number(days)) ? Number(days)
     : DEFAULT_PRICE_STEP;
-  setView(p.get("view") === "priser");
+  const view = p.get("view");
+  // Before setView, like the period above it: which fane is on has to be
+  // settled before renderChart draws.
+  priceMode = view === "fordeling" ? "dist" : "trend";
+  setView(view === "priser" || view === "fordeling");
 }
 
 function clearAll() {
@@ -5423,9 +5480,31 @@ function renderApply() {
       : t("applyNone");
 }
 
+/** What the list summary last said, so a switch back to the grid hands it back
+    without a fresh request. */
+let listSummary = [null, false];
+
 function updateSummary(shown, truncated) {
+  listSummary = [shown, truncated];
+  paintSummary();
+}
+
+function paintSummary() {
   const summary = $("#summary");
   renderApply();
+  // The curve counts a DIFFERENT set from the list: rows that state a rent,
+  // over the chosen period, expired opslag included — none of which "X lejemål
+  // de sidste 2 uger" names. The wider claim is only made when it is true, and
+  // a period holding no price at all is left to the card's own notice rather
+  // than answered with "0 lejemål med pris".
+  if (chartView) {
+    summary.textContent = !series || !series.period?.n
+      ? t("summaryLoading")
+      : `${t("noteBasisPeriod", { basis: nBasis(series.period.n) })} `
+        + t(beyondList() ? "noteBeyondList" : "noteExpired");
+    return;
+  }
+  const [shown, truncated] = listSummary;
   if (shown == null) {
     summary.textContent = t("summaryLoading");
     return;
@@ -6180,11 +6259,33 @@ function bucketIndex(date) {
   return (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth());
 }
 
+/** The smallest round 1/2/2.5/5/10 x 10^k that cuts `span` into `divisions` or
+ *  fewer parts. Two readers now: the y grid under the curve, and the fordeling's
+ *  bin width — which have to agree about what a round number is. */
+function niceStep(span, divisions) {
+  const raw = span / divisions;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  return ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+}
+
+/**
+ * The same three-to-five values for an axis that counts THINGS. gridValues'
+ * ladder includes 2.5, which is right for kroner and wrong here: a y axis
+ * reading 0 / 3 / 5 / 8 / 10 is 2.5 rounded four times, and half a lejemål is
+ * not a quantity. 1/2/5/10 only, and never a step below one.
+ */
+function countValues(peak) {
+  const raw = Math.max(peak, 1) / 4;
+  const pow = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
+  const step = ([1, 2, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  const out = [];
+  for (let value = 0; value <= peak; value += step) out.push(value);
+  return out;
+}
+
 /** Three to five round values inside the band the data actually occupies. */
 function gridValues(lo, hi) {
-  const raw = (hi - lo) / 4;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const step = ([1, 2, 2.5, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  const step = niceStep(hi - lo, 4);
   const out = [];
   for (let value = Math.ceil(lo / step) * step; value <= hi; value += step) out.push(value);
   return out;
@@ -6198,6 +6299,26 @@ function gridValues(lo, hi) {
 const STROKE = "var(--series-avg)";
 
 const kr = (value) => `${nf.format(value)} ${t("unitKr")}`;
+
+/** Which question the card answers: "trend" is the curve, "dist" the fordeling.
+    Both are drawn from the SAME payload, so the switch costs no request. */
+let priceMode = "trend";
+
+/**
+ * percentile_cont, in the browser: the same linear interpolation between the
+ * two nearest ranks Postgres uses, so a figure here and one from the database
+ * are the same number. `sorted` is ascending and non-empty — the payload's
+ * `rents` is ORDER BY'd in SQL. Rounded at source; every caller prints kroner.
+ */
+const quantile = (sorted, p) => {
+  const at = (sorted.length - 1) * p;
+  const lo = Math.floor(at);
+  const hi = Math.min(lo + 1, sorted.length - 1);
+  return Math.round(sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo));
+};
+
+/** Whether the drawn period reaches past the two weeks the list can show. */
+const beyondList = () => (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
 
 /** What one point covers, as a noun the captions can take. */
 const bucketNoun = () =>
@@ -6216,13 +6337,63 @@ const bucketNoun = () =>
  * three silent days is not the same thing — and the note under the graph is
  * where how thin they are gets said.
  */
-function priceHead(points) {
-  const first = points[0];
-  const last = points[points.length - 1];
+/* The two questions the same rows answer, at the card's top right. .seg is the
+   period bar's own segmented control, so this costs no CSS of its own. Built
+   fresh on every render rather than parked and moved the way #pricePresets and
+   #apply are — those are moved because currentParams() live-queries
+   input[name=…] and a twin would be counted twice. These are buttons, which
+   nothing counts. */
+function modeToggle() {
+  const seg = el("div", "seg");
+  seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", t("chartModeAria"));
+  for (const [mode, key] of [["trend", "modeTrend"], ["dist", "modeDist"]]) {
+    const on = priceMode === mode;
+    const button = el("button", on ? "on" : null, t(key));
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(on));
+    button.addEventListener("click", () => {
+      if (priceMode === mode) return;
+      const hadFocus = document.activeElement === button;
+      priceMode = mode;
+      renderChart();
+      writeUrl();
+      paintSummary();
+      // renderChart() replaced the card this button was standing in, so a
+      // keyboard press would drop focus to <body> — the same trap closeSheet()
+      // rebuilds the pill rail before handing focus back for. Scoped to
+      // .price-head: #pricePresets sits in the same panel and its lit preset
+      // also carries aria-pressed="true".
+      if (hadFocus) chartBoxEl.querySelector('.price-head .seg button[aria-pressed="true"]')?.focus();
+    });
+    seg.append(button);
+  }
+  return seg;
+}
+
+function priceHead(points = []) {
+  const dist = priceMode === "dist";
   const head = el("div", "price-head");
-  head.append(el("h2", null, t("chartHead")));
+  head.append(el("h2", null, t(dist ? "distHead" : "chartHead")), modeToggle());
 
   const figure = el("div", "price-figure");
+  if (dist) {
+    // The median, not the mean: rents are skewed right, so the average sits
+    // above most of what the bars show — and the shape is this card's subject.
+    const rents = series.rents ?? [];
+    figure.append(
+      el("span", "price-avg", kr(quantile(rents, 0.5))),
+      // The low end unit-less: kr() appends "kr." and two of them reads
+      // "6.500 kr.-9.500 kr."
+      el("span", "price-band", t("distMiddleHalf", {
+        lo: nf.format(quantile(rents, 0.25)), hi: kr(quantile(rents, 0.75)),
+      })),
+    );
+    head.append(figure);
+    return head;
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
   figure.append(el("span", "price-avg", kr(series.period.avg)));
   if (first.avg && last.avg !== first.avg) {
     const move = (last.avg - first.avg) / first.avg;
@@ -6278,6 +6449,11 @@ function renderChart() {
     ));
     return;
   }
+  // Fordelingen reads ROWS, not buckets, so it is not bound by the one-point
+  // guard below: a single day with twenty-five priced opslag has a shape. The
+  // two guards above it still hold — no priced row means no shape either.
+  if (priceMode === "dist") return renderDistCard();
+
   // One measurement is not a development, and two points are the least a line
   // can be drawn from — so say the figure instead of drawing a dot alone.
   if (points.length === 1) {
@@ -6525,11 +6701,11 @@ function renderChart() {
   // that window is a property of the chosen period — the default week does not —
   // so the wider claim is only made when it is true. The count itself now stands
   // in Datagrundlag, with the period it covers beside it.
-  const beyondList = (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
-  const note = el("p", "hint",
-    `${t("noteBasisPeriod", { basis: nBasis(basis) })} `
-    + t(beyondList ? "noteBeyondList" : "noteExpired")
-    + (typical < 5 ? ` ${t("noteThin", { count: nListings(typical) })}` : ""));
+  // The basis, and what the curve counts that the list does not, now stand in
+  // the count line ABOVE the card — see paintSummary(). Printing them here too
+  // would put the same two sentences on one screen twice. What is left is the
+  // one thing that is about the BUCKETS rather than about the period.
+  const note = typical < 5 ? el("p", "hint", t("noteThin", { count: nListings(typical) })) : null;
 
   // The numbers themselves, for anyone the svg is only an aria-label to. Still
   // .sr-only and still in the a11y tree: a <details> would be the nicer widget
@@ -6559,7 +6735,193 @@ function renderChart() {
   // gave a 390px phone a sideways scroll of the whole page.
   const offscreen = el("div", "sr-only");
   offscreen.append(table);
-  panel.append(note, offscreen);
+  panel.append(...(note ? [note] : []), offscreen);
+}
+
+/** The fordeling's own card: same frame, same period bar, a histogram instead
+ *  of a line. The period bar is MOVED in here the way renderChart moves it, so
+ *  the pills do not jump when the two fanes are swapped. */
+function renderDistCard() {
+  const panel = el("section", "panel");
+  const plot = el("div", "chart-plot");
+  panel.append(priceHead(), plot, pricePresetsEl);
+  chartBoxEl.replaceChildren(panel);
+  const width = Math.round(plot.clientWidth);
+  if (!width) return;
+  drawDistribution(panel, plot, width);
+}
+
+/**
+ * How the rents in the period are spread: one bar per prisspænd, the middle
+ * half in --hist-in and the two tails in --hist-out, with the percentiles ruled
+ * over them. The same two greens the four slider histograms use, so the card
+ * reads as the same kind of picture rather than a second visual language.
+ *
+ * p25/p50/p75 always, p90 only from 20 opslag up. The ninetieth percentile of
+ * twelve rows IS the eleventh row, and a marker drawn off one listing reads as
+ * a measurement. p95 — which the request named — this corpus cannot carry at
+ * all: a default week is ~25 lejemål med pris, where p95 is the second-highest
+ * rent in the set. The extra marker is on the high side rather than symmetric
+ * with a p10 because that is the side with the spread: the low tail is bounded
+ * by there being no 0 kr. room.
+ */
+function drawDistribution(panel, plot, width) {
+  const rents = series.rents ?? [];
+  if (!rents.length) return;
+  const height = Math.min(440, Math.max(260, Math.round(width * 0.45)));
+  // The left gutter is a count, not "12.000 kr.", so it is half the curve's 68.
+  // The top band holds the percentile labels.
+  const pad = { top: 30, right: 14, bottom: 44, left: 34 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+
+  const min = rents[0];
+  const max = rents[rents.length - 1];
+  // niceStep divides by the span: a period where every rent is identical hands
+  // it a zero, Math.log10(0) is -Infinity, and the grid loop below would never
+  // end. One bar is the honest answer there.
+  // Rice's rule, clamped: 2 x cbrt(n) bins. A constant divisor draws 28 rents
+  // in as many bars as 300, and one of the two is wrong — six bars for a week's
+  // worth is the honest resolution, thirteen for a quarter's.
+  const bars = Math.max(6, Math.min(20, Math.round(2 * Math.cbrt(rents.length))));
+  // NOT niceStep: it answers the largest round step that fits `divisions` or
+  // FEWER, which is right for an axis (never more than five gridlines) and
+  // wrong for bars — asked for six it drew four. Here the ladder is searched
+  // for the step whose bin count lands NEAREST the target instead.
+  const span = max - min;
+  const pow = 10 ** Math.floor(Math.log10(span / bars));
+  const step = max > min
+    ? [1, 2, 2.5, 5, 10].map((m) => m * pow)
+        .reduce((best, wide) => Math.abs(span / wide - bars) < Math.abs(span / best - bars) ? wide : best)
+    : Math.max(500, Math.round(max / 10));
+  const lo = Math.floor(min / step) * step;
+  const bins = Math.floor((max - lo) / step) + 1;
+  const hi = lo + bins * step;
+  const counts = new Array(bins).fill(0);
+  for (const rent of rents) counts[Math.min(bins - 1, Math.floor((rent - lo) / step))] += 1;
+  const peak = Math.max(...counts);
+
+  const x = (value) => pad.left + ((value - lo) / (hi - lo)) * plotW;
+  const y = (count) => pad.top + plotH - (count / peak) * plotH;
+
+  const p25 = quantile(rents, 0.25);
+  const p50 = quantile(rents, 0.5);
+  const p75 = quantile(rents, 0.75);
+  const p90 = rents.length >= 20 ? quantile(rents, 0.9) : null;
+
+  const svg = svgEl("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    width,
+    height,
+    role: "img",
+    "aria-label": t("distAria", {
+      basis: nBasis(rents.length), p25: nf.format(p25), p75: kr(p75), p50: kr(p50),
+    }),
+  });
+
+  // The count axis, the same three-to-five round values the curve's y grid uses.
+  for (const value of countValues(peak)) {
+    const gy = y(value);
+    svg.append(svgEl("line", { x1: pad.left, x2: width - pad.right, y1: gy, y2: gy, stroke: "var(--line)" }));
+    const label = svgEl("text", {
+      x: pad.left - 8, y: gy + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--muted)",
+    });
+    label.textContent = nf.format(value);
+    svg.append(label);
+  }
+
+  // The bars. Inside the middle half is the lit green, the two tails the grey
+  // one — the same distinction the sliders draw, and the reason the figure
+  // above says "midterste halvdel".
+  counts.forEach((n, i) => {
+    if (!n) return;
+    const from = lo + i * step;
+    const left = x(from);
+    const right = x(from + step);
+    const top = y(n);
+    // A bar counts as inside when its own band overlaps p25..p75; the two
+    // figures beside the chart name that band, so the colours have to agree.
+    const inside = from + step > p25 && from < p75;
+    svg.append(svgEl("rect", {
+      x: left + 1,
+      y: top,
+      width: Math.max(right - left - 2, 1),
+      height: pad.top + plotH - top,
+      rx: 3,
+      fill: inside ? "var(--hist-in)" : "var(--hist-out)",
+    }));
+  });
+
+  // The percentiles, ruled over the bars and labelled above them. The median is
+  // solid and heavier: it is the one figure the head prints. Placed median
+  // FIRST so that when a tight distribution presses two of them together it is
+  // the quartile that loses its label, never the median — the rule is always
+  // drawn either way, and the two are told apart by the dash.
+  const labelled = [];
+  for (const [value, pct, median] of [[p50, 50, true], [p25, 25, false], [p75, 75, false], ...(p90 ? [[p90, 90, false]] : [])]) {
+    const px = x(value);
+    svg.append(svgEl("line", {
+      x1: px, x2: px, y1: pad.top - 6, y2: pad.top + plotH,
+      class: median ? "dist-rule median" : "dist-rule",
+    }));
+    if (labelled.some((at) => Math.abs(at - px) < 30)) continue;
+    labelled.push(px);
+    const label = svgEl("text", {
+      x: px,
+      y: pad.top - 12,
+      // Centred everywhere but at the ends, where half the text would hang
+      // outside the viewBox and be clipped.
+      "text-anchor": px < pad.left + 20 ? "start" : px > width - pad.right - 20 ? "end" : "middle",
+      "font-size": 11,
+      "font-weight": median ? 700 : 500,
+      fill: median ? "var(--ink)" : "var(--muted)",
+    });
+    label.textContent = t("pctLabel", { p: nf.format(pct) });
+    svg.append(label);
+  }
+
+  // The kroner axis: the two ends of the drawn band plus the median under its
+  // own rule, which is the least that says what the bars are measured in.
+  for (const [value, anchor] of [[lo, "start"], [p50, "middle"], [hi, "end"]]) {
+    const label = svgEl("text", {
+      x: x(value), y: height - 12, "text-anchor": anchor, "font-size": 11.5, fill: "var(--muted)",
+    });
+    label.textContent = kr(value);
+    svg.append(label);
+  }
+
+  plot.append(svg);
+
+  // The two sentences the picture is evidence for, in the same place the
+  // curve's own forbehold stands.
+  const said = t("distMiddle", { p25: nf.format(p25), p75: kr(p75), p50: kr(p50) })
+    + (p90 ? ` ${t("distTail", { p90: kr(p90) })}` : "");
+  panel.append(el("p", "hint", said));
+
+  // The numbers themselves, for anyone the svg is only an aria-label to. Same
+  // shape as the curve's table: .sr-only on a WRAPPER, never on the table, or a
+  // 390px phone gets a sideways scroll of the whole page.
+  const table = el("table");
+  const caption = el("caption", null, t("distTableCaption"));
+  const thead = el("thead");
+  const headRow = el("tr");
+  headRow.append(el("th", null, t("thBand")), el("th", null, t("navListings")));
+  thead.append(headRow);
+  const tbody = el("tbody");
+  counts.forEach((n, i) => {
+    if (!n) return;
+    const from = lo + i * step;
+    const row = el("tr");
+    row.append(
+      el("th", null, t("distBand", { lo: nf.format(from), hi: kr(from + step) })),
+      el("td", null, nf.format(n)),
+    );
+    tbody.append(row);
+  });
+  table.append(caption, thead, tbody);
+  const offscreen = el("div", "sr-only");
+  offscreen.append(table);
+  panel.append(offscreen);
 }
 
 /** Which step the drawn curve belongs to, and what "today" means from here on. */
@@ -6606,11 +6968,16 @@ async function loadPrices() {
     series = await res.json();
     syncPeriod();
     renderChart();
+    // The count comes from the payload, so the line is only right once it is in.
+    paintSummary();
   } catch (err) {
     if (err.name === "AbortError") return;
     // Nothing is drawn, so nothing is cached: the retry has to fetch again.
     priceKey = null;
     series = null;
+    // "indlæser…" over a dead card would be a lie, and the !series guard in
+    // paintSummary would leave it there. Same voice as the list's own failure.
+    $("#summary").textContent = t("pricesLoadFailed");
     chartBoxEl.replaceChildren(
       notice(t("somethingWrong"), t("pricesLoadFailed"), t("retry"), () => loadPrices()),
     );
@@ -6648,8 +7015,10 @@ function setView(chart) {
     // loadPrices() returns without drawing when the series is already the right
     // one, and the box measured 0 while it was hidden — so draw it here.
     renderChart();
+    paintSummary();
   } else {
     window.scrollTo(0, scrollInGrid);
+    paintSummary();
   }
 }
 
