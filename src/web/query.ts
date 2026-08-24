@@ -936,7 +936,7 @@ export async function facets(): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
-  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows, rentRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, totalRows, rentRows, sqmRows] = await Promise.all([
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
       SELECT l.neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
@@ -1027,6 +1027,17 @@ export async function facets(): Promise<unknown> {
       WHERE ${VISIBLE_LISTING}
         AND l.rent_all_in IS NOT NULL
       GROUP BY 1 ORDER BY 1`),
+    // The size histogram, the same shape and over DISPLAYED_SQM — the figure
+    // the card prints and the size filter reads, so the bars and the thumbs
+    // above them are counting one thing and not two.
+    sql.unsafe<Array<{ b: number; n: number }>>(`
+      SELECT width_bucket(${DISPLAYED_SQM}, 0, ${SQM_BUCKET_MAX}, ${SQM_BUCKET_MAX / SQM_BUCKET_WIDTH}) AS b,
+             count(*)::int AS n
+      FROM listings l
+      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+      WHERE ${VISIBLE_LISTING}
+        AND ${DISPLAYED_SQM} IS NOT NULL
+      GROUP BY 1 ORDER BY 1`),
   ]);
 
   return {
@@ -1052,12 +1063,26 @@ export async function facets(): Promise<unknown> {
       counts: Array.from({ length: RENT_BUCKET_MAX / RENT_BUCKET_WIDTH + 1 }, (_, i) =>
         rentRows.find((r) => r.b === i + 1)?.n ?? 0),
     },
+    // Same for the size slider, on the expression the card and the filter read.
+    sqm: {
+      width: SQM_BUCKET_WIDTH,
+      max: SQM_BUCKET_MAX,
+      counts: Array.from({ length: SQM_BUCKET_MAX / SQM_BUCKET_WIDTH + 1 }, (_, i) =>
+        sqmRows.find((r) => r.b === i + 1)?.n ?? 0),
+    },
   };
 }
 
 /** The rent histogram's resolution. 1.000 kr. steps to 20.000, then one overflow bar. */
 const RENT_BUCKET_WIDTH = 1000;
 const RENT_BUCKET_MAX = 20_000;
+
+/** The size histogram's, at twice the rent one's resolution: 41 buckets against
+ *  its 21. Not finer — 2 kvm was tried and draws a few hundred listings as
+ *  noise, because the ladder gives the 5-30 kvm band half the track and a
+ *  corpus this size has one or two rooms per 2 kvm step in it. */
+const SQM_BUCKET_WIDTH = 5;
+const SQM_BUCKET_MAX = 200;
 
 /**
  * The filter groups the empty state may offer to drop, in the order it offers
