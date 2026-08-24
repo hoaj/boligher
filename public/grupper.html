@@ -49,8 +49,22 @@
      a thing moved to. A page-local copy rather than a shared token — moving it
      into tokens.css would cost a ?v= bump on all nine pages for a rule that
      four of them share. */
-  .view-nav,
   .user-nav { display: flex; gap: 8px; }
+  /* The same segmented pair index.html carries, so the chrome does not change
+     shape when the visitor leaves the list. NOTHING is lit: both are links back
+     to the front page, and the white pill there says "this is the view on
+     screen", which is a thing no other page can be. The auto margin sits here
+     rather than on #userNav, so the two clusters land together at the right end
+     with the hairline between them, as on the front page. */
+  .view-nav {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    margin-left: auto;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--bg);
+  }
   /* The cluster carries the popover attribute at every width, because the
      attribute is markup and cannot be media-queried — but above 860px it is
      just a box in the header, so every one of the UA's [popover] declarations
@@ -66,7 +80,7 @@
     inset: auto;
     width: auto;
     height: auto;
-    margin: 0 0 0 auto;
+    margin: 0;
     padding: 0 0 0 12px;
     border: 0;
     border-left: 1px solid var(--line);
@@ -79,6 +93,15 @@
     display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
     font-size: 13px; color: var(--muted); text-decoration: none;
   }
+  .view-nav a {
+    justify-content: center;
+    gap: 7px;
+    min-width: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+  }
+  .view-nav a svg { width: 17px; height: 17px; }
+  .view-nav .view-word { white-space: nowrap; }
   .view-nav a:hover,
   .user-nav a:hover { color: var(--ink); }
   /* The one glyph in a chrome made of words, because below 860px no word fits
@@ -102,7 +125,18 @@
        light-dismiss and focus-return, and the top layer keeps the open panel
        out of the header's own box. */
     .burger { display: inline-flex; margin-left: auto; }
-    .view-nav a { padding-inline: 8px; }
+    /* Icons alone, as on index.html: the two words do not fit beside the mark
+       and the burger on a 390px row. Clipped rather than display:none, so each
+       link keeps its accessible name. */
+    .view-nav .view-word {
+      position: absolute;
+      width: 1px; height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .view-nav a { padding: 0 10px; }
     /* .user-nav's own display:flex is an author rule and beats the UA's
        [popover] hide by origin, so the hide is restated here. */
     #userNav:not(:popover-open) { display: none; }
@@ -327,8 +361,20 @@
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
   <nav class="view-nav" aria-label="Visning">
-    <a href="/" data-t="navListings">Lejemål</a>
-    <a href="/?view=priser" data-t="navPrices">Prisudvikling</a>
+    <a href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="14" width="18" height="6" rx="1.6"/>
+        </svg>
+      <span class="view-word" data-t="navListings">Lejemål</span>
+    </a>
+    <a href="/?view=priser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M4 18.5 9 12l3.5 4L16 11l4 7.5Z"/><path d="M3 5.5h18"/>
+        </svg>
+      <span class="view-word" data-t="navPrices">Prisudvikling</span>
+    </a>
   </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>

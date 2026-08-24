@@ -207,9 +207,10 @@
   .user-nav .account > a:hover { color: var(--ink); }
   /* Which view is on screen. A filled pill rather than the underline the words
      used to carry: an icon has no baseline to underline, and the two share one
-     track so the lit half has to be the figure. The other pages draw the same
-     distinction from aria-current instead — there the nav is links to somewhere
-     else, so which one is lit is a question about the URL. */
+     track so the lit half has to be the figure. The other pages carry the same
+     track and the same two shapes with NEITHER lit: there both are links away
+     from the page, and the pill's meaning — this is the view on screen — is one
+     only this page can carry. */
   /* Colour only: the box moved to .view-nav::before, which slides between the
      two. */
   .view-nav [aria-pressed="true"] { color: var(--ink); }
