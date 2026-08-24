@@ -8,6 +8,7 @@ import {
   jaccard,
   numericFingerprint,
   sameSet,
+  sameByNumbers,
   shingles,
   wordSet,
 } from "./similarity";
@@ -262,6 +263,32 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
         ) {
           uf.union(a, b);
         }
+      }
+    }
+  }
+
+  // The shingle index above can never bring a translation together: the Danish
+  // and English copies of one listing share no 5-gram, so they land in no
+  // common bucket and are never compared at all. Author is the only index that
+  // survives a rewrite, and it is cheap — one author's posts inside the window
+  // are a handful.
+  const byAuthor = new Map<string, string[]>();
+  for (const [id, { author }] of prints) {
+    if (author === null) continue;
+    const bucket = byAuthor.get(author);
+    if (bucket) bucket.push(id);
+    else byAuthor.set(author, [id]);
+  }
+  for (const bucket of byAuthor.values()) {
+    for (let i = 0; i < bucket.length; i++) {
+      for (let j = i + 1; j < bucket.length; j++) {
+        const a = bucket[i]!;
+        const b = bucket[j]!;
+        if (uf.find(a) === uf.find(b)) continue;
+        const pa = prints.get(a)!;
+        const pb = prints.get(b)!;
+        if (Math.abs(pa.at - pb.at) > windowMs) continue;
+        if (sameByNumbers(pa.nums, pb.nums)) uf.union(a, b);
       }
     }
   }

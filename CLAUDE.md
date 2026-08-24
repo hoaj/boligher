@@ -345,6 +345,29 @@ identical numeric fingerprint (dates excused): the numbers are what separate
 "same sublet, new date" from an agency template where only the price differs.
 See layer 4 in `ARCHITECTURE.md` and `numericFingerprint` in `src/similarity.ts`.
 
+**A translated repost shares no words with itself, so the numbers are the only
+handle.** One author posted the Nordhavn flat in Danish and again in English 24
+minutes later: word overlap 0.07, 5-gram overlap exactly zero — which also
+means the shingle index never put the pair in a bucket, so no rule could have
+fired however it was tuned. `sameByNumbers()` gets its own author-keyed pass in
+`clusterListings()` for that reason. Two guards are what keep it from hiding
+honest homes behind each other, and both were measured rather than guessed. The
+fingerprint must hold **at least 8 distinct numbers**: an agency's room ads
+carry six or seven and every ad then matches every other, so seven admits "Rent
+a Room Copenhagen" reposting a dozen different rooms at one price. And it
+matches on **overlap ≥ 0.7, not equality** — whoever retyped the Nordhavn ad
+wrote the deposit as 36.500 in Danish and 36.250 in English. Over 120 days,
+1847 same-author pairs inside the window, 14 clear the bar and all 14 are the
+same home twice (three DA/EN translations, two rewrites, one bare link repost).
+A wrong merge here does not delete anything — both `posts` rows survive and only
+share a `listing_group` — but it does hide one home behind another, which is why
+the floor is a count and not a taste.
+
+One consequence to know: the merged cluster extracts its **newest** copy, so a
+Danish listing whose English translation was posted last is served in English.
+That is the newest-copy rule working as designed, not a clustering bug; a
+language preference would be a separate decision.
+
 **A listing vanishes 14 days after its last posting activity.** Deliberate, not
 data loss, and there is no toggle back: `isFresh()` is unconditional in
 `queryListings`, and `pruneStaleImages()` deletes those clusters' photos from
