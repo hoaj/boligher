@@ -1174,6 +1174,33 @@
   .suggest-hint svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--faint); }
   .suggest-hint span { font-size: 12px; line-height: 1.5; color: var(--muted); }
 
+  /* The forslag box under the bar's field. The bar is already positioned —
+     sticky under the header above 861px, fixed to the bottom edge below — so it
+     is the containing block and nothing here has to be measured. It is also a
+     stacking context at z-index 16, so the box paints over the cards without a
+     z-index of its own. */
+  .fb-suggest {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    width: min(380px, 100%);
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: 0 10px 28px rgba(20, 24, 21, 0.14);
+  }
+  /* Load-bearing, not tidiness: .suggest above is display:flex, which beats the
+     UA's [hidden] rule, so without this the box would never hide. */
+  .fb-suggest[hidden] { display: none; }
+  /* A row is an option now, not a button: the field keeps focus and the arrows
+     move aria-activedescendant, so the keyboard never leaves the word being
+     typed. .is-active is what the arrows paint; :hover is already above. */
+  .suggest-row.is-active { background: var(--accent-soft); color: var(--accent); }
+  .suggest-row.is-active > svg { color: var(--accent); }
+
   /* One row per group in the modal's menu: the name, what it currently holds,
      and the way in. A button and not a link — it swaps the modal's content in
      place, it does not navigate. */
@@ -2288,6 +2315,17 @@
        uncapped: on a phone the row is the whole width. */
     .filterbar { gap: 6px; }
     .fb-search { height: 44px; max-width: none; min-width: 96px; }
+    /* The bar sits on the bottom edge here, so the forslag open UPWARD and take
+       its whole width — there is no room beside them. The insets repeat the
+       bar's own side padding: an absolutely positioned child resolves against
+       the padding BOX, and left:0 would put the box flush against the viewport. */
+    .fb-suggest {
+      top: auto;
+      bottom: calc(100% + 6px);
+      left: clamp(16px, 3vw, 28px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto;
+    }
     /* The sorting sits in the row above the grid here, not in the bar — but it
        is a thumb's control wherever it stands, so it keeps the thumb floor. */
     #sort { min-height: 44px; }
@@ -2728,17 +2766,24 @@
          order in from .listhead, at the bar's right end; on a phone it stays
          in the row above the grid, where a fixed bottom bar has no room. -->
     <div class="filterbar" id="filterBar">
-      <!-- A real input, not a circle that opened a sheet: typing here IS the
-           fritekst filter. The one #q node on the page — groupDefs and
-           currentParams read it by id, so it must never have a twin. -->
+      <!-- A real input, and typing in it no longer searches: it opens the
+           forslag below, and a filter is set only when one of them is picked —
+           a boligform tick, an område tick, or the typed word as fritekst. The
+           one #q node on the page; currentParams() reads qApplied, not this box.
+           role=combobox with the rows as options, so the field keeps focus and
+           the arrows walk aria-activedescendant. -->
       <label class="fb-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" aria-hidden="true" focusable="false">
           <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
         </svg>
-        <input type="search" id="q" autocomplete="off" placeholder="fx altan, kollektiv, Jagtvej"
-               data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria">
+        <input type="search" id="q" autocomplete="off" placeholder="fx Nørrebro, 2200, værelse"
+               data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria"
+               role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
+               aria-controls="qSuggest" aria-expanded="false">
       </label>
+      <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
+           aria-label="Forslag" data-t-aria="suggestListAria"></div>
       <!-- The way into every filter: opens the modal on its menu, where each row
            names a group and what it currently holds; a row swaps the modal's
            content in place. The badge carries how many groups are set. -->
@@ -3224,7 +3269,7 @@ const T = {
     moveInBy: "Indflytning senest",
     datePick: "Vælg dato",
     freeTextLabel: "Fritekst i lejemål og område",
-    freeTextPlaceholder: "fx altan, kollektiv, Jagtvej",
+    freeTextPlaceholder: "fx Nørrebro, 2200, værelse",
     noRentFloor: "Ingen mindstepris",
     noRentCap: "Alle priser, intet loft",
     rentPerMonth: "{kr} kr. om måneden",
@@ -3238,7 +3283,12 @@ const T = {
     suggestFreeText: "Søg efter “{q}” i teksten",
     suggestAreaSub: "{kind} · {group}",
     suggestTextSub: "Søger i opslagets tekst, titel og område",
-    suggestHint: "Et område sætter Område-filtret; teksten sætter Fritekst. Forskellen står i rækken, så et tryk aldrig gør noget andet, end det ser ud til.",
+    suggestFormSub: "Boligform",
+    suggestKindKommune: "Kommune",
+    suggestKindHood: "Område",
+    suggestPostnr: "Postnummer {nr}",
+    suggestListAria: "Forslag",
+    suggestHint: "En boligform eller et område sætter sit eget filter; teksten sætter Fritekst. Hvilket ét står i rækken, så et tryk aldrig gør noget andet, end det ser ud til.",
     resetSearch: "Nulstil søgning",
     hoodsEmpty: "Ingen områder endnu.",
     hoodsLoadFailed: "Områder kunne ikke hentes.",
@@ -3258,7 +3308,7 @@ const T = {
     nounHoods: "kvarterer",
     nounMunis: "kommuner",
     nounAreas: "områder",
-    hoodSearchPh: "Søg kvarter eller kommune",
+    hoodSearchPh: "Søg kvarter, kommune eller postnummer",
     hoodSearchAria: "Søg i områderne",
     hoodSearchNone: "Ingen områder matcher.",
 
@@ -3587,7 +3637,7 @@ const T = {
     freeTextLabel: "Free text in listing and area",
     // De danske ord bliver stående: opslagene er skrevet på dansk, så det er
     // dem, en søgning rammer.
-    freeTextPlaceholder: "e.g. altan, kollektiv, Jagtvej",
+    freeTextPlaceholder: "e.g. Nørrebro, 2200, værelse",
     noRentFloor: "No minimum price",
     noRentCap: "All prices, no cap",
     rentPerMonth: "{kr} kr. per month",
@@ -3601,7 +3651,12 @@ const T = {
     suggestFreeText: "Search for “{q}” in the text",
     suggestAreaSub: "{kind} · {group}",
     suggestTextSub: "Searches the post's text, title and area",
-    suggestHint: "An area sets the Area filter; the text sets Free text. The difference is stated in the row, so a tap never does anything other than what it looks like.",
+    suggestFormSub: "Type of home",
+    suggestKindKommune: "Municipality",
+    suggestKindHood: "Area",
+    suggestPostnr: "Postcode {nr}",
+    suggestListAria: "Suggestions",
+    suggestHint: "A type of home or an area sets its own filter; the text sets Free text. Which one is stated in the row, so a tap never does anything other than what it looks like.",
     resetSearch: "Reset search",
     hoodsEmpty: "No areas yet.",
     hoodsLoadFailed: "The areas could not be loaded.",
@@ -3620,7 +3675,7 @@ const T = {
     nounHoods: "neighbourhoods",
     nounMunis: "municipalities",
     nounAreas: "areas",
-    hoodSearchPh: "Search neighbourhood or municipality",
+    hoodSearchPh: "Search neighbourhood, municipality or postcode",
     hoodSearchAria: "Search the areas",
     hoodSearchNone: "No areas match.",
 
@@ -3879,6 +3934,10 @@ function setLang(lang) {
   try { localStorage.setItem(LANG_STORE, lang); } catch { /* privat tilstand */ }
   buildFormats();
   paintChrome();
+  // The forslag are built with t() at render time and carry no data-t, so
+  // paintChrome() cannot reach an open list. Shutting it is cheaper than giving
+  // every row a key for a list one keystroke rebuilds.
+  closeSuggest();
   // Kurven er tegnet på det gamle sprog, og loadPrices() springer kaldet over,
   // når nøglen er den samme.
   priceKey = null;
@@ -4368,6 +4427,21 @@ const FILTERS_KEY = "filters";
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* privat tilstand */ } };
 const remembered = (key) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
 
+/**
+ * The APPLIED fritekst — and deliberately not what #q holds. Typing in the bar
+ * only opens the forslag; the word becomes a filter when its row is picked.
+ * Without the split a half-typed word would ride into the query on the next
+ * tick anywhere else on the panel, and the badge, the chip and the URL would
+ * all claim a filter that never ran.
+ */
+let qApplied = "";
+const qValue = () => qApplied;
+/** Field and filter are only ever set together, so one writer sets both. */
+function setQ(text) {
+  qApplied = text.trim();
+  $("#q").value = qApplied;
+}
+
 function currentParams() {
   const p = new URLSearchParams();
   for (const name of ["form", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "rooms", "period"]) {
@@ -4383,7 +4457,7 @@ function currentParams() {
   if (sqmMax != null) p.set("roomSqmMax", String(sqmMax));
   const from = $("#availableFrom").value.trim();
   if (from) p.set("availableFrom", from);
-  const q = $("#q").value.trim();
+  const q = qValue();
   if (q) p.set("q", q);
   if ($("#qualityOnly").checked) p.set("quality", "1");
   if ($("#includeExpired").checked) p.set("includeExpired", "1");
@@ -4436,7 +4510,7 @@ function restore(p) {
   rentRange.set(p.get("rentMin"), p.get("rentMax"));
   sqmRange.set(p.get("roomSqmMin"), p.get("roomSqmMax"));
   $("#availableFrom").value = p.get("availableFrom") ?? "";
-  $("#q").value = p.get("q") ?? "";
+  setQ(p.get("q") ?? "");
   $("#qualityOnly").checked = p.get("quality") === "1";
   $("#includeExpired").checked = p.get("includeExpired") === "1";
   setSort(p.get("sort"));
@@ -4460,7 +4534,8 @@ function restore(p) {
 
 function clearAll() {
   for (const box of document.querySelectorAll('input[type="checkbox"][name]')) box.checked = false;
-  for (const id of ["#availableFrom", "#q"]) $(id).value = "";
+  $("#availableFrom").value = "";
+  setQ("");
   rentRange.reset();
   sqmRange.reset();
   $("#qualityOnly").checked = false;
@@ -4495,7 +4570,7 @@ function activeFilters() {
   if (rooms.length) out.push(t("relaxRooms", { list: rooms.join(", ") }));
   const periods = checkedLabels("period");
   if (periods.length) out.push(t("relaxPeriod", { list: periods.join(", ") }));
-  const q = $("#q").value.trim();
+  const q = qValue();
   if (q) out.push(t("relaxSearch", { q }));
   return out;
 }
@@ -4524,8 +4599,8 @@ function chipsFor() {
   const out = [];
   const add = (label, undo) => out.push({ label, undo });
 
-  const q = $("#q").value.trim();
-  if (q) add(`“${q}”`, () => { $("#q").value = ""; });
+  const q = qValue();
+  if (q) add(`“${q}”`, () => setQ(""));
 
   for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="kommune"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="rooms"]:checked, input[name="period"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
@@ -4638,7 +4713,7 @@ function groupDefs() {
   const rent = rangeLabel(...rentRange.values(), t("unitKr"));
   const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
   const from = $("#availableFrom").value;
-  const q = $("#q").value.trim();
+  const q = qValue();
 
   const defs = [
     { key: "form", title: t("legendForm"), value: summarise(forms),
@@ -4664,7 +4739,7 @@ function groupDefs() {
     { key: "gender", title: t("legendGender"), value: summarise(checkedLabels("gender")),
       clear: boxes("gender").clear },
     { key: "q", title: t("legendSearch"), value: q ? `\u201c${q}\u201d` : "",
-      clear: () => { $("#q").value = ""; } },
+      clear: () => setQ("") },
     { key: "view", title: t("navView"),
       value: [$("#qualityOnly").checked ? t("chipQuality") : "", $("#includeExpired").checked ? t("chipInclExpired") : ""]
         .filter(Boolean).join(", "),
@@ -5832,6 +5907,60 @@ const KOMMUNE_OF = {
 };
 const kommuneOf = (name) => KOMMUNE_OF[name] ?? name;
 
+/**
+ * Postnummer -> the område whose tick it sets. Storkøbenhavn only: a number
+ * outside it names no tick, and the fritekst row is the whole answer.
+ *
+ * NOT mirrored from the server, unlike KOMMUNE_OF above — nothing server-side
+ * stores or filters on a postnummer. The numbers in NEIGHBORHOODS' comments
+ * (src/schema.ts) are the reading ORDER, one per område, and a search needs
+ * every number an område actually covers. The day a postnummer becomes a
+ * stored field, this moves to src/schema.ts and arrives with /api/facets.
+ *
+ * ponytail: one område per number, and only the kommuner NEIGHBORHOODS knows.
+ * 2300 is Amager, Islands Brygge AND Ørestad; the row offers Amager and the
+ * other two are reached by name. Give a value a list the day that is not
+ * enough.
+ */
+const POSTNR = {
+  2000: "Frederiksberg", 2100: "Østerbro", 2150: "Nordhavn", 2200: "Nørrebro",
+  2300: "Amager", 2400: "Bispebjerg / Nordvest", 2450: "Sydhavn", 2500: "Valby",
+  2600: "Glostrup", 2605: "Brøndby", 2610: "Rødovre", 2620: "Albertslund",
+  2625: "Vallensbæk", 2630: "Høje-Taastrup", 2635: "Ishøj", 2640: "Høje-Taastrup",
+  2650: "Hvidovre", 2660: "Brøndby", 2665: "Vallensbæk", 2670: "Greve",
+  2680: "Solrød", 2690: "Greve", 2700: "Brønshøj-Husum", 2720: "Vanløse",
+  2730: "Herlev", 2740: "Skovlunde", 2750: "Ballerup", 2765: "Egedal",
+  2770: "Tårnby", 2791: "Dragør", 2800: "Lyngby-Taarbæk", 2820: "Gentofte",
+  2830: "Lyngby-Taarbæk", 2840: "Rudersdal", 2850: "Rudersdal", 2860: "Gladsaxe",
+  2870: "Gentofte", 2880: "Gladsaxe", 2900: "Hellerup", 2920: "Gentofte",
+  2930: "Gentofte", 2942: "Rudersdal", 2950: "Rudersdal", 2960: "Hørsholm",
+  2970: "Hørsholm", 2980: "Hørsholm", 3000: "Helsingør", 3400: "Hillerød",
+  3460: "Rudersdal", 3500: "Furesø", 3520: "Furesø", 3600: "Frederikssund",
+  3650: "Egedal", 3660: "Egedal", 4000: "Roskilde", 4600: "Køge",
+};
+
+/** The four-digit København blocks are RANGES, not single numbers, so they
+    cannot sit in the table above. First match wins — Christianshavn's slice
+    stands ahead of the rest of København K. */
+const POSTNR_BANDS = [
+  [1400, 1473, "Christianshavn"],
+  [1000, 1499, "Indre By"],
+  [1500, 1799, "Vesterbro"],
+  [1800, 1999, "Frederiksberg"],
+];
+
+/** The område a typed postnummer names, or null. Four digits and nothing else:
+    "2200 Nørrebro" is a fritekst search, not a postnummer. The name it returns
+    may still have no box — loadFacets only draws kommuner the corpus holds — in
+    which case the fritekst row is the whole answer, which is correct. */
+function hoodForPostnr(text) {
+  const raw = text.trim();
+  if (!/^\d{4}$/.test(raw)) return null;
+  const n = Number(raw);
+  return POSTNR_BANDS.find(([lo, hi]) => n >= lo && n <= hi)?.[2] ?? POSTNR[n] ?? null;
+}
+
+
 const kommuneBox = (name, count, isChecked) => facetBox("kommune", name, name, count, isChecked);
 
 /**
@@ -5935,7 +6064,11 @@ function hoodSheetTop() {
  * under it — "københavn" must surface Nørrebro, not an empty list.
  */
 function filterHoods(term) {
-  const needle = term.trim().toLowerCase();
+  const typed = term.trim();
+  // A postnummer is a name in this box too: 2200 finds Nørrebro. The same map
+  // the bar's forslag read, so the two can never disagree about which område a
+  // number names.
+  const needle = (hoodForPostnr(typed) ?? typed).toLowerCase();
   let any = false;
   for (const node of $("#hoods").children) {
     if (node.classList.contains("hood-group")) {
@@ -5965,6 +6098,201 @@ function filterHoods(term) {
   }
   const none = hoodTopEl?.querySelector(".hood-none");
   if (none) none.hidden = !needle || any;
+}
+
+/* ---------- søgeforslag ---------- */
+
+/**
+ * Typing in the bar's field no longer runs a search: it opens this list, and a
+ * filter is set only when a row is picked. The reason is the old sheet's —
+ * "nørre" is an område, a boligform and a word in a post, and the three are
+ * three different filters — but the answer is now a row a finger lands on
+ * rather than a query that ran while the word was half typed.
+ *
+ * Three kinds of row, each with its own glyph so the kind is readable before
+ * the text is: Boligform carries the tick's OWN tile icon, Område the map pin,
+ * and the last row is the fritekst — the only one that puts the typed word
+ * itself into the query, and the only one Enter picks unprompted.
+ */
+const suggestEl = $("#qSuggest");
+/** Flat over every row on screen, in reading order — what the arrows walk. */
+let suggestRows = [];
+let suggestAt = -1;
+
+/** Every boligform tick, in whichever home the fieldset currently sits — the
+    panel or the sheet, the same question the delegated input listener asks. A
+    row hidden for want of a listing (data-optional-form) is not a suggestion. */
+const formBoxes = () =>
+  [...document.querySelectorAll('input[name="form"], input[name="shared"]')]
+    .filter((box) => !box.closest(".check")?.hidden);
+
+/** Every område and kommune tick. One box per name: the fieldset is MOVED into
+    the sheet and never cloned, so this can never return a twin. */
+const areaBoxes = () =>
+  [...document.querySelectorAll('input[name="kommune"], input[name="neighborhood"]')];
+
+/** What ticking this box returns. A kommune is the sum of its members — the
+    same sum kommuneGroup() prints on its own row. */
+const areaCount = (box) =>
+  box.name === "neighborhood"
+    ? hoodCounts.get(box.value) ?? 0
+    : [...(box.closest(".hood-group")?.querySelectorAll('.hood-subs input[name="neighborhood"]') ?? [])]
+        .reduce((sum, sub) => sum + (hoodCounts.get(sub.value) ?? 0), 0);
+
+/** What kind of place the row names. A single-område kommune ticks as
+    neighborhood= but IS the whole kommune, so it says Kommune — otherwise the
+    row read "Område · Roskilde" for a box called Roskilde. */
+function areaSub(box) {
+  const kommune = kommuneOf(box.value);
+  if (box.name === "kommune" || kommune === box.value) return t("suggestKindKommune");
+  return t("suggestAreaSub", { kind: t("suggestKindHood"), group: kommune });
+}
+
+/** The typed part in bold inside the name — built as nodes, never innerHTML. */
+function markMatch(name, term) {
+  const span = el("span", "suggest-name");
+  const at = term ? name.toLowerCase().indexOf(term) : -1;
+  if (at < 0) { span.textContent = name; return span; }
+  span.append(document.createTextNode(name.slice(0, at)),
+    el("strong", null, name.slice(at, at + term.length)),
+    document.createTextNode(name.slice(at + term.length)));
+  return span;
+}
+
+/**
+ * One row. An option and not a button: the input keeps focus while the arrows
+ * walk, which is the whole combobox pattern — a button would take the keyboard
+ * out of the field mid-word. `sub` is what makes the row readable on its own:
+ * it says what KIND of thing the name is, so an område and a word in a post are
+ * told apart inside the row rather than only by the caption above it.
+ */
+function suggestRow(icon, name, sub, count, term, pick) {
+  const row = el("div", "suggest-row");
+  row.setAttribute("role", "option");
+  row.id = `qs-${suggestRows.length}`;
+  row.setAttribute("aria-selected", "false");
+  row.append(icon);
+  const text = el("div", "suggest-text");
+  text.append(markMatch(name, term));
+  if (sub) text.append(el("span", "suggest-sub", sub));
+  row.append(text);
+  if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
+  // pointerdown, not click: a click would land after the field's own blur, and
+  // the outside-press handler would already have closed the list.
+  row.addEventListener("pointerdown", (event) => { event.preventDefault(); pick(); });
+  suggestRows.push({ node: row, pick });
+  return row;
+}
+
+/** A titled run of rows. Nothing is appended when the run is empty — an empty
+    caption is a promise the list did not keep. */
+function suggestGroup(box, caption, rows) {
+  if (!rows.length) return;
+  box.append(el("div", "suggest-cap", caption));
+  const group = el("div", "suggest-group");
+  group.append(...rows);
+  box.append(group);
+}
+
+function closeSuggest() {
+  if (suggestEl.hidden) return;
+  suggestEl.hidden = true;
+  suggestEl.replaceChildren();
+  suggestRows = [];
+  suggestAt = -1;
+  $("#q").setAttribute("aria-expanded", "false");
+  $("#q").removeAttribute("aria-activedescendant");
+}
+
+/** Which row the arrows are standing on. -1 is the field itself. */
+function paintSuggestActive() {
+  suggestRows.forEach(({ node }, i) => {
+    node.classList.toggle("is-active", i === suggestAt);
+    node.setAttribute("aria-selected", String(i === suggestAt));
+  });
+  const on = suggestRows[suggestAt]?.node;
+  if (on) {
+    $("#q").setAttribute("aria-activedescendant", on.id);
+    on.scrollIntoView({ block: "nearest" });
+  } else {
+    $("#q").removeAttribute("aria-activedescendant");
+  }
+}
+
+/** Tick one box and run the search it names. The field is emptied: the word was
+    the way to the filter, not the filter — leaving it would look like a fritekst
+    that is also applied. */
+function pickBox(box) {
+  box.checked = true;
+  setQ("");
+  closeSuggest();
+  // The picked område may sit in a folded kommune; reopen it so the tick is
+  // visible the next time the sheet is opened.
+  if (box.name === "neighborhood" || box.name === "kommune") syncHoods({ reopen: true });
+  load();
+}
+
+function renderSuggest() {
+  const typed = $("#q").value.trim();
+  const term = typed.toLowerCase();
+  suggestRows = [];
+  suggestAt = -1;
+  suggestEl.replaceChildren();
+  if (!typed) { closeSuggest(); return; }
+
+  // Boligform first: it is the shortest list and the coarsest cut, so a reader
+  // typing "lejl" gets the whole answer in the first row.
+  const forms = formBoxes()
+    .filter((box) => (box.dataset.label ?? "").toLowerCase().includes(term))
+    .slice(0, 4)
+    .map((box) => {
+      const label = box.closest(".check")?.querySelector("span:not(.count)")?.textContent ?? box.value;
+      // The tick's own tile icon where it has one — the boligform group is the
+      // only one that draws its values — and the house glyph otherwise, which
+      // is what "Kun kollektiv/kollegie" gets.
+      const tile = box.closest(".check")?.querySelector("svg.tile-icon");
+      const icon = tile ? tile.cloneNode(true) : svgIcon("form");
+      const count = Number(formCounts?.[box.value]);
+      return suggestRow(icon, label, t("suggestFormSub"),
+        Number.isFinite(count) ? count : null, term, () => pickBox(box));
+    });
+  suggestGroup(suggestEl, t("legendForm"), forms);
+
+  // A four-digit number is a postnummer and nothing else — it names ONE område,
+  // so it is offered ahead of the name matches rather than among them.
+  const byNumber = hoodForPostnr(typed);
+  const areas = [];
+  const seen = new Set();
+  const offer = (box, sub) => {
+    if (seen.has(box)) return;
+    seen.add(box);
+    areas.push(suggestRow(svgIcon("neighborhood"), box.value, sub, areaCount(box),
+      byNumber ? "" : term, () => pickBox(box)));
+  };
+  const boxes = areaBoxes();
+  if (byNumber) {
+    const box = boxes.find((b) => b.value === byNumber);
+    if (box) offer(box, t("suggestPostnr", { nr: typed }));
+  } else {
+    for (const box of boxes.filter((b) => b.value.toLowerCase().includes(term)).slice(0, 6)) {
+      offer(box, areaSub(box));
+    }
+  }
+  suggestGroup(suggestEl, t("suggestAreas"), areas);
+
+  // Always last, and always present: the only row that puts the typed word
+  // itself into the query. Enter with nothing highlighted picks this one.
+  const free = suggestRow(svgIcon("q"), t("suggestFreeText", { q: typed }),
+    t("suggestTextSub"), null, "", () => { setQ(typed); closeSuggest(); load(); });
+  suggestGroup(suggestEl, t("suggestText"), [free]);
+
+  const hint = el("div", "suggest-hint");
+  hint.append(svgIcon("info"), el("span", null, t("suggestHint")));
+  suggestEl.append(hint);
+
+  suggestEl.hidden = false;
+  $("#q").setAttribute("aria-expanded", "true");
+  paintSuggestActive();
 }
 
 /**
@@ -7858,9 +8186,61 @@ $("#apply").addEventListener("click", () => closeSheet());
    stays open: clearing is where a search starts over, not where it ends. */
 $("#clearFilters").addEventListener("click", () => { openSaved = null; clearAll(); closeSheet(); load(); });
 // On the field itself: it lives in the bar, outside the panel the delegated
-// listener above watches, so this is the only path from a typed word to a
-// request.
-$("#q").addEventListener("input", debounced);
+// listener above watches. Typing does NOT search — it opens the forslag, and
+// the filter is set by the row that is picked. That is why #q's value is not
+// the applied fritekst any more; qApplied is, and setQ is its one writer.
+$("#q").addEventListener("input", () => {
+  // Emptying the field — the native ✕ on type=search, or backspacing it out —
+  // drops the applied fritekst with it: a box that says nothing must not still
+  // be filtering. Every other keystroke only redraws the forslag.
+  if (!$("#q").value.trim() && qValue()) { setQ(""); closeSuggest(); load(); return; }
+  renderSuggest();
+});
+$("#q").addEventListener("focus", renderSuggest);
+$("#q").addEventListener("keydown", (event) => {
+  if (event.key === "Tab") { closeSuggest(); return; }
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (suggestEl.hidden) { renderSuggest(); return; }
+    event.preventDefault();
+    const n = suggestRows.length;
+    // -1 is the field itself, and the walk passes back through it at both ends
+    // rather than wrapping straight from the last row to the first: leaving the
+    // list is what an arrow key has to be able to do.
+    suggestAt = event.key === "ArrowDown"
+      ? (suggestAt + 1 >= n ? -1 : suggestAt + 1)
+      : (suggestAt - 1 < -1 ? n - 1 : suggestAt - 1);
+    paintSuggestActive();
+    return;
+  }
+  if (event.key === "Enter") {
+    if (suggestEl.hidden) return;
+    event.preventDefault();
+    // No highlight means the reader typed and pressed Enter: that is the
+    // fritekst row and nothing else — the last one, and always present. Enter
+    // can never apply an område or a boligform nobody looked at.
+    (suggestRows[suggestAt] ?? suggestRows[suggestRows.length - 1])?.pick();
+    return;
+  }
+  if (event.key === "Escape" && !suggestEl.hidden) {
+    // preventDefault as well as stopPropagation: Escape in a type=search box
+    // natively CLEARS it and fires input, and the branch above would then read
+    // that as "the reader emptied the field" and drop a live filter on a press
+    // that was only meant to shut the list. stopPropagation is for the sheet
+    // and the filter overlay, which have their own Escape handlers.
+    event.preventDefault();
+    event.stopPropagation();
+    closeSuggest();
+  }
+});
+// Outside the field and outside the list closes it — a tap on a card behind it
+// included, and the tap that opens a filter sheet with it, so nothing else has
+// to know this list exists. pointerdown, so the list is gone before whatever
+// was pressed acts.
+addEventListener("pointerdown", (event) => {
+  if (suggestEl.hidden) return;
+  if (suggestEl.contains(event.target) || $(".fb-search").contains(event.target)) return;
+  closeSuggest();
+});
 agentSaveEl.addEventListener("click", openSavedSheet);
 
 $("#editDiscard").addEventListener("click", () => {
