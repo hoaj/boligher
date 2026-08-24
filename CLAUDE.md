@@ -377,6 +377,31 @@ identical numeric fingerprint (dates excused): the numbers are what separate
 "same sublet, new date" from an agency template where only the price differs.
 See layer 4 in `ARCHITECTURE.md` and `numericFingerprint` in `src/similarity.ts`.
 
+**A translated repost shares no words with itself, so the numbers are the only
+handle.** One author posted the Nordhavn flat in Danish and again in English 24
+minutes later: word overlap 0.07, 5-gram overlap exactly **zero**. Both
+same-author gates read words, so neither could have fired however it was tuned
+— `sameByNumbers()` is a third clause beside them, on the author index the
+Vesterbro case already built. Two guards keep it from hiding honest homes
+behind each other, and both were measured rather than guessed. The fingerprint
+must hold **at least 8 distinct numbers**: an agency's room ads carry six or
+seven and every ad then matches every other, so at six "Rent a Room Copenhagen"
+floods in with a dozen different rooms at one price. And it matches on
+**overlap ≥ 0.7, not equality**, so `sameSet()` cannot be reused here — whoever
+retyped the Nordhavn ad wrote the deposit as 36.500 in Danish and 36.250 in
+English. Measured over 120 days: of the 738 same-author pairs the older rules
+leave unmerged, 10 clear this bar across 4 authors and all 10 are the same home
+posted twice (one translation, two rewrites, one bare link repost). Seven was
+also clean; the floor sits at eight to keep a step of margin from six, where it
+is not. A wrong merge here deletes nothing — both `posts` rows survive and only
+share a `listing_group` — but it hides one home behind another, which is why
+the floor is a measured count and not a taste.
+
+One consequence to know: the merged cluster extracts its **newest** copy, so a
+Danish listing whose English translation was posted last is served in English.
+That is the newest-copy rule working as designed, not a clustering bug; a
+language preference would be a separate decision.
+
 **A listing vanishes 14 days after its last posting activity.** Deliberate, not
 data loss, and there is no toggle back: `isFresh()` is unconditional in
 `queryListings`, and `pruneStaleImages()` deletes those clusters' photos from

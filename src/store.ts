@@ -9,6 +9,7 @@ import {
   containedRewrite,
   jaccard,
   numericFingerprint,
+  sameByNumbers,
   sameSet,
   shingles,
   stripNumericDates,
@@ -283,6 +284,15 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
           (jaccard(pa.words, pb.words) >= AUTHOR_SIMILARITY_THRESHOLD ||
             containedRewrite(pa.words, pb.words))
         ) {
+          uf.union(a, b);
+        }
+        // A translation shares neither words nor shingles with itself: the
+        // Danish and English copies of the Nordhavn flat score 0.07 on words
+        // and exactly 0.00 on 5-grams, so both gates above are blind to it
+        // however they are tuned. The numbers survive being translated;
+        // sameByNumbers() decides when there are enough of them to mean
+        // anything. Union on an already-joined pair is a no-op.
+        if (pa.author !== null && pa.author === pb.author && sameByNumbers(pa.nums, pb.nums)) {
           uf.union(a, b);
         }
       }

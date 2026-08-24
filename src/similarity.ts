@@ -136,3 +136,33 @@ export class UnionFind {
     if (ra !== rb) this.parent.set(ra, rb);
   }
 }
+
+/**
+ * The same author retyping one listing — translated to English, or simply
+ * rewritten from scratch — keeps its numbers and almost nothing else. The
+ * Danish and English copies of the Nordhavn flat share no 5-gram at all and
+ * 7% of their words, so neither rule above can see them; rent, deposit,
+ * square metres and walking distances do not translate, so the fingerprint
+ * does. Same author only: two strangers quoting one building's price list is
+ * not one listing.
+ *
+ * Two guards keep this from swallowing honest posts, because a wrong merge
+ * hides a real home behind another one. The fingerprint has to be big enough
+ * to be rare — an agency's room ads carry six or seven numbers and every ad
+ * matches every other ad, so below eight a fingerprint identifies a template
+ * and not a home. And the test is overlap rather than equality, because
+ * someone retyping an ad introduces a typo: the Nordhavn post asks 36.500 kr.
+ * deposit in Danish and 36.250 in English.
+ *
+ * Measured over 120 days of the corpus: of the 738 same-author pairs the rules
+ * above leave unmerged, 10 clear this bar across 4 authors and all 10 are the
+ * same home posted twice. Seven numbers was clean too; the floor sits at eight
+ * to keep a step of margin from six, where one agency's room ads flood in.
+ */
+const FINGERPRINT_MIN_SIZE = 8;
+const FINGERPRINT_THRESHOLD = 0.7;
+
+export function sameByNumbers(a: Set<string>, b: Set<string>): boolean {
+  if (Math.min(a.size, b.size) < FINGERPRINT_MIN_SIZE) return false;
+  return jaccard(a, b) >= FINGERPRINT_THRESHOLD;
+}
