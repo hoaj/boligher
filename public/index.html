@@ -6,6 +6,24 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
 <title>boligher — lejemål i København</title>
+
+<!-- Delt som link: uden disse viser Messenger og resten den bare adresse.
+     Billedet er public/og.png, 1200x630, sidens eget mærke og palette. Det
+     ligger som en fil frem for at blive tegnet per lejemål, fordi opslags-
+     siden hentes af browseren og en crawler derfor ikke ser et eneste
+     lejemål i HTML'en. Absolutte adresser, for en crawler slår intet
+     relativt op. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="boligher">
+<meta property="og:locale" content="da_DK">
+<meta property="og:url" content="https://boligher.dk/">
+<meta property="og:title" content="Lejemål i København og omegn">
+<meta property="og:description" content="Boligopslag fra Facebook-grupper, samlet ét sted. Filtrér på pris, størrelse, bydel og periode.">
+<meta property="og:image" content="https://boligher.dk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="boligher">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -1636,20 +1654,24 @@
     color: #fff;
     font-size: 12px;
   }
-  /* Where the listing came from, at the end of the badge row. Facebook's own
-     mark, monochrome: the pills' grey scrim in place of brand blue, with the
-     real letterform in white — the logo's shape is what carries it at 20px,
-     and the colour stays ours. The f meets the bottom edge as it does in the
-     mark, so the flex end-alignment and the 4:5 svg box are load-bearing.
-     A boligher-authored listing gets the grid's one coloured pill instead:
-     Nyboder ochre, the yellow Copenhagen paints its oldest terraces, warm
-     enough to sit with the limewashed neutrals. Deliberately NOT the accent —
-     green means "active control" everywhere else on this page, and the pill
-     is a claim about the listing, not a state. Nor is it the --warn amber:
-     that token is pale, text-only and confined to the detail page, so the two
-     never meet. 8.2:1 with the ink, and one value for both schemes because
-     the pill always sits on a photo, never on --panel. */
-  .src-fb {
+  /* Where the listing came from, at the end of the badge row: one circle, two
+     marks. Facebook's own letterform for a scraped post and our house for one
+     a landlord typed in here, both monochrome white on the pills' grey scrim
+     in place of either brand colour. The shape is what carries a 20px mark,
+     and the colour stays ours.
+
+     The house is white here and accent green in the header on purpose. Green
+     means "active control" everywhere else on this page, and this mark is a
+     claim about the listing rather than a state — the same reason the ochre
+     text pill this replaces was never the accent either. Two marks that
+     answer one question belong in one shape, and a word among glyphs read as
+     the louder of the two.
+
+     The f meets the bottom edge as it does in Facebook's mark, so its flex
+     end-alignment and 4:5 box are load-bearing; the house is a closed shape
+     and sits centred instead. */
+  .src-fb,
+  .src-bh {
     flex: none;
     display: flex;
     align-items: flex-end;
@@ -1661,10 +1683,10 @@
     overflow: hidden;
   }
   .src-fb svg { width: 10px; height: 16px; fill: #fff; }
-  .kind.src-boligher {
-    background: #e3ad3c;
-    color: #1c1e1c;
-  }
+  /* 12px of house in a 20px circle leaves 4px of scrim on every side, which is
+     what keeps the roof off the rim at the size the card actually draws it. */
+  .src-bh { align-items: center; }
+  .src-bh svg { width: 12px; height: 12px; }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -3354,7 +3376,7 @@ const T = {
     badgeDorm: "Kollegium",
     badgeRoomAllotment: "Værelse i kolonihavehus",
     badgeAllotment: "Kolonihavehus",
-    srcBoligher: "boligher-lejemål",
+    srcBoligher: "Oprettet på boligher",
     srcFacebook: "Fra Facebook",
     noPhotoNoText: "Lejemålet har hverken billede eller tekst.",
     noPrice: "Ingen pris fundet",
@@ -3719,7 +3741,7 @@ const T = {
     badgeDorm: "Hall of residence",
     badgeRoomAllotment: "Room in an allotment house",
     badgeAllotment: "Allotment house",
-    srcBoligher: "boligher listing",
+    srcBoligher: "Created on boligher",
     srcFacebook: "From Facebook",
     noPhotoNoText: "This listing has neither photo nor text.",
     noPrice: "No price found",
@@ -5185,21 +5207,43 @@ function dwellingBadge(listing, derived) {
 const FB_F =
   "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
 
-// The listing's provenance beside the dwelling badge: the grey Facebook mark
-// for a scraped post, the gold "boligher-lejemål" — lowercase, like the
-// wordmark — for one its landlord typed in here. The mark carries no text at
-// all, so the label is the only thing a screen reader gets.
+// The house from the wordmark, the same path the header draws. Its own 32-unit
+// box, and the stroke goes to 3 from the header's 2.3 because 12px of a 32-unit
+// box scales 2.3 down to 0.9px, which is a hairline the scrim swallows.
+const BH_HOUSE = "M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z";
+
+// The listing's provenance beside the dwelling badge: Facebook's mark for a
+// scraped post, ours for one its landlord typed in here, in the same circle at
+// the same size. Neither mark carries text, so the label is the only thing a
+// screen reader gets. The namespace is spelled out rather than taken from
+// SVG_NS, which is declared a thousand lines below this.
 function sourcePill(source) {
-  if (source === "manual") return el("span", "kind src-boligher", t("srcBoligher"));
-  const mark = el("span", "src-fb");
+  const NS = "http://www.w3.org/2000/svg";
+  const manual = source === "manual";
+  const mark = el("span", manual ? "src-bh" : "src-fb");
   mark.setAttribute("role", "img");
-  mark.setAttribute("aria-label", t("srcFacebook"));
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 320 512");
+  mark.setAttribute("aria-label", t(manual ? "srcBoligher" : "srcFacebook"));
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", manual ? "0 0 32 32" : "0 0 320 512");
   svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", FB_F);
-  svg.append(path);
+  if (manual) {
+    const roof = document.createElementNS(NS, "path");
+    roof.setAttribute("d", BH_HOUSE);
+    roof.setAttribute("fill", "none");
+    roof.setAttribute("stroke", "#fff");
+    roof.setAttribute("stroke-width", "3");
+    roof.setAttribute("stroke-linejoin", "round");
+    const dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("cx", "16");
+    dot.setAttribute("cy", "17.6");
+    dot.setAttribute("r", "3.6");
+    dot.setAttribute("fill", "#fff");
+    svg.append(roof, dot);
+  } else {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", FB_F);
+    svg.append(path);
+  }
   mark.append(svg);
   return mark;
 }
