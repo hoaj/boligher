@@ -176,8 +176,19 @@
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
     font-size: 13px; line-height: 1.5; color: var(--faint);
   }
-  .meta svg { flex: none; width: 14px; height: 14px; }
   .meta .dot { color: var(--line-strong); }
+  .head-row { display: flex; align-items: flex-start; gap: 12px; }
+  .head-row h1 { flex: 1 1 auto; }
+  /* Del has no photograph to float on when the opslag carries none, so it takes
+     the one other place it is unambiguous: beside the title it shares. */
+  .head-share {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: none; width: 44px; height: 44px; padding: 0;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+    background: var(--panel); color: var(--muted); cursor: pointer;
+  }
+  .head-share svg { width: 20px; height: 20px; }
+  .head-share:hover { color: var(--accent); border-color: var(--accent); }
 
   /* ---------- gallery ---------- */
 
@@ -200,10 +211,6 @@
   }
   .g-track::-webkit-scrollbar { display: none; }
   .g-track img { flex: none; scroll-snap-align: start; scroll-snap-stop: always; }
-  /* No photos is still a gallery: the frame holds the back and del controls,
-     which a listing without pictures needs exactly as much. */
-  .lead.empty { display: grid; place-items: center; }
-  .lead.empty > svg { width: 46px; height: 46px; color: var(--line-strong); }
   /* Rule one is 44px, and these are the controls a thumb reaches for first —
      so 44 rather than the artboard's 38. */
   .g-chrome {
@@ -224,6 +231,21 @@
   .g-nav { position: absolute; top: 50%; translate: 0 -50%; }
   .g-nav.prev { left: 8px; }
   .g-nav.next { right: 8px; }
+  /* Full size on demand. <dialog> is the whole mechanism: the top layer, the
+     backdrop, Escape and focus return are the platform's, so nothing here has
+     to be reimplemented. object-fit: contain is what makes it "full size" —
+     the photo grows to the viewport and keeps its ratio. */
+  .lightbox {
+    width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+    padding: 0; border: 0; overflow: hidden;
+    background: rgba(0, 0, 0, 0.92);
+  }
+  .lightbox::backdrop { background: rgba(0, 0, 0, 0.92); }
+  /* pointer-events: none is what makes the backdrop reachable: the image is
+     sized to the whole dialog, so without it every click on the black bands
+     around the photograph lands on the <img> and dismissal never fires. */
+  .lightbox img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .lightbox .g-btn { position: fixed; top: 12px; right: 12px; }
   .g-count {
     position: absolute; bottom: 8px; right: 8px;
     display: inline-flex; align-items: center; gap: 5px;
@@ -232,12 +254,15 @@
     font-variant-numeric: tabular-nums;
   }
   /* The receipt for "del" when the platform has no share sheet and the link
-     went to the clipboard instead. Empty is invisible, so it reserves nothing. */
+     went to the clipboard instead. Fixed to the viewport rather than to the
+     photo: the button sits beside the title when there is no photo, and one
+     receipt in one place is what the reader learns. Empty is invisible, so it
+     reserves nothing. */
   .toast {
-    position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30;
     max-width: calc(100% - 24px);
     padding: 7px 14px; border-radius: var(--radius-pill);
-    background: var(--scrim); color: var(--scrim-ink); font-size: 13px; text-align: center;
+    background: rgba(0, 0, 0, 0.92); color: var(--scrim-ink); font-size: 13px; text-align: center;
   }
   .toast:empty { display: none; }
   .lead.loading::after {
@@ -272,11 +297,16 @@
      against how long. */
   .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .kf {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: flex-start; gap: 10px;
     min-width: 0; padding: 11px 12px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   }
-  .kf > svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
+  /* Top-aligned, not centred: "Husleje med forbrug" wraps to two lines at 360px
+     and in the 4-column band, and centred content put that tile's figure a line
+     below its neighbour's. Aligned to the top, every label in a row starts at
+     the same height whatever it does. The 1px nudge is the glyph's own optical
+     offset against an 11px label. */
+  .kf > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
   .kf > span { min-width: 0; }
   .kfl { display: block; font-size: 11px; line-height: 1.4; color: var(--faint); }
   .kfv {
@@ -310,12 +340,18 @@
 
   /* ---------- call to action ---------- */
 
-  .cta {
-    display: grid; gap: 10px;
-    padding: 14px;
+  /* No card behind it: the green pill is the page's one outward door and it
+     carries itself. A paragraph beside it takes its own line. */
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .cta p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+  /* "Der er ikke noget link til opslaget" is the answer to the question the
+     button usually answers, so where there is no button it must not read as a
+     caption under one. Only that state keeps the panel. */
+  .cta:not(:has(a)) {
+    padding: 12px 14px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   }
-  .cta p { margin: 0; font-size: 13px; color: var(--muted); }
+  .cta:not(:has(a)) p { font-size: 14px; color: var(--ink); }
   .cta a {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 46px; padding: 0 18px;
@@ -331,20 +367,9 @@
     border: 1px solid var(--line-strong);
   }
 
-  /* ---------- provenance, in one line ---------- */
-
-  /* The short version, where the numbers are: who read them, and one click to
-     the words they were read from. The long version stays at the foot of the
-     page, beside the author and the report box. */
-  .trust { display: flex; align-items: flex-start; gap: 9px; margin: 0; font-size: 13px; color: var(--muted); }
-  .trust > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--warn); }
-  .trust a { color: var(--accent); font-weight: 600; }
-
   /* ---------- sections ---------- */
 
   section { margin: 0; }
-  /* The anchor from the line above lands here, and the header is sticky. */
-  section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
   h2 .count { margin-left: 6px; font-weight: 400; color: var(--faint); }
 
@@ -367,11 +392,12 @@
 
   .provenance { font-size: 13px; line-height: 1.6; color: var(--muted); }
 
-  /* The lowest-weight control on the page — it sits under the provenance line,
-     not beside the CTA — but quiet is not the same as small: the summary is a
-     44px target with the shared focus ring, and <details> brings the open/close
-     state, the keyboard and the aria for free. */
-  .report { margin-top: 8px; }
+  /* The lowest-weight control on the page — it sits under the outward door,
+     where a reader who just found the lejemål gone is looking — but quiet is
+     not the same as small: the summary is a 44px target with the shared focus
+     ring, and <details> brings the open/close state, the keyboard and the aria
+     for free. */
+  .report { margin: 0; }
   .report > summary {
     display: inline-flex; align-items: center;
     min-height: 44px;
@@ -418,7 +444,12 @@
   /* A same-shape skeleton until /api/listing answers: the hero at the
      gallery's ratio, a title line and the key-figure grid, so the page never
      goes from blank to everything in one pop. Removed by the render's own
-     replaceChildren, and by the error paths by id. */
+     replaceChildren, and by the error paths by id.
+     The hero is a bet, since nothing here knows yet whether the opslag carries
+     a photograph and one without now renders no gallery at all. It is the right
+     bet: 78% of the live corpus has at least one photo (500 sampled, 108
+     without), so dropping the frame would move the collapse from a fifth of
+     loads to four fifths of them. */
   #skeleton { display: grid; gap: 14px; }
   .skel {
     border-radius: var(--radius-sm);
@@ -486,13 +517,13 @@
      A template rather than createElementNS() calls: the shapes stay readable as
      markup, and cloning one is a line. -->
 <template id="icons">
-  <svg data-i="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+  <svg data-i="enlarge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4H20v5.5"/><path d="M9.5 20H4v-5.5"/><path d="m20 4-6.5 6.5"/><path d="M4 20l6.5-6.5"/></svg>
+  <svg data-i="close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
   <svg data-i="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="17" cy="6" r="2.6"/><circle cx="7" cy="12" r="2.6"/><circle cx="17" cy="18" r="2.6"/><path d="m9.3 10.8 5.4-3.4"/><path d="m9.3 13.2 5.4 3.4"/></svg>
-  <svg data-i="photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg>
   <svg data-i="prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg>
   <svg data-i="next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 6 6 6-6 6"/></svg>
   <svg data-i="pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
-  <svg data-i="rent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
+  <svg data-i="rent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/><path d="M6.4 9.6v4.8"/><path d="M17.6 9.6v4.8"/></svg>
   <svg data-i="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg>
   <svg data-i="rooms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v15.5"/><path d="M4 20.5h16"/><path d="M14 11.5h.01"/></svg>
   <svg data-i="calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>
@@ -506,7 +537,7 @@
   <svg data-i="external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M14 4h6v6"/><path d="m10.5 13.5 9-9"/></svg>
   <svg data-i="mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 8.5 8 5.5 8-5.5"/></svg>
   <svg data-i="phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3.5h2.8l1.4 3.9-2 1.4a12.5 12.5 0 0 0 6 6l1.4-2 3.9 1.4V17a3 3 0 0 1-3 3A16.5 16.5 0 0 1 4 6.5a3 3 0 0 1 3-3Z"/></svg>
-  <svg data-i="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z"/><path d="M9.5 12.2 11.3 14l3.4-3.6"/></svg>
+  <svg data-i="chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 11.8a7.7 7.7 0 0 1-11.2 6.9L4 20l1.4-4.6a7.7 7.7 0 1 1 15.1-3.6Z"/></svg>
 </template>
 
 <script type="module">
@@ -525,10 +556,6 @@ if (from && from.origin === location.origin && from.pathname === "/" && history.
     history.back();
   });
 }
-/* The gallery's back arrow is the same idea one step wider: anywhere on this
-   site is somewhere worth returning to, not just the list. Opened in a fresh
-   tab there is nothing behind this page, and the arrow falls back to the list. */
-const canGoBack = Boolean(from && from.origin === location.origin && history.length > 1);
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -646,6 +673,8 @@ const T = {
     labelRentalUnit: "Boligform",
     labelArea: "Område",
     labelRent: "Husleje",
+    labelRentInclUtilities: "Husleje med forbrug",
+    labelRentExclUtilities: "Husleje uden forbrug",
     labelSize: "Størrelse",
     labelRooms: "Antal værelser",
     labelMoveIn: "Indflytning",
@@ -678,6 +707,7 @@ const T = {
     depositMonths: "{n} måneders husleje",
     dinnerOnce: "1 gang om ugen",
     dinnersPerWeek: "{n} gange om ugen",
+    noDinners: "Ingen fællesspisning",
     ageBetween: "{min}–{max} år",
     ageExact: "{n} år",
     ageFrom: "fra {min} år",
@@ -691,11 +721,18 @@ const T = {
     tagSeeking: "Søger {what}",
     tagDinnerOnce: "Fællesspisning 1× ugentligt",
     tagDinners: "Fællesspisning {n}× ugentligt",
+    /* Kanalen, ikke adressen: den står i faktatabellen, og en chip er et blik.
+       Et opslag på Facebook uden kontaktoplysninger besvares på Messenger —
+       det er der, læseren ender, uanset hvad opslaget ikke skrev. */
+    tagContactEmail: "Kontakt på mail",
+    tagContactPhone: "Kontakt på telefon",
+    tagContactMessenger: "Kontakt på Messenger",
 
     /* --- billeder og galleriets knapper --- */
     photoNofM: "Billede {n} af {total}",
     photoCounter: "{n} / {total}",
-    galleryBack: "Tilbage",
+    galleryEnlarge: "Se billedet i fuld størrelse",
+    galleryClose: "Luk billedet",
     galleryShare: "Del lejemålet",
     galleryPrev: "Forrige billede",
     galleryNext: "Næste billede",
@@ -707,18 +744,10 @@ const T = {
     ctaEmailLandlord: "Skriv til udlejeren",
     ctaCallLandlord: "Ring til udlejeren",
     ctaNoContact: "Lejemålet har ingen kontaktoplysninger.",
-    ctaFacebookLede: "Du ansøger på Facebook — boligher viser kun opslaget.",
     /* Pilen er væk af strengen: knappen bærer nu ikonet, og to udgange på én
        knap er én for meget. */
     ctaOpenPost: "Åbn opslaget på Facebook",
     ctaNoPostLink: "Der er ikke noget link til det oprindelige opslag.",
-
-    /* --- den korte kildelinje, der står ved tallene; den lange bliver
-           stående nederst ved forfatteren og rapportfeltet --- */
-    trustAi: "Tallene ovenfor er læst af en model.",
-    trustManual: "Oplysningerne ovenfor er udlejerens egne.",
-    trustSeePost: "Se hele opslaget",
-    trustSeeDescription: "Se hele beskrivelsen",
 
     /* --- afsnit og kilde --- */
     sectionPost: "Opslaget",
@@ -728,19 +757,19 @@ const T = {
     sectionAiRead: "Læst af AI",
     sectionAiCheck: " — tjek altid mod opslaget",
     provCreatedBy: "Oprettet af {author}",
-    provPostedBy: "Slået op af {author}",
-    provCopies: "slået op {n} gange",
+    provPostedBy: "Opslået af {author}",
+    /* Facebooks egen streng på et anonymt opslag — den skal ikke stå på engelsk
+       midt i en dansk linje, og "Anonymous participant" er ikke et navn. */
+    authorAnonymous: "en anonym deltager",
+    provCopies: "opslået {n} gange",
     provManual: "Oplysningerne er indtastet af udlejeren og ikke kontrolleret af boligher.",
-    provFacebook: "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning — ikke udlejerens ord.",
+    provFacebook: "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning - ikke udlejerens ord.",
 
     /* --- rapportér --- */
     reportSummary: "Er der noget galt med lejemålet?",
     reportLegend: "Hvad er der galt?",
     reasonGone: "Lejemålet findes ikke længere",
-    reasonPrice: "Prisen er forkert",
-    reasonSize: "Størrelsen er forkert",
-    reasonArea: "Området eller boligformen er forkert",
-    reasonOther: "Andet",
+    reasonWrong: "En oplysning er forkert - skriv hvilken",
     reportNoteLabel: "Uddyb hvis du vil (valgfrit)",
     reportSend: "Send",
     reportFailed: "Rapporten kunne ikke sendes. Prøv igen.",
@@ -827,6 +856,8 @@ const T = {
     labelRentalUnit: "Type of home",
     labelArea: "Area",
     labelRent: "Rent",
+    labelRentInclUtilities: "Rent incl. utilities",
+    labelRentExclUtilities: "Rent excl. utilities",
     labelSize: "Size",
     labelRooms: "Rooms",
     labelMoveIn: "Move-in",
@@ -859,6 +890,7 @@ const T = {
     depositMonths: "{n} months' rent",
     dinnerOnce: "once a week",
     dinnersPerWeek: "{n} times a week",
+    noDinners: "No shared dinners",
     ageBetween: "{min}–{max} years",
     ageExact: "{n} years",
     ageFrom: "from {min} years",
@@ -870,10 +902,14 @@ const T = {
     tagSeeking: "Looking for {what}",
     tagDinnerOnce: "Shared dinner once a week",
     tagDinners: "Shared dinners {n}× a week",
+    tagContactEmail: "Contact by email",
+    tagContactPhone: "Contact by phone",
+    tagContactMessenger: "Contact on Messenger",
 
     photoNofM: "Photo {n} of {total}",
     photoCounter: "{n} / {total}",
-    galleryBack: "Back",
+    galleryEnlarge: "View the photo full size",
+    galleryClose: "Close the photo",
     galleryShare: "Share the listing",
     galleryPrev: "Previous photo",
     galleryNext: "Next photo",
@@ -884,14 +920,8 @@ const T = {
     ctaEmailLandlord: "Email the landlord",
     ctaCallLandlord: "Call the landlord",
     ctaNoContact: "The listing has no contact details.",
-    ctaFacebookLede: "You apply on Facebook — boligher only shows the post.",
     ctaOpenPost: "Open the post on Facebook",
     ctaNoPostLink: "There is no link to the original post.",
-
-    trustAi: "The figures above were read by a model.",
-    trustManual: "The details above are the landlord's own.",
-    trustSeePost: "Read the whole post",
-    trustSeeDescription: "Read the whole description",
 
     sectionPost: "The post",
     sectionDescription: "Description",
@@ -901,17 +931,15 @@ const T = {
     sectionAiCheck: " — always check against the post",
     provCreatedBy: "Created by {author}",
     provPostedBy: "Posted by {author}",
+    authorAnonymous: "an anonymous participant",
     provCopies: "posted {n} times",
     provManual: "The details were entered by the landlord and have not been checked by boligher.",
-    provFacebook: "The post was fetched automatically from a public housing group on Facebook and read by a language model that can get things wrong. The figures above are the model's reading — not the landlord's own words.",
+    provFacebook: "The post was fetched automatically from a public housing group on Facebook and read by a language model that can get things wrong. The figures above are the model's reading - not the landlord's own words.",
 
     reportSummary: "Is something wrong with this listing?",
     reportLegend: "What is wrong?",
     reasonGone: "The listing is no longer there",
-    reasonPrice: "The price is wrong",
-    reasonSize: "The size is wrong",
-    reasonArea: "The area or type of home is wrong",
-    reasonOther: "Something else",
+    reasonWrong: "One of the details is wrong - tell us which",
     reportNoteLabel: "Tell us more (optional)",
     reportSend: "Send",
     reportFailed: "The report could not be sent. Try again.",
@@ -1108,20 +1136,15 @@ function postBody(text) {
 }
 
 /**
- * The two controls that float on the photo: back where the thumb rests, del in
- * the far corner. Both carry an aria-label — a glyph is never the only bearer
- * of its meaning. No bookmark: there is no table, endpoint or page behind a
- * "gemt lejemål", and the same glyph in the header already means gemte
- * søgninger.
+ * The two controls that float on the photo: del where the thumb rests, forstør
+ * in the far corner. Both carry an aria-label — a glyph is never the only
+ * bearer of its meaning. No back arrow: "Lejemål" in the header is the way back
+ * and says so in a word. No bookmark either: there is no table, endpoint or
+ * page behind a "gemt lejemål", and the same glyph in the header already means
+ * gemte søgninger.
  */
-function galleryChrome(say) {
+function galleryChrome(say, enlarge) {
   const bar = el("div", "g-chrome");
-
-  const back = el("button", "g-btn");
-  back.type = "button";
-  back.setAttribute("aria-label", t("galleryBack"));
-  back.append(icon("back"));
-  back.addEventListener("click", () => (canGoBack ? history.back() : location.assign("/")));
 
   const share = el("button", "g-btn");
   share.type = "button";
@@ -1129,8 +1152,44 @@ function galleryChrome(say) {
   share.append(icon("share"));
   share.addEventListener("click", () => shareListing(say));
 
-  bar.append(back, el("div", "spacer"), share);
+  const full = el("button", "g-btn");
+  full.type = "button";
+  full.setAttribute("aria-label", t("galleryEnlarge"));
+  full.append(icon("enlarge"));
+  full.addEventListener("click", enlarge);
+
+  bar.append(share, el("div", "spacer"), full);
   return bar;
+}
+
+/** The same del, where there is no photograph to float it on. */
+function headShare(say) {
+  const button = el("button", "head-share");
+  button.type = "button";
+  button.setAttribute("aria-label", t("galleryShare"));
+  button.append(icon("share"));
+  button.addEventListener("click", () => shareListing(say));
+  return button;
+}
+
+/**
+ * The receipt for "del" when the platform has no share sheet and the link went
+ * to the clipboard instead. One per page rather than one per gallery: the
+ * button moves up beside the title when the opslag has no photograph, and the
+ * receipt must not move with it. In the DOM before anything is said, so a
+ * screen reader hears it as a change inside a live region rather than as markup
+ * it may never revisit.
+ */
+function toaster() {
+  const node = el("p", "toast");
+  node.setAttribute("role", "status");
+  let clearAt;
+  const say = (text) => {
+    node.textContent = text;
+    clearTimeout(clearAt);
+    clearAt = setTimeout(() => { node.textContent = ""; }, 2600);
+  };
+  return { node, say };
 }
 
 /**
@@ -1151,20 +1210,10 @@ async function shareListing(say) {
   }
 }
 
-function gallery(images) {
+/** Only ever called with photographs: an opslag without any has no gallery. */
+function gallery(images, say) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
-
-  // In the DOM before anything is said, so a screen reader hears the receipt as
-  // a change inside a live region rather than as markup it may never revisit.
-  const toast = el("p", "toast");
-  toast.setAttribute("role", "status");
-  let clearAt;
-  const say = (text) => {
-    toast.textContent = text;
-    clearTimeout(clearAt);
-    clearAt = setTimeout(() => { toast.textContent = ""; }, 2600);
-  };
 
   // A photo counter only where there is more than one to count.
   const count = images.length > 1 ? el("span", "g-count") : null;
@@ -1172,98 +1221,119 @@ function gallery(images) {
     if (count) count.textContent = t("photoCounter", { n: nf.format(i + 1), total: nf.format(images.length) });
   };
 
-  if (images.length) {
-    const track = el("div", "g-track");
-    const slides = images.map((image, i) => {
-      const img = document.createElement("img");
-      img.alt = "";
-      img.decoding = "async";
-      if (i) img.loading = "lazy";
-      // The strip shows the card rendition; the track always gets the original.
-      img.src = `/img/${encodeURIComponent(image.hash)}`;
-      track.append(img);
-      return img;
-    });
-    lead.append(track);
+  const track = el("div", "g-track");
+  const slides = images.map((image, i) => {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    if (i) img.loading = "lazy";
+    // The strip shows the card rendition; the track always gets the original.
+    img.src = `/img/${encodeURIComponent(image.hash)}`;
+    track.append(img);
+    return img;
+  });
+  lead.append(track);
 
-    const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    let cur = 0;
-    const marks = []; // the strip's buttons, when there is a strip
-    let syncNav = () => {};
-    // Spinner while the copy on screen is still in flight. `complete` is true
-    // after an error too, so a dead image cannot spin forever.
-    const spin = () => lead.classList.toggle("loading", !slides[cur].complete);
-    slides.forEach((img) => {
-      img.addEventListener("load", spin);
-      img.addEventListener("error", spin);
-    });
-    // The scroll position is the one source of truth for which copy is on
-    // screen — a swipe, an arrow and a thumb all funnel through here.
-    const setCurrent = (i) => {
-      if (i === cur) return;
-      cur = i;
-      setCount(i);
-      marks.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
-      const mark = marks[i];
-      if (mark) mark.parentElement.scrollTo({ left: mark.offsetLeft - (mark.parentElement.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
-      syncNav();
-      spin();
-    };
-    track.addEventListener("scroll", () => {
-      setCurrent(Math.max(0, Math.min(images.length - 1, Math.round(track.scrollLeft / track.clientWidth))));
-    }, { passive: true });
+  const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  let cur = 0;
+  const marks = []; // the strip's buttons, when there is a strip
+  let syncNav = () => {};
+  // Spinner while the copy on screen is still in flight. `complete` is true
+  // after an error too, so a dead image cannot spin forever.
+  const spin = () => lead.classList.toggle("loading", !slides[cur].complete);
+  slides.forEach((img) => {
+    img.addEventListener("load", spin);
+    img.addEventListener("error", spin);
+  });
+  // The scroll position is the one source of truth for which copy is on
+  // screen — a swipe, an arrow and a thumb all funnel through here.
+  const setCurrent = (i) => {
+    if (i === cur) return;
+    cur = i;
+    setCount(i);
+    marks.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    const mark = marks[i];
+    if (mark) mark.parentElement.scrollTo({ left: mark.offsetLeft - (mark.parentElement.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
+    syncNav();
     spin();
-    setCount(0);
+  };
+  track.addEventListener("scroll", () => {
+    setCurrent(Math.max(0, Math.min(images.length - 1, Math.round(track.scrollLeft / track.clientWidth))));
+  }, { passive: true });
+  spin();
+  setCount(0);
 
-    if (images.length > 1) {
-      const goTo = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth });
+  // Full size on demand. <dialog> is the whole mechanism — the top layer, the
+  // backdrop, Escape and the focus return are the platform's — so the button
+  // only has to say which copy it opens.
+  const box = el("dialog", "lightbox");
+  const fullImage = document.createElement("img");
+  fullImage.alt = "";
+  const close = el("button", "g-btn");
+  close.type = "button";
+  close.setAttribute("aria-label", t("galleryClose"));
+  close.append(icon("close"));
+  close.addEventListener("click", () => box.close());
+  box.append(fullImage, close);
+  // The backdrop is the dialog's own box, so a click that misses the photograph
+  // lands on it and closes — what every viewer on a phone does first.
+  box.addEventListener("click", (event) => { if (event.target === box) box.close(); });
 
-      const navBtn = (dir, step) => {
-        const button = el("button", `g-btn g-nav ${dir}`);
-        button.type = "button";
-        button.setAttribute("aria-label", t(dir === "prev" ? "galleryPrev" : "galleryNext"));
-        button.append(icon(dir));
-        button.addEventListener("click", () => goTo(cur + step));
-        return button;
-      };
-      const prev = navBtn("prev", -1);
-      const next = navBtn("next", 1);
-      syncNav = () => {
-        prev.disabled = cur === 0;
-        next.disabled = cur === images.length - 1;
-      };
-      syncNav();
-      lead.append(prev, next);
+  wrap.append(lead, box);
 
-      const strip = el("div", "strip");
-      images.forEach((image, i) => {
-        const button = el("button");
-        button.type = "button";
-        button.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
-        if (i === 0) button.setAttribute("aria-current", "true");
-        // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
-        const thumb = document.createElement("img");
-        thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
-        thumb.alt = "";
-        thumb.loading = "lazy";
-        thumb.decoding = "async";
-        button.append(thumb);
-        button.addEventListener("click", () => goTo(i));
-        marks.push(button);
-        strip.append(button);
-      });
-      wrap.append(lead, strip);
-    } else {
-      wrap.append(lead);
-    }
-  } else {
-    lead.classList.add("empty");
-    lead.append(icon("photo"));
-    wrap.append(lead);
+  if (images.length > 1) {
+    const goTo = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth });
+
+    const navBtn = (dir, step) => {
+      const button = el("button", `g-btn g-nav ${dir}`);
+      button.type = "button";
+      button.setAttribute("aria-label", t(dir === "prev" ? "galleryPrev" : "galleryNext"));
+      button.append(icon(dir));
+      button.addEventListener("click", () => goTo(cur + step));
+      return button;
+    };
+    const prev = navBtn("prev", -1);
+    const next = navBtn("next", 1);
+    syncNav = () => {
+      prev.disabled = cur === 0;
+      next.disabled = cur === images.length - 1;
+    };
+    syncNav();
+    lead.append(prev, next);
+
+    const strip = el("div", "strip");
+    images.forEach((image, i) => {
+      const button = el("button");
+      button.type = "button";
+      button.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
+      if (i === 0) button.setAttribute("aria-current", "true");
+      // Named `thumb`, not `t`: a local `t` here would shadow the dictionary.
+      const thumb = document.createElement("img");
+      thumb.src = `/img/${encodeURIComponent(image.thumb || image.hash)}`;
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      thumb.decoding = "async";
+      button.append(thumb);
+      button.addEventListener("click", () => goTo(i));
+      marks.push(button);
+      strip.append(button);
+    });
+    wrap.append(strip);
   }
 
   if (count) lead.append(count);
-  lead.append(galleryChrome(say), toast);
+  lead.append(galleryChrome(say, () => {
+    fullImage.src = slides[cur].src;
+    // The dialog is the only thing on screen, so it says which copy it holds —
+    // the counter and the strip stay behind on the page.
+    box.setAttribute("aria-label", t("photoNofM", { n: cur + 1, total: images.length }));
+    // showModal() takes the top layer but not the scroll: without this the page
+    // moves under the open photo, and Escape then hands focus back to a button
+    // that is no longer on screen.
+    document.documentElement.style.overflow = "hidden";
+    box.showModal();
+  }));
+  box.addEventListener("close", () => { document.documentElement.style.overflow = ""; });
   return wrap;
 }
 
@@ -1293,9 +1363,41 @@ function ageSpan(range) {
   return is_soft ? t("ageSoft", { span }) : span;
 }
 
+/** Facebook's own stand-in for an anonymous poster is not a name — and it is
+    English, in the middle of a Danish line. Both spellings it arrives in. */
+const ANONYMOUS = /^anonym(ous|t)? (participant|member|deltager|medlem)$/i;
+const authorName = (l) => {
+  const name = typeof l.author === "string" ? l.author.trim() : "";
+  if (!name) return null;
+  return ANONYMOUS.test(name) ? t("authorAnonymous") : name;
+};
+
 /** Where it is, deduped: the model sometimes reads the same name into both
-    fields. Shared by the title's meta line and the key-figure tile. */
+    fields. Read by the key-figure tile. */
 const placeText = (l, d) => [...new Set([l.neighborhood, d.kommune].filter(Boolean))].join(", ");
+
+/**
+ * What the tenant actually pays each month, and whether that figure is the
+ * whole bill. Three cases, because a total nobody can compute must never be
+ * printed as one: the post names no compulsory extras at all (Husleje — the
+ * rent is the figure), it names them and prices every one (Husleje med
+ * forbrug — rent plus extras, which is what the filters already sort on), or
+ * one of them is compulsory and unpriced, "el efter forbrug" (Husleje uden
+ * forbrug — the rent alone, and the label says what is missing from it).
+ */
+function rentFigure(l, d) {
+  const extras = Array.isArray(l.monthly_extras) ? l.monthly_extras : [];
+  const allIn = d.rent_all_in_dkk ?? l.rent?.dkk ?? null;
+  const unpriced = extras.some((e) => e?.dkk == null);
+  // derive() sums only the priced extras into rent_all_in_dkk, so subtracting
+  // them back out is the rent itself — the one figure that is certainly true.
+  const priced = extras.reduce((sum, e) => sum + (e?.dkk ?? 0), 0);
+  // An unread rent makes all three labels a promise over nothing, so the tile
+  // falls back to the plain word and its own "Ikke oplyst".
+  if (allIn == null || !extras.length) return ["rent", t("labelRent"), kr(allIn)];
+  if (unpriced) return ["rent", t("labelRentExclUtilities"), kr(allIn - priced)];
+  return ["rent", t("labelRentInclUtilities"), kr(allIn)];
+}
 
 /**
  * The fixed figures a reader compares between lejemål: six for a room, eight
@@ -1318,7 +1420,7 @@ function keyFigures(l, d) {
     grid.append(cell);
   };
   add("bed", t("labelRentalUnit"), rentalUnitText(l, d));
-  add("rent", t("labelRent"), kr(d.rent_all_in_dkk ?? l.rent?.dkk));
+  add(...rentFigure(l, d));
   // A room offer's size is its room: when the post only states the flat's m²,
   // the tile stays "Ikke oplyst" rather than selling the whole home as the
   // room. The facts table below still carries that figure as "Hele lejemålet".
@@ -1339,9 +1441,11 @@ function keyFigures(l, d) {
 /**
  * Everything the post says about living there, as chips. Three tones, and they
  * are the reader's shortcut: green is something the post promised, red
- * something it forbade, grey something it merely named. Nothing is invented —
- * a value the model could not read has no chip, because the facts table below
- * is where absence is listed and a chip row is where presence is skimmed.
+ * something it forbade, grey something it merely named. Nothing the MODEL read
+ * is invented — a value it could not read has no chip, because the facts table
+ * below is where absence is listed and a chip row is where presence is skimmed.
+ * The contact chip is the one exception and it is not a model reading at all:
+ * see the comment on it at the foot of this function.
  */
 function tags(l) {
   const row = el("div", "tags");
@@ -1351,6 +1455,7 @@ function tags(l) {
     chip.append(icon(name), el("span", null, text));
     row.append(chip);
   };
+
 
   // "Umøbleret" is a fact, not an offer, so it stays grey while the other three
   // furnishing answers are something the landlord provides.
@@ -1369,13 +1474,49 @@ function tags(l) {
     add(welcome ? "check" : "ban", label, welcome ? "yes" : "no");
   }
 
-  if (l.shared_dinners_per_week != null) {
+  // Zero never becomes a chip: "ingen fællesspisning" is nobody's reason to
+  // read on, and it is also what the model answers for a post that never raised
+  // eating at all. The facts row keeps a zero the post itself backs — see
+  // sharedDinnersText().
+  if (l.shared_dinners_per_week > 0) {
     add("dinners", l.shared_dinners_per_week === 1
       ? t("tagDinnerOnce")
       : t("tagDinners", { n: nf.format(l.shared_dinners_per_week) }));
   }
 
+  // Last, and deliberately: it is the one chip that is true of nearly every
+  // opslag, so it rules nothing out and must not lead a row that is read for
+  // what does. It names the CHANNEL, not the address — the address is a row in
+  // the facts table, and a chip is a glance. The Messenger fallback is not read
+  // from contact_method: that field claims a channel with no wording behind it
+  // in 16% of rows, nearly always "facebook", whereas a Facebook opslag with no
+  // stated channel really is answered in Messenger — the fallback is true by
+  // where the opslag lives rather than by what the model read. A manual listing
+  // has no such fallback, so it gets no chip and the CTA says why.
+  const [channel, how] =
+    l.contact_email ? ["mail", "tagContactEmail"] :
+    l.contact_phone ? ["phone", "tagContactPhone"] :
+    l.source === "manual" ? [null, null] : ["chat", "tagContactMessenger"];
+  if (how) add(channel, t(how));
+
   return row.children.length ? row : null;
+}
+
+/**
+ * Fællesspisning, when the post actually raised it. The schema reads 0 as "vi
+ * spiser ikke sammen", but 0 is also what the model answers for a post that
+ * never mentioned eating at all — the same habit the restrictions audit found,
+ * and the reason "Fællesspisning 0× ugentligt" was appearing under ordinary
+ * room ads. So a zero is kept only when the text discusses it, the way
+ * repairRestrictions() gates a rule on its subject; a real number needs no
+ * such proof. The chip drops zero either way: no chip is a reason to read on.
+ */
+const DINNER_SUBJECT = /fællesspis|fælles spis|spiser sammen|madordning|madklub|madhold|fællesmad|fælles mad/i;
+function sharedDinnersText(l) {
+  const n = l.shared_dinners_per_week;
+  if (n > 0) return n === 1 ? t("dinnerOnce") : t("dinnersPerWeek", { n });
+  if (n === 0 && DINNER_SUBJECT.test(String(l.text ?? ""))) return t("noDinners");
+  return null;
 }
 
 /** Everything the model read, labelled. Omits what it could not read. */
@@ -1398,7 +1539,12 @@ function aiFacts(l, d) {
   if (Array.isArray(l.monthly_extras) && l.monthly_extras.length) {
     row(t("labelFixedCosts"), l.monthly_extras.map((e) => (e.dkk != null ? `${e.label} ${kr(e.dkk)}` : `${e.label} ${t("priceUnknown")}`)).join(" · "));
   }
-  row(t("labelTotalRent"), kr(d.rent_all_in_dkk));
+  // Only where it is genuinely a sum: with no extras it repeats the rent row
+  // above, and with an unpriced extra it would call an incomplete figure the
+  // total on the same page whose key figure says "uden forbrug".
+  const extras = Array.isArray(l.monthly_extras) ? l.monthly_extras : [];
+  const summable = extras.length > 0 && extras.every((e) => e?.dkk != null);
+  row(t("labelTotalRent"), summable ? kr(d.rent_all_in_dkk) : null);
   row(t("labelPricePerSqm"), d.rent_per_sqm != null ? `${nf.format(d.rent_per_sqm)} ${t("unitKr")}` : null);
   row(t("labelDeposit"), kr(d.deposit_dkk) ?? (l.deposit?.months != null ? depositMonths(l.deposit.months) : null));
   row(t("labelPrepaidRent"), kr(d.prepaid_rent_dkk) ?? (l.prepaid_rent_months != null ? maaneder(l.prepaid_rent_months) : null));
@@ -1419,8 +1565,7 @@ function aiFacts(l, d) {
   // "Tidsbegrænset" while this one held the actual number.
   row(t("labelLeasePeriod"), leaseText(d));
   row(t("labelDeadline"), longDate(l.application_deadline));
-  row(t("labelSharedDinners"), l.shared_dinners_per_week == null ? null
-    : l.shared_dinners_per_week === 1 ? t("dinnerOnce") : t("dinnersPerWeek", { n: l.shared_dinners_per_week }));
+  row(t("labelSharedDinners"), sharedDinnersText(l));
   row(t("labelFurnishing"), labelOf(FURNISH, l.furnishing));
   row(t("labelCpr"), labelOf(CPR, l.cpr_registration));
   row(t("labelSeeking"), labelOf(GENDER, l.seeking_gender));
@@ -1442,10 +1587,11 @@ function aiFacts(l, d) {
  */
 const REPORT_REASONS = [
   ["gone", "reasonGone"],
-  ["price", "reasonPrice"],
-  ["size", "reasonSize"],
-  ["area", "reasonArea"],
-  ["other", "reasonOther"],
+  // One option for everything else, with the textarea to say what: three
+  // separate ones for price, size and område asked the reader to file the fault
+  // before describing it. The server's allowlist keeps the older values, so
+  // reports already filed under them still render in /admin.
+  ["other", "reasonWrong"],
 ];
 
 /**
@@ -1537,26 +1683,32 @@ function render(l) {
     main.append(el("p", "owner-note", t("ownerOnly", { status: t(ownStatus) })));
   }
 
-  // The picture first, the way the card the reader came from led with it, and
-  // the gallery is where back and del live — so it is rendered even when
-  // there is no photograph to put in it.
+  // One receipt for the whole page: del sits on the photo when there is one and
+  // beside the title when there is not, and the toast must not move with it.
+  const { node: toast, say } = toaster();
+  main.append(toast);
+
+  // The picture first, the way the card the reader came from led with it. An
+  // opslag with no photograph gets no frame around the absence: an empty grey
+  // box was the largest thing on the page and said nothing.
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
-  main.append(gallery(images));
+  if (images.length) main.append(gallery(images, say));
 
   const head = el("div", "head");
-  head.append(el("h1", null, d.title || l.title || t("untitledListing")));
-  // Where and how old, on one line: the two facts that decide whether the rest
-  // is worth reading.
+  const titleRow = el("div", "head-row");
+  titleRow.append(el("h1", null, d.title || l.title || t("untitledListing")));
+  if (!images.length) titleRow.append(headShare(say));
+  head.append(titleRow);
+  // Who put it up and when: the person is what a reader weighs an opslag by,
+  // and where it is has its own key figure two lines down — printing the
+  // neighbourhood here said the same thing twice.
   const meta = el("div", "meta");
-  const place = placeText(l, d);
+  const author = authorName(l);
   const age = ageText(l.lastPostedAt ?? l.listedAt ?? l.postedAt);
-  if (place) meta.append(el("span", null, place));
-  if (place && age) meta.append(el("span", "dot", "·"));
+  if (author) meta.append(el("span", null, t(l.source === "manual" ? "provCreatedBy" : "provPostedBy", { author })));
+  if (author && age) meta.append(el("span", "dot", "·"));
   if (age) meta.append(el("span", null, age));
-  if (meta.children.length) {
-    meta.prepend(icon("pin"));
-    head.append(meta);
-  }
+  if (meta.children.length) head.append(meta);
   main.append(head);
 
   main.append(keyFigures(l, d));
@@ -1584,7 +1736,6 @@ function render(l) {
       cta.append(el("p", null, t("ctaNoContact")));
     }
   } else {
-    cta.append(el("p", null, t("ctaFacebookLede")));
     if (/^https?:\/\//i.test(String(l.url ?? ""))) {
       const a = action("external", t("ctaOpenPost"));
       a.href = l.url;
@@ -1595,20 +1746,12 @@ function render(l) {
     }
   }
   main.append(cta);
+  // Directly under the way out, because that is where the reader who just found
+  // the lejemål gone is looking — not at the foot of the page.
+  main.append(reportBox(l.id));
 
-  // Who read the numbers, right where the numbers are, with one click to the
-  // words they were read from. The long version stays at the foot of the page.
-  const trust = el("p", "trust");
-  const claim = el("span");
   const manual = l.source === "manual";
-  const jump = el("a", null, t(manual ? "trustSeeDescription" : "trustSeePost"));
-  jump.href = "#opslaget";
-  claim.append(t(manual ? "trustManual" : "trustAi"), " ", jump);
-  trust.append(icon("shield"), claim);
-  main.append(trust);
-
   const postSection = el("section");
-  postSection.id = "opslaget";
   postSection.append(el("h2", null, t(manual ? "sectionDescription" : "sectionPost")));
   postSection.append(postBody(l.text || l.excerpt || t("postNoText")));
   main.append(postSection);
@@ -1626,15 +1769,11 @@ function render(l) {
   aiSection.append(aiFacts(l, d));
   main.append(aiSection);
 
+  // Who and when moved up under the title, so what is left here is the source
+  // itself — and how many times the same home has been put in front of a group.
   const prov = el("section", "provenance");
-  const bits = [];
-  if (l.author) bits.push(t(l.source === "manual" ? "provCreatedBy" : "provPostedBy", { author: l.author }));
-  // Same stamp as the line under the title and as the card: the latest repost.
-  if (age) bits.push(age);
-  if (l.copies > 1) bits.push(t("provCopies", { n: l.copies }));
-  prov.append(el("p", null, `${bits.join(" · ")}.`));
+  if (l.copies > 1) prov.append(el("p", null, `${cap(t("provCopies", { n: l.copies }))}.`));
   prov.append(el("p", null, t(l.source === "manual" ? "provManual" : "provFacebook")));
-  prov.append(reportBox(l.id));
   main.append(prov);
 }
 
