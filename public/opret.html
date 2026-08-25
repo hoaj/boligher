@@ -4,7 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Opret lejemål — boligher</title>
+<title>Opret lejemål · boligher</title>
+
+<!-- Delt som link: uden disse viser Messenger og resten den bare adresse.
+     Billedet er public/og.png, 1200x630, sidens eget mærke og palette. Det
+     ligger som en fil frem for at blive tegnet per lejemål, fordi opslags-
+     siden hentes af browseren og en crawler derfor ikke ser et eneste
+     lejemål i HTML'en. Absolutte adresser, for en crawler slår intet
+     relativt op. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="boligher">
+<meta property="og:locale" content="da_DK">
+<meta property="og:url" content="https://boligher.dk/opret">
+<meta property="og:title" content="Opret et lejemål">
+<meta property="og:description" content="Læg din bolig op på boligher. Den vises sammen med opslagene fra Facebook-grupperne.">
+<meta property="og:image" content="https://boligher.dk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="boligher">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -538,7 +556,9 @@
   /* ---------- bundbjaelken ---------- */
 
   .formfoot {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    /* --kb is what the on-screen keyboard covers; without it this bar, and the
+       button that submits the form, sit behind the keyboard on a phone. */
+    position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 15;
     background: var(--panel);
     border-top: 1px solid var(--line);
     box-shadow: var(--shadow);
@@ -1246,18 +1266,18 @@ const T = {
 
     /* --- siden --- */
     editTitle: "Rediger lejemål",
-    createLede: "Udlejer du et værelse eller en hel bolig i Storkøbenhavn? Lejemålet vises sammen med de øvrige lejemål på boligher. Felter uden (valgfrit) skal udfyldes.",
+    createLede: "Udlejer du et værelse eller en hel bolig i Storkøbenhavn? Dit lejemål kommer på listen sammen med de andre. Felter uden (valgfrit) skal udfyldes.",
     editLede: "Ret dit lejemål og gem ændringerne. Felter uden (valgfrit) skal udfyldes.",
     loadingForm: "Henter formularen…",
     loadingListing: "Henter lejemålet…",
-    listingLoadFailed: "Lejemålet kunne ikke hentes. Prøv igen.",
+    listingLoadFailed: "Vi kunne ikke hente lejemålet. Prøv igen.",
     optional: "(valgfrit)",
     somethingWrong: "Noget gik galt",
-    pageLoadFailed: "Siden kunne ikke hentes lige nu.",
+    pageLoadFailed: "Vi kunne ikke hente siden.",
     gateTitle: "Log ind for at oprette et lejemål",
-    gateBody: "Lejemålet knyttes til din konto, så du kan rette, forny og deaktivere det igen.",
+    gateBody: "Lejemålet hører til din konto, så du kan rette, forny og deaktivere det.",
     loginWithMail: "Log ind med mail",
-    fixFieldsBelow: "Ret felterne markeret nedenfor.",
+    fixFieldsBelow: "Ret de markerede felter.",
 
     /* --- hvad udlejer du --- */
     legendWhat: "Hvad udlejer du?",
@@ -1275,7 +1295,7 @@ const T = {
     legendArea: "Område",
     chooseArea: "Vælg område",
     areaHint: "boligher dækker Storkøbenhavn.",
-    errArea: "Vælg et område — boligher dækker Storkøbenhavn",
+    errArea: "Vælg et område i Storkøbenhavn",
     fieldStreet: "Gade/kvarter (valgfrit)",
     streetPlaceholder: "fx Jagtvej eller Islands Brygge Syd",
 
@@ -1293,7 +1313,7 @@ const T = {
     legendRent: "Husleje",
     fieldRent: "Månedlig husleje (kr.)",
     errRent: "Angiv en månedlig husleje mellem {min} og {max} kr.",
-    fieldExtras: "Faste udgifter oveni (valgfrit) — fx aconto varme eller internet",
+    fieldExtras: "Faste udgifter oveni, fx aconto varme eller internet (valgfrit)",
     addExtra: "Tilføj fast udgift",
     remove: "Fjern",
     extraLabelPlaceholder: "fx aconto varme",
@@ -1314,15 +1334,15 @@ const T = {
     prepaidNone: "Ingen",
     fieldPrepaidDkk: "Eller forudbetalt leje i kroner (valgfrit)",
     errNotAnAmount: "Det ligner ikke et beløb i kroner",
-    errDepositBoth: "Angiv depositum enten i måneder eller i kroner — ikke begge dele",
+    errDepositBoth: "Angiv depositum i enten måneder eller kroner, ikke begge dele",
     errDepositCap: "Depositum må højst være tre måneders husleje",
-    errPrepaidBoth: "Angiv forudbetalt leje enten i måneder eller i kroner — ikke begge dele",
+    errPrepaidBoth: "Angiv forudbetalt leje i enten måneder eller kroner, ikke begge dele",
     errPrepaidCap: "Forudbetalt leje må højst være tre måneders husleje",
 
     /* --- lejeperiode --- */
     legendPeriod: "Lejeperiode",
     fieldAvailableFrom: "Ledig fra",
-    errAvailableFrom: "Angiv en gyldig dato for, hvornår boligen er ledig",
+    errAvailableFrom: "Angiv den dato, boligen er ledig fra",
     termOpenEnded: "Ubegrænset",
     termFixed: "Tidsbegrænset",
     errTerm: "Vælg en lejeperiode",
@@ -1330,7 +1350,7 @@ const T = {
     errEndDate: "Angiv slutdatoen for lejeperioden",
     fieldMinStay: "Mindste lejetid i måneder (valgfrit)",
     errMinStay: "Det ligner ikke et antal måneder",
-    errRulesClash: "Vælg enten reglen eller det modsatte — ikke begge dele",
+    errRulesClash: "Vælg enten reglen eller det modsatte, ikke begge dele",
 
     /* --- møblering --- */
     legendFurnishing: "Møblering",
@@ -1363,9 +1383,9 @@ const T = {
     /* --- teksten --- */
     fieldHeadline: "Overskrift",
     headlinePlaceholder: "fx Lyst værelse på Nørrebro med altan",
-    headlineHint: "12-70 tegn — skriv den, som den skal stå på kortet.",
+    headlineHint: "12-70 tegn. Skriv den, som den skal stå på kortet.",
     errTitleLength: "Overskriften skal være på 12-70 tegn",
-    errTitleCaps: "Skriv overskriften med små og store bogstaver — ikke KUN store",
+    errTitleCaps: "Skriv overskriften med små og store bogstaver, ikke KUN store",
     fieldDescription: "Beskrivelse (valgfrit)",
     descriptionHint: "Beskriv boligen, beliggenheden og hvem du leder efter.",
     errDescription: "Beskrivelsen må højst være på {n} tegn",
@@ -1373,25 +1393,25 @@ const T = {
     /* --- billeder --- */
     legendPhotos: "Billeder",
     photosReplaceHint: "Vælger du nye billeder, erstatter de alle de nuværende.",
-    photosHint: "Højst {n} billeder på op til 5 MB hver — JPEG, PNG eller WebP.",
+    photosHint: "Højst {n} billeder på op til 5 MB hver. JPEG, PNG eller WebP.",
     clearPhotos: "Fjern valgte billeder",
     errPhotoType: "Brug billeder i JPEG, PNG eller WebP",
 
     /* --- kontakt --- */
     legendContact: "Kontakt",
-    contactHint: "Angiv mindst én — mail eller telefon. Kontakten vises på lejemålet.",
+    contactHint: "Angiv mail, telefon eller begge dele. Kontakten vises på lejemålet.",
     fieldEmail: "Mail",
     fieldPhone: "Telefon",
     errNotAPhone: "Det ligner ikke et telefonnummer",
-    errContactMissing: "Angiv mindst én kontaktmulighed — mail eller telefon",
+    errContactMissing: "Angiv en mail eller et telefonnummer",
 
     /* --- kvittering --- */
     saveChanges: "Gem ændringer",
     doneLiveTitle: "Dit lejemål er online.",
     doneSavedTitle: "Dine ændringer er gemt.",
     seeListing: "Se lejemålet",
-    photosFailedWithReason: "Ændringerne er gemt, men billederne kunne ikke uploades: {reason}",
-    photosFailed: "Ændringerne er gemt, men billederne kunne ikke uploades. Prøv igen.",
+    photosFailedWithReason: "Ændringerne er gemt, men vi kunne ikke uploade billederne: {reason}",
+    photosFailed: "Ændringerne er gemt, men vi kunne ikke uploade billederne. Prøv igen.",
 
     /* --- trinnene --- */
     skipToForm: "Spring til formularen",
@@ -1409,14 +1429,14 @@ const T = {
     nextToTerms: "Videre til vilkår",
     nextToListing: "Videre til lejemålet",
     publish: "Udgiv lejemålet",
-    fieldsAreFilters: "Alt du skriver her, bliver til filtre, folk kan søge på. Derfor er felterne de samme, som listen filtrerer efter — intet oversættes bagefter.",
-    streetHint: "Kvarteret vises på lejemålet — ikke din adresse.",
-    rentHint: "Det beløb, lejeren betaler hver måned, uden depositum.",
+    fieldsAreFilters: "Felterne her er de samme, som listen filtrerer efter. Det, du vælger, bliver til filtre, folk kan søge på. Vi laver ingenting om bagefter.",
+    streetHint: "Lejemålet viser kvarteret, ikke din adresse.",
+    rentHint: "Det beløb, lejeren betaler hver måned. Depositum tæller ikke med.",
     moveInLabel: "Ved indflytning:",
-    moveInHint: "Depositum, forudbetalt leje og første måneds husleje og faste udgifter lagt sammen. Vi regner den ud, så lejeren ikke selv skal.",
+    moveInHint: "Depositum, forudbetalt leje og første måneds husleje med faste udgifter, lagt sammen. Vi regner beløbet ud, så lejeren ikke selv skal.",
     fieldTerm: "Hvor længe kan man bo der?",
-    cprHint: "“Vil du ikke oplyse” er et rigtigt svar — lejemålet lander i filtrets “Ikke oplyst i opslaget” og bliver ikke gættet til noget.",
-    rulesHint: "Kun det, du faktisk kræver. En regel, du ikke sætter, vises ikke som “tilladt” — den vises slet ikke.",
+    cprHint: "\"Vil du ikke oplyse\" er et rigtigt svar. Lejemålet lander i filtrets \"Ikke oplyst\", og vi gætter ikke på noget andet.",
+    rulesHint: "Sæt kun det, du kræver. En regel, du ikke sætter, står ikke som \"tilladt\". Den står der slet ikke.",
     addPhotos: "Tilføj",
     coverPhoto: "Forside",
     coverHint: "Det første billede er det, folk ser på listen.",
@@ -1428,11 +1448,11 @@ const T = {
     tReview: "Bliver læst igennem",
     tReviewBody: "Vi tjekker for svindel og bureauopslag. Som regel samme dag, altid inden for et døgn.",
     tLive: "Synligt på listen",
-    tLiveBody: "Du får en mail. Derefter ligger det i 14 dage ad gangen — forny med ét tryk.",
-    tLiveBodyNow: "Det ligger på listen nu — i 14 dage ad gangen, forny med ét tryk.",
+    tLiveBody: "Du får en mail. Derefter ligger lejemålet 14 dage ad gangen. Forny med ét tryk.",
+    tLiveBodyNow: "Det ligger på listen nu, 14 dage ad gangen. Forny med ét tryk.",
     myListings: "Se mine lejemål",
     createAnother: "Opret et mere",
-    receiptNote: "Dine tal står, som du skrev dem. Et lejemål oprettet her går aldrig gennem den model, der læser Facebook-opslag — den ville skrive oveni dine egne oplysninger.",
+    receiptNote: "Dine tal står, som du skrev dem. Et lejemål oprettet her går aldrig gennem den model, der læser Facebook-opslag. Den model ville skrive hen over dine egne oplysninger.",
 
     /* --- chip-stavemåder: ordret fra public/konto.html --- */
     chipFlat: "lejlighed",
@@ -1470,18 +1490,18 @@ const T = {
     listingNotFound: "The listing does not exist",
 
     editTitle: "Edit listing",
-    createLede: "Are you renting out a room or a whole home in greater Copenhagen? Your listing is shown alongside the other listings on boligher. Fields without (optional) must be filled in.",
+    createLede: "Are you renting out a room or a whole home in greater Copenhagen? Your listing goes into the list alongside the others. Fields without (optional) must be filled in.",
     editLede: "Change your listing and save. Fields without (optional) must be filled in.",
     loadingForm: "Loading the form…",
     loadingListing: "Loading the listing…",
-    listingLoadFailed: "The listing could not be loaded. Try again.",
+    listingLoadFailed: "We could not load the listing. Try again.",
     optional: "(optional)",
     somethingWrong: "Something went wrong",
-    pageLoadFailed: "The page could not be loaded right now.",
+    pageLoadFailed: "We could not load the page.",
     gateTitle: "Log in to post a listing",
-    gateBody: "The listing is tied to your account, so you can edit, renew and deactivate it again.",
+    gateBody: "The listing belongs to your account, so you can edit, renew and deactivate it.",
     loginWithMail: "Log in with mail",
-    fixFieldsBelow: "Fix the fields marked below.",
+    fixFieldsBelow: "Fix the marked fields.",
 
     legendWhat: "What are you renting out?",
     typeRoom: "A room",
@@ -1496,7 +1516,7 @@ const T = {
     legendArea: "Area",
     chooseArea: "Choose an area",
     areaHint: "boligher covers greater Copenhagen.",
-    errArea: "Choose an area — boligher covers greater Copenhagen",
+    errArea: "Choose an area in greater Copenhagen",
     fieldStreet: "Street/neighbourhood (optional)",
     streetPlaceholder: "e.g. Jagtvej or Islands Brygge Syd",
 
@@ -1512,7 +1532,7 @@ const T = {
     legendRent: "Rent",
     fieldRent: "Monthly rent (kr.)",
     errRent: "Enter a monthly rent between {min} and {max} kr.",
-    fieldExtras: "Fixed costs on top (optional) — e.g. heating on account or internet",
+    fieldExtras: "Fixed costs on top, e.g. heating on account or internet (optional)",
     addExtra: "Add a fixed cost",
     remove: "Remove",
     extraLabelPlaceholder: "e.g. heating on account",
@@ -1532,14 +1552,14 @@ const T = {
     prepaidNone: "None",
     fieldPrepaidDkk: "Or prepaid rent in kroner (optional)",
     errNotAnAmount: "That does not look like an amount in kroner",
-    errDepositBoth: "Enter the deposit either in months or in kroner — not both",
+    errDepositBoth: "Enter the deposit in either months or kroner, not both",
     errDepositCap: "The deposit may be at most three months' rent",
-    errPrepaidBoth: "Enter the prepaid rent either in months or in kroner — not both",
+    errPrepaidBoth: "Enter the prepaid rent in either months or kroner, not both",
     errPrepaidCap: "The prepaid rent may be at most three months' rent",
 
     legendPeriod: "Rental period",
     fieldAvailableFrom: "Available from",
-    errAvailableFrom: "Enter a valid date for when the home is available",
+    errAvailableFrom: "Enter the date the home is available from",
     termOpenEnded: "Open-ended",
     termFixed: "Fixed term",
     errTerm: "Choose a rental period",
@@ -1547,7 +1567,7 @@ const T = {
     errEndDate: "Enter the date the rental period ends",
     fieldMinStay: "Shortest stay in months (optional)",
     errMinStay: "That does not look like a number of months",
-    errRulesClash: "Choose either the rule or its opposite — not both",
+    errRulesClash: "Choose either the rule or its opposite, not both",
 
     legendFurnishing: "Furnishing",
     fieldFurnishing: "Furnishing (optional)",
@@ -1556,7 +1576,7 @@ const T = {
     /* CPR-registrering findes ikke på engelsk: den forklares kort i stedet for
        at blive oversat væk, samme greb som filterpanelets chipCpr-nøgler. */
     legendCpr: "CPR registration",
-    fieldCpr: "Can the tenant register the home as their official address (CPR registration)? (optional)",
+    fieldCpr: "Can the tenant register the home as their official address? (optional)",
     yes: "Yes",
     no: "No",
 
@@ -1575,32 +1595,32 @@ const T = {
 
     fieldHeadline: "Headline",
     headlinePlaceholder: "e.g. Bright room in Nørrebro with a balcony",
-    headlineHint: "12-70 characters — write it the way it should read on the card.",
+    headlineHint: "12-70 characters. Write it the way it should read on the card.",
     errTitleLength: "The headline must be 12-70 characters",
-    errTitleCaps: "Write the headline in ordinary case — not in CAPITALS only",
+    errTitleCaps: "Write the headline in ordinary case, not in CAPITALS only",
     fieldDescription: "Description (optional)",
     descriptionHint: "Describe the home, the area and who you are looking for.",
     errDescription: "The description may be at most {n} characters",
 
     legendPhotos: "Photos",
     photosReplaceHint: "New photos replace all the current ones.",
-    photosHint: "At most {n} photos of up to 5 MB each — JPEG, PNG or WebP.",
+    photosHint: "At most {n} photos of up to 5 MB each. JPEG, PNG or WebP.",
     clearPhotos: "Remove the chosen photos",
     errPhotoType: "Use photos in JPEG, PNG or WebP",
 
     legendContact: "Contact",
-    contactHint: "Give at least one — mail or phone. The contact details are shown on the listing.",
+    contactHint: "Give an email, a phone number or both. The contact details are shown on the listing.",
     fieldEmail: "Email",
     fieldPhone: "Phone",
     errNotAPhone: "That does not look like a phone number",
-    errContactMissing: "Give at least one way to reach you — mail or phone",
+    errContactMissing: "Enter an email address or a phone number",
 
     saveChanges: "Save changes",
     doneLiveTitle: "Your listing is online.",
     doneSavedTitle: "Your changes are saved.",
     seeListing: "See the listing",
-    photosFailedWithReason: "The changes are saved, but the photos could not be uploaded: {reason}",
-    photosFailed: "The changes are saved, but the photos could not be uploaded. Try again.",
+    photosFailedWithReason: "The changes are saved, but we could not upload the photos: {reason}",
+    photosFailed: "The changes are saved, but we could not upload the photos. Try again.",
 
     skipToForm: "Skip to the form",
     stepHome: "The home",
@@ -1611,18 +1631,18 @@ const T = {
     stepAria: "Step {n}: {name}",
     back: "Back",
     cancel: "Cancel",
-    nextToPrice: "Next: price",
-    nextToTerms: "Next: terms",
-    nextToListing: "Next: the listing",
+    nextToPrice: "Continue to price",
+    nextToTerms: "Continue to terms",
+    nextToListing: "Continue to the listing",
     publish: "Publish the listing",
-    fieldsAreFilters: "Everything you write here becomes a filter people can search on. That is why the fields are the ones the list filters by — nothing is translated afterwards.",
-    streetHint: "The neighbourhood is shown on the listing — not your address.",
-    rentHint: "What the tenant pays every month, deposit not included.",
+    fieldsAreFilters: "These fields are the ones the list filters by. What you choose becomes filters people can search on. We change nothing afterwards.",
+    streetHint: "The listing shows the neighbourhood, not your address.",
+    rentHint: "What the tenant pays every month. The deposit does not count.",
     moveInLabel: "At move-in:",
-    moveInHint: "Deposit, prepaid rent and the first month's rent and fixed costs added up. We work it out so the tenant does not have to.",
+    moveInHint: "Deposit, prepaid rent and the first month's rent with fixed costs, added up. We work the figure out so the tenant does not have to.",
     fieldTerm: "How long can someone live there?",
-    cprHint: "“Rather not say” is a real answer — the listing lands in the filter's “Not stated in the post” and is never guessed into something else.",
-    rulesHint: "Only what you actually require. A rule you do not set is not shown as “allowed” — it is not shown at all.",
+    cprHint: "\"Rather not say\" is a real answer. The listing lands in the filter's \"Not stated\", and we never guess at something else.",
+    rulesHint: "Tick only what you require. A rule you do not tick does not appear as \"allowed\". It does not appear at all.",
     addPhotos: "Add",
     coverPhoto: "Cover",
     coverHint: "The first photo is the one people see in the list.",
@@ -1633,11 +1653,11 @@ const T = {
     tReview: "Being read through",
     tReviewBody: "We check for fraud and agency listings. Usually the same day, always within 24 hours.",
     tLive: "Visible in the list",
-    tLiveBody: "You get an email. After that it stays up for 14 days at a time — renew with one tap.",
-    tLiveBodyNow: "It is in the list now — for 14 days at a time, renew with one tap.",
+    tLiveBody: "You get an email. After that the listing stays up 14 days at a time. Renew with one tap.",
+    tLiveBodyNow: "It is in the list now, 14 days at a time. Renew with one tap.",
     myListings: "See my listings",
     createAnother: "Post another",
-    receiptNote: "Your figures stand as you wrote them. A listing created here never goes through the model that reads Facebook posts — it would write over your own information.",
+    receiptNote: "Your figures stand as you wrote them. A listing created here never goes through the model that reads Facebook posts. That model would write over your own information.",
 
     chipFlat: "flat",
     chipHouse: "house",
@@ -1686,7 +1706,7 @@ buildFormats();
    hvert felt. Begge males herfra — ved opstart og igen, hvis /api/me flytter
    sproget under siden. */
 function paintChrome() {
-  document.title = `${t(editId ? "editTitle" : "navCreate")} — boligher`;
+  document.title = `${t(editId ? "editTitle" : "navCreate")} · boligher`;
   $(".view-nav").setAttribute("aria-label", t("navView"));
   $('.view-nav a[href="/"] .view-word').textContent = t("navListings");
   $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
@@ -2578,6 +2598,28 @@ await boot();
     const height = Math.round(siteHeader.getBoundingClientRect().height);
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
+
+  /* What the on-screen keyboard covers, for .formfoot. A phone keyboard is
+     drawn over the layout viewport without shrinking it, so a bar at bottom: 0
+     hides behind it — on this page that is the button that submits the form,
+     under a field the reader is typing in. index.html carries the same
+     listener; the pages are self-contained by design.
+
+     120px floor: a keyboard is 250-350, the collapsing URL bar about 56. */
+  const kbViewport = window.visualViewport;
+  if (kbViewport) {
+    const readKeyboard = () => {
+      const covered = innerHeight - kbViewport.height - kbViewport.offsetTop;
+      document.documentElement.style.setProperty("--kb", covered > 120 ? Math.round(covered) + "px" : "0px");
+    };
+    kbViewport.addEventListener("resize", readKeyboard);
+    kbViewport.addEventListener("scroll", readKeyboard);
+    readKeyboard();
+  }
 </script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
 </body>
 </html>

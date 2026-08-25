@@ -4,7 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Lejemål — boligher</title>
+<title>Lejemål · boligher</title>
+
+<!-- Delt som link: uden disse viser Messenger og resten den bare adresse.
+     Billedet er public/og.png, 1200x630, sidens eget mærke og palette. Det
+     ligger som en fil frem for at blive tegnet per lejemål, fordi opslags-
+     siden hentes af browseren og en crawler derfor ikke ser et eneste
+     lejemål i HTML'en. Absolutte adresser, for en crawler slår intet
+     relativt op. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="boligher">
+<meta property="og:locale" content="da_DK">
+<meta property="og:title" content="Lejemål i København og omegn">
+<meta property="og:description" content="Boligopslag fra Facebook-grupper, samlet ét sted. Filtrér på pris, størrelse, bydel og periode.">
+<meta property="og:image" content="https://boligher.dk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="boligher">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -645,15 +662,15 @@ const T = {
 
     /* --- sidens tilstande --- */
     loadingListing: "Henter lejemålet…",
-    listingLoadFailed: "Lejemålet kunne ikke hentes. Prøv igen.",
-    missingId: "Mangler et lejemåls-id.",
+    listingLoadFailed: "Vi kunne ikke hente lejemålet. Prøv igen.",
+    missingId: "Linket peger ikke på noget lejemål.",
     listingGone: "Lejemålet findes ikke længere.",
-    listingInactive: "Lejemålet er ikke længere aktivt — boligen er sandsynligvis udlejet.",
+    listingInactive: "Lejemålet er ikke længere aktivt. Boligen er sandsynligvis udlejet.",
     untitledListing: "Lejemål",
-    ownerOnly: "Kun du kan se det her lejemål lige nu ({status}).",
-    statusFlagged: "Afventer kontrol",
+    ownerOnly: "Kun du kan se lejemålet lige nu ({status}).",
+    statusFlagged: "Til gennemsyn",
     statusRejected: "Afvist",
-    statusDeactivated: "Deaktiveret",
+    statusDeactivated: "Skjult af dig",
 
     /* --- alderen på opslaget: samme trin og samme ord som kortet i index.html --- */
     ageNow: "lige nu",
@@ -712,8 +729,8 @@ const T = {
     leaseMonths: "{n} mdr.",
     leaseOpenMin: "Ubegrænset, mindst {span}",
     leaseAtLeast: "Mindst {span}",
-    leaseRange: "{min}–{max} mdr.",
-    leaseExtension: "{lease} med evt. forlængelse",
+    leaseRange: "{min}-{max} mdr.",
+    leaseExtension: "{lease}, kan forlænges",
 
     /* --- nøgletal og faktarækker --- */
     labelRentalUnit: "Boligform",
@@ -754,7 +771,7 @@ const T = {
     dinnerOnce: "1 gang om ugen",
     dinnersPerWeek: "{n} gange om ugen",
     noDinners: "Ingen fællesspisning",
-    ageBetween: "{min}–{max} år",
+    ageBetween: "{min}-{max} år",
     ageExact: "{n} år",
     ageFrom: "fra {min} år",
     ageUpTo: "op til {max} år",
@@ -765,8 +782,8 @@ const T = {
     tagCprOk: "CPR mulig",
     tagCprNo: "CPR ikke mulig",
     tagSeeking: "Søger {what}",
-    tagDinnerOnce: "Fællesspisning 1× ugentligt",
-    tagDinners: "Fællesspisning {n}× ugentligt",
+    tagDinnerOnce: "Fællesspisning 1× om ugen",
+    tagDinners: "Fællesspisning {n}× om ugen",
     /* Kanalen, ikke adressen: den står i faktatabellen, og en chip er et blik.
        Et opslag på Facebook uden kontaktoplysninger besvares på Messenger —
        det er der, læseren ender, uanset hvad opslaget ikke skrev. */
@@ -783,13 +800,13 @@ const T = {
     galleryPrev: "Forrige billede",
     galleryNext: "Næste billede",
     shareCopied: "Linket er kopieret",
-    shareFailed: "Linket kunne ikke kopieres",
+    shareFailed: "Vi kunne ikke kopiere linket",
 
     /* --- vejen videre --- */
-    ctaManualLede: "Lejemålet er oprettet af udlejeren her på boligher.",
+    ctaManualLede: "Udlejeren har lagt lejemålet op her på boligher.",
     ctaEmailLandlord: "Skriv til udlejeren",
     ctaCallLandlord: "Ring til udlejeren",
-    ctaNoContact: "Lejemålet har ingen kontaktoplysninger.",
+    ctaNoContact: "Udlejeren har ikke oplyst en mail eller et telefonnummer.",
     /* Pilen er væk af strengen: knappen bærer nu ikonet, og to udgange på én
        knap er én for meget. */
     ctaOpenPost: "Åbn opslaget på Facebook",
@@ -801,26 +818,26 @@ const T = {
     postNoText: "Opslaget har ingen tekst.",
     sectionDetails: "Detaljer",
     sectionAiRead: "Læst af AI",
-    sectionAiCheck: " — tjek altid mod opslaget",
+    sectionAiCheck: " · tjek altid mod opslaget",
     provCreatedBy: "Oprettet af {author}",
     provPostedBy: "Opslået af {author}",
     /* Facebooks egen streng på et anonymt opslag — den skal ikke stå på engelsk
        midt i en dansk linje, og "Anonymous participant" er ikke et navn. */
     authorAnonymous: "en anonym deltager",
     provCopies: "opslået {n} gange",
-    provManual: "Oplysningerne er indtastet af udlejeren og ikke kontrolleret af boligher.",
-    provFacebook: "Opslaget er hentet automatisk fra en offentlig boliggruppe på Facebook og læst af en sprogmodel, der kan tage fejl. Tallene ovenfor er modellens læsning - ikke udlejerens ord.",
+    provManual: "Udlejeren har selv skrevet oplysningerne. Vi har ikke kontrolleret dem.",
+    provFacebook: "Vi henter opslaget automatisk fra en offentlig boliggruppe på Facebook, og en sprogmodel læser det igennem. Modellen kan tage fejl. Tallene ovenfor er modellens læsning af teksten, ikke udlejerens ord.",
 
     /* --- rapportér --- */
     reportSummary: "Er der noget galt med lejemålet?",
     reportLegend: "Hvad er der galt?",
     reasonGone: "Lejemålet findes ikke længere",
     reasonWrong: "En oplysning er forkert",
-    reportNoteLabel: "Uddyb hvis du vil (valgfrit)",
+    reportNoteLabel: "Uddyb (valgfrit)",
     reportNoteWrong: "Hvilken oplysning er forkert?",
     reportSend: "Send",
-    reportFailed: "Rapporten kunne ikke sendes. Prøv igen.",
-    reportThanks: "Tak. Vi kigger på lejemålet. Du får ikke svar tilbage.",
+    reportFailed: "Vi kunne ikke sende rapporten. Prøv igen.",
+    reportThanks: "Tak. Vi kigger på lejemålet. Du hører ikke fra os.",
   },
   en: {
     navView: "View",
@@ -835,15 +852,15 @@ const T = {
     notStated: "Not stated in the post",
 
     loadingListing: "Loading the listing…",
-    listingLoadFailed: "The listing could not be loaded. Try again.",
-    missingId: "The link is missing a listing id.",
+    listingLoadFailed: "We could not load the listing. Try again.",
+    missingId: "The link does not point to a listing.",
     listingGone: "The listing no longer exists.",
-    listingInactive: "The listing is no longer active — the home has probably been let.",
+    listingInactive: "The listing is no longer active. The home is probably rented out.",
     untitledListing: "Listing",
     ownerOnly: "Only you can see this listing right now ({status}).",
-    statusFlagged: "Awaiting review",
+    statusFlagged: "In review",
     statusRejected: "Rejected",
-    statusDeactivated: "Deactivated",
+    statusDeactivated: "Hidden by you",
 
     ageNow: "just now",
     ageMinutes: "{n} min ago",
@@ -897,8 +914,8 @@ const T = {
     leaseMonths: "{n} months",
     leaseOpenMin: "Open-ended, at least {span}",
     leaseAtLeast: "At least {span}",
-    leaseRange: "{min}–{max} months",
-    leaseExtension: "{lease}, extension possible",
+    leaseRange: "{min}-{max} months",
+    leaseExtension: "{lease}, can be extended",
 
     labelRentalUnit: "Type of home",
     labelArea: "Area",
@@ -938,7 +955,7 @@ const T = {
     dinnerOnce: "once a week",
     dinnersPerWeek: "{n} times a week",
     noDinners: "No shared dinners",
-    ageBetween: "{min}–{max} years",
+    ageBetween: "{min}-{max} years",
     ageExact: "{n} years",
     ageFrom: "from {min} years",
     ageUpTo: "up to {max} years",
@@ -947,7 +964,7 @@ const T = {
     tagCprOk: "CPR registration possible",
     tagCprNo: "CPR registration not possible",
     tagSeeking: "Looking for {what}",
-    tagDinnerOnce: "Shared dinner once a week",
+    tagDinnerOnce: "Shared dinner 1× a week",
     tagDinners: "Shared dinners {n}× a week",
     tagContactEmail: "Contact by email",
     tagContactPhone: "Contact by phone",
@@ -961,12 +978,12 @@ const T = {
     galleryPrev: "Previous photo",
     galleryNext: "Next photo",
     shareCopied: "Link copied",
-    shareFailed: "The link could not be copied",
+    shareFailed: "We could not copy the link",
 
-    ctaManualLede: "The listing was posted by the landlord here on boligher.",
+    ctaManualLede: "The landlord posted this listing here on boligher.",
     ctaEmailLandlord: "Email the landlord",
     ctaCallLandlord: "Call the landlord",
-    ctaNoContact: "The listing has no contact details.",
+    ctaNoContact: "The landlord gave no email or phone number.",
     ctaOpenPost: "Open the post on Facebook",
     ctaNoPostLink: "There is no link to the original post.",
 
@@ -975,13 +992,13 @@ const T = {
     postNoText: "The post has no text.",
     sectionDetails: "Details",
     sectionAiRead: "Read by AI",
-    sectionAiCheck: " — always check against the post",
+    sectionAiCheck: " · always check against the post",
     provCreatedBy: "Created by {author}",
     provPostedBy: "Posted by {author}",
     authorAnonymous: "an anonymous participant",
     provCopies: "posted {n} times",
-    provManual: "The details were entered by the landlord and have not been checked by boligher.",
-    provFacebook: "The post was fetched automatically from a public housing group on Facebook and read by a language model that can get things wrong. The figures above are the model's reading - not the landlord's own words.",
+    provManual: "The landlord entered the details. We have not checked them.",
+    provFacebook: "We fetch the post automatically from a public housing group on Facebook, and a language model reads it. The model can get things wrong. The figures above are the model's reading of the text, not the landlord's own words.",
 
     reportSummary: "Is something wrong with this listing?",
     reportLegend: "What is wrong?",
@@ -990,8 +1007,8 @@ const T = {
     reportNoteLabel: "Tell us more (optional)",
     reportNoteWrong: "Which detail is wrong?",
     reportSend: "Send",
-    reportFailed: "The report could not be sent. Try again.",
-    reportThanks: "Thanks. We will look at the listing. You will not get a reply.",
+    reportFailed: "We could not send the report. Try again.",
+    reportThanks: "Thanks. We will look at the listing. You will not hear back.",
   },
 };
 
@@ -1018,11 +1035,11 @@ buildFormats();
 
 /* Headeren og ventelinjen er det, siden ikke selv bygger med el(), så de males
    herfra ved opstart. Titlen er med, fordi render() er den eneste anden, der
-   sætter den: uden den her linje står der "Lejemål — boligher" i en engelsk
+   sætter den: uden den her linje står der "Lejemål · boligher" i en engelsk
    fanebladstitel hele vejen gennem de fire tilstande, hvor render() aldrig
    kører — manglende id, findes ikke, ikke aktiv og hentefejl. */
 function paintChrome() {
-  document.title = `${t("untitledListing")} — boligher`;
+  document.title = `${t("untitledListing")} · boligher`;
   $(".view-nav").setAttribute("aria-label", t("navView"));
   $("#allListings .view-word").textContent = t("navListings");
   $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
@@ -1738,7 +1755,7 @@ function render(l) {
   main.replaceChildren();
   main.removeAttribute("aria-busy");
 
-  document.title = `${d.title ?? t("untitledListing")} — boligher`;
+  document.title = `${d.title ?? t("untitledListing")} · boligher`;
 
   const ownStatus = OWN_STATUS[l.status];
   if (ownStatus) {
@@ -1898,5 +1915,9 @@ await load();
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
 </script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
 </body>
 </html>

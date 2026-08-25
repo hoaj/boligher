@@ -209,7 +209,7 @@ Three things must change, and the first one is silent if you forget it.
 
 ### 1. The daily-jobs gate needs the minute
 
-`src/jobs/ingest.ts` gates mail, cost collection and photo pruning on
+`src/jobs/ingest.ts` gates mail and photo pruning on
 `runStarted.getUTCHours() === DAILY_JOBS_UTC_HOUR`. That is exactly one slot a
 day only while the cron fires at most hourly. `*/30` hits **both 07:00 and
 07:30**, so every agent subscriber gets two digests every morning.
@@ -219,8 +219,9 @@ cron for the fetch alone.
 
 Whatever the cron becomes, it must still contain the gate hour, today **07** —
 the constant moved from 05 when the schedule became a window, because 05 is
-outside 07–22 and a gate the cron never reaches never opens: no digests, no cost
-snapshot, no image prune, and no error anywhere to notice it by. Trimming the
+outside 07–22 and a gate the cron never reaches never opens: no digests, no image
+prune, and no error anywhere to notice it by. The cost reading runs every cycle
+and is not on the gate. Trimming the
 window's front (`0 9-22`) breaks it exactly as `0 */2` would have broken hour 05.
 Move the window, move `DAILY_JOBS_UTC_HOUR` with it — the first slot of the new
 window, so the mail stays a morning mail. Every cycle logs `[daily] running` or

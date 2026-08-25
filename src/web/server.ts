@@ -708,7 +708,7 @@ function rangeLabel(min: number | null, max: number | null, unit: string): strin
  */
 function defaultAgentName(f: Filters): string {
   const parts: string[] = [];
-  if (f.search) parts.push(`“${f.search}”`);
+  if (f.search) parts.push(`"${f.search}"`);
   for (const form of f.forms) parts.push(FORM_LABEL[form] ?? form);
   const dwellings = [...new Set(f.dwellings)];
   if (dwellings.length === 2 && dwellings.includes("kollektiv") && dwellings.includes("kollegium")) {

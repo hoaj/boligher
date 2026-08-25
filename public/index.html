@@ -4,8 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn — samlet, afduplikeret og til at filtrere i.">
-<title>boligher — lejemål i København</title>
+<meta name="description" content="Boligopslag fra Facebook-grupper i København og omegn. Samlet, afduplikeret og til at filtrere i.">
+<title>boligher · lejemål i København</title>
+
+<!-- Delt som link: uden disse viser Messenger og resten den bare adresse.
+     Billedet er public/og.png, 1200x630, sidens eget mærke og palette. Det
+     ligger som en fil frem for at blive tegnet per lejemål, fordi opslags-
+     siden hentes af browseren og en crawler derfor ikke ser et eneste
+     lejemål i HTML'en. Absolutte adresser, for en crawler slår intet
+     relativt op. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="boligher">
+<meta property="og:locale" content="da_DK">
+<meta property="og:url" content="https://boligher.dk/">
+<meta property="og:title" content="Lejemål i København og omegn">
+<meta property="og:description" content="Boligopslag fra Facebook-grupper, samlet ét sted. Filtrér på pris, størrelse, bydel og periode.">
+<meta property="og:image" content="https://boligher.dk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="boligher">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -26,6 +44,11 @@
      tokens.css: a token there costs a ?v= bump on every page that links it.
      This value is only the pre-JS fallback; the observer writes the real one. */
   :root { --filterbar-h: 64px; }
+
+  /* How much of the viewport the on-screen keyboard covers, written by the
+     visualViewport listener at the foot of the module. 0 on a desktop and
+     whenever no keyboard is up, so every calc below it is inert until it is. */
+  :root { --kb: 0px; }
 
   /* ---------- header ---------- */
 
@@ -543,10 +566,17 @@
     cursor: pointer;
   }
   #sortDir:hover { color: var(--accent); }
-  #sortDir svg { width: 12px; height: 14px; }
-  /* The arrow points the way the list runs, so the state is on screen and not
-     only in the button's name. */
-  #sortDir[data-dir="asc"] svg { transform: rotate(180deg); }
+  #sortDir svg { width: 16px; height: 14px; }
+  /* Two states, each drawn rather than one rotated: the arrow points the way
+     the list runs and the three bars are the sizes themselves, longest to
+     shortest reading down the column, so the glyph says "stort til lille"
+     instead of leaving it to the button's name. A rotation cannot do this —
+     turning the descending icon upside down puts the bars on the wrong side of
+     the arrow and mirrors them, so the two orders are separate groups and the
+     data-dir attribute picks one. */
+  #sortDir .sd-asc { display: none; }
+  #sortDir[data-dir="asc"] .sd-desc { display: none; }
+  #sortDir[data-dir="asc"] .sd-asc { display: block; }
   /* Nothing around the content may change with the view: the bar, the count
      and the switch are identical on the grid and the curve, so swapping back
      and forth moves nothing. The curve's own period count lives inside its
@@ -1420,12 +1450,15 @@
 
   @media (max-width: 860px) {
     .sheet {
-      inset: auto 0 0;
+      inset: auto 0 var(--kb);
       /* A fixed height, not a cap: the modal is ONE surface whose content
          swaps in place, and it may never change size between the menu and a
          group — a modal that grows and shrinks per group reads as a new modal
          each time. */
-      height: calc(100dvh - var(--header-h) - 12px);
+      /* The keyboard comes off the height as well as the offset, so the top
+         edge stays under the header instead of the whole sheet riding up out
+         of the screen: område's søgefelt and the naming row both live in here. */
+      height: calc(100dvh - var(--header-h) - 12px - var(--kb));
       max-height: none;
       border: 0;
       border-radius: 20px 20px 0 0;
@@ -1636,20 +1669,24 @@
     color: #fff;
     font-size: 12px;
   }
-  /* Where the listing came from, at the end of the badge row. Facebook's own
-     mark, monochrome: the pills' grey scrim in place of brand blue, with the
-     real letterform in white — the logo's shape is what carries it at 20px,
-     and the colour stays ours. The f meets the bottom edge as it does in the
-     mark, so the flex end-alignment and the 4:5 svg box are load-bearing.
-     A boligher-authored listing gets the grid's one coloured pill instead:
-     Nyboder ochre, the yellow Copenhagen paints its oldest terraces, warm
-     enough to sit with the limewashed neutrals. Deliberately NOT the accent —
-     green means "active control" everywhere else on this page, and the pill
-     is a claim about the listing, not a state. Nor is it the --warn amber:
-     that token is pale, text-only and confined to the detail page, so the two
-     never meet. 8.2:1 with the ink, and one value for both schemes because
-     the pill always sits on a photo, never on --panel. */
-  .src-fb {
+  /* Where the listing came from, at the end of the badge row: one circle, two
+     marks. Facebook's own letterform for a scraped post and our house for one
+     a landlord typed in here, both monochrome white on the pills' grey scrim
+     in place of either brand colour. The shape is what carries a 20px mark,
+     and the colour stays ours.
+
+     The house is white here and accent green in the header on purpose. Green
+     means "active control" everywhere else on this page, and this mark is a
+     claim about the listing rather than a state — the same reason the ochre
+     text pill this replaces was never the accent either. Two marks that
+     answer one question belong in one shape, and a word among glyphs read as
+     the louder of the two.
+
+     The f meets the bottom edge as it does in Facebook's mark, so its flex
+     end-alignment and 4:5 box are load-bearing; the house is a closed shape
+     and sits centred instead. */
+  .src-fb,
+  .src-bh {
     flex: none;
     display: flex;
     align-items: flex-end;
@@ -1661,10 +1698,10 @@
     overflow: hidden;
   }
   .src-fb svg { width: 10px; height: 16px; fill: #fff; }
-  .kind.src-boligher {
-    background: #e3ad3c;
-    color: #1c1e1c;
-  }
+  /* 12px of house in a 20px circle leaves 4px of scrim on every side, which is
+     what keeps the roof off the rim at the size the card actually draws it. */
+  .src-bh { align-items: center; }
+  .src-bh svg { width: 12px; height: 12px; }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -2223,11 +2260,14 @@
     main { grid-template-columns: minmax(0, 1fr); }
     /* One row at every phone width: the mark, the view switch, the burger. The
        two-cluster band this replaces wanted 358 of the 358px a 390px phone
-       gives the row, and wrapped to a third below 376px — 141px of header. 8px
-       of side padding on the view labels instead of 10 is what keeps a 375px
-       screen off that threshold; no label text changes. */
-    .burger { display: inline-flex; margin-left: auto; }
-    .view-nav button { padding-inline: 8px; }
+       gives the row, and wrapped to a third below 376px — 141px of header.
+       The switch keeps its words on this tier as it has them above the
+       breakpoint: the wordmark's letters are already sr-only here, which is
+       what buys the room, and two glyphs alone never said which view they
+       swapped to. The auto margin rides .view-nav at every width now, so the
+       burger takes none of its own — two auto margins split the slack and
+       leave a hole between the switch and the button. */
+    .burger { display: inline-flex; }
     /* Closed, the cluster must neither paint nor count toward --header-h.
        .user-nav's own display:flex is an author rule and beats the UA's
        [popover] hide by origin, so the hide is restated here. */
@@ -2254,6 +2294,11 @@
       width: auto;
       height: auto;
       min-width: 210px;
+      /* One full-width column. Without it the grid inherits the flex-end from
+         #userNav's desktop rule, which right-aligns a lone max-content column
+         inside the 210px box and leaves 88px of dead space down the left of
+         every row — a menu that looks mis-padded rather than deliberate. */
+      grid-template-columns: 1fr;
       gap: 0;
       margin: 0;
       padding: 6px;
@@ -2300,7 +2345,8 @@
        bottom: it separates the bar from the cards passing under it. */
     .filterbar {
       position: fixed;
-      inset: auto 0 0;
+      /* Above the keyboard, not behind it: the søgefelt is in this bar. */
+      inset: auto 0 var(--kb);
       z-index: 16;
       gap: 8px;
       margin: 0;
@@ -2332,17 +2378,6 @@
        is a thumb's control wherever it stands, so it keeps the thumb floor. */
     #sort { min-height: 44px; }
     #sortDir { min-width: 40px; height: 44px; }
-    /* Icons alone in the view switch: the words do not fit beside the count on
-       a 390px row, and aria-label plus title keep the names. */
-    .view-nav .view-word {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
     .view-nav button { padding: 0 10px; }
     /* The bar goes under the open sheet rather than beside it: the sheet is
        modal, and a rail of pills peeping out below it would be a second way in
@@ -2390,6 +2425,12 @@
      the mark is its full size. */
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
+    /* The switch keeps both words this far down, and 11px is what it costs to
+       hold the row at 320: 2px off each side padding and 2px off the gap
+       between glyph and word. Measured, not guessed — at the tier's own 10px
+       and 7px the row wanted 300 of the 296px a 320px screen leaves inside the
+       padding, and the burger dropped to a second line. */
+    .view-nav button { padding: 0 8px; gap: 5px; }
     /* The one cut this tier makes: the direction arrow leaves the bar so the
        field, the filter, the order and the bookmark hold one row down to
        320px. The order itself survives — the select still picks the field,
@@ -2901,11 +2942,18 @@
           <option value="sqm" data-t="sortSqm">Størrelse</option>
         </select>
         <button type="button" id="sortDir" data-dir="desc"
-                aria-label="Faldende rækkefølge — skift til stigende"
-                title="Faldende rækkefølge — skift til stigende">
-          <svg viewBox="0 0 12 14" aria-hidden="true" focusable="false">
-            <path d="M6 1.5v10M2 8l4 4 4-4" fill="none" stroke="currentColor"
-                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                aria-label="Faldende rækkefølge, skift til stigende"
+                title="Faldende rækkefølge, skift til stigende">
+          <svg viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <g class="sd-desc">
+              <path d="M3.75 1.75v10.5"/><path d="M1.25 9.75 3.75 12.25l2.5-2.5"/>
+              <path d="M8.75 2.75h5.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h1.5"/>
+            </g>
+            <g class="sd-asc">
+              <path d="M3.75 12.25V1.75"/><path d="M1.25 4.25 3.75 1.75l2.5 2.5"/>
+              <path d="M8.75 2.75h1.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h5.5"/>
+            </g>
           </svg>
         </button>
       </div>
@@ -2983,7 +3031,7 @@
 
 
 <footer class="site-foot">
-  <p><span data-t="footerNote">De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.</span> <a href="/grupper" data-t="footerGroups">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
+  <p><span data-t="footerNote">Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.</span> <a href="/grupper" data-t="footerGroups">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
 </footer>
 
 <script type="module">
@@ -3108,13 +3156,13 @@ const T = {
     navListings: "Lejemål",
     navPrices: "Prisudvikling",
     cityHead: "Hvor leder du?",
-    cityLede: "Byen er hele sidens ramme. Boligher dækker Storkøbenhavn i dag.",
+    cityLede: "Alt på siden ligger inden for den by, du vælger. Boligher dækker Storkøbenhavn i dag.",
     cityCurrent: "Storkøbenhavn",
     cityCurrentNote: "{n} lejemål · 51 kvarterer og kommuner",
     cityTotal: "{n} lejemål i alt",
     cityChange: "Skift by",
-    citySoon: "Åbner når der er grupper nok",
-    cityGroupsLink: "En by åbner med sine boliggrupper — foreslå en",
+    citySoon: "Åbner, når der er grupper nok",
+    cityGroupsLink: "Foreslå en boliggruppe, så en ny by kan åbne",
     pillSet: "{group}: {value}",
     closeAria: "Luk",
     backToFilters: "Tilbage til alle filtre",
@@ -3136,8 +3184,8 @@ const T = {
     emailLabel: "Mailadresse",
     sending: "Sender…",
     sendVerifyMail: "Send bekræftelsesmail",
-    mailSendFailed: "Mailen kunne ikke sendes. Prøv igen senere.",
-    verifyMailSentTo: "Bekræftelsesmailen er sendt til {email} — tjek din indbakke. Linket virker i 24 timer.",
+    mailSendFailed: "Vi kunne ikke sende mailen. Prøv igen.",
+    verifyMailSentTo: "Vi har sendt bekræftelsesmailen til {email}. Tjek din indbakke. Linket virker i 24 timer.",
     continueWithGoogle: "Fortsæt med Google",
     savedSearches: "Gemte søgninger",
     savedNone: "Du har ingen gemte søgninger endnu.",
@@ -3153,7 +3201,7 @@ const T = {
     copyOf: "{name} (kopi)",
     editedSearch: "Ændret",
     chipAll: "Alle lejemål",
-    relaxLede: "Slip ét filter, så er der noget at se med det samme.",
+    relaxLede: "Slip ét filter, så kommer der lejemål frem.",
     relaxWithout: "Uden {what}",
     /* Ental og flertal er ens på dansk; engelsk skiller dem — samme greb som
        nListings(). */
@@ -3161,7 +3209,7 @@ const T = {
     relaxCountPlural: "{n} lejemål",
     saveChanges: "Gem",
     discardChanges: "Fortryd",
-    confirmDeleteAgentTitle: "Slet den gemte søgning “{name}”?",
+    confirmDeleteAgentTitle: "Slet den gemte søgning \"{name}\"?",
     confirmDeleteAgentButton: "Slet søgning",
     rangeExact: "{from} {unit}",
     rangeBetween: "{from}-{to} {unit}",
@@ -3207,13 +3255,13 @@ const T = {
     removeFilter: "Fjern filter: {label}",
 
     /* --- siden og filterpanelet --- */
-    docTitle: "boligher — lejemål i København",
+    docTitle: "boligher · lejemål i København",
     skipToListings: "Spring til lejemålene",
     skipToChart: "Spring til grafen",
     /* --- første besøg: tre veje ind, hver med sit facettal --- */
     firstRunHead: "Hvad leder du efter?",
-    firstRunLede: "{count} samlet fra offentlige boliggrupper på Facebook og læst igennem, så du kan filtrere på pris, størrelse og periode i stedet for at scrolle.",
-    firstRunLedeGroups: "{count} samlet fra {groups} boliggrupper på Facebook og læst igennem, så du kan filtrere på pris, størrelse og periode i stedet for at scrolle.",
+    firstRunLede: "{count} fra offentlige boliggrupper på Facebook. Vi har læst dem igennem, så du kan filtrere på pris, størrelse og periode i stedet for at scrolle.",
+    firstRunLedeGroups: "{count} fra {groups} boliggrupper på Facebook. Vi har læst dem igennem, så du kan filtrere på pris, størrelse og periode i stedet for at scrolle.",
     quickRoom: "Et værelse",
     quickHome: "En bolig",
     quickShared: "Kollektiv",
@@ -3281,7 +3329,7 @@ const T = {
     suggestAreas: "Områder i Storkøbenhavn",
     suggestText: "I opslagenes tekst",
     suggestRecent: "Dine seneste",
-    suggestFreeText: "Søg efter “{q}” i teksten",
+    suggestFreeText: "Søg efter \"{q}\" i teksten",
     suggestAreaSub: "{kind} · {group}",
     suggestTextSub: "Søger i opslagets tekst, titel og område",
     suggestFormSub: "Boligform",
@@ -3289,10 +3337,10 @@ const T = {
     suggestKindHood: "Område",
     suggestPostnr: "Postnummer {nr}",
     suggestListAria: "Forslag",
-    suggestHint: "En boligform eller et område sætter sit eget filter; teksten sætter Fritekst. Hvilket ét står i rækken, så et tryk aldrig gør noget andet, end det ser ud til.",
+    suggestHint: "Et område sætter Område-filtret. Teksten sætter Fritekst.",
     resetSearch: "Nulstil søgning",
     hoodsEmpty: "Ingen områder endnu.",
-    hoodsLoadFailed: "Områder kunne ikke hentes.",
+    hoodsLoadFailed: "Vi kunne ikke hente områderne.",
     hoodGroupBro: "Brokvarterer",
     hoodGroupIndre: "Indre by",
     hoodGroupVest: "Vestegnen",
@@ -3318,15 +3366,15 @@ const T = {
     sortDate: "Dato",
     sortRent: "Husleje",
     sortSqm: "Størrelse",
-    sortDesc: "Faldende rækkefølge — skift til stigende",
-    sortAsc: "Stigende rækkefølge — skift til faldende",
+    sortDesc: "Faldende rækkefølge, skift til stigende",
+    sortAsc: "Stigende rækkefølge, skift til faldende",
     listingOne: "{n} lejemål",
     listingMany: "{n} lejemål",
     summaryLoading: "indlæser…",
-    summaryMatch: "{count} de sidste 2 uger",
-    summaryFirst: "viser de første {n} lejemål de sidste 2 uger",
-    summaryShown: "{count} vist de sidste 2 uger",
-    summaryOfTotal: "{count} af {total} vist de sidste 2 uger",
+    summaryMatch: "{count} fra de sidste 2 uger",
+    summaryFirst: "viser de første {n} lejemål fra de sidste 2 uger",
+    summaryShown: "{count} vist fra de sidste 2 uger",
+    summaryOfTotal: "{count} af {total} vist fra de sidste 2 uger",
     summaryMoreFailed: "kunne ikke hente flere lejemål",
     summaryLoadFailed: "kunne ikke hente lejemål",
     applyChart: "Vis prisudvikling",
@@ -3351,10 +3399,10 @@ const T = {
     badgeDorm: "Kollegium",
     badgeRoomAllotment: "Værelse i kolonihavehus",
     badgeAllotment: "Kolonihavehus",
-    srcBoligher: "boligher-lejemål",
+    srcBoligher: "Oprettet på boligher",
     srcFacebook: "Fra Facebook",
     noPhotoNoText: "Lejemålet har hverken billede eller tekst.",
-    noPrice: "Ingen pris fundet",
+    noPrice: "Ingen pris oplyst",
     titleInHood: "Lejemål i {hood}",
     titleFallback: "Lejemål",
     nounRoom: "værelse",
@@ -3377,16 +3425,16 @@ const T = {
 
     /* --- tomme og fejlede tilstande --- */
     emptyNoneTitle: "Ingen lejemål endnu",
-    emptyNoneBody: "Vi har ingen lejemål lige nu. Prøv igen senere.",
+    emptyNoneBody: "Vi har ingen lejemål lige nu. Nye kommer ind i løbet af dagen.",
     emptyFilteredTitle: "Ingen lejemål matcher filtrene",
     relaxTry: "Prøv at {what}.",
     relaxElse: "Ellers kan du {what}.",
     relaxOr: ", eller ",
     clearFilters: "Ryd filtre",
-    relaxQuality: "slå “Skjul lejemål uden pris, boligform eller område” fra",
+    relaxQuality: "slå \"Skjul lejemål uden pris, boligform eller område\" fra",
     relaxRent: "udvide huslejen ({range})",
     relaxSqm: "udvide størrelsen ({range})",
-    relaxMoveIn: "rykke “indflytning senest” ({date})",
+    relaxMoveIn: "rykke \"indflytning senest\" ({date})",
     relaxHood: "fjerne område ({list})",
     relaxForm: "fjerne boligform ({list})",
     relaxFurnishing: "fjerne møblering ({list})",
@@ -3394,14 +3442,14 @@ const T = {
     relaxRooms: "fjerne antal værelser ({list})",
     relaxGender: "fjerne køn ({list})",
     relaxPeriod: "fjerne lejeperiode ({list})",
-    relaxSearch: "søge bredere end “{q}”",
-    relaxExpired: "slå “Vis udløbne lejemål” til",
+    relaxSearch: "søge bredere end \"{q}\"",
+    relaxExpired: "slå \"Vis udløbne lejemål\" til",
     somethingWrong: "Noget gik galt",
-    pricesLoadFailed: "Prisudviklingen kunne ikke hentes lige nu.",
+    pricesLoadFailed: "Vi kunne ikke hente prisudviklingen.",
     offlineTitle: "Vi kunne ikke hente lejemålene",
-    offlineBody: "Det ligner et hul i forbindelsen. Dine filtre står, som du satte dem — prøv igen om et øjeblik.",
+    offlineBody: "Det ligner et hul i forbindelsen. Dine filtre står, som du satte dem. Prøv igen om et øjeblik.",
     offlineKeep: "Vis de {n} lejemål fra før",
-    offlineHint: "Siden viser sidste svar fra serveren, mens den prøver igen — så en dårlig forbindelse i metroen ikke tømmer skærmen for det, du lige kiggede på.",
+    offlineHint: "Siden viser serverens sidste svar, mens den prøver igen. En dårlig forbindelse i metroen tømmer ikke skærmen for det, du lige kiggede på.",
 
     /* --- prisudvikling --- */
     chartPeriodAria: "Periode for grafen",
@@ -3424,14 +3472,14 @@ const T = {
     noteBasisPeriod: "{basis} i perioden.",
     chartAria: "Husleje pr. {bucket} fra {first} til {last}. Gennemsnittet går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
     noPricesTitle: "Ingen priser i perioden",
-    noPricesBody: "Ingen af de lejemål, filtrene rammer, oplyser en pris mellem de to datoer.",
+    noPricesBody: "Ingen af lejemålene i din søgning oplyser en pris mellem de to datoer.",
     tryLongerPeriod: "Prøv en længere periode.",
     showWholePeriod: "Vis hele perioden",
-    onePointTitle: "Kun ét datapunkt",
+    onePointTitle: "Kun ét punkt på kurven",
     onePointBody: "{when}: {avg} i gennemsnit, ud af {basis}. Vælg en længere periode for at se en udvikling.",
     tipAverage: "Gennemsnit",
     chartRead: "{when}: gennemsnit {avg}, {count}.",
-    noteBeyondList: "Kurven ser længere tilbage end listen: den tæller også lejemål, der er udløbet eller faldet ud af de sidste 2 uger.",
+    noteBeyondList: "Kurven ser længere tilbage end listen. Den tæller også lejemål, der er udløbet eller faldet ud af de sidste 2 uger.",
     noteExpired: "Kurven tæller også lejemål, der er udløbet, og som listen derfor ikke viser.",
     noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
     tableCaption: "Husleje: gennemsnit pr. periode",
@@ -3453,26 +3501,26 @@ const T = {
     login: "Log ind",
     loginWithMail: "Log ind med mail",
     loginFailedTitle: "Login mislykkedes eller blev afbrudt",
-    loginFailedBody: "Der blev ikke logget ind. Prøv igen med knappen øverst.",
+    loginFailedBody: "Du blev ikke logget ind. Prøv igen med knappen øverst.",
     ok: "OK",
     savedMailOn: "Daglig mail",
     savedMailOff: "Ingen mail",
     deleteSearchNamed: "Slet søgningen {name}",
-    confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
-    deleteSearchFailed: "den gemte søgning kunne ikke slettes — prøv igen",
+    confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene selv bliver stående.",
+    deleteSearchFailed: "vi kunne ikke slette den gemte søgning, prøv igen",
     agentNotify: "Send mig en mail, når nye lejemål matcher",
     agentNoFilters: "Kan ikke gemme søgning uden filtre",
     agentAlreadySaved: "Denne søgning er allerede gemt.",
     savedLoginToSee: "Log ind for at se dine gemte søgninger.",
     save: "Gem",
     saving: "Gemmer…",
-    agentSaveFailed: "Søgningen kunne ikke gemmes lige nu. Prøv igen.",
-    agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet — tilføj den under ",
+    agentSaveFailed: "Vi kunne ikke gemme søgningen. Prøv igen.",
+    agentMailPendingAdd: "Mailen sender, når din adresse er bekræftet. Tilføj den under ",
     agentMailPending: "Mailen sender, når din adresse er bekræftet.",
     close: "Luk",
 
     /* --- fodnoten: her er det POSTEN på Facebook, ikke lejemålet --- */
-    footerNote: "De fleste opslag er hentet automatisk fra offentlige boliggrupper på Facebook og læst af en sprogmodel, der kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten — ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.",
+    footerNote: "Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.",
     footerGroups: "Se hvilke Facebook-grupper opslagene kommer fra",
   },
   en: {
@@ -3480,13 +3528,13 @@ const T = {
     navListings: "Listings",
     navPrices: "Price trend",
     cityHead: "Where are you looking?",
-    cityLede: "The city frames the whole site. Boligher covers Greater Copenhagen today.",
+    cityLede: "Everything on the site sits inside the city you pick. Boligher covers Greater Copenhagen today.",
     cityCurrent: "Greater Copenhagen",
     cityCurrentNote: "{n} homes · 51 neighbourhoods and municipalities",
     cityTotal: "{n} homes in total",
     cityChange: "Change city",
     citySoon: "Opens once there are enough groups",
-    cityGroupsLink: "A city opens with its housing groups — suggest one",
+    cityGroupsLink: "Suggest a housing group so a new city can open",
     pillSet: "{group}: {value}",
     closeAria: "Close",
     backToFilters: "Back to all filters",
@@ -3508,8 +3556,8 @@ const T = {
     emailLabel: "Email address",
     sending: "Sending…",
     sendVerifyMail: "Send confirmation mail",
-    mailSendFailed: "The mail could not be sent. Try again later.",
-    verifyMailSentTo: "The confirmation mail has been sent to {email} — check your inbox. The link works for 24 hours.",
+    mailSendFailed: "We could not send the mail. Try again.",
+    verifyMailSentTo: "We have sent the confirmation mail to {email}. Check your inbox. The link works for 24 hours.",
     continueWithGoogle: "Continue with Google",
     savedSearches: "Saved searches",
     savedNone: "You have no saved searches yet.",
@@ -3525,13 +3573,13 @@ const T = {
     copyOf: "{name} (copy)",
     editedSearch: "Edited",
     chipAll: "All homes",
-    relaxLede: "Drop one filter and there is something to see straight away.",
+    relaxLede: "Drop one filter and listings come back.",
     relaxWithout: "Without {what}",
     relaxCount: "{n} home",
     relaxCountPlural: "{n} homes",
     saveChanges: "Save",
     discardChanges: "Discard",
-    confirmDeleteAgentTitle: "Delete the saved search “{name}”?",
+    confirmDeleteAgentTitle: "Delete the saved search \"{name}\"?",
     confirmDeleteAgentButton: "Delete search",
     rangeExact: "{from} {unit}",
     rangeBetween: "{from}-{to} {unit}",
@@ -3574,12 +3622,12 @@ const T = {
     chipInclExpired: "incl. expired",
     removeFilter: "Remove filter: {label}",
 
-    docTitle: "boligher — homes to rent in Copenhagen",
+    docTitle: "boligher · homes to rent in Copenhagen",
     skipToListings: "Skip to the listings",
     skipToChart: "Skip to the chart",
     firstRunHead: "What are you looking for?",
-    firstRunLede: "{count} gathered from public housing groups on Facebook and read through, so you can filter on price, size and period instead of scrolling.",
-    firstRunLedeGroups: "{count} gathered from {groups} housing groups on Facebook and read through, so you can filter on price, size and period instead of scrolling.",
+    firstRunLede: "{count} from public housing groups on Facebook. We have read them through, so you can filter on price, size and period instead of scrolling.",
+    firstRunLedeGroups: "{count} from {groups} housing groups on Facebook. We have read them through, so you can filter on price, size and period instead of scrolling.",
     quickRoom: "A room",
     quickHome: "A whole home",
     quickShared: "Shared living",
@@ -3594,7 +3642,7 @@ const T = {
     legendMoveIn: "Move-in",
     legendPeriod: "Lease period",
     legendFurnishing: "Furnishing",
-    legendCpr: "CPR registration (address registration)",
+    legendCpr: "CPR registration at the address",
     legendGender: "Gender",
     legendSearch: "Search",
     tickRoom: "Room",
@@ -3649,7 +3697,7 @@ const T = {
     suggestAreas: "Areas in Greater Copenhagen",
     suggestText: "In the text of the posts",
     suggestRecent: "Your latest",
-    suggestFreeText: "Search for “{q}” in the text",
+    suggestFreeText: "Search for \"{q}\" in the text",
     suggestAreaSub: "{kind} · {group}",
     suggestTextSub: "Searches the post's text, title and area",
     suggestFormSub: "Type of home",
@@ -3657,10 +3705,10 @@ const T = {
     suggestKindHood: "Area",
     suggestPostnr: "Postcode {nr}",
     suggestListAria: "Suggestions",
-    suggestHint: "A type of home or an area sets its own filter; the text sets Free text. Which one is stated in the row, so a tap never does anything other than what it looks like.",
+    suggestHint: "An area sets the Area filter. Text sets Free text.",
     resetSearch: "Reset search",
     hoodsEmpty: "No areas yet.",
-    hoodsLoadFailed: "The areas could not be loaded.",
+    hoodsLoadFailed: "We could not load the areas.",
     hoodGroupBro: "Bridge quarters",
     hoodGroupIndre: "City centre",
     hoodGroupVest: "Western suburbs",
@@ -3684,8 +3732,8 @@ const T = {
     sortDate: "Date",
     sortRent: "Rent",
     sortSqm: "Size",
-    sortDesc: "Descending order — switch to ascending",
-    sortAsc: "Ascending order — switch to descending",
+    sortDesc: "Descending order, switch to ascending",
+    sortAsc: "Ascending order, switch to descending",
     listingOne: "{n} listing",
     listingMany: "{n} listings",
     summaryLoading: "loading…",
@@ -3716,10 +3764,10 @@ const T = {
     badgeDorm: "Hall of residence",
     badgeRoomAllotment: "Room in an allotment house",
     badgeAllotment: "Allotment house",
-    srcBoligher: "boligher listing",
+    srcBoligher: "Created on boligher",
     srcFacebook: "From Facebook",
     noPhotoNoText: "This listing has neither photo nor text.",
-    noPrice: "No price found",
+    noPrice: "No price stated",
     titleInHood: "Listing in {hood}",
     titleFallback: "Listing",
     nounRoom: "room",
@@ -3741,16 +3789,16 @@ const T = {
     ageOverYear: "over a year ago",
 
     emptyNoneTitle: "No listings yet",
-    emptyNoneBody: "We have no listings right now. Try again later.",
+    emptyNoneBody: "We have no listings right now. New ones come in through the day.",
     emptyFilteredTitle: "No listings match the filters",
     relaxTry: "Try to {what}.",
     relaxElse: "Otherwise you can {what}.",
     relaxOr: ", or ",
     clearFilters: "Clear filters",
-    relaxQuality: "turn off “Hide listings without price, type of home or area”",
+    relaxQuality: "turn off \"Hide listings without price, type of home or area\"",
     relaxRent: "widen the rent ({range})",
     relaxSqm: "widen the size ({range})",
-    relaxMoveIn: "push “move in by” later ({date})",
+    relaxMoveIn: "push \"move in by\" later ({date})",
     relaxHood: "remove area ({list})",
     relaxForm: "remove type of home ({list})",
     relaxFurnishing: "remove furnishing ({list})",
@@ -3758,14 +3806,14 @@ const T = {
     relaxRooms: "remove number of rooms ({list})",
     relaxGender: "remove gender ({list})",
     relaxPeriod: "remove lease period ({list})",
-    relaxSearch: "search more broadly than “{q}”",
-    relaxExpired: "turn on “Show expired listings”",
+    relaxSearch: "search more broadly than \"{q}\"",
+    relaxExpired: "turn on \"Show expired listings\"",
     somethingWrong: "Something went wrong",
-    pricesLoadFailed: "The price trend could not be loaded right now.",
+    pricesLoadFailed: "We could not load the price trend.",
     offlineTitle: "We could not fetch the listings",
-    offlineBody: "That looks like a hole in the connection. Your filters stand exactly as you set them — try again in a moment.",
+    offlineBody: "That looks like a hole in the connection. Your filters stand exactly as you set them. Try again in a moment.",
     offlineKeep: "Show the {n} listings from before",
-    offlineHint: "The page keeps the server's last answer on screen while it tries again — so a bad connection on the metro does not empty the screen of what you were just looking at.",
+    offlineHint: "The page keeps the server's last answer on screen while it tries again. A bad connection on the metro does not empty the screen of what you were just looking at.",
 
     chartPeriodAria: "Chart period",
     period: "Period",
@@ -3787,14 +3835,14 @@ const T = {
     noteBasisPeriod: "{basis} in the period.",
     chartAria: "Rent per {bucket} from {first} to {last}. The average goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
     noPricesTitle: "No prices in the period",
-    noPricesBody: "None of the listings the filters match state a price between the two dates.",
+    noPricesBody: "None of the listings in your search state a price between the two dates.",
     tryLongerPeriod: "Try a longer period.",
     showWholePeriod: "Show the whole period",
-    onePointTitle: "Only one data point",
+    onePointTitle: "Only one point on the curve",
     onePointBody: "{when}: {avg} on average, out of {basis}. Choose a longer period to see a trend.",
     tipAverage: "Average",
     chartRead: "{when}: average {avg}, {count}.",
-    noteBeyondList: "The curve reaches further back than the list: it also counts listings that have expired or dropped out of the last 2 weeks.",
+    noteBeyondList: "The curve reaches further back than the list. It also counts listings that have expired or dropped out of the last 2 weeks.",
     noteExpired: "The curve also counts listings that have expired and that the list therefore does not show.",
     noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
     tableCaption: "Rent: average per period",
@@ -3814,26 +3862,26 @@ const T = {
 
     login: "Log in",
     loginWithMail: "Log in with email",
-    loginFailedTitle: "Log in failed or was cancelled",
+    loginFailedTitle: "Login failed or was cancelled",
     loginFailedBody: "You were not logged in. Try again with the button at the top.",
     ok: "OK",
     savedMailOn: "Daily email",
     savedMailOff: "No email",
     deleteSearchNamed: "Delete the search {name}",
-    confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves are untouched.",
-    deleteSearchFailed: "the saved search could not be deleted — try again",
+    confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves stay.",
+    deleteSearchFailed: "we could not delete the saved search, try again",
     agentNotify: "Send me a mail when new listings match",
     agentNoFilters: "You cannot save a search without filters",
     agentAlreadySaved: "This search is already saved.",
     savedLoginToSee: "Log in to see your saved searches.",
     save: "Save",
     saving: "Saving…",
-    agentSaveFailed: "The search could not be saved right now. Try again.",
-    agentMailPendingAdd: "The mail sends once your address is confirmed — add it under ",
+    agentSaveFailed: "We could not save the search. Try again.",
+    agentMailPendingAdd: "The mail sends once your address is confirmed. Add it under ",
     agentMailPending: "The mail sends once your address is confirmed.",
     close: "Close",
 
-    footerNote: "Most posts are collected automatically from public housing groups on Facebook and read by a language model that can get things wrong. The price, size and area on the cards are the model's reading of the text — not the landlord's own words. Always check the original post on Facebook before you act on a number.",
+    footerNote: "We collect most posts automatically from public housing groups on Facebook, and a language model reads them. The model can get things wrong. The price, size and area on the cards are the model's reading of the text, not the landlord's own words. Always check the original post on Facebook before you act on a number.",
     footerGroups: "See which Facebook groups the posts come from",
   },
 };
@@ -5182,21 +5230,43 @@ function dwellingBadge(listing, derived) {
 const FB_F =
   "M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z";
 
-// The listing's provenance beside the dwelling badge: the grey Facebook mark
-// for a scraped post, the gold "boligher-lejemål" — lowercase, like the
-// wordmark — for one its landlord typed in here. The mark carries no text at
-// all, so the label is the only thing a screen reader gets.
+// The house from the wordmark, the same path the header draws. Its own 32-unit
+// box, and the stroke goes to 3 from the header's 2.3 because 12px of a 32-unit
+// box scales 2.3 down to 0.9px, which is a hairline the scrim swallows.
+const BH_HOUSE = "M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z";
+
+// The listing's provenance beside the dwelling badge: Facebook's mark for a
+// scraped post, ours for one its landlord typed in here, in the same circle at
+// the same size. Neither mark carries text, so the label is the only thing a
+// screen reader gets. The namespace is spelled out rather than taken from
+// SVG_NS, which is declared a thousand lines below this.
 function sourcePill(source) {
-  if (source === "manual") return el("span", "kind src-boligher", t("srcBoligher"));
-  const mark = el("span", "src-fb");
+  const NS = "http://www.w3.org/2000/svg";
+  const manual = source === "manual";
+  const mark = el("span", manual ? "src-bh" : "src-fb");
   mark.setAttribute("role", "img");
-  mark.setAttribute("aria-label", t("srcFacebook"));
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 320 512");
+  mark.setAttribute("aria-label", t(manual ? "srcBoligher" : "srcFacebook"));
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", manual ? "0 0 32 32" : "0 0 320 512");
   svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", FB_F);
-  svg.append(path);
+  if (manual) {
+    const roof = document.createElementNS(NS, "path");
+    roof.setAttribute("d", BH_HOUSE);
+    roof.setAttribute("fill", "none");
+    roof.setAttribute("stroke", "#fff");
+    roof.setAttribute("stroke-width", "3");
+    roof.setAttribute("stroke-linejoin", "round");
+    const dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("cx", "16");
+    dot.setAttribute("cy", "17.6");
+    dot.setAttribute("r", "3.6");
+    dot.setAttribute("fill", "#fff");
+    svg.append(roof, dot);
+  } else {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", FB_F);
+    svg.append(path);
+  }
   mark.append(svg);
   return mark;
 }
@@ -8276,13 +8346,17 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
   });
 }
 
-/* Above 861px the switch rides the header, ahead of the account cluster's
-   hairline, and the order rides the filter bar's right end; below, both sit
-   beside the count, where the thumb finds them in the flow — a bar fixed to a
-   phone's bottom edge has no room for them. MOVED, never cloned — the same
-   rule as #apply and #pricePresets: paintChrome, fitSort and the click wiring
-   hold these nodes by id, and a twin would answer for a node no longer on
-   screen. */
+/* The switch rides the header at every width: the two views are where the site
+   goes, and that belongs in the chrome rather than in the row around the
+   results. Seated before #burger, which is display:none above 861px, so the one
+   insert gives the desktop order (the switch, then the account cluster's
+   hairline) and the phone order (the switch, then the burger) alike.
+
+   The order is the half that still moves: the bar's right end above 861px,
+   beside the count below it, because a bar fixed to a phone's bottom edge has
+   no room for it. MOVED, never cloned, the same rule as #apply and
+   #pricePresets: paintChrome, fitSort and the click wiring hold these nodes by
+   id, and a twin would answer for a node no longer on screen. */
 const viewNavEl = $(".view-nav");
 /* The pill is .view-nav::before and the two buttons are different widths, so
    where it stands can only be measured. Two callers: paintChrome(), the one
@@ -8376,6 +8450,28 @@ const measure = (node, prop) => new ResizeObserver(() => {
   if (height) document.documentElement.style.setProperty(prop, `${height}px`);
 }).observe(node);
 measure($(".site-header"), "--header-h");
+
+/* What the on-screen keyboard covers, as a length the fixed furniture can read.
+   A phone keyboard is drawn over the LAYOUT viewport and does not shrink it, so
+   anything at `bottom: 0` — the filter bar with the søgefelt in it, the sheet,
+   opret's bundbjælke — sits underneath the keyboard the moment a field takes
+   focus, and the reader types into a box they cannot see. visualViewport is the
+   only thing that reports the covered height; there is no CSS length for it
+   that works in both engines today.
+
+   The floor is 120px because a keyboard is 250-350 and the collapsing URL bar
+   is about 56: without it the bar would twitch up and down on every scroll. */
+const kbViewport = window.visualViewport;
+if (kbViewport) {
+  const readKeyboard = () => {
+    const covered = innerHeight - kbViewport.height - kbViewport.offsetTop;
+    document.documentElement.style.setProperty("--kb", covered > 120 ? `${Math.round(covered)}px` : "0px");
+  };
+  kbViewport.addEventListener("resize", readKeyboard);
+  kbViewport.addEventListener("scroll", readKeyboard);
+  readKeyboard();
+}
+
 measure($(".filterbar"), "--filterbar-h");
 
 /* A link always wins: a query string carrying filters is someone's shared search
@@ -8500,5 +8596,9 @@ if (navType === "back_forward" || navType === "reload") {
   if (y > 0) window.scrollTo(0, y);
 }
 </script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>Min konto — boligher</title>
+<title>Min konto · boligher</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
@@ -560,7 +560,7 @@
 <a class="skip" href="#main" id="skip">Spring til indholdet</a>
 
 <!-- Ét ikonsæt: 24×24, 1,9px streg, runde hjørner og ender, ingen udfyldning
-     bortset fra bogmærket og "mere". De arver currentColor, så de følger temaet
+     bortset fra "mere". De arver currentColor, så de følger temaet
      af sig selv, og de ligger her frem for i en ikonpakke, fordi siden ikke
      laver eksterne requests. Google- og Facebook-mærkerne er de eneste med
      faste farver — et logo er ikke vores at farve om. -->
@@ -569,7 +569,7 @@
   <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.4 2.9-6 6.5-6s6.5 2.6 6.5 6"/></symbol>
-  <symbol id="i-saved" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></symbol>
+  <symbol id="i-saved" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
@@ -755,10 +755,10 @@ const T = {
     authResetTitle: "Vælg ny adgangskode",
     authResetButton: "Gem adgangskode",
     verifiedThenLogin: "Din mailadresse er bekræftet. Log ind for at fortsætte.",
-    signupLede: "Du får en mail med et link. Kontoen kan først bruges, når du har trykket på det.",
-    forgotLede: "Skriv din mailadresse, så sender vi et link til at vælge en ny adgangskode.",
-    resetLede: "Vælg en ny adgangskode. Du bliver logget ind med det samme — og logget ud alle andre steder.",
-    loginAgentLede: "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen — og få en mail, når nye lejemål matcher.",
+    signupLede: "Du får en mail med et link. Kontoen virker først, når du trykker på det.",
+    forgotLede: "Skriv din mailadresse. Så sender vi et link til en ny adgangskode.",
+    resetLede: "Vælg en ny adgangskode. Den logger dig ind her og ud alle andre steder.",
+    loginAgentLede: "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen og få en mail, når nye lejemål matcher.",
     loginLede: "Du skal have en konto for at gemme en søgning eller oprette et lejemål. At kigge kræver ingenting.",
     emailLabel: "Mailadresse",
     emailPlaceholder: "dig@eksempel.dk",
@@ -775,33 +775,33 @@ const T = {
     createOne: "Opret en",
     haveAccount: "Har du allerede en konto?",
     separateAccountsLead: "Google og mail er to adskilte konti.",
-    separateAccountsBody: "De bliver aldrig slået sammen på tværs af mailadresse — det er med vilje, og det står her, fordi det ellers ligner en fejl den dag man logger ind med den anden knap.",
+    separateAccountsBody: "Vi slår dem aldrig sammen, heller ikke når mailadressen er den samme. Logger du ind med den anden knap, får du din anden konto.",
     checkYourMail: "Tjek din mail",
-    signupMailSent: "Vi har sendt et link til {email}. Tryk på det for at aktivere din konto — linket virker i 24 timer.",
-    resetMailSent: "Findes der en konto med {email}, er der sendt et link til at vælge en ny adgangskode. Linket virker i én time.",
+    signupMailSent: "Vi har sendt et link til {email}. Tryk på det for at aktivere din konto. Linket virker i 24 timer.",
+    resetMailSent: "Findes der en konto med {email}, har vi sendt et link til en ny adgangskode. Linket virker i én time.",
 
     /* --- velkomst --- */
     welcomeDocTitle: "Velkommen",
     welcomeTitle: "Velkommen",
-    welcomeLede: "To spørgsmål, og du er i gang. Begge kan ændres på Konto bagefter.",
+    welcomeLede: "To spørgsmål, og du er i gang. Du kan ændre begge svar på Konto bagefter.",
     welcomeRoleTitle: "Hvad bruger du boligher til?",
     roleTenant: "Jeg leder efter et sted at bo",
     roleTenantSub: "Du lander på listen med lejemål",
     roleLandlord: "Jeg har noget at leje ud",
-    roleLandlordSub: "Du lander på “Opret lejemål”",
+    roleLandlordSub: "Du lander på siden Opret lejemål",
     getStarted: "Kom i gang",
     skip: "Spring over",
     choiceSaveFailed: "Valget kunne ikke gemmes. Prøv igen.",
 
     /* --- mailadresse --- */
-    emailUnverifiedHint: "{email} er ikke bekræftet endnu — mails sendes først, når adressen er bekræftet.",
-    emailAddHint: "Tilføj en mailadresse — den bruges til dine gemte søgninger og til beskeder om dine lejemål.",
+    emailUnverifiedHint: "{email} er ikke bekræftet endnu. Vi sender først mails, når den er det.",
+    emailAddHint: "Tilføj en mailadresse. Vi bruger den til dine gemte søgninger og til beskeder om dine lejemål.",
     sendVerifyMail: "Send bekræftelsesmail",
     typeAnEmail: "Skriv en mailadresse.",
     sending: "Sender…",
     mailSent: "Mail sendt",
-    mailSendFailed: "Mailen kunne ikke sendes. Prøv igen senere.",
-    verifyMailSentTo: "Bekræftelsesmailen er sendt til {email} — tjek din indbakke. Linket virker i 24 timer.",
+    mailSendFailed: "Mailen blev ikke sendt. Prøv igen.",
+    verifyMailSentTo: "Vi har sendt bekræftelsesmailen til {email}. Linket virker i 24 timer.",
 
     /* --- adgangskode --- */
     changePassword: "Skift adgangskode",
@@ -809,7 +809,7 @@ const T = {
     currentPasswordLabel: "Nuværende adgangskode",
     newPasswordLabel: "Ny adgangskode",
     passwordHasHint: "Du logger ind med din mailadresse og en adgangskode. Skifter du den, bliver du logget ud alle andre steder.",
-    passwordAddHint: "Vælg en adgangskode, hvis du også vil kunne logge ind med {email} i stedet for Google.",
+    passwordAddHint: "Vælg en adgangskode, hvis du også vil logge ind med {email} i stedet for Google.",
     passwordSaveFailed: "Adgangskoden kunne ikke gemmes. Prøv igen.",
     backToAccount: "Konto",
     backToFront: "Forsiden",
@@ -860,14 +860,14 @@ const T = {
     agentsEmptyEnd: ".",
     agentDailyMail: "Daglig mail",
     agentNoMail: "Ingen mail",
-    agentPendingVerify: "Sender, når din mail er bekræftet",
+    agentPendingVerify: "Sender, når du har bekræftet din mail",
     agentSavedOn: "Gemt {date}",
     agentNewCount: "{n} nye",
     agentSeeMatches: "Se matchende lejemål",
     agentMailOff: "Slå daglig mail fra",
     agentMailOn: "Slå daglig mail til",
-    confirmDeleteAgentTitle: "Slet den gemte søgning “{name}”?",
-    confirmDeleteAgentBody: "Filtrene forsvinder fra listen på forsiden, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver ikke berørt.",
+    confirmDeleteAgentTitle: "Slet den gemte søgning \"{name}\"?",
+    confirmDeleteAgentBody: "Filtrene forsvinder fra listen på forsiden. Du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver stående.",
     confirmDeleteAgentButton: "Slet søgning",
 
     /* --- dine lejemål --- */
@@ -881,7 +881,7 @@ const T = {
     statusFlagged: "Til gennemsyn",
     statusRejected: "Afvist",
     statusDeactivated: "Skjult af dig",
-    statusStale: "Skjult — forny",
+    statusStale: "Skal fornys",
     noTitle: "(uden overskrift)",
     metaRenewed: "fornyet {when}",
     metaSent: "sendt {when}",
@@ -889,8 +889,8 @@ const T = {
     listingExpiresIn: "Forsvinder om {days}, hvis du ikke fornyer. Vi sender en påmindelse først.",
     daysLeft: "{n} dage",
     listingExpiresSoon: "Forsvinder snart, hvis du ikke fornyer. Vi sender en påmindelse først.",
-    staleHint: "Lejemålet vises ikke længere på forsiden — tryk Forny, så kommer det frem igen.",
-    flaggedHint: "Et menneske kigger på det, inden det bliver synligt. Du får besked — som regel samme dag.",
+    staleHint: "Lejemålet står ikke længere på forsiden. Tryk Forny, så kommer det frem igen.",
+    flaggedHint: "Et menneske kigger på det, inden det bliver synligt. Du får besked, som regel samme dag.",
     rejectedHint: "Afvist efter kontrol. Kontakt boligher, hvis det er en fejl.",
     deactivatedHint: "Kun du kan se det. Tryk Vis igen, når det skal frem.",
     edit: "Ret",
@@ -898,7 +898,7 @@ const T = {
     deactivate: "Skjul",
     activate: "Vis igen",
     confirmDeleteListingTitle: "Slet lejemålet permanent?",
-    confirmDeleteListingBody: "“{title}” og billederne bliver fjernet. Det kan ikke fortrydes.",
+    confirmDeleteListingBody: "Vi fjerner \"{title}\" og billederne. Det kan ikke fortrydes.",
     confirmDeleteListingButton: "Slet lejemål",
 
     /* --- kontoen --- */
@@ -906,18 +906,15 @@ const T = {
     loadingAccount: "Henter din konto…",
     accountLoadFailed: "Din konto kunne ikke hentes.",
     loggedIn: "Du er logget ind.",
-    emailVerified: "Bekræftet",
-    emailNotVerified: "Ikke bekræftet",
     noEmailYet: "Ingen mailadresse",
     emailVerifiedNote: "Din mailadresse er bekræftet.",
-    yourThings: "Dine ting",
+    yourThings: "Dine søgninger og lejemål",
     roleTitle: "Jeg bruger boligher til",
     roleShortTenant: "At finde bolig",
     roleShortLandlord: "At leje ud",
-    roleNote: "Rollen ændrer kun, hvor du lander, når du åbner boligher. Alt er tilgængeligt uanset hvad du vælger.",
     securityTitle: "Sikkerhed",
     appearanceTitle: "Udseende",
-    themeHint: "Valget gemmes i denne browser, ikke på kontoen.",
+    themeHint: "Temaet gemmes i denne browser, ikke på kontoen.",
     themeDark: "Mørkt",
     themeLight: "Lyst",
     themeAuto: "Automatisk",
@@ -932,7 +929,7 @@ const T = {
     navCreate: "Post a listing",
     navAccount: "Account",
     navMenu: "Menu",
-    skipToContent: "Skip to the content",
+    skipToContent: "Skip to content",
     genericError: "Something went wrong. Try again.",
     retry: "Try again",
     cancel: "Cancel",
@@ -950,10 +947,10 @@ const T = {
     authResetTitle: "Choose a new password",
     authResetButton: "Save password",
     verifiedThenLogin: "Your email address is confirmed. Log in to continue.",
-    signupLede: "You will get a mail with a link. The account cannot be used until you have followed it.",
-    forgotLede: "Enter your email address and we will send a link for choosing a new password.",
-    resetLede: "Choose a new password. You are logged in straight away — and logged out everywhere else.",
-    loginAgentLede: "Log in to save your search. Then you can bring the filters back — and get a mail when new listings match.",
+    signupLede: "You get a mail with a link. The account works only after you follow it.",
+    forgotLede: "Enter your email address. We send you a link for choosing a new password.",
+    resetLede: "Choose a new password. It logs you in here and out everywhere else.",
+    loginAgentLede: "Log in to save your search. Then you can bring the filters back and get a mail when new listings match.",
     loginLede: "You need an account to save a search or post a listing. Looking around costs nothing.",
     emailLabel: "Email address",
     emailPlaceholder: "you@example.com",
@@ -964,37 +961,37 @@ const T = {
     orWithMail: "or with mail",
     continueWithGoogle: "Continue with Google",
     continueWithFacebook: "Continue with Facebook",
-    showPassword: "Show the password",
-    hidePassword: "Hide the password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     noAccountYet: "No account yet?",
     createOne: "Create one",
     haveAccount: "Already have an account?",
     separateAccountsLead: "Google and mail are two separate accounts.",
-    separateAccountsBody: "They are never merged by email address — that is deliberate, and it is written here because it otherwise looks like a bug the day you log in with the other button.",
+    separateAccountsBody: "We never merge them, not even when the email address is the same. Log in with the other button and you get your other account.",
     checkYourMail: "Check your mail",
-    signupMailSent: "We have sent a link to {email}. Follow it to activate your account — the link works for 24 hours.",
-    resetMailSent: "If an account exists for {email}, a link for choosing a new password has been sent. The link works for one hour.",
+    signupMailSent: "We have sent a link to {email}. Follow it to activate your account. The link works for 24 hours.",
+    resetMailSent: "If an account exists for {email}, we have sent a link for choosing a new password. The link works for one hour.",
 
     welcomeDocTitle: "Welcome",
     welcomeTitle: "Welcome",
-    welcomeLede: "Two questions and you are set. Both can be changed on Account afterwards.",
+    welcomeLede: "Two questions and you are set. You can change both answers on Account afterwards.",
     welcomeRoleTitle: "What do you use boligher for?",
     roleTenant: "I am looking for somewhere to live",
     roleTenantSub: "You land on the list of listings",
     roleLandlord: "I have something to rent out",
-    roleLandlordSub: "You land on “Post a listing”",
+    roleLandlordSub: "You land on the Post a listing page",
     getStarted: "Get started",
     skip: "Skip",
     choiceSaveFailed: "The choice could not be saved. Try again.",
 
-    emailUnverifiedHint: "{email} is not confirmed yet — no mail is sent until the address is confirmed.",
-    emailAddHint: "Add an email address — it is used for your saved searches and for news about your listings.",
+    emailUnverifiedHint: "{email} is not confirmed yet. We send no mail until it is.",
+    emailAddHint: "Add an email address. We use it for your saved searches and for messages about your listings.",
     sendVerifyMail: "Send confirmation mail",
     typeAnEmail: "Enter an email address.",
     sending: "Sending…",
     mailSent: "Mail sent",
-    mailSendFailed: "The mail could not be sent. Try again later.",
-    verifyMailSentTo: "The confirmation mail has been sent to {email} — check your inbox. The link works for 24 hours.",
+    mailSendFailed: "The mail was not sent. Try again.",
+    verifyMailSentTo: "We have sent the confirmation mail to {email}. The link works for 24 hours.",
 
     changePassword: "Change password",
     choosePassword: "Choose a password",
@@ -1050,14 +1047,14 @@ const T = {
     agentsEmptyEnd: ".",
     agentDailyMail: "Daily mail",
     agentNoMail: "No mail",
-    agentPendingVerify: "Sends once your mail is confirmed",
+    agentPendingVerify: "Sends once you have confirmed your mail",
     agentSavedOn: "Saved {date}",
     agentNewCount: "{n} new",
     agentSeeMatches: "See matching listings",
     agentMailOff: "Turn the daily mail off",
     agentMailOn: "Turn the daily mail on",
-    confirmDeleteAgentTitle: "Delete the saved search “{name}”?",
-    confirmDeleteAgentBody: "The filters disappear from the list on the front page, and you get no more mail about new listings that match. The listings themselves are untouched.",
+    confirmDeleteAgentTitle: "Delete the saved search \"{name}\"?",
+    confirmDeleteAgentBody: "The filters disappear from the list on the front page. You get no more mail about new listings that match. The listings themselves stay.",
     confirmDeleteAgentButton: "Delete search",
 
     myListings: "My listings",
@@ -1070,7 +1067,7 @@ const T = {
     statusFlagged: "In review",
     statusRejected: "Rejected",
     statusDeactivated: "Hidden by you",
-    statusStale: "Hidden — renew",
+    statusStale: "Needs renewing",
     noTitle: "(no headline)",
     metaRenewed: "renewed {when}",
     metaSent: "sent {when}",
@@ -1078,8 +1075,8 @@ const T = {
     listingExpiresIn: "Disappears in {days} unless you renew it. We send a reminder first.",
     daysLeft: "{n} days",
     listingExpiresSoon: "Disappears soon unless you renew it. We send a reminder first.",
-    staleHint: "The listing no longer shows on the front page — press Renew and it comes back.",
-    flaggedHint: "A human looks at it before it goes live. You will hear from us — usually the same day.",
+    staleHint: "The listing no longer shows on the front page. Press Renew and it comes back.",
+    flaggedHint: "A human looks at it before it goes live. You hear from us, usually the same day.",
     rejectedHint: "Rejected after review. Contact boligher if that is a mistake.",
     deactivatedHint: "Only you can see it. Press Show again when it should come back.",
     edit: "Edit",
@@ -1087,25 +1084,22 @@ const T = {
     deactivate: "Hide",
     activate: "Show again",
     confirmDeleteListingTitle: "Delete the listing for good?",
-    confirmDeleteListingBody: "“{title}” and its photos are removed. This cannot be undone.",
+    confirmDeleteListingBody: "We remove \"{title}\" and its photos. This cannot be undone.",
     confirmDeleteListingButton: "Delete listing",
 
     myAccount: "Account",
     loadingAccount: "Loading your account…",
     accountLoadFailed: "Your account could not be loaded.",
     loggedIn: "You are logged in.",
-    emailVerified: "Confirmed",
-    emailNotVerified: "Not confirmed",
     noEmailYet: "No email address",
     emailVerifiedNote: "Your email address is confirmed.",
-    yourThings: "Your things",
+    yourThings: "Your searches and listings",
     roleTitle: "I use boligher to",
     roleShortTenant: "Find a home",
     roleShortLandlord: "Rent one out",
-    roleNote: "The role only changes where you land when you open boligher. Everything is available whatever you pick.",
     securityTitle: "Security",
     appearanceTitle: "Appearance",
-    themeHint: "The choice is kept in this browser, not on the account.",
+    themeHint: "The theme is kept in this browser, not on the account.",
     themeDark: "Dark",
     themeLight: "Light",
     themeAuto: "Automatic",
@@ -1415,7 +1409,7 @@ function providerButtons() {
 
 function renderAuth(mode) {
   const conf = AUTH_MODES[mode];
-  document.title = `${t(conf.title)} — boligher`;
+  document.title = `${t(conf.title)} · boligher`;
   const main = $("#main");
   main.replaceChildren();
 
@@ -1619,7 +1613,7 @@ function optionCard({ iconName, name, sub, pressed, onPick }) {
 /* ---------- welcome step ---------- */
 
 function renderWelcome(user) {
-  document.title = `${t("welcomeDocTitle")} — boligher`;
+  document.title = `${t("welcomeDocTitle")} · boligher`;
   const main = $("#main");
   main.replaceChildren();
 
@@ -1865,7 +1859,7 @@ function renderPassword(user) {
     return;
   }
   const title = t(user.hasPassword ? "changePassword" : "choosePassword");
-  document.title = `${title} — boligher`;
+  document.title = `${title} · boligher`;
   const main = $("#main");
   main.replaceChildren();
   main.append(backLink(), el("h1", null, title), passwordForm(user));
@@ -1996,7 +1990,7 @@ function criteriaChips(query) {
   const p = new URLSearchParams(query);
   const chips = [];
   const q = p.get("q");
-  if (q) chips.push(`“${q}”`);
+  if (q) chips.push(`"${q}"`);
   for (const value of p.getAll("form")) chips.push(chipOf(FORM_LABEL, value));
   for (const value of p.getAll("type")) chips.push(chipOf(TYPE_LABEL, value));
   if (p.get("shared") === "1") chips.push(t("chipShared"));
@@ -2134,7 +2128,7 @@ async function loadAgents(host, user, reload) {
 }
 
 function renderAgents(user) {
-  document.title = `${t("savedSearches")} — boligher`;
+  document.title = `${t("savedSearches")} · boligher`;
   const main = $("#main");
   main.replaceChildren();
   main.append(backLink(), el("h1", null, t("savedSearches")));
@@ -2328,7 +2322,7 @@ async function loadListings(host, count, reload) {
 }
 
 function renderListings(user) {
-  document.title = `${t("myListings")} — boligher`;
+  document.title = `${t("myListings")} · boligher`;
   const main = $("#main");
   main.replaceChildren();
   main.append(backLink());
@@ -2417,15 +2411,16 @@ function identityCard(user) {
   const main = el("div", "id-main");
   const who = user.email || user.name;
   main.append(el("span", "id-name", who || t("loggedIn")));
+  // No badge for the verification state: an address Google handed us reads
+  // "Bekræftet" though nobody clicked anything, and the flag only gates mail,
+  // which emailSection below says in words when it matters.
   if (!user.email) main.append(pill("pill", null, t("noEmailYet")));
-  else if (user.emailVerified) main.append(pill("pill ok", "check", t("emailVerified")));
-  else main.append(pill("pill warn", "clock", t("emailNotVerified")));
   card.append(main);
   return card;
 }
 
 function renderAccount(user) {
-  document.title = `${t("myAccount")} — boligher`;
+  document.title = `${t("myAccount")} · boligher`;
   const main = $("#main");
   main.replaceChildren();
   main.append(backLink("/", "backToFront"));
@@ -2460,11 +2455,6 @@ function renderAccount(user) {
   }));
   main.append(capSection("yourThings", things));
 
-  const langErr = statusMsg("msg error");
-  const langSeg = segControl(LANGS, LANG, t("languageTitle"),
-    (value, group) => chooseLang(value, group, langErr, () => renderAccount(user)));
-  main.append(capSection("languageTitle", langSeg, langErr));
-
   const roleErr = statusMsg("msg error");
   const roleSeg = segControl(
     [["lejer", t("roleShortTenant")], ["udlejer", t("roleShortLandlord")]],
@@ -2483,6 +2473,11 @@ function renderAccount(user) {
       setPressed(group, user.role);
     });
   main.append(capSection("roleTitle", roleSeg, roleErr));
+
+  const langErr = statusMsg("msg error");
+  const langSeg = segControl(LANGS, LANG, t("languageTitle"),
+    (value, group) => chooseLang(value, group, langErr, () => renderAccount(user)));
+  main.append(capSection("languageTitle", langSeg, langErr));
 
   const themeSeg = segControl(
     [["dark", t("themeDark")], ["light", t("themeLight")], ["auto", t("themeAuto")]],
@@ -2510,7 +2505,6 @@ function renderAccount(user) {
   security.append(logoutForm);
   main.append(capSection("securityTitle", security));
 
-  main.append(noteCard("info", null, t("roleNote")));
 
   // The one-shot params (velkommen, login, bekraeftet, next) are spent once
   // the account view is up — a reload must not replay them.
@@ -2593,5 +2587,9 @@ await start();
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
 </script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
 </body>
 </html>

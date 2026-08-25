@@ -1,26 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 537 647" role="img" aria-label="boligher">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="boligher">
   <title>boligher</title>
+  <!-- The mark the header draws, on its own square box. What stood here before
+       was the full wordmark inside a tall 537x647 frame: eight letter glyphs
+       rendered into the 16 device pixels a tab gives them, which is a smudge.
+       A favicon has room for one shape, so it gets the house.
+
+       The two greens are var(--accent) from tokens.css written out, because a
+       standalone SVG document has no stylesheet behind it and an unresolved
+       var() paints nothing at all. Light #2e6b4f, dark #96c6a9 — keep them in
+       step with tokens.css if the accent ever moves.
+
+       Stroke 2.6 rather than the header's 2.3: at 16px that is 1.3 device
+       pixels instead of 1.15, and the thinner one goes grey on a tab bar. -->
   <style>
-    /* Inlined in a page the wordmark takes the surrounding colour; as a
-       standalone file (favicon, img src) nothing is inherited, so :root — which
-       only matches when this SVG is the document — supplies one per scheme. */
-    svg:root { color: #1b1c1f; }
-    .bh-frame { fill: none; stroke: #2e6b4f; stroke-width: 13; stroke-miterlimit: 10; }
-    .bh-word { fill: currentColor; }
+    .bh-house { stroke: #2e6b4f; fill: none; }
+    .bh-dot { fill: #2e6b4f; }
     @media (prefers-color-scheme: dark) {
-      svg:root { color: #eceae7; }
-      .bh-frame { stroke: #96c6a9; }
+      .bh-house { stroke: #96c6a9; }
+      .bh-dot { fill: #96c6a9; }
     }
   </style>
-  <path class="bh-frame" d="m46.84,259.97V65.6c0-8.38,6.81-15.18,15.22-15.18h387.72c8.41,0,15.22,6.8,15.22,15.18v517.64c0,8.38-6.81,15.18-15.22,15.18H62.06c-8.41,0-15.22-6.8-15.22-15.18v-191.67"/>
-  <g class="bh-word">
-    <path d="m143.82,226.98l-2.58,8.11h-21.93V100.59h26.53v50.85l1.11.37c5.53-6.26,14.92-10.69,26.72-10.69,24.87,0,44.4,21.19,44.4,47.9s-20.27,47.9-46.25,47.9c-12.71,0-20.82-3.68-28.01-9.95Zm2.03-52.14v34.82c5.53,3.5,13.45,5.53,22.66,5.53,12.71,0,23.03-10.87,23.03-26.16s-10.32-26.16-23.03-26.16c-9.21,0-17.87,3.13-22.66,11.98Z"/>
-    <path d="m279.98,141.12c29.3,0,51.04,21.19,51.04,47.9s-21.74,47.9-51.04,47.9-51.04-21.19-51.04-47.9,21.56-47.9,51.04-47.9Zm0,74.07c14.19,0,24.51-10.87,24.51-26.16s-10.32-26.16-24.51-26.16-24.5,11.06-24.5,26.16,10.13,26.16,24.5,26.16Z"/>
-    <path d="m157.27,392.65c-26.16,0-37.96-11.24-37.96-33.17v-103h26.53v100.05c0,8.48,4.79,12.34,13.27,12.9l-1.84,23.22Z"/>
-    <path d="m191.54,260.73c10.5,0,14.92,6.08,14.92,11.98,0,5.53-4.42,11.79-14.92,11.79-9.95,0-14.74-6.26-14.74-11.79,0-5.9,4.79-11.98,14.74-11.98Zm-13.08,38.14h26.53v92.12h-26.53v-92.12Z"/>
-    <path d="m296.38,383.26l-1.11-.37c-5.53,5.9-14.92,9.95-26.16,9.95-26.53,0-44.4-21.19-44.4-47.9s18.61-47.9,46.25-47.9c11.24,0,18.79,2.76,25.43,7.74v-5.9h26.53v93.23c0,26.35-23.03,43.11-49.75,43.11-12.53,0-23.03-1.11-34.09-5.34l3.69-20.64c8.47,3.32,18.06,4.24,28.93,4.24,13.27,0,24.69-8.29,24.69-21.37v-8.84Zm0-23.03v-36.11c-5.71-3.32-13.63-5.34-22.11-5.34-14.19,0-23.03,10.87-23.03,26.16s8.84,26.16,23.03,26.16c8.84,0,17.14-2.95,22.11-10.87Z"/>
-    <path d="m119.32,412.4h26.53v52.88l1.11.37c6.26-7.37,16.95-12.71,30.77-12.71,18.24,0,33.35,13.45,33.35,40.17v53.8h-26.53v-52.33c0-14-8.11-19.9-17.87-19.9-8.48,0-16.4,4.24-20.82,9.95v62.28h-26.53v-134.5Z"/>
-    <path d="m321.25,497.52v11.05h-65.41c1.84,12.71,9.95,18.24,27.27,18.42,9.76,0,19.16-1.84,27.08-5.53l4.61,19.35c-9.76,5.34-20.82,7.92-31.69,7.92-33.17,0-54.17-18.06-54.17-47.72,0-25.24,17.32-47.72,47.17-48.09,26.35,0,44.59,15.48,45.14,44.59Zm-64.67-6.26h37.96c-1.11-11.98-8.29-16.58-17.5-16.58-11.61,0-18.06,5.9-20.45,16.58Z"/>
-    <path d="m338.94,454.78h26.53v10.32l1.11.37c5.9-7.19,14.74-12.53,25.24-12.53h2.58v24.69h-4.42c-9.77,0-18.24,3.32-24.51,8.48v60.99h-26.53v-92.31Z"/>
-  </g>
+  <path class="bh-house" d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+        stroke-width="2.6" stroke-linejoin="round"/>
+  <circle class="bh-dot" cx="16" cy="17.6" r="3.2"/>
 </svg>
