@@ -230,8 +230,9 @@
   .meta .dot { color: var(--line-strong); }
   .head-row { display: flex; align-items: flex-start; gap: 12px; }
   .head-row h1 { flex: 1 1 auto; }
-  /* Del has no photograph to float on when the opslag carries none, so it takes
-     the one other place it is unambiguous: beside the title it shares. */
+  /* Del has one seat, photograph or not: beside the title it shares. It used to
+     float on the photograph and move up here only when there was none, which
+     put one control in two places depending on the opslag. */
   .head-share {
     display: inline-flex; align-items: center; justify-content: center;
     flex: none; width: 44px; height: 44px; padding: 0;
@@ -264,11 +265,6 @@
   .g-track img { flex: none; scroll-snap-align: start; scroll-snap-stop: always; }
   /* Rule one is 44px, and these are the controls a thumb reaches for first —
      so 44 rather than the artboard's 38. */
-  .g-chrome {
-    position: absolute; top: 8px; left: 8px; right: 8px;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .g-chrome .spacer { flex: 1 1 auto; }
   .g-btn {
     display: inline-flex; align-items: center; justify-content: center;
     flex: none; width: 44px; height: 44px; padding: 0;
@@ -282,6 +278,7 @@
   .g-nav { position: absolute; top: 50%; translate: 0 -50%; }
   .g-nav.prev { left: 8px; }
   .g-nav.next { right: 8px; }
+  .g-enlarge { position: absolute; top: 8px; right: 8px; }
   /* Full size on demand. <dialog> is the whole mechanism: the top layer, the
      backdrop, Escape and focus return are the platform's, so nothing here has
      to be reimplemented. object-fit: contain is what makes it "full size" —
@@ -305,9 +302,9 @@
     font-variant-numeric: tabular-nums;
   }
   /* The receipt for "del" when the platform has no share sheet and the link
-     went to the clipboard instead. Fixed to the viewport rather than to the
-     photo: the button sits beside the title when there is no photo, and one
-     receipt in one place is what the reader learns. Empty is invisible, so it
+     went to the clipboard instead. Fixed to the foot of the viewport rather
+     than placed beside the button: the head is already the busiest row on the
+     page, and the foot of the screen is where a reader looks for a notice. Empty is invisible, so it
      reserves nothing. */
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30;
@@ -384,6 +381,11 @@
     padding: 6px 11px;
     border: 1px solid var(--line); border-radius: var(--radius-pill);
     background: var(--panel); font-size: 13px; line-height: 1.5;
+    /* En mailadresse er ét uafbrydeligt ord: uden det her skubber en lang
+       adresse chip-rækken bredere end telefonen. `anywhere`, ikke `break-word`,
+       fordi kun den også skrumper flex-elementets min-content. Samme regel som
+       .facts dd allerede bærer. */
+    max-width: 100%; overflow-wrap: anywhere;
   }
   .tag svg { flex: none; width: 14px; height: 14px; color: var(--muted); }
   .tag.yes svg { color: var(--accent); }
@@ -784,11 +786,12 @@ const T = {
     tagSeeking: "Søger {what}",
     tagDinnerOnce: "Fællesspisning 1× om ugen",
     tagDinners: "Fællesspisning {n}× om ugen",
-    /* Kanalen, ikke adressen: den står i faktatabellen, og en chip er et blik.
-       Et opslag på Facebook uden kontaktoplysninger besvares på Messenger —
-       det er der, læseren ender, uanset hvad opslaget ikke skrev. */
-    tagContactEmail: "Kontakt på mail",
-    tagContactPhone: "Kontakt på telefon",
+    /* Det, opslaget faktisk oplyste — adressen eller nummeret, ikke ordet for
+       kanalen. Faktatabellen har samme værdi, præcis som møblering og CPR har
+       både en chip og en række. Et opslag på Facebook uden kontaktoplysninger
+       besvares på Messenger; det er der, læseren ender, uanset hvad opslaget
+       ikke skrev. */
+    tagContact: "Kontakt på {contact}",
     tagContactMessenger: "Kontakt på Messenger",
 
     /* --- billeder og galleriets knapper --- */
@@ -966,8 +969,7 @@ const T = {
     tagSeeking: "Looking for {what}",
     tagDinnerOnce: "Shared dinner 1× a week",
     tagDinners: "Shared dinners {n}× a week",
-    tagContactEmail: "Contact by email",
-    tagContactPhone: "Contact by phone",
+    tagContact: "Contact at {contact}",
     tagContactMessenger: "Contact on Messenger",
 
     photoNofM: "Photo {n} of {total}",
@@ -1059,6 +1061,19 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const labelOf = (map, value) => (map[value] ? cap(t(map[value])) : null);
 
 const kr = (n) => (n == null ? null : `${nf.format(Math.round(n))} ${t("unitKr")}`);
+
+/** Et dansk 8-cifret nummer får den lokale gruppering; alt andet står, som
+    opslaget skrev det. Modellen gemmer nummeret verbatim (CONTACT i prompt.ts),
+    så "12345678", "+45 12 34 56 78" og "004512345678" ankommer alle sammen.
+    Første test er formens: uden den ville en note — "12345678 (kun sms)" —
+    forsvinde sammen med parenteserne, når cifrene trækkes ud. */
+function phoneText(raw) {
+  const s = String(raw).trim();
+  if (!/^\+?[\d\s()-]+$/.test(s)) return s;
+  const digits = s.replace(/\D/g, "");
+  const local = digits.length === 8 ? digits : /^(?:00)?45(\d{8})$/.exec(digits)?.[1];
+  return local ? local.replace(/(\d\d)(?=\d)/g, "$1 ") : s;
+}
 
 /** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day.
     The year is printed only when it is not the current one: a move-in date is
@@ -1201,33 +1216,23 @@ function postBody(text) {
 }
 
 /**
- * The two controls that float on the photo: del where the thumb rests, forstør
- * in the far corner. Both carry an aria-label — a glyph is never the only
- * bearer of its meaning. No back arrow: "Lejemål" in the header is the way back
- * and says so in a word. No bookmark either: there is no table, endpoint or
- * page behind a "gemt lejemål", and the same glyph in the header already means
- * gemte søgninger.
+ * The one control that floats on the photo: forstør, in the far corner. It
+ * carries an aria-label — a glyph is never the only bearer of its meaning. Del
+ * sat beside it until it took one permanent seat beside the title. No back
+ * arrow: "Lejemål" in the header is the way back and says so in a word. No
+ * bookmark either: there is no table, endpoint or page behind a "gemt lejemål",
+ * and the same glyph in the header already means gemte søgninger.
  */
-function galleryChrome(say, enlarge) {
-  const bar = el("div", "g-chrome");
-
-  const share = el("button", "g-btn");
-  share.type = "button";
-  share.setAttribute("aria-label", t("galleryShare"));
-  share.append(icon("share"));
-  share.addEventListener("click", () => shareListing(say));
-
-  const full = el("button", "g-btn");
+function enlargeButton(enlarge) {
+  const full = el("button", "g-btn g-enlarge");
   full.type = "button";
   full.setAttribute("aria-label", t("galleryEnlarge"));
   full.append(icon("enlarge"));
   full.addEventListener("click", enlarge);
-
-  bar.append(share, el("div", "spacer"), full);
-  return bar;
+  return full;
 }
 
-/** The same del, where there is no photograph to float it on. */
+/** Del, in its one seat: beside the title it shares, photograph or not. */
 function headShare(say) {
   const button = el("button", "head-share");
   button.type = "button";
@@ -1276,7 +1281,7 @@ async function shareListing(say) {
 }
 
 /** Only ever called with photographs: an opslag without any has no gallery. */
-function gallery(images, say) {
+function gallery(images) {
   const wrap = el("div", "gallery");
   const lead = el("div", "lead");
 
@@ -1387,7 +1392,7 @@ function gallery(images, say) {
   }
 
   if (count) lead.append(count);
-  lead.append(galleryChrome(say, () => {
+  lead.append(enlargeButton(() => {
     fullImage.src = slides[cur].src;
     // The dialog is the only thing on screen, so it says which copy it holds —
     // the counter and the strip stay behind on the page.
@@ -1509,8 +1514,9 @@ function keyFigures(l, d) {
  * something it forbade, grey something it merely named. Nothing the MODEL read
  * is invented — a value it could not read has no chip, because the facts table
  * below is where absence is listed and a chip row is where presence is skimmed.
- * The contact chip is the one exception and it is not a model reading at all:
- * see the comment on it at the foot of this function.
+ * The Messenger fallback at the foot of this function is the one chip that is
+ * not a model reading at all; the two contact chips beside it are — see the
+ * comment there.
  */
 function tags(l) {
   const row = el("div", "tags");
@@ -1558,11 +1564,9 @@ function tags(l) {
   // stated channel really is answered in Messenger — the fallback is true by
   // where the opslag lives rather than by what the model read. A manual listing
   // has no such fallback, so it gets no chip and the CTA says why.
-  const [channel, how] =
-    l.contact_email ? ["mail", "tagContactEmail"] :
-    l.contact_phone ? ["phone", "tagContactPhone"] :
-    l.source === "manual" ? [null, null] : ["chat", "tagContactMessenger"];
-  if (how) add(channel, t(how));
+  if (l.contact_email) add("mail", t("tagContact", { contact: l.contact_email }));
+  if (l.contact_phone) add("phone", t("tagContact", { contact: phoneText(l.contact_phone) }));
+  if (!l.contact_email && !l.contact_phone && l.source !== "manual") add("chat", t("tagContactMessenger"));
 
   return row.children.length ? row : null;
 }
@@ -1638,7 +1642,10 @@ function aiFacts(l, d) {
   if (Array.isArray(l.restrictions) && l.restrictions.length) {
     row(t("labelRules"), l.restrictions.map((r) => labelOf(RESTRICTION, r) ?? r).filter(Boolean).join(" · "));
   }
-  row(t("labelContact"), l.contact_email ?? l.contact_phone);
+  // Both, never "??": an opslag that states a mail AND a number states two ways
+  // in, and the older ?? printed the mail and swallowed the number. Same join
+  // as the monthly_extras row above.
+  row(t("labelContact"), [l.contact_email, l.contact_phone].filter(Boolean).join(" · "));
   return dl;
 }
 
@@ -1762,8 +1769,8 @@ function render(l) {
     main.append(el("p", "owner-note", t("ownerOnly", { status: t(ownStatus) })));
   }
 
-  // One receipt for the whole page: del sits on the photo when there is one and
-  // beside the title when there is not, and the toast must not move with it.
+  // One receipt for the whole page, at the foot of the screen: del is a single
+  // button beside the title, and the toast is not anchored to it.
   const { node: toast, say } = toaster();
   main.append(toast);
 
@@ -1771,12 +1778,12 @@ function render(l) {
   // opslag with no photograph gets no frame around the absence: an empty grey
   // box was the largest thing on the page and said nothing.
   const images = (Array.isArray(l.images) ? l.images : []).filter((i) => i && i.hash);
-  if (images.length) main.append(gallery(images, say));
+  if (images.length) main.append(gallery(images));
 
   const head = el("div", "head");
   const titleRow = el("div", "head-row");
   titleRow.append(el("h1", null, d.title || l.title || t("untitledListing")));
-  if (!images.length) titleRow.append(headShare(say));
+  titleRow.append(headShare(say));
   head.append(titleRow);
   // Who put it up and when: the person is what a reader weighs an opslag by,
   // and where it is has its own key figure two lines down — printing the
