@@ -6248,9 +6248,26 @@ function suggestRow(icon, name, sub, count, term, pick) {
   if (sub) text.append(el("span", "suggest-sub", sub));
   row.append(text);
   if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
-  // pointerdown, not click: a click would land after the field's own blur, and
-  // the outside-press handler would already have closed the list.
-  row.addEventListener("pointerdown", (event) => { event.preventDefault(); pick(); });
+  // Two listeners, and the split is what stops the press reaching the card
+  // underneath. Picking on `pointerdown` removed the row from the DOM before
+  // the browser had synthesised the tap's `click` from touchend — so that click
+  // landed on whatever the closed list uncovered, and a phone opened a lejemål
+  // it was never pressed on. Acting on `click` keeps the row on screen until
+  // the press has been delivered TO it, so nothing behind it can see it.
+  // mousedown only prevents the default: that is what keeps the field focused
+  // on a pointer, and it never fires early enough on touch to matter.
+  // Two listeners, and the split is what stops the press reaching the card
+  // underneath. Picking on `pointerdown` took the row out of the DOM before the
+  // browser had synthesised the tap's `click` from touchend — and iOS does not
+  // cancel that click just because pointerdown's default was prevented, so it
+  // landed on whatever the closed list uncovered and a phone opened a lejemål
+  // nobody pressed. Acting on `click` keeps the row on screen until the press
+  // has been delivered TO it: the click that used to leak is now the click that
+  // does the work, so there is no second one left to leak.
+  // mousedown only prevents the default, which is what keeps the field focused
+  // on a pointer; it never cancels the click.
+  row.addEventListener("mousedown", (event) => event.preventDefault());
+  row.addEventListener("click", pick);
   suggestRows.push({ node: row, pick });
   return row;
 }
