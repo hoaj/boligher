@@ -68,12 +68,14 @@
   .wordmark i { color: var(--accent); font-style: normal; }
 
   /* Two clusters, and the header holds nothing else: what the site shows
-     (.view-nav, seated here by seatViewNav above 860px) and what the visitor
-     owns (.user-nav). The auto margin sits on the first of them, so all the
-     slack gathers ahead of the pair and the two land together at the right end
-     with the hairline between them. Below 860px .view-nav sits in .listhead
-     instead: there the burger owns the auto margin, and .user-nav is not on
-     the row at all — it is the burger's popover. Four items in all — Lejemål,
+     (.view-nav) and what the visitor owns (.user-nav). The auto margin sits on
+     the first of them, so all the slack gathers ahead of the pair and the two
+     land together at the right end with the hairline between them. Below 860px
+     .view-nav stays exactly where it is — the switch is chrome, and chrome does
+     not move house with the screen — while the burger takes an auto margin of
+     its own, so the two margins split the slack and the track lands between the
+     mark and the burger. .user-nav is not on that row at all; it is the
+     burger's popover. Four items in all — Lejemål,
      Prisudvikling, Opret lejemål, Konto — because those are the four
      destinations that exist on every page. Anything that acts on the opslag
      currently on screen (filtre, gemte søgninger, the order) belongs to the
@@ -117,17 +119,16 @@
   }
   /* Armed only after the first placement, one frame later: a transition armed
      from the start slides the pill in from the left edge on every load, and
-     across the row every time seatViewNav() reseats the node. The
+     across the row every time the words fold at the breakpoint. The
      reduced-motion block at the foot of this sheet already flattens it. */
   .view-nav[data-pill]::before {
     transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
                 width 220ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  /* The switch's desktop seat: seatViewNav() moves it in here above 861px,
-     ahead of the account cluster, and the auto margin gathers the row's slack
-     so the pair lands together at the right edge with #userNav's hairline
-     between them. Below the breakpoint the node sits in .listhead and the
-     burger carries the auto margin instead. */
+  /* Above 861px the auto margin gathers the row's slack ahead of the switch,
+     so it and the account cluster land together at the right edge with
+     #userNav's hairline between them. Below it the burger carries an auto
+     margin too and the two share the slack — see the header comment above. */
   .site-header .view-nav { margin-left: auto; }
   .view-nav button {
     position: relative;
@@ -971,10 +972,11 @@
     cursor: pointer;
   }
   .fb-reset[hidden] { display: none; }
-  /* The order's desktop seat: seatViewNav() moves the one .sort-group node in
-     here above 861px, and the auto margin gathers the bar's slack ahead of it
-     so it lands at the right end. Inert below the breakpoint, where the node
-     sits in .listhead instead. */
+  /* The order's desktop seat: seatSortGroup() moves the one .sort-group node
+     in here above 861px, and the auto margin gathers the bar's slack ahead of
+     it so it lands at the right end. Inert below the breakpoint, where the node
+     sits in .listhead instead. It is the only node that moves; the view switch
+     used to travel with it and now keeps its seat in the header. */
   .filterbar .sort-group { margin-left: auto; }
   /* Full width, so it lands under the pills rather than beside them. */
   .editbar { flex: 1 0 100%; }
@@ -2475,6 +2477,32 @@
     <template id="iconMailOff"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></template>
     <template id="iconMore"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></template>
   </div>
+  <!-- The site's two destinations, in the chrome at EVERY width — the seat the
+       other five pages give them. It used to ride in .listhead below 861px,
+       which put the same switch in two different places depending on the
+       screen; the words fold away here instead, and the row above the results
+       is left to the count and the order. Icon plus word where there is room —
+       the word is what says the two swap — and on a phone aria-label and title
+       keep the name. The pair is identical in both views: nothing around the
+       grid or the curve may change with the switch. -->
+  <nav class="view-nav" aria-label="Visning" data-t-aria="navView">
+    <button type="button" id="viewList" aria-pressed="true"
+            aria-label="Lejemål" data-t-aria="navListings" title="Lejemål">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="14" width="18" height="6" rx="1.6"/>
+      </svg>
+      <span class="view-word" data-t="navListings">Lejemål</span>
+    </button>
+    <button type="button" id="viewChart" aria-pressed="false"
+            aria-label="Prisudvikling" data-t-aria="navPrices" title="Prisudvikling">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M4 18.5 9 12l3.5 4L16 11l4 7.5Z"/><path d="M3 5.5h18"/>
+      </svg>
+      <span class="view-word" data-t="navPrices">Prisudvikling</span>
+    </button>
+  </nav>
   <!-- The mark, the city and two glyphs: no word fits beside them on a 390px
        row. Its name is on aria-label. It sits before the cluster it opens, so
        the menu's rows are the next tab stops. -->
@@ -2762,8 +2790,8 @@
          and the mouse is already at the top. Three things, always the same
          three: the search field, the way into all the filters, and the
          bookmark that keeps the search — so the bar never changes shape with
-         the filters or the login state. Above 861px seatViewNav() moves the
-         order in from .listhead, at the bar's right end; on a phone it stays
+         the filters or the login state. Above 861px seatSortGroup() moves
+         the order in from .listhead, at the bar's right end; on a phone it stays
          in the row above the grid, where a fixed bottom bar has no room. -->
     <div class="filterbar" id="filterBar">
       <!-- A real input, and typing in it no longer searches: it opens the
@@ -2862,37 +2890,10 @@
          keep the search. -->
     <div class="listhead">
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
-      <!-- The two views. Icon plus word where there is room — the word is what
-           says the two swap — and the word folds away on a phone, where
-           aria-label and title keep the name. Parked here for the narrow tier;
-           above 861px seatViewNav() MOVES the node into the header, ahead of
-           the account cluster's hairline, so the site's two destinations stand
-           in the chrome and not in the row around the results. The row is
-           identical in both views: nothing around the grid or the curve may
-           change with the switch. -->
-      <nav class="view-nav" aria-label="Visning" data-t-aria="navView">
-        <button type="button" id="viewList" aria-pressed="true"
-                aria-label="Lejemål" data-t-aria="navListings" title="Lejemål">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="14" width="18" height="6" rx="1.6"/>
-          </svg>
-          <span class="view-word" data-t="navListings">Lejemål</span>
-        </button>
-        <button type="button" id="viewChart" aria-pressed="false"
-                aria-label="Prisudvikling" data-t-aria="navPrices" title="Prisudvikling">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M4 18.5 9 12l3.5 4L16 11l4 7.5Z"/><path d="M3 5.5h18"/>
-          </svg>
-          <span class="view-word" data-t="navPrices">Prisudvikling</span>
-        </button>
-      </nav>
-      <!-- The order, parked here for the narrow tier like the switch above it:
-           on a phone the bar is fixed to the bottom edge and has no room, so
-           the sorting sits in the flow above the grid it orders. Above 861px
-           seatViewNav() MOVES both nodes into #filterBar. Field first, then
-           the direction. -->
+      <!-- The order, parked here for the narrow tier: on a phone the bar is
+           fixed to the bottom edge and has no room, so the sorting sits in the
+           flow above the grid it orders. Above 861px seatSortGroup() MOVES this
+           one node into #filterBar. Field first, then the direction. -->
       <div class="sort-group">
         <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
           <option value="date" data-t="sortDate">Dato</option>
@@ -8285,8 +8286,9 @@ for (const [id, chart] of [["#viewList", false], ["#viewChart", true]]) {
 const viewNavEl = $(".view-nav");
 /* The pill is .view-nav::before and the two buttons are different widths, so
    where it stands can only be measured. Two callers: paintChrome(), the one
-   writer of aria-pressed, and seatViewNav(), which moves the node between two
-   rows. A track with no layout yet is left alone rather than collapsed to zero. */
+   writer of aria-pressed, and seatSortGroup(), which runs at the breakpoint
+   where the two words fold away. A track with no layout yet is left alone
+   rather than collapsed to zero. */
 let pillPlaced = false;
 function syncViewPill() {
   const on = viewNavEl.querySelector('[aria-pressed="true"]');
@@ -8300,19 +8302,20 @@ function syncViewPill() {
 }
 
 const sortGroupEl = $(".sort-group");
-function seatViewNav() {
-  if (wideFilters.matches) {
-    $(".site-header").insertBefore(viewNavEl, $("#userNav"));
-    $("#filterBar").append(sortGroupEl);
-  } else {
-    $(".listhead").append(viewNavEl, sortGroupEl);
-  }
-  // The move is to a row whose other tier clips the word away, so the two
-  // buttons are a different width on either side of the breakpoint: re-measure.
+/* The ORDER is the only node that moves now: it rides the filter bar's right
+   end above 861px, and sits beside the count below it, where a bar fixed to a
+   phone's bottom edge has no room for it. The view switch used to move with it
+   and does not any more — it lives in the header at every width, as it does on
+   every other page. */
+function seatSortGroup() {
+  if (wideFilters.matches) $("#filterBar").append(sortGroupEl);
+  else $(".listhead").append(sortGroupEl);
+  // Not about the sort group: the breakpoint clips the switch's WORDS away, so
+  // both buttons change width and the pill has to be measured again.
   syncViewPill();
 }
-seatViewNav();
-wideFilters.addEventListener("change", seatViewNav);
+seatSortGroup();
+wideFilters.addEventListener("change", seatSortGroup);
 
 
 /* Whole days ending today, inclusive: "7 dage" is the 7 days up to and
