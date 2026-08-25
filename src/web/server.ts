@@ -1603,7 +1603,7 @@ async function handle(request: Request): Promise<Response> {
           `<meta name="viewport" content="width=device-width, initial-scale=1">` +
           `<meta name="color-scheme" content="light dark">` +
           `<title>${escapeHtml(title)} — boligher</title>` +
-          `<link rel="icon" href="/logo.svg" type="image/svg+xml">` +
+          `<link rel="icon" href="/logo.svg?v=hus1" type="image/svg+xml">` +
           `<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>` +
           `<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">` +
           `<style>` +
