@@ -427,36 +427,7 @@
   #hoods .hood-subs .check { padding-left: 37px; }
   .hood-subs { border-bottom: 1px solid var(--line); }
   .hood-subs[hidden] { display: none; }
-  /* The picked områder, above the list: they are the same checkboxes' state
-     read back, and pressing a chip unticks the one box it names. */
-  .hood-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
-  .hood-chips:empty { display: none; }
-  /* In the sheet the whole body scrolls, and the chips are the one thing in it
-     that must stay legible while a fold is being read. */
-  .sheet-body .hood-chips {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding-top: 2px;
-    background: var(--panel);
-  }
-  .hood-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 8px 0 11px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--panel);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .hood-chip svg { flex: none; width: 12px; height: 12px; }
-  .hood-chip:hover { filter: brightness(1.08); }
+
 
   /* The box that finds an område without scrolling the list. */
   .hood-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
@@ -1130,10 +1101,26 @@
   /* .btn:disabled restyles border and colour only, and .btn.primary is declared
      after it and wins both — so a disabled primary needs its own dimming. */
   .save-go[disabled] { opacity: 0.55; cursor: default; }
-  /* The rows carry their own 14px inset and .sheet-body adds another. Pulling
-     the list out to the sheet's edge keeps one inset and lets the dividers
-     span the width. */
-  .sheet-body .saved-list { margin: 0 -14px; padding: 0; }
+  /* The rows are what the section head above them names, so they get the frame
+     that says so — the sheet's own 1px --line and --radius, not .panel or
+     .card: both paint var(--panel) on a sheet that is already var(--panel),
+     and a shadow with nothing under it. The old margin: 0 -14px pulled the list
+     out to the sheet's edge, which a box cannot do, and it only ever undid the
+     phone's 14px inset and never the 20px the ≥861px sheet uses.
+     NOT overflow: hidden — .saved-menu is absolutely placed below its row, so
+     the last row's menu would be clipped. The first row rounds its own top
+     corners instead, which is the only place a .saved-pick hover fill can
+     square off the box. */
+  .sheet-body .saved-list {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  /* Nothing saved yet: the <ul> has no children, and an empty box is a 2px
+     hairline under a heading with no rows beneath it. */
+  .sheet-body .saved-list:empty { display: none; }
+  .sheet-body .saved-item:first-child .saved-pick { border-radius: var(--radius) var(--radius) 0 0; }
   .sheet-body .saved-item:first-child { border-top: 0; }
   .sheet-body .saved-empty { padding: 0 0 8px; }
 
@@ -1402,6 +1389,12 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
+  /* Gemte søgninger names itself again at the foot of its own modal, so the
+     head's copy would be the second one on screen. .sr-only and not hidden:
+     aria-labelledby reads a directly referenced node, and the h2 is also the
+     flex spacer that holds ✕ at the right edge — out of flow it takes the gap
+     with it, so ✕ would push itself there instead. */
+  .sheet-head h2.sr-only + .sheet-x { margin-left: auto; }
   .sheet-icon { flex: none; display: inline-flex; color: var(--accent); }
   .sheet-icon svg { width: 20px; height: 20px; }
   .sheet-x {
@@ -2610,17 +2603,12 @@
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
-    <!-- The picked områder stand above the folds that hold them, because five
-         closed groups otherwise say nothing about what the filter is set to.
-         They are the same checkboxes' state read back, never a second copy of
-         it: pressing a chip unticks the one box it names. -->
     <fieldset data-group="neighborhood">
       <legend data-t="legendArea">Område</legend>
-      <div class="hood-chips" id="hoodChips"></div>
       <div id="hoods"></div>
     </fieldset>
 
@@ -3349,7 +3337,6 @@ const T = {
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
     hoodOpenAria: "Vis områder i {name}",
-    removeHood: "Fjern område: {name}",
     /* Ental til forslagsrækken, flertal til foldens egen linje. */
     nounHood: "Kvarter",
     nounMuni: "Kommune",
@@ -3717,7 +3704,6 @@ const T = {
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
     hoodOpenAria: "Show areas in {name}",
-    removeHood: "Remove area: {name}",
     nounHood: "Neighbourhood",
     nounMuni: "Municipality",
     nounArea: "Area",
@@ -3941,10 +3927,6 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t-aria]")) node.setAttribute("aria-label", t(node.dataset.tAria));
   for (const node of document.querySelectorAll("[data-t-ph]")) node.placeholder = t(node.dataset.tPh);
   for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
-  // Områdefoldene er tegnet én gang af loadFacets() og overlever et sprogskift:
-  // boksene er stednavne, men foldens egen linje er en sætning med tre tal i,
-  // som data-t ikke kan bære. Samme skriver som ved hvert flueben.
-  syncHoods();
   // Facettallene på hurtigvalgene bærer samme slags sætning.
   renderQuickPicks();
   document.title = t("docTitle");
@@ -4712,7 +4694,6 @@ const PILL_ICONS = {
   filters: '<path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   city: '<path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>',
-  x: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>',
   offline: '<path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.4a6 6 0 0 1 7 0"/><path d="M12 19h.01"/><path d="m3 3 18 18"/>',
   refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
@@ -4807,15 +4788,14 @@ const groupsForAll = groupDefs;
 
 /**
  * The pill rail is gone, but this stayed the one crossroads every filter
- * change drives through: the saved-search surfaces, the område chips, the
- * badge on the filter button and the modal's own rows are all re-settled here
+ * change drives through: the saved-search surfaces, the badge on the filter
+ * button and the modal's own rows are all re-settled here
  * rather than in their own listeners that could miss a filter path. The name
  * is historic; what it renders now is every readout OF the filters.
  */
 function renderChips() {
   renderSavedSheet();
   syncSaved();
-  syncHoods();
   syncSheetReset();
   syncFilterBadge();
   renderAllRows();
@@ -4975,6 +4955,9 @@ $("#sheetBack").hidden = true;
   // Only the gemte-søgninger sheet hides it; every other sheet wants it back,
   // and syncSheetReset() writes the label but never .hidden.
   $("#sheetReset").hidden = false;
+  // Same story: only that sheet silences its title, and every other one wants
+  // it on screen.
+  $("#sheetTitle").classList.remove("sr-only");
   // Rebuild BEFORE handing focus back — focusing first would put the keyboard
   // on an element a rebuild removes and drop it to <body>.
   renderChips();
@@ -6073,29 +6056,6 @@ function kommuneGroup(kommune, members, counts, wanted, wantedKommuner) {
 }
 
 /**
- * The picked områder as chips above the list. Not a fourth projection of the
- * filter state: each chip IS one checkbox read back, and pressing it unticks
- * that box. With five folds closed there is otherwise nothing on screen saying
- * what the group holds.
- */
-function renderHoodChips() {
-  const row = $("#hoodChips");
-  if (!row) return;
-  row.replaceChildren(...[...checked("kommune"), ...checked("neighborhood")].map((input) => {
-    const chip = el("button", "hood-chip");
-    chip.type = "button";
-    chip.setAttribute("aria-label", t("removeHood", { name: input.value }));
-    chip.append(el("span", null, input.value), svgIcon("x"));
-    chip.addEventListener("click", () => {
-      input.checked = false;
-      syncHoods();
-      load();
-    });
-    return chip;
-  }));
-}
-
-/**
  * The søgefelt above the Område list — the short way to one name in ~46. It
  * filters the checkboxes that are already there instead of being a second
  * list of names: the ticks stay the one copy every reader of
@@ -6131,7 +6091,7 @@ function hoodSheetTop() {
 /**
  * Narrow the list to the typed word. Rows, not names: hiding a checkbox
  * leaves it checked and readable, so a filtered view can never drop an område
- * the URL or a chip is holding. A kommune's own name matches for everything
+ * the URL or a tick is holding. A kommune's own name matches for everything
  * under it — "københavn" must surface Nørrebro, not an empty list.
  */
 function filterHoods(term) {
@@ -6316,7 +6276,7 @@ function pickBox(box) {
   closeSuggest();
   // The picked område may sit in a folded kommune; reopen it so the tick is
   // visible the next time the sheet is opened.
-  if (box.name === "neighborhood" || box.name === "kommune") syncHoods({ reopen: true });
+  if (box.name === "neighborhood" || box.name === "kommune") syncHoods();
   load();
 }
 
@@ -6384,14 +6344,12 @@ function renderSuggest() {
 }
 
 /**
- * The chips above the list and — only when the list was just built — which
- * kommuner stand unfolded: one holding a ticked område opens, so a shared link
- * shows what it selected. Nothing else is derived: the kommune rows read the
- * same whatever their områder hold, which is the point of them.
+ * Which kommuner stand unfolded: one holding a ticked område opens, so a shared
+ * link and a picked forslag show what they selected. Only when the list is
+ * built and when a forslag ticks a box — never on a tick inside the sheet,
+ * where folding under the finger would move the list the finger is on.
  */
-function syncHoods(options = {}) {
-  renderHoodChips();
-  if (!options.reopen) return;
+function syncHoods() {
   for (const group of document.querySelectorAll(".hood-group")) {
     const on = Boolean(group.querySelector(".hood-subs input:checked"));
     group.querySelector(".hood-subs").hidden = !on;
@@ -6546,16 +6504,13 @@ async function loadFacets(boot) {
         box.append(kommuneBox(name, null, true));
       }
     }
-    syncHoods({ reopen: true });
+    syncHoods();
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(tEl("p", "hint", "hoodsLoadFailed"));
     for (const name of wantedKommuner) box.append(kommuneBox(name, null, true));
     for (const name of wanted) box.append(hoodBox(name, null, true));
-    // The chips above are the only thing still saying what the filter holds
-    // when the folds could not be built.
-    renderHoodChips();
     // The form rows are static, so the filter itself survives the outage —
     // only the counts go quiet.
   }
@@ -8103,6 +8058,9 @@ function openSavedSheet() {
   sheetHome = null;
   sheetKey = SAVED;
   $("#sheetTitle").textContent = t("savedSearches");
+  // The name the dialog is announced by, and nothing the eye needs: the modal
+  // says "Gemte søgninger" again over the list at its foot.
+  $("#sheetTitle").classList.add("sr-only");
   $("#sheetIcon").replaceChildren(svgIcon("bookmark"));
   $("#sheetBack").hidden = true;
   // No footer: the modal carries its own Gem, and "Nulstil" here would read as
@@ -8250,9 +8208,6 @@ document.addEventListener("input", (event) => {
   for (const range of [rentRange, sqmRange]) {
     if (range.owns(event.target)) range.drag(event.target);
   }
-  // Same reason: the chip above the folds and the fold's own "3 / 13" are the
-  // feedback for the tick, and 250ms late they read as a lag in the checkbox.
-  if (event.target.name === "neighborhood" || event.target.name === "kommune") syncHoods();
   debounced();
 });
 
