@@ -815,8 +815,9 @@ const T = {
     reportSummary: "Er der noget galt med lejemålet?",
     reportLegend: "Hvad er der galt?",
     reasonGone: "Lejemålet findes ikke længere",
-    reasonWrong: "En oplysning er forkert - skriv hvilken",
+    reasonWrong: "En oplysning er forkert",
     reportNoteLabel: "Uddyb hvis du vil (valgfrit)",
+    reportNoteWrong: "Hvilken oplysning er forkert?",
     reportSend: "Send",
     reportFailed: "Rapporten kunne ikke sendes. Prøv igen.",
     reportThanks: "Tak. Vi kigger på lejemålet. Du får ikke svar tilbage.",
@@ -985,8 +986,9 @@ const T = {
     reportSummary: "Is something wrong with this listing?",
     reportLegend: "What is wrong?",
     reasonGone: "The listing is no longer there",
-    reasonWrong: "One of the details is wrong - tell us which",
+    reasonWrong: "One of the details is wrong",
     reportNoteLabel: "Tell us more (optional)",
+    reportNoteWrong: "Which detail is wrong?",
     reportSend: "Send",
     reportFailed: "The report could not be sent. Try again.",
     reportThanks: "Thanks. We will look at the listing. You will not get a reply.",
@@ -1669,13 +1671,27 @@ function reportBox(id) {
   form.append(fieldset);
 
   const noteLabel = el("label", "note-label");
-  noteLabel.append(el("span", null, t("reportNoteLabel")));
+  const noteText = el("span", null, t("reportNoteLabel"));
+  noteLabel.append(noteText);
   const note = document.createElement("textarea");
   note.rows = 3;
   // The server trims to the same 500; saying so here saves a rejected send.
   note.maxLength = 500;
   noteLabel.append(note);
   form.append(noteLabel);
+
+  // One of the two reasons carries no information on its own: "en oplysning er
+  // forkert" is every wrong figure at once, and the five typed reasons it
+  // replaced at least named one. So that choice makes the free text the report
+  // and requires it, while "findes ikke længere" stays a one-tap report —
+  // there is nothing a reader could add to it. The label swaps with the state
+  // rather than standing there saying "(valgfrit)" about a required field; the
+  // browser does the nagging from `required` alone.
+  fieldset.addEventListener("change", () => {
+    const needsNote = form.reason.value === "other";
+    note.required = needsNote;
+    noteText.textContent = t(needsNote ? "reportNoteWrong" : "reportNoteLabel");
+  });
 
   const submit = el("button", null, t("reportSend"));
   submit.type = "submit";
