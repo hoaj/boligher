@@ -147,6 +147,13 @@ async function queue(limit: number): Promise<Queued[]> {
     JOIN listings l ON l.listing_group = p.listing_group
     WHERE p.source = 'facebook'
       AND l.source = 'facebook'
+      -- Out-of-scope clusters are never shown, so whether their posts still
+      -- exist changes nothing — and they are more than half the window. Without
+      -- this the queue is 1851 posts against a capacity of 1920 a day, which
+      -- with the 6-hour band works out to more demand than capacity: it would
+      -- never drain, and the young pool would silently stop being re-checked.
+      -- A listing that later rederives into scope simply joins the queue then.
+      AND l.in_scope
       AND p.deleted_at IS NULL
       AND p.url LIKE 'http%'
       AND p.posted_at >= current_date - ${FRESH_DAYS}
