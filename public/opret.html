@@ -3495,6 +3495,10 @@ let firstSend = true;
 let modelDown = false;
 let chatBusy = false;
 const chatHistory = [];
+/* The field the last question was about — the scripted queue's own id — and
+   the message being handled. See readAnswerLocally(). */
+let askedId = null;
+let lastUserText = "";
 // The server's contract caps a message at 2000 chars and the whole payload at
 // 12000; one over-long entry would 400 EVERY later turn until it scrolled out
 // of the window, so nothing enters the history untrimmed.
@@ -3792,7 +3796,7 @@ function buildQuickItems(q) {
       clearQuicks();
       // The press writes the field itself; a felter still in flight from an
       // earlier turn must not land on top and uncheck it.
-      turnSeq++;
+      manualTurn = ++turnSeq;
       const summary = item.write();
       chatAnswered.add(q.id);
       renderAll();
@@ -3806,7 +3810,7 @@ function buildQuickItems(q) {
     items.push({
       label: t("skip"),
       skip: true,
-      pick: () => { meSay(t("skip")); pushHistory("user", t("skip")); clearQuicks(); q.skipped = true; turnSeq++; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
+      pick: () => { meSay(t("skip")); pushHistory("user", t("skip")); clearQuicks(); q.skipped = true; manualTurn = ++turnSeq; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
     });
   }
   return items;
@@ -3815,6 +3819,9 @@ function buildQuickItems(q) {
 function askNext(prefix) {
   const q = QUESTIONS.find((question) => !question.skipped && !question.done());
   currentQ = q ?? null;
+  // A scripted question names its field too, so the next short answer is read
+  // straight into it — that is how the opening question's answer lands.
+  askedId = q?.id ?? null;
   // Scripted turns join the history too, so a model that comes back after an
   // outage reads the whole conversation, not a hole.
   const spoken = !q
@@ -3845,7 +3852,7 @@ async function chatUdkast(text) {
   // Any field write that does not come from the pending extraction must
   // invalidate it — a felter still in flight would otherwise prefill the
   // PRE-paste reading over the paste's.
-  turnSeq++;
+  manualTurn = ++turnSeq;
   const thinking = aiSay(t("pasteWorking"));
   const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
   try {
@@ -3886,6 +3893,7 @@ async function handleUserText(text, wasPasted) {
   if (chatBusy) return;
   meSay(text);
   pushHistory("user", text);
+  lastUserText = text;
   clearQuicks();
   if (!modelDown) {
     // A text past the per-message cap IS an annonce, not an answer — it goes
@@ -3941,8 +3949,20 @@ async function handleUserText(text, wasPasted) {
    extraction updates the preview when it finishes. turnSeq keeps a slow
    extraction from writing over a newer turn's form. */
 let turnSeq = 0;
+// Every extraction reads the WHOLE transcript, so a result is cumulative: one
+// from an earlier turn still carries everything said up to that turn and is
+// strictly better than nothing. So a result is applied when it is NEWER than
+// the last applied one — not only when it belongs to the current turn. That
+// distinction is the whole bug this pair of counters fixes: the reply lands in
+// 3 s and the extraction in 13-45 s, so a writer answering promptly had every
+// extraction discarded as stale and only the first one ever reached the form.
+let appliedTurn = 0;
+// The turn number at the last field write that did NOT come from an
+// extraction — a quick press, a skip, a paste. An extraction started before
+// that write knows nothing about it and must not land on top.
+let manualTurn = 0;
 
-function turnBody() {
+function turnBody(justAnswered, ask) {
   const { payload } = buildPayload();
   // No description in the field state: after a paste it holds the whole ad
   // and the 4000-char lid would cut the JSON mid-string — and the server
@@ -3951,6 +3971,12 @@ function turnBody() {
   return JSON.stringify({
     messages: boundedHistory(),
     fields: JSON.stringify({ ...fieldsPayload, photos: photoFiles.length + currentPhotoCount }).slice(0, 4000),
+    // The next question, chosen HERE from the form the page can read this
+    // instant — and what this very message gave, so the confirmation names
+    // the right value. ask null hands the choice to the model, which then
+    // judges from the transcript instead of the lagging form.
+    ask: ask ?? null,
+    justAnswered: justAnswered ?? "",
   });
 }
 
@@ -3963,13 +3989,33 @@ async function modelTurn() {
   chatLog.append(typing);
   typing.scrollIntoView({ block: "nearest", behavior: motion() });
   chatBusy = true;
+  // TWO shapes of turn, because only one of them can be both fast and right.
+  //
+  // A SHORT answer to a question the chat just asked is read into that field
+  // here, exactly and instantly, by the scripted parser that owns it — no
+  // extraction at all, and the reply lands in ~3 s. (The extraction prompt is
+  // built for whole posts: given a transcript whose newest line is "12", it
+  // read the 12 as the rent.)
+  //
+  // PROSE the parser cannot place waits for the extraction BEFORE the reply.
+  // Running them in parallel there is what put the conversation out of step:
+  // the reply judged from a form that was a turn behind, so it re-asked what
+  // had just been given and confirmed values nobody had said. A slower turn
+  // on the rare prose message is the cheaper mistake.
+  const parsedLocally = readAnswerLocally();
   const turn = ++turnSeq;
-  const body = turnBody();
-  const felterP = postJson("/api/mine/samtale/felter", body)
-    .then(async (res) => ({ status: res.status, data: await readJson(res) }))
-    .catch(() => null);
+  let readAloud = parsedLocally;
+  if (!parsedLocally) {
+    const outcome = await runFelter(turnBody("", null), turn);
+    if (outcome === null) { typing.remove(); chatBusy = false; return "fail"; }
+    readAloud = outcome;
+  }
+  // Chosen from the form as it stands NOW — after the answer landed, whether
+  // the parser or the extraction put it there.
+  const nextQ = QUESTIONS.find((question) => !question.skipped && !question.done());
+  askedId = nextQ?.id ?? null;
   try {
-    const res = await postJson("/api/mine/samtale", body);
+    const res = await postJson("/api/mine/samtale", turnBody(readAloud, askedId));
     const data = await readJson(res);
     typing.remove();
     if (res.status === 401) {
@@ -3982,52 +4028,94 @@ async function modelTurn() {
       // that one parks the model for the session; anything else is transient.
       if (res.status === 429 && data?.limit) modelDown = true;
       aiSay(typeof data?.error === "string" ? data.error : t("chatModelDown"), "warn");
-      consumeFelter(felterP, turn, true);
       return "fail";
     }
     aiSay(data.reply);
     pushHistory("assistant", data.reply);
-    consumeFelter(felterP, turn, false);
+    // The question the reply just asked is the page's own, so its enumerable
+    // answers are the scripted queue's quick buttons — a press writes the
+    // field directly and costs no model call at all.
+    if (nextQ && nextQ.quicks) {
+      currentQ = nextQ;
+      showQuicks(buildQuickItems(nextQ));
+    }
     return "ok";
   } catch {
     typing.remove();
     aiSay(t("chatModelDown"), "warn");
-    consumeFelter(felterP, turn, true);
     return "fail";
   } finally {
     chatBusy = false;
   }
 }
 
+/* The field the chat's last question was about, named by the server — the
+   scripted queue's own id. Cleared as soon as it is used or the reader
+   changes the subject. Declared with the rest of the chat's state above —
+   askNext() assigns it and runs before this point in the file. */
+
+/**
+ * A short answer to the question just asked, read into that one field by the
+ * scripted parser that owns it. Returns true when it landed, and then the
+ * turn needs no extraction at all: instant, exact, free — and immune to the
+ * misreading a post-shaped extraction makes of a bare "12".
+ *
+ * Long or compound messages fall through to the model: "12 kvm, og forresten
+ * er den møbleret" is more than the one field's parser can carry.
+ */
+function readAnswerLocally() {
+  const text = lastUserText;
+  if (!askedId || !text || text.length > 40) return "";
+  const q = QUESTIONS.find((question) => question.id === askedId);
+  askedId = null;
+  if (!q?.parse || q.done()) return "";
+  const summary = q.parse(text);
+  if (summary === null || summary === undefined) return "";
+  manualTurn = ++turnSeq;
+  chatAnswered.add(q.id);
+  renderAll();
+  // The Danish value string travels to the reply call, so the confirmation
+  // names what was actually read — "12 kvm", never "husleje 12 kr".
+  return String(summary);
+}
+
 /* The extraction landing, whenever it lands. quiet = the reply half already
    failed and painted its own notice — the fields still apply silently, but
    no second bubble and no quicks on top of the fallback's. */
-async function consumeFelter(felterP, turn, quiet) {
-  const result = await felterP;
-  if (turn !== turnSeq) return;
-  if (result?.status === 401) return;
+/**
+ * The extraction, awaited: prose the scripted parsers cannot place is read by
+ * the model before the reply is written, so the question and the confirmation
+ * are both about the form as it actually stands. Returns the Danish list of
+ * what it read (possibly ""), or null when it could not read at all — then
+ * the caller falls back to the scripted questions.
+ */
+async function runFelter(body, turn) {
+  let result = null;
+  try {
+    const res = await postJson("/api/mine/samtale/felter", body);
+    result = { status: res.status, data: await readJson(res) };
+  } catch {
+    result = null;
+  }
+  if (result?.status === 401) {
+    setFormEnabled(false);
+    renderGate();
+    return null;
+  }
   const data = result?.data;
   if (data?.limit) modelDown = true;
-  // A rejected fetch (network drop mid-flight) lands here too — the reply
-  // already promised the values, so silence would be a lie.
-  if (!result || !data?.listing) {
-    if (!quiet) aiSay(t("chatFieldsDown"), "warn");
-    return;
+  if (!data?.listing) {
+    aiSay(typeof data?.error === "string" ? data.error : t("chatFieldsDown"), "warn");
+    return null;
   }
+  // A hand write that happened while this was in flight outranks it.
+  if (turn <= manualTurn) return typeof data.read === "string" ? data.read : "";
+  appliedTurn = turn;
   const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
   applyChatListing(data.listing, data.updated);
   for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
   renderAll();
-  // The next question's quick answers are the SCRIPTED queue's own — a
-  // button press writes the field directly and costs no model call. Only
-  // when the reader is not already mid-answer.
-  if (!quiet && !quickBox && chatText.value === "") {
-    const q = QUESTIONS.find((question) => !question.skipped && !question.done());
-    if (q) {
-      currentQ = q;
-      showQuicks(buildQuickItems(q));
-    }
-  }
+  return typeof data.read === "string" ? data.read : "";
 }
 
 /**
@@ -4111,6 +4199,7 @@ function pickOpening(label, value) {
   meSay(label);
   pushHistory("user", label);
   clearQuicks();
+  manualTurn = ++turnSeq;
   setRadio("record_type", value);
   renderRecordType();
   chatAnswered.add("record");
