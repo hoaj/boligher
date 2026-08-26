@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #1b1c1b;
+      color: #eae9e4;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #96c6a9; }
+    a:hover { color: #b8dbc6; }
+    .trow { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 11px 14px; border-top: 1px solid #373a37; background: #252725; }
+    .trow:first-child { border-top: 0; }
+    .trow.sel { background: #263229; }
+    .tname { font-size: 14px; font-weight: 500; color: #eae9e4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .trow.unread .tname { font-weight: 700; }
+    .tsub { font-size: 12px; color: #a2a59d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsnip { font-size: 12px; color: #979b91; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .trow.unread .tsnip { color: #eae9e4; }
+    .twhen { flex: none; font-size: 11px; color: #979b91; font-variant-numeric: tabular-nums; }
+    .thumb { width: 40px; height: 40px; border-radius: 8px; background: #263229; display: flex; align-items: center; justify-content: center; color: #96c6a9; }
+    .bub { max-width: 78%; padding: 10px 13px; font-size: 15px; line-height: 1.5; }
+    .stamp { font-size: 11px; color: #979b91; font-variant-numeric: tabular-nums; }
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; display: flex; flex-direction: column; background: #1b1c1b; box-sizing: border-box">
+
+  <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #252725; border-bottom: 1px solid #373a37">
+    <svg viewBox="0 0 32 32" fill="none" style="width: 22px; height: 22px; flex: none">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#96c6a9" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="#96c6a9"/>
+    </svg>
+    <span style="font-size: 17px; font-weight: 600; letter-spacing: -0.025em"><span style="color: #96c6a9">bo</span>lig<span style="color: #96c6a9">her</span></span>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 3px 10px; font-size: 13px; color: #eae9e4; font-weight: 600">
+      Beskeder
+      <span style="display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #96c6a9; color: #252725; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; box-sizing: border-box">3</span>
+    </span>
+  </div>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr)">
+
+    <div style="min-height: 0; display: flex; flex-direction: column; background: #252725; border-right: 1px solid #373a37">
+      <div style="flex: none; display: flex; align-items: baseline; gap: 8px; padding: 14px 14px 10px; border-bottom: 1px solid #373a37">
+        <h1 style="flex: 1 1 auto; margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Beskeder</h1>
+        <span style="flex: none; font-size: 12px; color: #979b91; font-variant-numeric: tabular-nums">3</span>
+      </div>
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden">
+        <div class="trow unread sel" aria-label="2 ulæste beskeder fra Sofie Lindqvist">
+          <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #96c6a9"></span>
+          <div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg></div>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: center; gap: 6px">
+              <span style="flex: none; width: 7px; height: 7px; border-radius: 999px; background: #96c6a9"></span>
+              <span class="tname" style="flex: 1 1 auto">Sofie Lindqvist</span>
+              <span class="twhen">12.04</span>
+            </div>
+            <span class="tsub">2-vær. på Amagerbrogade</span>
+            <span class="tsnip">Kan jeg komme og se den…</span>
+          </div>
+        </div>
+        <div class="trow unread" aria-label="1 ulæst besked fra Mikkel Bro">
+          <div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg></div>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: center; gap: 6px">
+              <span style="flex: none; width: 7px; height: 7px; border-radius: 999px; background: #96c6a9"></span>
+              <span class="tname" style="flex: 1 1 auto">Mikkel Bro</span>
+              <span class="twhen">i går</span>
+            </div>
+            <span class="tsub">2-vær. på Amagerbrogade</span>
+            <span class="tsnip">Er depositum tre måneder?</span>
+          </div>
+        </div>
+        <div class="trow" aria-label="Samtale med Amalie Storm">
+          <div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></svg></div>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: center; gap: 6px">
+              <span class="tname" style="flex: 1 1 auto">Amalie Storm</span>
+              <span class="twhen">on.</span>
+            </div>
+            <span class="tsub">Værelse, Nørrebro</span>
+            <span class="tsnip">Du: Ja, kig endelig forbi</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="min-height: 0; display: flex; flex-direction: column; background: #1b1c1b">
+      <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 11px 16px; background: #252725; border-bottom: 1px solid #373a37">
+        <div style="flex: 1 1 auto; min-width: 0">
+          <div style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em">Sofie Lindqvist</div>
+          <div style="font-size: 13px; color: #a2a59d">om <a href="#opslag">2-vær. på Amagerbrogade</a></div>
+        </div>
+        <span style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; color: #a2a59d; cursor: pointer" title="Flere handlinger">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>
+        </span>
+      </div>
+
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 7px">
+        <span style="align-self: center; margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #979b91">I går</span>
+        <div class="bub" style="align-self: flex-start; background: #252725; border: 1px solid #373a37; border-radius: 12px 12px 12px 4px">Hej! Er lejemålet stadig ledigt?</div>
+        <span class="stamp" style="align-self: flex-start">14.22</span>
+        <div class="bub" style="align-self: flex-end; background: #263229; border-radius: 12px 12px 4px 12px">Ja, det er ledigt fra 1. oktober. Har du et tidspunkt der passer?</div>
+        <span class="stamp" style="align-self: flex-end">18.05</span>
+        <span style="align-self: center; margin: 4px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #979b91">I dag</span>
+        <div class="bub" style="align-self: flex-start; background: #252725; border: 1px solid #373a37; border-radius: 12px 12px 12px 4px">Kan jeg komme og se den på lørdag?</div>
+        <span class="stamp" style="align-self: flex-start">12.04</span>
+      </div>
+
+      <div style="flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 10px 16px 14px; background: #252725; border-top: 1px solid #373a37">
+        <div style="flex: 1 1 auto; min-height: 44px; padding: 11px 12px; border: 1px solid #75796f; border-radius: 8px; background: #252725; font-size: 16px; color: #979b91; box-sizing: border-box">Skriv en besked…</div>
+        <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid #96c6a9; border-radius: 8px; background: #96c6a9; color: #252725; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Send</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
