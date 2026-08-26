@@ -367,6 +367,18 @@ export async function migrate(): Promise<void> {
     await tx`ALTER TABLE posts ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'facebook'`;
     await tx`ALTER TABLE listings ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'facebook'`;
 
+    // A post Facebook no longer serves logged-out. `deleted_at` is terminal —
+    // nothing ever clears it, because the check only ever asks a question whose
+    // yes is permanent — and the row itself stays for the archive: hiding
+    // happens in the query, so priceSeries and every later analysis still count
+    // the rent a since-deleted post asked.
+    await tx`ALTER TABLE posts ADD COLUMN IF NOT EXISTS deleted_at timestamptz`;
+    await tx`ALTER TABLE posts ADD COLUMN IF NOT EXISTS checked_at timestamptz`;
+    // Partial: a dead post is never re-probed and a landlord's row never is at
+    // all, so the index carries only the rows the checker actually queues.
+    await tx`CREATE INDEX IF NOT EXISTS idx_posts_link_check ON posts(checked_at NULLS FIRST)
+             WHERE source = 'facebook' AND deleted_at IS NULL`;
+
     // Apify's own run log, copied home by the usage collector. The usage API
     // meters the scraper in dollars, not posts, so the billed post count only
     // exists per run — and Apify forgets runs after its retention window.

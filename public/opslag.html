@@ -709,6 +709,7 @@ const T = {
     missingId: "Linket peger ikke på noget lejemål.",
     listingGone: "Lejemålet findes ikke længere.",
     listingInactive: "Lejemålet er ikke længere aktivt. Boligen er sandsynligvis udlejet.",
+    listingDeleted: "Opslaget er slettet på Facebook. Boligen er sandsynligvis udlejet.",
     untitledListing: "Lejemål",
     ownerOnly: "Kun du kan se lejemålet lige nu ({status}).",
     statusFlagged: "Til gennemsyn",
@@ -900,6 +901,7 @@ const T = {
     missingId: "The link does not point to a listing.",
     listingGone: "The listing no longer exists.",
     listingInactive: "The listing is no longer active. The home is probably rented out.",
+    listingDeleted: "The post has been deleted on Facebook. The home has probably been let.",
     untitledListing: "Listing",
     ownerOnly: "Only you can see this listing right now ({status}).",
     statusFlagged: "In review",
@@ -1987,7 +1989,17 @@ async function load() {
       return;
     }
     if (!res.ok) throw new Error(String(res.status));
-    render(await res.json());
+    const listing = await res.json();
+    // Every copy gone from Facebook. The list already drops these, so this is
+    // the mailed or bookmarked link arriving after the landlord took the post
+    // down — and the outbound link is what the page is for, so it gets the
+    // same tombstone a deactivated landlord listing gets rather than a page
+    // whose one button leads nowhere.
+    if (listing && listing.deleted) {
+      showState(t("listingDeleted"));
+      return;
+    }
+    render(listing);
   } catch {
     showState(t("listingLoadFailed"));
   }
