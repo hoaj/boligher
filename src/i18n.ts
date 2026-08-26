@@ -215,10 +215,6 @@ const DA = {
   chipMoveIn: "indflytning senest {date}",
   chipQuality: "kun lejemål med pris, boligform og område",
 
-  staleMailSubject: "Dit lejemål \"{title}\" vises ikke længere på boligher",
-  staleMailTitleFallback: "dit lejemål",
-  staleMailLine: "Dit lejemål \"{title}\" vises ikke længere på boligher.",
-  staleMailFix: "Tryk Forny under {account}, så kommer det frem igen.",
 } as const;
 
 export type Key = keyof typeof DA;
@@ -380,10 +376,6 @@ const EN: Partial<Record<Key, string>> = {
   chipMoveIn: "move in by {date}",
   chipQuality: "only listings with price, type of home and area",
 
-  staleMailSubject: "Your listing \"{title}\" is no longer shown on boligher",
-  staleMailTitleFallback: "your listing",
-  staleMailLine: "Your listing \"{title}\" is no longer shown on boligher.",
-  staleMailFix: "Press Renew under {account} and it comes back.",
 };
 
 const T: Record<Lang, Partial<Record<Key, string>>> = { da: DA, en: EN };

@@ -129,7 +129,7 @@ turns over in `FRESH_DAYS` regardless.
 
 **A call that timed out is not a verdict on the post.** `extraction_failures`
 carries a 7-day cooldown so an unparseable post is not re-paid for nightly, and
-a listing disappears after 14 days — so benching a good listing over a provider
+a listing disappears after 7 days — so benching a good listing over a provider
 outage can drop it before it is ever read. `providerNeverAnswered()` in
 `src/runner.ts` (timeout, abort, 429, 5xx) is what keeps an outage out of that
 log; those posts stay pending and are picked up by the next healthy cycle
@@ -422,13 +422,61 @@ Danish listing whose English translation was posted last is served in English.
 That is the newest-copy rule working as designed, not a clustering bug; a
 language preference would be a separate decision.
 
-**A listing vanishes 14 days after its last posting activity.** Deliberate, not
-data loss, and there is no toggle back: `isFresh()` is unconditional in
-`queryListings`, and `pruneStaleImages()` deletes those clusters' photos from
-the bucket the same night, so there would be nothing left to show. A repost or
-bump restarts the clock, and the card's "x dage siden", the newest sort and the
-prune all read the cluster's latest `posted_at` — see `isFresh()` and
-`last_posted_at` in `src/web/query.ts`.
+**A SCRAPED listing vanishes 7 days after its last posting activity; a
+landlord's own listing never does.** Deliberate, not data loss, and there is no
+toggle back: `pruneStaleImages()` deletes those clusters' photos from the
+bucket the same night, so there would be nothing left to show. A repost or bump
+restarts the clock, and the card's "x dage siden", the newest sort and the
+prune all read the cluster's latest `posted_at` — including copies since
+deleted, because a post that was taken down was still activity on the day it
+went up. See `isFresh()` and `last_posted_at` in `src/web/query.ts`.
+
+A week since 2026-08-26, down from a fortnight, on request. Measured that day
+it took the default view from 495 lejemål to 301 and pruned another 1,129
+photos (268 MB) — and with the deleted-post check running, the smaller set is
+fresher than the bigger one ever was, since a quarter of the fortnight's tail
+had already been taken down on Facebook.
+
+**The manual exemption lives inside `isFresh()` itself**, the same shape
+`notExpired()` uses, because every gate on the site composes that one function:
+`listingWhere`, `VISIBLE_LISTING` (which the nine facet statements and
+`groupListingCounts` interpolate) and the totals statement's three inline
+FILTERs. Exempt at the call sites instead and it is fourteen edits, with the
+totals FILTERs the ones that get forgotten — the exact "a count printed beside
+a tick is what ticking it returns" failure this file warns about elsewhere.
+Between `isFresh()` and `notExpired()`, nothing but `ul.status` ends a
+landlord's listing.
+
+Three things had to move with that exemption, and each was a real break:
+
+- **`pruneStaleImages()` needs its own `p.source = 'facebook'`.** It duplicates
+  the freshness predicate over `posts`, not `listings`, so the `isFresh()` edit
+  does not reach it — and it is the pipeline's one deliberately destructive
+  step. A landlord's photos are uploads with no CDN to re-fetch from, unlike a
+  bumped Facebook post, so the delete is final: a permanently visible card
+  holding nothing. Today the 14-day expiry masked it.
+- **The stale-warning mail is gone** (`runStaleWarnings` in `jobs/notify.ts`,
+  four `staleMail*` keys in each half of `i18n.ts`). Its premise was that the
+  listing had dropped off the site; now nothing hides it, so it would have told
+  every landlord, weekly, that a listing on the front page was not on the front
+  page. `user_listings.stale_warned_at` is left behind — dropping a column is
+  not worth a migration and nothing reads it.
+- **`konto.html` carried a second, client-side `FRESH_DAYS = 14`** driving a
+  "Skal fornys" pill and a "Forsvinder om N dage" countdown, on a page that
+  shows *only* manual listings. Bumping it to 7 would have made the lie
+  faster; the whole branch is deleted.
+
+**Forny survives, as a bump, and must.** `renewListing()` only ever wrote
+`posted_at = now()`, which is also what `ORDER.newest` sorts on. With no expiry
+left it renews nothing — but delete it and a listing that never lapses sinks
+under every fresher Facebook post and stays there, permanently live and
+permanently unseen. The route keeps its `/renew` path so stored links hold;
+only the label moved, to "Ryk op" / "Bump".
+
+One thing the copy now glosses: the list is "the last week of Facebook posts
+PLUS every live landlord listing", and the summary strings say "den seneste
+uge". Accurate for effectively the whole list, and a deliberate simplification
+rather than an oversight.
 
 **A quarter of the corpus has been deleted on Facebook, and the check for it
 is one unauthenticated GET.** Measured 2026-08-26: 122 of the 494 lejemål the
@@ -483,13 +531,29 @@ counts deleted copies too: a post that was taken down was still activity on the
 day it went up, and the card's "x dage siden", the newest sort and `isFresh()`
 must read one clock.
 
-**One cadence band, and the queue is scope-gated.** Every post is re-checked
-once a day, 80 per ingest cycle: ~875 probes a day against a capacity of 1,280
-(16 cycles × 80). Two numbers there were each got wrong once and are worth not
-re-deriving. The queue MUST filter `l.in_scope` — joining `listings` alone
-still leaves 1851 posts in the 14-day window, because out-of-scope clusters are
-more than half of it, and they are never shown so their liveness changes
-nothing. And the checker sits OUTSIDE the `dailyJobs` gate: no post is checked
+**One cadence band, and the queue is scope-gated and CLUSTER-gated.** Every
+post is re-checked once a day, 80 per ingest cycle: ~606 probes a day against a
+capacity of 1,280 (16 cycles × 80). Three things there were each got wrong once
+and are worth not re-deriving.
+
+The queue MUST filter `l.in_scope` — joining `listings` alone still leaves 1851
+posts in the window, because out-of-scope clusters are more than half of it,
+and they are never shown so their liveness changes nothing.
+
+It must gate on the CLUSTER's freshness, not the post's own age. Visibility
+does: `isFresh()` asks whether ANY copy is in the window and `hasLiveCopy()`
+has no date bound at all. Gating on the post's own age left every older copy of
+a bumped cluster unprobed and therefore counted live — and the display LATERAL
+promotes exactly such a copy to the card's link the moment the fresh one is
+marked deleted. Measured at 7 days: 80 copies across 38 clusters sat in that
+gap, every one a listing that could show a dead link.
+
+And do NOT shrink `BATCH` to match a smaller corpus. Daily traffic is set by
+the queue and `CHECK_INTERVAL`; a drained queue returns no rows and costs
+nothing. All `BATCH` caps is one run's burst, which is what a backlog after an
+outage drains through.
+
+The checker sits OUTSIDE the `dailyJobs` gate: no post is checked
 more than once a day, but one batch a day would never drain 875, and 16 small
 batches keep each run two minutes long instead of half an hour. It rides the
 ingest cron rather than taking its own, because Railway's per-service cron
@@ -756,7 +820,7 @@ CPR-registrering:
   key, the generated column reads NULL, and the filter's unknown tick counts
   NULL as "Ikke oplyst" — which is exactly what an unread post is. New posts
   carry it from the next ingest and the corpus turns over in `FRESH_DAYS`, so a
-  bump buys two weeks of back-coverage for a full re-extraction of the corpus.
+  bump buys a week of back-coverage for a full re-extraction of the corpus.
 
 The files a new field touches, in order: `src/schema.ts`, `src/prompt.ts`,
 `src/db/pg.ts` (generated column), `src/web/query.ts` (Filters, parse,

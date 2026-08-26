@@ -28,33 +28,48 @@ await sql`TRUNCATE posts CASCADE`;
 
 const day = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
 
-/** cluster, id, days ago, deleted on Facebook */
-const POSTS: Array<[string, string, number, boolean]> = [
-  ["A", "A1", 1, false], // one live copy
-  ["B", "B1", 5, false], // canonical, live — names the cluster
-  ["B", "B2", 3, false], // live, and the newest one that still opens
-  ["B", "B3", 1, true], // the NEWEST copy, deleted
-  ["C", "C1", 4, true], // every copy deleted
-  ["C", "C2", 2, true],
-  ["D", "D1", 2, true], // a single deleted copy
+/** cluster, id, days ago, deleted on Facebook, source */
+const POSTS: Array<[string, string, number, boolean, "facebook" | "manual"]> = [
+  ["A", "A1", 1, false, "facebook"], // one live copy
+  ["B", "B1", 5, false, "facebook"], // canonical, live — names the cluster
+  ["B", "B2", 3, false, "facebook"], // live, and the newest one that still opens
+  ["B", "B3", 1, true, "facebook"], // the NEWEST copy, deleted
+  ["C", "C1", 4, true, "facebook"], // every copy deleted
+  ["C", "C2", 2, true, "facebook"],
+  ["D", "D1", 2, true, "facebook"], // a single deleted copy
+  // A landlord's own listing, far past any freshness window. It must still be
+  // shown: isFresh() exempts manual, and ul.status is the whole of its life.
+  ["E", "E1", 90, false, "manual"],
+  // A scraped cluster stale on every copy — the freshness rule, still working.
+  ["F", "F1", 30, false, "facebook"],
 ];
 
-for (const [cluster, id, ago, deleted] of POSTS) {
+for (const [cluster, id, ago, deleted, source] of POSTS) {
   await sql`
     INSERT INTO posts (legacy_id, url, content_hash, raw, posted_at, text,
                        listing_group, source, deleted_at)
     VALUES (${id}, ${`https://www.facebook.com/groups/g/permalink/${id}/`},
             ${`hash-${id}`}, ${{}}::jsonb, ${day(ago)}, ${`tekst for ${id}`},
-            ${`${cluster}1`}, 'facebook', ${deleted ? new Date().toISOString() : null})`;
+            ${`${cluster}1`}, ${source}, ${deleted ? new Date().toISOString() : null})`;
 }
 
 const data = { record_type: "room_offer", in_scope: true, rent_dkk: 5000 };
 // in_scope is generated as (derived->>'in_scope')::int::boolean, so it is 1/0.
 const derived = { in_scope: 1, title: "Test", neighborhood: "Nørrebro" };
-for (const cluster of ["A", "B", "C", "D"]) {
+for (const cluster of ["A", "B", "C", "D", "E", "F"]) {
+  const manual = cluster === "E";
   await sql`
-    INSERT INTO listings (listing_group, model, schema_version, text_hash, data, derived)
-    VALUES (${`${cluster}1`}, 'test', 1, ${`h${cluster}`}, ${data}::jsonb, ${derived}::jsonb)`;
+    INSERT INTO listings (listing_group, model, schema_version, text_hash, data, derived, source)
+    VALUES (${`${cluster}1`}, ${manual ? "manual" : "test"}, 1, ${`h${cluster}`},
+            ${data}::jsonb, ${derived}::jsonb, ${manual ? "manual" : "facebook"})`;
+  if (manual) {
+    // PUBLIC_GATE only shows a manual listing while moderation says 'live'.
+    await sql`INSERT INTO users (id, email) VALUES ('u-test', 'landlord@example.test')
+              ON CONFLICT (id) DO NOTHING`;
+    await sql`
+      INSERT INTO user_listings (listing_group, user_id, status)
+      VALUES (${`${cluster}1`}, 'u-test', 'live')`;
+  }
 }
 
 const res = await queryListings(parseFilters(new URL("https://x/api/listings?limit=50")));
@@ -68,7 +83,9 @@ const checks: Array<[string, boolean]> = [
   ["and the card links to the newest LIVE copy, not the deleted one", !!shownB && shownB.url.endsWith("/B2/")],
   ["a listing whose every copy is deleted is hidden", !ids.includes("C1")],
   ["a listing whose only copy is deleted is hidden", !ids.includes("D1")],
-  ["matchCount counts only what the list shows", res.matchCount === 2],
+  ["a landlord's listing is shown however old it is", ids.includes("E1")],
+  ["a scraped listing past the freshness window is hidden", !ids.includes("F1")],
+  ["matchCount counts only what the list shows", res.matchCount === 3],
 ];
 
 let failed = 0;

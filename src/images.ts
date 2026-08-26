@@ -564,7 +564,15 @@ export async function pruneStaleImages(): Promise<PruneStats> {
     SELECT i.hash, i.key, i.thumb_key, i.bytes
     FROM images i
     JOIN posts p ON p.legacy_id = i.legacy_id
-    WHERE p.posted_at < current_date - ${FRESH_DAYS}
+    -- Scraped posts only. A landlord's listing no longer lapses on a clock, so
+    -- its photos have no clock either: they are theirs until they deactivate
+    -- it, and unlike a Facebook bump there is no next ingest to fetch them
+    -- again — the originals only ever existed here. Without this line the
+    -- freshness exemption in isFresh() would be undone a week later by the
+    -- prune, and silently: the card would still be on the site, holding
+    -- nothing.
+    WHERE p.source = 'facebook'
+      AND p.posted_at < current_date - ${FRESH_DAYS}
       AND NOT EXISTS (
         SELECT 1 FROM posts fp
         WHERE fp.listing_group = p.listing_group

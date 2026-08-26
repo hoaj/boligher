@@ -626,8 +626,17 @@ export async function setOwnStatus(
 }
 
 /**
- * Forny: the same clock a Facebook bump restarts — isFresh() reads the
- * cluster's newest posted_at, which for a manual listing is this one row.
+ * The landlord's bump — "Ryk op" in konto, `/renew` on the wire.
+ *
+ * It used to renew a lease on visibility: isFresh() lapsed a manual listing
+ * after FRESH_DAYS and this pushed posted_at forward to restart that clock.
+ * Since 2026-08-26 isFresh() exempts manual listings entirely, so there is no
+ * clock left to restart and nothing here expires. Keep the route anyway, and
+ * keep it doing exactly this: posted_at is also what ORDER.newest sorts on, so
+ * without a bump a listing that never lapses would sink under every fresher
+ * Facebook post and stay there — permanently live and permanently unseen.
+ * Renaming it on the wire would break stored links for no gain; only the
+ * user-facing label moved.
  */
 export async function renewListing(id: string): Promise<void> {
   await sql`

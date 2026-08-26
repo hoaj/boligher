@@ -60,10 +60,14 @@ const GAP_MS = 1_500;
 const CHECK_INTERVAL = "24 hours";
 
 /**
- * Per ingest cycle. 16 cycles a day gives 1,280 probes against a corpus of
- * ~875 posts in visible clusters, so a day's queue clears with room to spare
- * and the first pass over a cold table drains in well under a day. It also
- * caps what one run can do if the queue backs up behind an outage.
+ * Per ingest cycle. 16 cycles a day gives 1,280 probes against a queue of ~606
+ * posts in visible clusters (measured at FRESH_DAYS = 7), so a day's work
+ * clears with better than 2x headroom and a cold table drains well within one.
+ *
+ * Do not shrink this to match the corpus. Daily traffic is set by the queue and
+ * CHECK_INTERVAL, not by BATCH — a drained queue returns no rows and costs
+ * nothing. All BATCH caps is a single run's burst, which is what a backlog
+ * after an outage has to drain through.
  */
 const BATCH = 80;
 
@@ -160,7 +164,17 @@ async function queue(limit: number): Promise<Queued[]> {
       AND l.in_scope
       AND p.deleted_at IS NULL
       AND p.url LIKE 'http%'
-      AND p.posted_at >= current_date - ${FRESH_DAYS}
+      -- The CLUSTER's freshness, not the post's own age, because that is what
+      -- decides visibility: isFresh() asks whether ANY copy is inside the
+      -- window, and hasLiveCopy() has no date bound at all. Gating on the
+      -- post's own age left every older copy of a bumped cluster unprobed and
+      -- therefore counted live — and the display LATERAL promotes exactly such
+      -- a copy to the card's link the moment the fresh one is marked deleted.
+      -- Measured 2026-08-26 at 7 days: 80 copies across 38 clusters sat in
+      -- that gap, every one of them a listing that could show a dead link.
+      AND EXISTS (SELECT 1 FROM posts fp
+                  WHERE fp.listing_group = p.listing_group
+                    AND fp.posted_at >= current_date - ${FRESH_DAYS})
       AND (p.checked_at IS NULL OR p.checked_at < now() - ${CHECK_INTERVAL}::interval)
     ORDER BY p.checked_at NULLS FIRST, p.legacy_id
     LIMIT ${limit}
