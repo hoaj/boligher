@@ -1,6 +1,9 @@
+import { generateObject } from "ai";
 import { newId, type AuthUser } from "./auth";
 import { sql } from "./db/pg";
-import { METRO, derive, isShouted, normalizeTitle, type Derived, type Dwelling } from "./derive";
+import { METRO, derive, isShouted, normalizeTitle, repairNeighborhood, repairRestrictions, type Derived, type Dwelling } from "./derive";
+import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
+import { describe } from "./runner";
 import { SCHEMA_VERSION, listingSchema, type ExtractedListing, type Neighborhood } from "./schema";
 import { textHash } from "./store";
 import { iso } from "./web/query";
@@ -34,7 +37,10 @@ const RENT_MAX = 150_000;
 const EXTRAS_MAX = 4;
 // A lid, not a product rule: the description goes to the spam-check model,
 // and an unbounded text would be an unbounded token bill.
-const DESCRIPTION_MAX = 10_000;
+// Exported because /api/mine/udkast caps the pasted text on the same number —
+// a text this route reads is one the listing could hold, and two constants with
+// a comment promising they agree is the drift the comment predicts.
+export const DESCRIPTION_MAX = 10_000;
 // Sanity lids on free numeric fields; the form never legitimately exceeds them.
 const SQM_MAX = 2_000;
 const EXTRA_DKK_MAX = 100_000;
@@ -369,6 +375,78 @@ export type CreateResult =
   | { kind: "invalid"; errors: Record<string, string> }
   | { kind: "cap" }
   | { kind: "created"; id: string; title: string; description: string };
+
+/** A person is watching a spinner, so the extractor's 90 s ceiling is the wrong
+ *  one: a successful call takes 12-25 s. No withRetry either — a retry doubles
+ *  both the wait and the bill for a button that is a convenience. */
+const DRAFT_TIMEOUT_MS = 45_000;
+
+/** What opret.html's prefill() consumes — ownerListingById()'s shape, minus the
+ *  keys that page ignores. */
+export type Draft = ExtractedListing & { derived: { dwelling: Dwelling }; text: string };
+
+/**
+ * A model reading of an ad text, shaped for the form. Pure and kept separate
+ * from the call, so the part that can be wrong is the part a test can reach.
+ */
+export function draftShape(listing: ExtractedListing, text: string): Draft {
+  // The two repairs extraction runs before it saves. The rules audit found 114
+  // of 208 stored rules with no word on the subject anywhere in the post; a
+  // checkbox the landlord never ticked is that error with their name on it.
+  const repaired = repairRestrictions(repairNeighborhood(listing), text);
+  const derived = derive(repaired, text, null);
+  return {
+    ...repaired,
+    // Never the model's own open_ended claim: 8 of 23 such rows had no wording
+    // behind them, and deriveManual() deliberately trusts a ticked radio — so an
+    // unverified claim written into that radio would bypass the check exactly
+    // where it was built to fire. "unknown" ticks no radio, and the field asks.
+    tenancy: { ...repaired.tenancy, term: derived.lease_term_resolved },
+    // titleFor()'s repair, applied here rather than leaving "Hej" in the box for
+    // the landlord to discover at step four.
+    title: derived.title,
+    // The form has no way to say "compulsory but unpriced", so a prefilled row
+    // like that would be an error with no exit.
+    monthly_extras: repaired.monthly_extras.filter((extra) => extra.dkk !== null),
+    // Måneder XOR kroner in the form, both legal in the schema. Kroner is the
+    // more precise statement, so it is the half that survives.
+    deposit:
+      repaired.deposit && repaired.deposit.dkk !== null
+        ? { ...repaired.deposit, months: null }
+        : repaired.deposit,
+    prepaid_rent_months: repaired.prepaid_rent_dkk !== null ? null : repaired.prepaid_rent_months,
+    derived: { dwelling: derived.dwelling },
+    text,
+  };
+}
+
+/**
+ * Free text -> the reading the scraper gives a Facebook post. Never throws: the
+ * caller answers 503 and the landlord fills the form in by hand, which is what
+ * makes failing cheap. ./llm is imported lazily for the same reason spamCheck()
+ * does it — it calls process.exit(1) without DEEPINFRA_API_KEY, and a web
+ * container without the key must still boot.
+ */
+export async function draftFromText(text: string): Promise<Draft | null> {
+  try {
+    if (!process.env.DEEPINFRA_API_KEY) throw new Error("Missing DEEPINFRA_API_KEY");
+    const { model } = await import("./llm");
+    const { object } = await generateObject({
+      model,
+      schema: listingSchema,
+      system: SYSTEM_PROMPT,
+      // No wrapper in a paste, so it lands as the listing alone — which the
+      // prompt's INPUT SHAPE section already reads that way. postedAt is today,
+      // so a year-less date resolves as it would on a fresh post.
+      prompt: buildUserPrompt({ text, postedAt: new Date().toISOString(), listedAt: null }),
+      abortSignal: AbortSignal.timeout(DRAFT_TIMEOUT_MS),
+    });
+    return draftShape(object, text);
+  } catch (error) {
+    console.error(`[udkast] ${describe(error)}`);
+    return null;
+  }
+}
 
 export async function createManualListing(
   user: AuthUser,

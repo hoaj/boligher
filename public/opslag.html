@@ -1913,8 +1913,11 @@ function render(l) {
 
   const aiSection = el("section");
   if (l.source === "manual") {
-    // The landlord typed these fields into a form — no model read anything, so
-    // neither the AI label nor its "tjek mod opslaget" caveat applies.
+    // The landlord's own form values, each one in an editable field they walked
+    // past before Udgiv — even where the paste button on /opret filled them in
+    // from an ad text first. That is a person's statement, not a machine reading
+    // nobody approved, so neither the AI label nor its "tjek mod opslaget"
+    // caveat applies.
     aiSection.append(el("h2", null, t("sectionDetails")));
   } else {
     const h2 = el("h2", null, t("sectionAiRead"));

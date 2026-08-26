@@ -117,6 +117,8 @@ const DA = {
   listingSameStatus: "Lejemålet har allerede den status",
   listingNotFound: "Lejemålet findes ikke",
   listingInactive: "Lejemålet er ikke længere aktivt",
+  draftTooLong: "Teksten er for lang. Højst {n} tegn",
+  draftFailed: "Vi kunne ikke læse teksten lige nu. Udfyld felterne selv, eller prøv igen om lidt",
 
   // --- grupper og rapporter ---
   notAGroupLink:
@@ -288,6 +290,8 @@ const EN: Partial<Record<Key, string>> = {
   listingSameStatus: "The listing already has that status",
   listingNotFound: "The listing does not exist",
   listingInactive: "The listing is no longer active",
+  draftTooLong: "The text is too long. At most {n} characters",
+  draftFailed: "We could not read the text right now. Fill the fields in yourself, or try again shortly",
 
   notAGroupLink:
     "That does not look like a link to a Facebook group. Copy the address from the group's front page",

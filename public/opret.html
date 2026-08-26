@@ -726,6 +726,22 @@
          "nothing is lost between steps" a property of the markup rather than a
          thing the script has to remember. buildPayload() reads all four. -->
     <section class="step" data-step="1">
+      <!-- Fritekst først: en udlejer har som regel annoncen skrevet i forvejen.
+           Modellen læser den samme vej som opslagene fra Facebook og udfylder
+           felterne som et FORSLAG — hvert felt kan rettes, intet trin er
+           skjult, og intet gemmes, før udlejeren selv trykker Udgiv. Skjult i
+           rettetilstand: der er allerede et lejemål at rette i. -->
+      <fieldset id="paste" disabled>
+        <legend data-t="legendPaste"></legend>
+        <p class="hint" data-t="pasteHint"></p>
+        <label class="field">
+          <span class="sr-only" data-t="fieldPaste"></span>
+          <textarea id="pasteText" maxlength="10000" data-t-placeholder="pastePlaceholder"></textarea>
+        </label>
+        <button type="button" class="btn" id="pasteBtn" data-t="pasteRun"></button>
+        <p class="err" data-err="paste"></p>
+      </fieldset>
+
       <fieldset disabled>
         <legend data-t="legendWhat"></legend>
         <div class="tiles">
@@ -1305,6 +1321,16 @@ const T = {
     gateBody: "Lejemålet hører til din konto, så du kan rette, forny og deaktivere det.",
     loginWithMail: "Log ind med mail",
     fixFieldsBelow: "Ret de markerede felter.",
+    legendPaste: "Har du allerede skrevet din annonce?",
+    pasteHint: "Indsæt teksten, så udfylder vi felterne for dig. Du kan rette alt bagefter, og intet bliver udgivet, før du selv trykker Udgiv.",
+    fieldPaste: "Annoncetekst",
+    pastePlaceholder: "Indsæt din annoncetekst her…",
+    pasteRun: "Udfyld formularen ud fra teksten",
+    pasteWorking: "Læser teksten…",
+    pasteEmpty: "Indsæt din annoncetekst først",
+    pasteMissingOne: "Vi udfyldte det, teksten svarede på. Ét felt mangler stadig — det er markeret.",
+    pasteMissing: "Vi udfyldte det, teksten svarede på. {n} felter mangler stadig — de er markeret.",
+    pasteComplete: "Alle felter er udfyldt. Gå formularen igennem, og ret det, vi har læst forkert.",
 
     /* --- hvad udlejer du --- */
     legendWhat: "Hvad udlejer du?",
@@ -1479,7 +1505,7 @@ const T = {
     tLiveBodyNow: "Det ligger på listen nu, 14 dage ad gangen. Forny med ét tryk.",
     myListings: "Se mine lejemål",
     createAnother: "Opret et mere",
-    receiptNote: "Dine tal står, som du skrev dem. Et lejemål oprettet her går aldrig gennem den model, der læser Facebook-opslag. Den model ville skrive hen over dine egne oplysninger.",
+    receiptNote: "Dine tal står, som du skrev dem. Vi gemmer kun de felter, du selv har udfyldt og sendt — ingen model retter i dem bagefter.",
 
     /* --- chip-stavemåder: ordret fra public/konto.html --- */
     chipFlat: "lejlighed",
@@ -1529,6 +1555,16 @@ const T = {
     gateBody: "The listing belongs to your account, so you can edit, renew and deactivate it.",
     loginWithMail: "Log in with mail",
     fixFieldsBelow: "Fix the marked fields.",
+    legendPaste: "Already written your ad?",
+    pasteHint: "Paste the text and we fill the fields in for you. You can change everything afterwards, and nothing is published until you press Publish yourself.",
+    fieldPaste: "Ad text",
+    pastePlaceholder: "Paste your ad text here…",
+    pasteRun: "Fill in the form from the text",
+    pasteWorking: "Reading the text…",
+    pasteEmpty: "Paste your ad text first",
+    pasteMissingOne: "We filled in what the text answered. One field is still missing — it is marked.",
+    pasteMissing: "We filled in what the text answered. {n} fields are still missing — they are marked.",
+    pasteComplete: "Every field is filled in. Read the form through and fix anything we read wrong.",
 
     legendWhat: "What are you renting out?",
     typeRoom: "A room",
@@ -1684,7 +1720,7 @@ const T = {
     tLiveBodyNow: "It is in the list now, 14 days at a time. Renew with one tap.",
     myListings: "See my listings",
     createAnother: "Post another",
-    receiptNote: "Your figures stand as you wrote them. A listing created here never goes through the model that reads Facebook posts. That model would write over your own information.",
+    receiptNote: "Your figures stand as you wrote them. We store only the fields you filled in and sent — no model rewrites them afterwards.",
 
     chipFlat: "flat",
     chipHouse: "house",
@@ -1744,6 +1780,7 @@ function paintChrome() {
   $("#lede").textContent = t(editId ? "editLede" : "createLede");
   $("#submitBtn").textContent = t(editId ? "saveChanges" : "publish");
   $("#cancelBtn").href = editId ? "/konto" : "/";
+  $("#paste").hidden = Boolean(editId);
   $("#photosHint").textContent = t("photosHint", { n: MAX_PHOTOS });
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-cap]")) node.textContent = cap(t(node.dataset.tCap));
@@ -2483,6 +2520,65 @@ $("#backBtn").addEventListener("click", () => {
   clearErrors();
   goTo(step - 1);
 });
+/**
+ * showErrors() minus its jump and its banner: after a paste the reader stays
+ * where the textarea is, and the marks cover all four steps at once — every
+ * step is in the DOM, so that IS the "what is missing" list. Same slots and the
+ * same messages Videre paints; nothing new to keep in step.
+ */
+function markMissing(errors) {
+  clearErrors();
+  for (const [key, message] of Object.entries(errors)) {
+    const slot = fieldErr(key);
+    if (slot) slot.textContent = message;
+  }
+}
+
+$("#pasteBtn").addEventListener("click", async () => {
+  const btn = $("#pasteBtn");
+  const text = $("#pasteText").value.trim();
+  clearErrors();
+  if (!text) {
+    fieldErr("paste").textContent = t("pasteEmpty");
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = t("pasteWorking");
+  try {
+    const res = await fetch("/api/mine/udkast", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.listing) {
+      // The server's own sentence when it has one — it is already in the
+      // reader's language.
+      fieldErr("paste").textContent = typeof data?.error === "string" ? data.error : t("genericError");
+      return;
+    }
+    // A second press must not append a second set of faste udgifter — and an ad
+    // rarely names a contact, so prefill() would write null over the account
+    // address boot() put in.
+    for (const row of extraRows()) row.remove();
+    renderExtrasButton();
+    const keepEmail = $("#contactEmail").value;
+    const keepPhone = $("#contactPhone").value;
+    prefill(data.listing);
+    if (!$("#contactEmail").value) $("#contactEmail").value = keepEmail;
+    if (!$("#contactPhone").value) $("#contactPhone").value = keepPhone;
+    const { errors } = buildPayload();
+    const n = Object.keys(errors).length;
+    markMissing(errors);
+    topNotice(n === 0 ? t("pasteComplete") : n === 1 ? t("pasteMissingOne") : t("pasteMissing", { n }));
+  } catch {
+    fieldErr("paste").textContent = t("genericError");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("pasteRun");
+  }
+});
+
 $("#segs").addEventListener("click", (event) => {
   const seg = event.target.closest("button[data-goto]");
   if (seg) tryGoTo(Number(seg.dataset.goto));
