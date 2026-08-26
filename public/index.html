@@ -1644,9 +1644,9 @@
   }
   /* What the listing IS, over the photo — same device and register as the +N
      counter in the opposite corner. Out of flow, so no label costs height.
-     A wrapper rather than a lone pill: every card carries a source pill next
-     to the dwelling badge, and two absolutes in the same corner would stack
-     instead of sitting side by side. */
+     A wrapper rather than a lone pill: every card carries a source pill in
+     front of the dwelling badge, and two absolutes in the same corner would
+     stack instead of sitting side by side. */
   .badges {
     position: absolute;
     left: 8px;
@@ -1667,7 +1667,7 @@
     color: #fff;
     font-size: 12px;
   }
-  /* Where the listing came from, at the end of the badge row: one circle, two
+  /* Where the listing came from, at the head of the badge row: one circle, two
      marks. Facebook's own letterform for a scraped post and our house for one
      a landlord typed in here, both monochrome white on the pills' grey scrim
      in place of either brand colour. The shape is what carries a 20px mark,
@@ -5360,15 +5360,18 @@ function card(listing) {
   // cost the card a pixel of height. It is the answer to "what am I renting",
   // which the figures alone cannot give: a room with no stated room size
   // prints no kvm at all, so the badge is what separates it from a whole flat.
-  // The source pill rides next to it on every card: a landlord-authored
+  // The source pill leads the row on every card: a landlord-authored
   // listing's numbers are the owner's own words, not a model's reading, and
   // there is no Facebook post behind it — provenance the reader should see
   // before the click. It replaced the "Privat udlejer" pill, which marked
-  // exactly the same cards.
+  // exactly the same cards. It goes FIRST because it is the one badge every
+  // card has: dwellingBadge() returns null for a whole home of unknown kind,
+  // so with the pill in front the circle sat at a different x on every card
+  // in the row and the eye had nothing to run down.
   const kind = dwellingBadge(listing, derived);
   const badge = el("div", "badges");
-  if (kind) badge.append(el("span", "kind", kind));
   badge.append(sourcePill(listing.source));
+  if (kind) badge.append(el("span", "kind", kind));
   article.append(thumb(listing, text, badge));
 
   const body = el("div", "card-body");
