@@ -10,10 +10,17 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 ## Boards
 
-The fundament and the components sit at the top of the canvas; the Opret
-lejemål flow is the block below them. One canvas, because the flow is drawn
-out of the same tokens and the same components — it was a second canvas until
-2026-08-26 and the split only meant two links to keep current.
+One canvas, split into PAGES the viewer flips between: Fundament, Opret
+lejemål, Gemte søgninger. One canvas because every page is drawn out of the
+same tokens and the same components — Opret was a second canvas until
+2026-08-26 and the split only meant two links to keep current, so a new design
+is a new page here, never a new artifact. `canvas.json` owns the pages, the
+layout and the notes; a board joins a page with its `page` key, and a board
+with no `page` falls onto the first one.
+
+Board STEMS are unique across the whole canvas, not per page, so every page
+past the first carries its feature as a prefix (`Opret-`, `Gemte-`).
+`Main.dc.html` is the entry file and belongs to Fundament.
 
 | File | Shows |
 |---|---|
@@ -27,7 +34,15 @@ out of the same tokens and the same components — it was a second canvas until
 | `Opret-manuel.dc.html` | The form behind the button, prefilled from the chat, with the "Vigtigt at have med" rail and "Tilbage til chatten" |
 | `Opret-tablet.dc.html` | 834px — narrow header, "Dit opslag" strip |
 | `Opret-mobil.dc.html` | 390px — chat start, "Dit opslag" bottom sheet, chat underway |
-| `canvas.json` | Board layout and the two annotations on the canvas |
+| `Gemte-idag.dc.html` | Gemte søgninger as shipped, for comparison: the form on top, the list below the fold |
+| `Gemte-desktop.dc.html` | The proposal, 560x640: list first, gem in the sheet foot, one-storey rows |
+| `Gemte-moerk.dc.html` | The same in the dark palette |
+| `Gemte-mobil.dc.html` | 390px — the same as a bottom sheet, 44px row controls |
+| `Gemte-menu.dc.html` | The row menu open on the currently applied søgning, and the already-saved foot |
+| `Gemte-filtre.dc.html` | Where "Ret filtrene" lands: the Filtre modal with the søgning applied |
+| `Gemte-tom.dc.html` | No saved søgninger yet |
+| `Gemte-loggetud.dc.html` | Logged out |
+| `canvas.json` | Pages, board layout and the canvas notes |
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
 publishing except contact (mail or phone — the server's existing rule); missing
@@ -36,6 +51,16 @@ a value — a skipped question is "Ikke oplyst"; switching chat ↔ form loses n
 state; the preview renders exactly what `index.html`'s card and `opslag.html`'s
 tiles/chips would show. `Opret-*` is the implementation reference for
 `public/opret.html`.
+
+What the Gemte søgninger design proposes (drawn 2026-08-26, NOT built): the
+list is the body and gem moves to `.sheet-foot`, where every other sheet keeps
+its primary button; the foot draws the current søgning as its own labelled
+block — its criteria and its match count — so what the button saves is on
+screen rather than implied; the row is one storey with the mail bell as the
+control itself instead of a line of text plus a menu item, which is the one
+real behaviour change beside "Ret filtrene" opening the Filtre modal with the
+søgning applied rather than only closing the sheet. `Gemte-idag` is the shipped
+modal, kept beside the proposal so the two can be read against each other.
 
 ## Editing
 
