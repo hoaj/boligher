@@ -35,6 +35,7 @@ import {
   setOwnStatus,
   updateManualListing,
 } from "../manual-listings";
+import { SAMTALE_DAILY_CAP, chatTurn, validateChatMessages } from "../samtale";
 import { moderateCreated, moderateEdited } from "../moderate";
 import {
   dataVersion,
@@ -1479,6 +1480,38 @@ async function handle(request: Request): Promise<Response> {
       // A provider timeout and an unreadable text get the same answer.
       if (!draft) return json({ error: t(lang, "draftFailed") }, request, noStore, 503);
       return json({ listing: draft }, request, noStore);
+    }
+
+    // The opret chat: one model call per turn, conversation held by the
+    // client, nothing written server-side. The 50-turn daily lid is the
+    // product requirement and the cost control in one; like every other
+    // brake it is in-process and keyed on the account, never the IP — and a
+    // deploy resetting it costs at worst one user a second helping, not money
+    // at scale. limitHit answers 429 with its own sentence so the page can
+    // fall back to the scripted questions for the rest of the day.
+    if (url.pathname === "/api/mine/samtale") {
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      lang = auth.lang;
+      const body = await jsonBody(request);
+      const messages = validateChatMessages(body?.messages);
+      if (!messages) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
+      const fields = typeof body?.fields === "string" && body.fields.length <= 4_000 ? body.fields : "{}";
+      // Per-user first, and only a user under their own cap feeds the shared
+      // flood counter — otherwise a client already parked at 50 could keep
+      // hammering and mute the assistant for everyone for a day.
+      const limitHit = tooManyAttempts(`samtale:${auth.user.id}`, SAMTALE_DAILY_CAP, 24 * 60 * 60_000);
+      if (limitHit) {
+        return json({ error: t(lang, "samtaleLimit", { n: SAMTALE_DAILY_CAP }), limit: true }, request, noStore, 429);
+      }
+      if (tooManyAttempts("samtale", 2_000, 24 * 60 * 60_000)) {
+        return json({ error: t(lang, "tooManyAttempts") }, request, noStore, 429);
+      }
+      const turn = await chatTurn(messages, fields);
+      if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
+      return json({ reply: turn.reply, quickReplies: turn.quickReplies, listing: turn.listing, updated: turn.updated }, request, noStore);
     }
 
     const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);

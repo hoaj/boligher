@@ -10,12 +10,13 @@
     { "file": "Kort.dc.html", "page": "page-fundament", "x": 0, "y": 1840, "w": 1160, "h": 900 },
     { "file": "Sheets.dc.html", "page": "page-fundament", "x": 1280, "y": 1840, "w": 1160, "h": 1000 },
 
-    { "file": "Opret-flow.dc.html", "title": "Opret · Workflowet", "page": "page-opret", "x": 0, "y": 0, "w": 1160, "h": 760 },
-    { "file": "Opret-start.dc.html", "title": "Opret · Chatten åbner", "page": "page-opret", "x": 0, "y": 900, "w": 1240, "h": 1000 },
-    { "file": "Opret-chat.dc.html", "title": "Opret · Chatten undervejs", "page": "page-opret", "x": 1360, "y": 900, "w": 1240, "h": 1400 },
-    { "file": "Opret-manuel.dc.html", "title": "Opret · Manuel udfyldning — bag knappen", "page": "page-opret", "x": 0, "y": 2500, "w": 1240, "h": 1400 },
-    { "file": "Opret-tablet.dc.html", "title": "Opret · Tablet — 834px", "page": "page-opret", "x": 1360, "y": 2500, "w": 834, "h": 1100 },
-    { "file": "Opret-mobil.dc.html", "title": "Opret · Mobil — 390px", "page": "page-opret", "x": 0, "y": 4100, "w": 1400, "h": 1120 },
+    { "file": "Opret-flow.dc.html", "title": "Opret · Workflowet", "page": "page-opret", "x": 0, "y": 0, "w": 1160, "h": 1000 },
+    { "file": "Opret-fallback.dc.html", "title": "Opret · Fallback — uden model", "page": "page-opret", "x": 1360, "y": 0, "w": 1160, "h": 900 },
+    { "file": "Opret-start.dc.html", "title": "Opret · Chatten åbner", "page": "page-opret", "x": 0, "y": 1140, "w": 1240, "h": 1000 },
+    { "file": "Opret-chat.dc.html", "title": "Opret · Chatten undervejs", "page": "page-opret", "x": 1360, "y": 1140, "w": 1240, "h": 1500 },
+    { "file": "Opret-manuel.dc.html", "title": "Opret · Manuel udfyldning — bag knappen", "page": "page-opret", "x": 0, "y": 2780, "w": 1240, "h": 1400 },
+    { "file": "Opret-tablet.dc.html", "title": "Opret · Tablet — 834px", "page": "page-opret", "x": 1360, "y": 2780, "w": 834, "h": 1100 },
+    { "file": "Opret-mobil.dc.html", "title": "Opret · Mobil — 390px", "page": "page-opret", "x": 0, "y": 4380, "w": 1400, "h": 1120 },
 
     { "file": "Gemte-idag.dc.html", "title": "Gemte søgninger · I dag", "page": "page-gemte", "x": 0, "y": 0, "w": 640, "h": 724 },
     { "file": "Gemte-desktop.dc.html", "title": "Gemte søgninger · Nyt, desktop", "page": "page-gemte", "x": 760, "y": 0, "w": 640, "h": 724 },
@@ -27,8 +28,8 @@
     { "file": "Gemte-loggetud.dc.html", "title": "Gemte søgninger · Logget ud", "page": "page-gemte", "x": 2280, "y": 1060, "w": 640, "h": 724 }
   ],
   "annotations": [
-    { "id": "valg", "page": "page-opret", "x": 1360, "y": 700, "w": 320, "text": "Valgt retning: chat-first.\n\nChatten åbner med \"Hvad skal du have udlejet?\" og knappen \"Udfyld felterne selv\" er altid den anden vej ind — formularen åbner med chattens felter udfyldt, og \"Tilbage til chatten\" går den anden vej.\n\nIngen krav; kun kontakt (mail eller telefon) kan opslaget ikke undvære." },
-    { "id": "responsivt", "page": "page-opret", "x": 1460, "y": 3700, "w": 300, "text": "Ét breakpoint, sitets eget (861px): tablet-portræt og mobil deler den smalle header, og skiftet beholder sine ord. \"Dit opslag\"-strimlen folder op til preview-sheeten; Udgiv bor i sheetens fod." },
+    { "id": "valg", "page": "page-opret", "x": 2620, "y": 0, "w": 320, "text": "Bygget: chatten er en RIGTIG LLM-samtale — modellen læser hvert svar (sammensat, løst, med rettelser), opdaterer opslaget og stiller selv næste spørgsmål. Scope-låst til opslaget, højst 50 ture pr. bruger pr. dag.\n\nDet scriptede flow er fallback-tilstanden når modellen ikke svarer — se Fallback-boardet.\n\nIngen krav; kun kontakt (mail eller telefon) kan opslaget ikke undvære." },
+    { "id": "responsivt", "page": "page-opret", "x": 1460, "y": 3980, "w": 300, "text": "Ét breakpoint, sitets eget (861px): tablet-portræt og mobil deler den smalle header, og skiftet beholder sine ord. \"Dit opslag\"-strimlen folder op til preview-sheeten; Udgiv bor i sheetens fod." },
     { "id": "gemte-idag", "page": "page-gemte", "x": 0, "y": -230, "w": 640, "text": "I DAG\nGem-formularen fylder de øverste 250 px, så listen begynder under halvvejs — og med 3 gemte søgninger scroller den allerede: tredje række er klippet.\nModalens titel er sr-only, så overskriften står først nede over listen." },
     { "id": "gemte-nyt", "page": "page-gemte", "x": 760, "y": -230, "w": 1400, "text": "NYT\nListen er indholdet, gem er handlingen: rækkerne får hele kroppen, og gem flytter ned i .sheet-foot, hvor sitets andre sheets har deres primære knap.\nGem-blokken viser den nuværende søgning som sine egne kriterier plus antal lejemål — det man er ved at gemme, står der bogstaveligt.\nRækken er én etage: navn + klokke + ⋯ på linje 1, kriterier og \"3 nye\" på linje 2. Klokken er selve kontakten: mail tændes med ét tryk.\nSamme tokens hele vejen, tokens.css. Én tilføjelse deles med Filtre: en hårlinje under .sheet-head, fordi kroppen nu er en liste der ruller op under den." },
     { "id": "gemte-ret", "page": "page-gemte", "x": 760, "y": 1810, "w": 640, "text": "RET FILTRENE\n⋯-menuens anden linje åbner Filtre-modalen med søgningen anvendt — chevronen siger at den fører videre. Strimlen øverst i Filtre navngiver den søgning man retter, så man kan se hvor man kom fra.\nI dag hedder punktet \"Åbn og ret filtrene\" og lukker kun modalen; det er den ene rigtige adfærdsændring her." },

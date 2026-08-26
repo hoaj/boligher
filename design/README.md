@@ -28,9 +28,10 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`).
 | `Komponenter.dc.html` | Buttons, fields, search pill and round toolbar controls, chips/pills, segmented pair, check rows with counts, dual slider, popovers |
 | `Kort.dc.html` | The listing card: photo, text-letter and skeleton variants, plus the row rules that keep card heights uniform |
 | `Sheets.dc.html` | Sheet anatomy, confirm dialog, the ochre editbar, the relax-rows empty state |
-| `Opret-flow.dc.html` | The workflow: chat opens ("Hvad skal du have udlejet?") → fields fill as suggestions → non-blocking tjekliste → Udgiv always possible |
+| `Opret-flow.dc.html` | The workflow: chat opens ("Hvad skal du have udlejet?") → the model reads every answer → non-blocking tjekliste → Udgiv always possible; the two-call mechanics and the fallback rule |
+| `Opret-fallback.dc.html` | The degraded mode: model timeout/429/outage → ochre notice → the scripted question queue takes over, one message at a time |
 | `Opret-start.dc.html` | Chat start state: opening question, quick replies, paste invitation, the "Udfyld felterne selv" button |
-| `Opret-chat.dc.html` | Chat mid-conversation with the faithful listing preview (list card + opslag page tiles/chips) |
+| `Opret-chat.dc.html` | The LLM conversation: compound answers, a mid-sentence correction applied, one follow-up with its filter reason, typing dots — plus the faithful listing preview (list card + opslag page tiles/chips) |
 | `Opret-manuel.dc.html` | The form behind the button, prefilled from the chat, with the "Vigtigt at have med" rail and "Tilbage til chatten" |
 | `Opret-tablet.dc.html` | 834px — narrow header, "Dit opslag" strip |
 | `Opret-mobil.dc.html` | 390px — chat start, "Dit opslag" bottom sheet, chat underway |
@@ -47,10 +48,20 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`).
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
 publishing except contact (mail or phone — the server's existing rule); missing
 important values are an ochre STATE, never a red error; the chat never invents
-a value — a skipped question is "Ikke oplyst"; switching chat ↔ form loses no
-state; the preview renders exactly what `index.html`'s card and `opslag.html`'s
-tiles/chips would show. `Opret-*` is the implementation reference for
-`public/opret.html`.
+a value — "det ved jeg ikke" is a valid answer and reads "Ikke oplyst";
+switching chat ↔ form loses no state, and hand-edited form fields outrank any
+later model reading; the preview renders exactly what `index.html`'s card and
+`opslag.html`'s tiles/chips would show; the conversation may only be about
+creating the listing (scope-locked in the reply system prompt), and a user has
+at most 50 chat turns per day. `Opret-*` is the implementation reference for
+`public/opret.html` and `src/samtale.ts`.
+
+Opret mechanics fixed by measurement (see `src/samtale.ts`): each turn is TWO
+model calls — extraction rides `draftFromText`'s proven prompt+schema path
+verbatim (every bespoke prompt or schema variation stalled the provider's
+json_schema decoding past 90 s), and the reply is a fast plain-text call. The
+scripted question queue in `opret.html` is the fallback and must keep working
+with no model at all.
 
 What the Gemte søgninger design proposes (drawn 2026-08-26, NOT built): the
 list is the body and gem moves to `.sheet-foot`, where every other sheet keeps

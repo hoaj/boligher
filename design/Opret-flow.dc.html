@@ -35,13 +35,13 @@
     <div class="node" style="border-color: #2e6b4f">
       <p class="cap" style="color: #2e6b4f; margin-bottom: 6px">1 · Fortæl</p>
       <h3>Chatten åbner: "Hvad skal du have udlejet?"</h3>
-      <p class="note">Svaret er fritekst, et quick-svar — eller en færdig annonce sat ind. Knappen "Udfyld felterne selv" er altid den anden vej ind og tager chattens felter med sig.</p>
+      <p class="note">En AI-samtale, ikke et skema: svaret er fritekst, løst og sammensat — eller en færdig annonce sat ind. Knappen "Udfyld felterne selv" er altid den anden vej ind og tager samtalens felter med sig.</p>
     </div>
     <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
     <div class="node">
-      <p class="cap" style="margin-bottom: 6px">2 · Forslag</p>
-      <h3>Felterne udfyldes som forslag</h3>
-      <p class="note">Modellen læser teksten samme vej som Facebook-opslagene. Hvert aflæst felt er markeret og kan rettes; et tomt felt forbliver bare tomt — "det siger opslaget ikke" er en lovlig værdi.</p>
+      <p class="cap" style="margin-bottom: 6px">2 · Samtale</p>
+      <h3>Modellen læser hvert svar og spørger videre</h3>
+      <p class="note">Hvert svar er ét modelkald: samtalen + svaret læses mod det samme skema som Facebook-opslagene, felterne opdateres — rettelser med ("det er 6.000, ikke 5.800") — og modellen stiller det vigtigste manglende spørgsmål med dets filter-grund. Et tomt felt forbliver tomt; "det ved jeg ikke" er et gyldigt svar.</p>
     </div>
     <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
     <div class="node">
@@ -69,6 +69,17 @@
     <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
       <p class="cap" style="margin-bottom: 6px">Chat først, formularen bag én knap</p>
       <p class="note">Chatten er indgangen; "Udfyld felterne selv" åbner formularen med alt det, chatten allerede har udfyldt, og "Tilbage til chatten" er vejen den anden vej. Ingen tilstand går tabt i skiftet — samme felter, samme opslag.</p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+      <p class="cap" style="margin-bottom: 6px">To modelkald pr. svar — og hvorfor ikke ét</p>
+      <p class="note">Hvert svar er (1) ét struktureret ekstraktionskald ad præcis den vej ingest-pipelinen har bevist — udbyderens json_schema-dekodning hænger målt på enhver ny prompt+skema-kombination — og (2) ét hurtigt frit tekstkald til selve svaret, hvor samtalens afgrænsning bor. Højst 50 ture pr. bruger pr. dag. Intet gemmes — hverken samtale eller felter — før Udgiv; prikkerne viser ærligt at et svar tager sekunder.</p>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+      <p class="cap" style="margin-bottom: 6px">Når modellen ikke svarer</p>
+      <p class="note">Timeout, 429 eller udbyderudfald må aldrig blokere en udlejer: chatten siger det ærligt og falder tilbage til faste spørgsmål med quick-svar — det scriptede flow, der allerede er bygget og i drift, ER reserveplanen. Formularen og Udgiv er upåvirkede. Se Fallback-boardet.</p>
     </div>
   </div>
 
