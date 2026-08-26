@@ -461,7 +461,11 @@ export function draftShape(listing: ExtractedListing, text: string): Draft {
  * does it — it calls process.exit(1) without DEEPINFRA_API_KEY, and a web
  * container without the key must still boot.
  */
-export async function draftFromText(text: string, repairText: string = text): Promise<Draft | null> {
+export async function draftFromText(
+  text: string,
+  repairText: string = text,
+  timeoutMs: number = DRAFT_TIMEOUT_MS,
+): Promise<Draft | null> {
   try {
     if (!process.env.DEEPINFRA_API_KEY) throw new Error("Missing DEEPINFRA_API_KEY");
     const { model } = await import("./llm");
@@ -473,7 +477,7 @@ export async function draftFromText(text: string, repairText: string = text): Pr
       // prompt's INPUT SHAPE section already reads that way. postedAt is today,
       // so a year-less date resolves as it would on a fresh post.
       prompt: buildUserPrompt({ text, postedAt: new Date().toISOString(), listedAt: null }),
-      abortSignal: AbortSignal.timeout(DRAFT_TIMEOUT_MS),
+      abortSignal: AbortSignal.timeout(timeoutMs),
     });
     // repairText: the words the repairs and text-regex derivations may read.
     // The chat passes the USER's messages alone — with the whole transcript,

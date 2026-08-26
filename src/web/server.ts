@@ -35,7 +35,7 @@ import {
   setOwnStatus,
   updateManualListing,
 } from "../manual-listings";
-import { SAMTALE_DAILY_CAP, chatTurn, validateChatMessages } from "../samtale";
+import { SAMTALE_DAILY_CAP, extractTurn, replyTurn, validateChatMessages } from "../samtale";
 import { moderateCreated, moderateEdited } from "../moderate";
 import {
   dataVersion,
@@ -1489,7 +1489,13 @@ async function handle(request: Request): Promise<Response> {
     // deploy resetting it costs at worst one user a second helping, not money
     // at scale. limitHit answers 429 with its own sentence so the page can
     // fall back to the scripted questions for the rest of the day.
-    if (url.pathname === "/api/mine/samtale") {
+    // The chat's two halves are two endpoints the page fires in PARALLEL —
+    // run in sequence a turn was 16 s of typing dots. Each carries its own
+    // 50/day per-user counter; both fire once per turn, so they reach the
+    // lid in step and one turn still counts as one.
+    const samtale = url.pathname === "/api/mine/samtale" || url.pathname === "/api/mine/samtale/felter";
+    if (samtale) {
+      const felter = url.pathname.endsWith("/felter");
       const guard = postGuard(request, origin, lang);
       if (guard) return guard;
       const auth = await requireUser(request, lang);
@@ -1502,16 +1508,22 @@ async function handle(request: Request): Promise<Response> {
       // Per-user first, and only a user under their own cap feeds the shared
       // flood counter — otherwise a client already parked at 50 could keep
       // hammering and mute the assistant for everyone for a day.
-      const limitHit = tooManyAttempts(`samtale:${auth.user.id}`, SAMTALE_DAILY_CAP, 24 * 60 * 60_000);
+      const key = felter ? "samtale-felter" : "samtale";
+      const limitHit = tooManyAttempts(`${key}:${auth.user.id}`, SAMTALE_DAILY_CAP, 24 * 60 * 60_000);
       if (limitHit) {
         return json({ error: t(lang, "samtaleLimit", { n: SAMTALE_DAILY_CAP }), limit: true }, request, noStore, 429);
       }
-      if (tooManyAttempts("samtale", 2_000, 24 * 60 * 60_000)) {
+      if (tooManyAttempts(key, 2_000, 24 * 60 * 60_000)) {
         return json({ error: t(lang, "tooManyAttempts") }, request, noStore, 429);
       }
-      const turn = await chatTurn(messages, fields);
-      if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
-      return json({ reply: turn.reply, quickReplies: turn.quickReplies, listing: turn.listing, updated: turn.updated }, request, noStore);
+      if (felter) {
+        const turn = await extractTurn(messages, fields);
+        if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
+        return json({ listing: turn.listing, updated: turn.updated }, request, noStore);
+      }
+      const reply = await replyTurn(messages, fields);
+      if (!reply) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
+      return json({ reply }, request, noStore);
     }
 
     const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);

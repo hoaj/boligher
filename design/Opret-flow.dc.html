@@ -74,8 +74,8 @@
 
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
     <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
-      <p class="cap" style="margin-bottom: 6px">To modelkald pr. svar — og hvorfor ikke ét</p>
-      <p class="note">Hvert svar er (1) ét struktureret ekstraktionskald ad præcis den vej ingest-pipelinen har bevist — udbyderens json_schema-dekodning hænger målt på enhver ny prompt+skema-kombination — og (2) ét hurtigt frit tekstkald til selve svaret, hvor samtalens afgrænsning bor. Højst 50 ture pr. bruger pr. dag. Intet gemmes — hverken samtale eller felter — før Udgiv; prikkerne viser ærligt at et svar tager sekunder.</p>
+      <p class="cap" style="margin-bottom: 6px">To modelkald pr. svar — kørt parallelt</p>
+      <p class="note">Hvert svar er (1) ét struktureret ekstraktionskald ad præcis den vej ingest-pipelinen har bevist — udbyderens json_schema-dekodning hænger målt på enhver ny prompt+skema-kombination — og (2) ét hurtigt frit tekstkald til selve svaret, hvor samtalens afgrænsning bor. De to kører PARALLELT: svaret står på skærmen på 3-4 sekunder (målt; i rækkefølge var turen 16), og felterne opdaterer previewet når ekstraktionen lander. Quick-knapper skriver feltet direkte — øjeblikkeligt og uden modelkald. Højst 50 ture pr. bruger pr. dag; intet gemmes før Udgiv.</p>
     </div>
     <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
       <p class="cap" style="margin-bottom: 6px">Når modellen ikke svarer</p>
