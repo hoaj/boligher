@@ -1808,6 +1808,7 @@ const T = {
     modeToChat: "Tilbage til chatten",
     chatNote: "Du chatter med en AI, der forstår almindelig dansk: skriv løst, sammensat eller ufuldstændigt — modellen læser svaret, sætter det på opslaget og spørger efter det vigtigste der mangler. Den skriver aldrig andet end det, du selv har sagt, og \"det ved jeg ikke\" er et gyldigt svar. Knappen øverst skifter til formularen med alt det, samtalen allerede har udfyldt.",
     chatModelDown: "Jeg kunne ikke læse svaret lige nu. Vi fortsætter med faste spørgsmål — eller du kan udfylde felterne selv.",
+    chatFieldsDown: "Felterne kunne ikke opdateres ud fra svaret — ret dem selv i formularen, eller skriv det igen.",
 
     /* --- chatten --- */
     chatOpening: "Hej! Hvad skal du have udlejet — et værelse eller en hel bolig?",
@@ -2094,6 +2095,7 @@ const T = {
     modeToChat: "Back to the chat",
     chatNote: "You are chatting with an AI that understands plain language: write loosely, compound or incomplete — the model reads your answer, puts it on the listing and asks for the most important thing still missing. It never writes anything you did not say yourself, and \"I don't know\" is a valid answer. The button at the top switches to the form with everything the conversation has already filled in.",
     chatModelDown: "I could not read that right now. We continue with fixed questions — or you can fill in the fields yourself.",
+    chatFieldsDown: "The fields could not be updated from that answer — edit them in the form, or write it again.",
 
     chatOpening: "Hi! What are you renting out — a room or a whole home?",
     chatPasteInvite: "Already written an ad? Paste it here — I will read it and fill in the fields in one go.",
@@ -3788,6 +3790,9 @@ function buildQuickItems(q) {
       meSay(item.label);
       pushHistory("user", item.label);
       clearQuicks();
+      // The press writes the field itself; a felter still in flight from an
+      // earlier turn must not land on top and uncheck it.
+      turnSeq++;
       const summary = item.write();
       chatAnswered.add(q.id);
       renderAll();
@@ -3801,7 +3806,7 @@ function buildQuickItems(q) {
     items.push({
       label: t("skip"),
       skip: true,
-      pick: () => { meSay(t("skip")); pushHistory("user", t("skip")); clearQuicks(); q.skipped = true; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
+      pick: () => { meSay(t("skip")); pushHistory("user", t("skip")); clearQuicks(); q.skipped = true; turnSeq++; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
     });
   }
   return items;
@@ -3837,6 +3842,10 @@ function draftSummary() {
 
 async function chatUdkast(text) {
   udkastCalls++;
+  // Any field write that does not come from the pending extraction must
+  // invalidate it — a felter still in flight would otherwise prefill the
+  // PRE-paste reading over the paste's.
+  turnSeq++;
   const thinking = aiSay(t("pasteWorking"));
   const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
   try {
@@ -3927,26 +3936,40 @@ async function handleUserText(text, wasPasted) {
 
 /** One model turn over the whole conversation. "ok" painted a reply; "fail"
     painted the okker bubble and the caller picks the fallback. */
+/* The turn's two halves run in PARALLEL — sequential they were 16 s of
+   typing dots (measured). The reply lands in 2-4 s and is the bubble; the
+   extraction updates the preview when it finishes. turnSeq keeps a slow
+   extraction from writing over a newer turn's form. */
+let turnSeq = 0;
+
+function turnBody() {
+  const { payload } = buildPayload();
+  // No description in the field state: after a paste it holds the whole ad
+  // and the 4000-char lid would cut the JSON mid-string — and the server
+  // never reads it.
+  const { description, ...fieldsPayload } = payload;
+  return JSON.stringify({
+    messages: boundedHistory(),
+    fields: JSON.stringify({ ...fieldsPayload, photos: photoFiles.length + currentPhotoCount }).slice(0, 4000),
+  });
+}
+
+const postJson = (path, body) =>
+  fetch(path, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body });
+
 async function modelTurn() {
   const typing = el("div", "bubble-ai typing");
   typing.append(el("span"), el("span"), el("span"));
   chatLog.append(typing);
   typing.scrollIntoView({ block: "nearest", behavior: motion() });
   chatBusy = true;
+  const turn = ++turnSeq;
+  const body = turnBody();
+  const felterP = postJson("/api/mine/samtale/felter", body)
+    .then(async (res) => ({ status: res.status, data: await readJson(res) }))
+    .catch(() => null);
   try {
-    const { payload } = buildPayload();
-    // No description in the field state: after a paste it holds the whole ad
-    // and the 4000-char lid would cut the JSON mid-string — and the server
-    // never reads it.
-    const { description, ...fieldsPayload } = payload;
-    const res = await fetch("/api/mine/samtale", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        messages: boundedHistory(),
-        fields: JSON.stringify({ ...fieldsPayload, photos: photoFiles.length + currentPhotoCount }).slice(0, 4000),
-      }),
-    });
+    const res = await postJson("/api/mine/samtale", body);
     const data = await readJson(res);
     typing.remove();
     if (res.status === 401) {
@@ -3954,43 +3977,57 @@ async function modelTurn() {
       renderGate();
       return "ok";
     }
-    if (!res.ok || typeof data?.reply !== "string") {
+    if (!res.ok || typeof data?.reply !== "string" || data.reply === "") {
       // The daily 50-turn lid answers with its own sentence and limit: true —
       // that one parks the model for the session; anything else is transient.
       if (res.status === 429 && data?.limit) modelDown = true;
       aiSay(typeof data?.error === "string" ? data.error : t("chatModelDown"), "warn");
+      consumeFelter(felterP, turn, true);
       return "fail";
-    }
-    const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
-    if (data.listing) applyChatListing(data.listing, data.updated);
-    for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
-    renderAll();
-    // The extraction is the half that gathers knowledge; the reply call can
-    // fail on its own, and then the scripted copy confirms and asks instead.
-    if (!data.reply) {
-      const list = draftSummary();
-      askNext(list ? t("chatSet", { list }) : undefined);
-      return "ok";
     }
     aiSay(data.reply);
     pushHistory("assistant", data.reply);
-    const quicks = Array.isArray(data.quickReplies)
-      ? data.quickReplies.filter((label) => typeof label === "string" && label.trim() !== "").slice(0, 4)
-      : [];
-    if (quicks.length) showModelQuicks(quicks);
+    consumeFelter(felterP, turn, false);
     return "ok";
   } catch {
     typing.remove();
     aiSay(t("chatModelDown"), "warn");
+    consumeFelter(felterP, turn, true);
     return "fail";
   } finally {
     chatBusy = false;
   }
 }
 
-/** The model's own suggested answers: pressing one just says it. */
-function showModelQuicks(labels) {
-  showQuicks(labels.map((label) => ({ label, pick: () => handleUserText(label, false) })));
+/* The extraction landing, whenever it lands. quiet = the reply half already
+   failed and painted its own notice — the fields still apply silently, but
+   no second bubble and no quicks on top of the fallback's. */
+async function consumeFelter(felterP, turn, quiet) {
+  const result = await felterP;
+  if (turn !== turnSeq) return;
+  if (result?.status === 401) return;
+  const data = result?.data;
+  if (data?.limit) modelDown = true;
+  // A rejected fetch (network drop mid-flight) lands here too — the reply
+  // already promised the values, so silence would be a lie.
+  if (!result || !data?.listing) {
+    if (!quiet) aiSay(t("chatFieldsDown"), "warn");
+    return;
+  }
+  const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
+  applyChatListing(data.listing, data.updated);
+  for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
+  renderAll();
+  // The next question's quick answers are the SCRIPTED queue's own — a
+  // button press writes the field directly and costs no model call. Only
+  // when the reader is not already mid-answer.
+  if (!quiet && !quickBox && chatText.value === "") {
+    const q = QUESTIONS.find((question) => !question.skipped && !question.done());
+    if (q) {
+      currentQ = q;
+      showQuicks(buildQuickItems(q));
+    }
+  }
 }
 
 /**
@@ -4078,11 +4115,10 @@ function pickOpening(label, value) {
   renderRecordType();
   chatAnswered.add("record");
   renderAll();
-  if (modelDown) {
-    askNext(t("chatSet", { list: label }));
-    return;
-  }
-  modelTurn().then((outcome) => { if (outcome !== "ok") askNext(); });
+  // A button press between two enum values carries no prose for the model to
+  // read — the scripted queue answers instantly and for free; the model
+  // enters with the first typed message.
+  askNext(t("chatSet", { list: label }));
 }
 
 function startChat() {

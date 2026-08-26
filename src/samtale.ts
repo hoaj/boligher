@@ -18,15 +18,21 @@ import { describe } from "./runner";
  *   2. the reply — a plain text completion (2-3 s measured), no schema at
  *      all, which is also where the conversation's scope lock lives.
  *
- * The scripted question queue in public/opret.html is the fallback when this
- * returns null — the page must work with no model at all.
+ * The two calls are SEPARATE endpoints the page fires in PARALLEL: run in
+ * sequence a turn took 16 s of typing dots (measured), because the reply
+ * waited for the extraction it barely needs. The reply confirms what the
+ * newest message itself states and lands in 2-4 s; the extraction updates
+ * the preview when it finishes. The cost is a sliver of drift — the reply
+ * can confirm a value the extraction then fails to parse — which the preview
+ * makes visible and the form makes correctable.
+ *
+ * The scripted question queue in public/opret.html is the fallback when
+ * either returns null — the page must work with no model at all.
  */
 
 export type ChatMessage = { role: "user" | "assistant"; text: string };
 
-export type ChatTurnResult = {
-  reply: string;
-  quickReplies: string[];
+export type ExtractResult = {
   listing: Draft;
   /** Payload keys this turn newly read or changed — the page clears its
    *  hand-edit protection for exactly these, so a correction spoken in the
@@ -59,7 +65,7 @@ AFGRÆNSNING — ufravigelig:
 SVARET:
 - Kort og venligt, på udlejerens eget sprog (dansk som udgangspunkt). Kun selve beskeden — ingen overskrifter eller lister.
 - Bekræft først med værdierne hvad der netop er sat eller rettet; blev intet aflæst, så sig det ærligt.
-- Stil så ÉT spørgsmål — det du får udpeget — og nævn i én bisætning hvorfor det hjælper lejernes filtre. Fotos tilføjes med knappen "Tilføj fotos" i previewet.
+- Stil så ÉT spørgsmål — det du får udpeget — og nævn i én bisætning hvorfor det hjælper lejernes filtre. Kun hvis spørgsmålet handler om fotos: henvis til knappen "Tilføj fotos" i previewet.
 - "Det ved jeg ikke" er et gyldigt svar, og mangler intet vigtigt: sig at opslaget ser klart ud og at udlejeren kan trykke Udgiv — alt kan rettes bagefter fra Konto.`;
 
 type FieldsNow = Record<string, unknown>;
@@ -75,26 +81,27 @@ function parseFields(fields: string): FieldsNow {
 
 /** The vigtige order the tjekliste carries, so the asked question and the
  *  page's own priorities never disagree. */
+/** null draft = the reply call judging from the form's stand alone — the
+ *  extraction runs beside it and has not answered yet. */
 const MISSING: Array<{
   label: string;
-  has: (d: Draft, f: FieldsNow) => boolean;
-  quicks?: string[];
+  has: (d: Draft | null, f: FieldsNow) => boolean;
 }> = [
-  { label: "om der udlejes et værelse eller en hel bolig", has: (d, f) => Boolean(d.record_type ?? f.record_type), quicks: ["Et værelse", "En hel bolig"] },
-  { label: "boligformen", has: (d, f) => d.derived.dwelling !== "unknown" || Boolean(f.dwelling), quicks: ["Lejlighed", "Hus", "Anneks", "Kollektiv", "Kollegium"] },
-  { label: "området", has: (d, f) => Boolean(d.neighborhood ?? f.neighborhood) },
+  { label: "om der udlejes et værelse eller en hel bolig", has: (d, f) => Boolean(d?.record_type ?? f.record_type) },
+  { label: "boligformen", has: (d, f) => (d !== null && d.derived.dwelling !== "unknown") || Boolean(f.dwelling) },
+  { label: "området", has: (d, f) => Boolean(d?.neighborhood ?? f.neighborhood) },
   {
     label: "størrelsen i kvm",
     has: (d, f) => {
-      const room = (d.record_type ?? f.record_type) !== "home_offer";
-      return room ? d.room_sqm !== null || f.room_sqm != null : d.home_sqm !== null || f.home_sqm != null;
+      const room = (d?.record_type ?? f.record_type) !== "home_offer";
+      return room ? d?.room_sqm != null || f.room_sqm != null : d?.home_sqm != null || f.home_sqm != null;
     },
   },
-  { label: "den månedlige husleje", has: (d, f) => d.rent.dkk !== null || f.rent_dkk != null },
-  { label: "hvornår der er indflytning", has: (d, f) => Boolean(d.available_from ?? f.available_from) },
-  { label: "lejeperioden", has: (d, f) => d.tenancy.term !== "unknown" || Boolean(f.tenancy_term), quicks: ["Ubegrænset", "Tidsbegrænset", "Det ved jeg ikke"] },
+  { label: "den månedlige husleje", has: (d, f) => d?.rent.dkk != null || f.rent_dkk != null },
+  { label: "hvornår der er indflytning", has: (d, f) => Boolean(d?.available_from ?? f.available_from) },
+  { label: "lejeperioden", has: (d, f) => (d !== null && d.tenancy.term !== "unknown") || Boolean(f.tenancy_term) },
   { label: "fotos", has: (_d, f) => typeof f.photos === "number" && f.photos > 0 },
-  { label: "kontakt (mail eller telefon)", has: (d, f) => Boolean(d.contact_email ?? d.contact_phone ?? f.contact_email ?? f.contact_phone) },
+  { label: "kontakt (mail eller telefon)", has: (d, f) => Boolean(d?.contact_email ?? d?.contact_phone ?? f.contact_email ?? f.contact_phone) },
 ];
 
 /**
@@ -151,11 +158,9 @@ function newlyRead(d: Draft, f: FieldsNow): { labels: string[]; keys: string[] }
  * cheap. ./llm is imported lazily like draftFromText — it exits without
  * DEEPINFRA_API_KEY, and a web container without the key must still boot.
  */
-export async function chatTurn(messages: ChatMessage[], fields: string): Promise<ChatTurnResult | null> {
+export async function extractTurn(messages: ChatMessage[], fields: string): Promise<ExtractResult | null> {
   try {
     if (!process.env.DEEPINFRA_API_KEY) throw new Error("Missing DEEPINFRA_API_KEY");
-    const { model } = await import("./llm");
-    const today = new Date().toISOString().slice(0, 10);
     // The transcript rides the proven extraction path as the "post text":
     // udkast already read exactly this content correctly in live testing,
     // corrections included, while every bespoke chat prompt stalled (see the
@@ -170,7 +175,14 @@ export async function chatTurn(messages: ChatMessage[], fields: string): Promise
     // assistant's own "er det en lejlighed, et hus …?" must not become a
     // stated boligform.
     const userText = messages.filter((m) => m.role === "user").map((m) => m.text).join("\n\n");
-    const draft = await draftFromText(extractionText, userText);
+    // Short lid + ONE retry, against measurement: the transcript-shaped text
+    // makes the provider's constrained decoding BIMODAL — the same call ran
+    // 10.7 s and then hung past 120 s back to back (2026-08-26). A hung
+    // attempt never finishes, so waiting 45 s buys nothing; a fresh attempt
+    // usually lands in the fast mode. Worst case ≈ 45 s total, and the reply
+    // half is already on screen while this runs.
+    const draft = (await draftFromText(extractionText, userText, 20_000))
+      ?? (await draftFromText(extractionText, userText, 25_000));
     if (!draft) return null;
 
     // Two claims observed live before the guards: a CPR verdict no user
@@ -196,39 +208,50 @@ export async function chatTurn(messages: ChatMessage[], fields: string): Promise
 
     const fieldsNow = parseFields(fields);
     draft.record_type = resolveRecordType(draft.record_type, fieldsNow.record_type, messages[messages.length - 1]?.text ?? "");
-    const missing = MISSING.filter((item) => !item.has(draft, fieldsNow));
-    const next = missing[0] ?? null;
-    const { labels: got, keys: updated } = newlyRead(draft, fieldsNow);
-    const lastMessage = messages[messages.length - 1]?.text ?? "";
-
-    // The reply is its own fast call; if it fails, an empty reply tells the
-    // page to confirm with its own scripted copy instead. The listing —
-    // the half that gathers knowledge — is already safe.
-    let reply = "";
-    try {
-      const result = await generateText({
-        model,
-        system: REPLY_SYSTEM_PROMPT,
-        prompt: [
-          `I dag er ${today}.`,
-          `Udlejerens seneste besked: "${lastMessage.slice(0, 600)}"`,
-          `Netop aflæst af beskeden: ${got.length ? got.join(", ") : "ingenting"}`,
-          missing.length
-            ? `Opslaget mangler stadig: ${missing.map((m) => m.label).join(", ")}.`
-            : "Opslaget mangler ikke flere vigtige oplysninger.",
-          next ? `Stil dit ene spørgsmål om ${next.label}.` : "Sig at opslaget ser klart ud, og at der kan trykkes Udgiv.",
-          "Skriv kun selve svarbeskeden.",
-        ].join("\n"),
-        abortSignal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
-      });
-      reply = result.text.trim().slice(0, 800);
-    } catch (error) {
-      console.error(`[samtale-svar] ${describe(error)}`);
-    }
-
-    return { reply, quickReplies: next?.quicks ?? [], listing: draft, updated };
+    const { keys: updated } = newlyRead(draft, fieldsNow);
+    return { listing: draft, updated };
   } catch (error) {
     console.error(`[samtale] ${describe(error)}`);
+    return null;
+  }
+}
+
+/**
+ * The fast half: confirm what the newest message itself states, deflect
+ * anything off-topic, ask for the most important thing still missing. It
+ * runs BESIDE the extraction, so it judges from the newest message and the
+ * form's stand alone — "assume the message's values will be applied" is
+ * what keeps it honest while the extraction is still reading.
+ */
+export async function replyTurn(messages: ChatMessage[], fields: string): Promise<string | null> {
+  try {
+    if (!process.env.DEEPINFRA_API_KEY) throw new Error("Missing DEEPINFRA_API_KEY");
+    const { model } = await import("./llm");
+    const today = new Date().toISOString().slice(0, 10);
+    const fieldsNow = parseFields(fields);
+    const missing = MISSING.filter((item) => !item.has(null, fieldsNow));
+    const lastMessage = messages[messages.length - 1]?.text ?? "";
+    const result = await generateText({
+      model,
+      system: REPLY_SYSTEM_PROMPT,
+      prompt: [
+        `I dag er ${today}.`,
+        `Udlejerens seneste besked: "${lastMessage.slice(0, 600)}"`,
+        `Boligoplysningerne i beskeden bliver sat på opslaget — bekræft dem med deres værdier; indeholder beskeden ingen, så sig det ærligt.`,
+        missing.length
+          ? `Opslaget mangler stadig: ${missing.map((m) => m.label).join(", ")}.`
+          : "Opslaget mangler ikke flere vigtige oplysninger.",
+        missing.length
+          ? "Stil dit ene spørgsmål om det vigtigste af de manglende felter, som den seneste besked IKKE selv besvarer."
+          : "Sig at opslaget ser klart ud, og at der kan trykkes Udgiv.",
+        "Skriv kun selve svarbeskeden.",
+      ].join("\n"),
+      abortSignal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+    });
+    const reply = result.text.trim().slice(0, 800);
+    return reply === "" ? null : reply;
+  } catch (error) {
+    console.error(`[samtale-svar] ${describe(error)}`);
     return null;
   }
 }

@@ -182,6 +182,15 @@ the opret chat (`src/samtale.ts`) is TWO calls: extraction rides
 is a plain `generateText`. A new structured need should reuse the proven pair
 or be probed with a timed script before it ships.
 
+Even the proven pair is BIMODAL on transcript-shaped text: the same
+extraction call ran 10.7 s and then hung past 120 s back to back (measured
+2026-08-26). A hung attempt never finishes, so a long timeout buys nothing —
+the chat's extraction uses a 20 s lid plus ONE 25 s retry instead
+(`extractTurn`), which converts hangs into ~30 s successes. The two chat
+calls also run in PARALLEL from the page: sequential they were 16 s of
+typing dots; parallel the reply lands in 2.7-3.9 s and the extraction
+updates the preview when it arrives.
+
 **Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
 is a hex unix expiry). Hotlinking is not an option; images are downloaded during
 ingestion and content-addressed in the bucket.
