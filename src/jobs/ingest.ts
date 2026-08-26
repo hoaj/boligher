@@ -348,14 +348,13 @@ async function main(runStarted: Date): Promise<void> {
   const dailyJobs = hour === DAILY_JOBS_UTC_HOUR;
   console.log(`[daily] ${dailyJobs ? "running" : "skipped"} — hour ${hour} UTC, gate at ${DAILY_JOBS_UTC_HOUR}`);
   if (dailyJobs) {
-    // Agent digests and stale-listing warnings, right after extraction so the
-    // night's new listings go out while they are hours old. Isolated like the
-    // usage block above: Resend being down is not a reason to fail an ingest
-    // that already stored posts.
+    // Agent digests, right after extraction so the night's new listings go out
+    // while they are hours old. Isolated like the usage block above: Resend
+    // being down is not a reason to fail an ingest that already stored posts.
     try {
       const notify = await runNotify();
       console.log(
-        `[notify] ${notify.digests} digests, ${notify.warnings} stale warnings` +
+        `[notify] ${notify.digests} digests` +
           (notify.failed ? `, ${notify.failed} failed` : ""),
       );
     } catch (error) {

@@ -309,8 +309,9 @@ const ROOMS_BUCKET = `(CASE
  * time and quietly kept stale rooms on the front page forever.
  *
  * Manual listings are exempt: a landlord's post lives until deactivated —
- * their "ledig fra" is a move-in date, not a deadline. isFresh() still
- * applies; Forny is their bump, and the stale mail warns before it lapses.
+ * their "ledig fra" is a move-in date, not a deadline. isFresh() exempts them
+ * too, so between the two of them nothing but `ul.status` ends a landlord's
+ * listing.
  */
 const notExpired = (alias: string) =>
   `(${alias}.source = 'manual' OR ${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
@@ -324,14 +325,23 @@ const PUBLIC_GATE = "(l.source = 'facebook' OR ul.status = 'live')";
 
 /**
  * Freshness belongs to the cluster, not the canonical post: a repost or a bump
- * arrives as a new row in the same listing_group, so "any copy under two weeks
+ * arrives as a new row in the same listing_group, so "any copy under a week
  * old" is what restarts the clock. Computed in the query for the same reason
  * expiry is — a stored verdict would freeze while the calendar moved on.
+ *
+ * Manual listings are exempt, and this is the ONE place that says so, because
+ * every gate on the site composes this function. A landlord's listing leaves
+ * when the landlord deactivates it — `ul.status` in PUBLIC_GATE is the whole
+ * of its lifetime — and at no other time. It used to lapse on this clock with
+ * Forny as the bump; that expiry was removed on request 2026-08-26 along with
+ * the renewal prompt and the "your listing is hidden" mail it needed.
+ * pruneStaleImages() carries the matching source gate, or the exemption would
+ * be undone a week later by a photo delete.
  */
 const isFresh = (alias: string) =>
-  `EXISTS (SELECT 1 FROM posts fp
+  `(${alias}.source = 'manual' OR EXISTS (SELECT 1 FROM posts fp
      WHERE fp.listing_group = ${alias}.listing_group
-       AND fp.posted_at >= current_date - ${FRESH_DAYS})`;
+       AND fp.posted_at >= current_date - ${FRESH_DAYS}))`;
 
 /**
  * A listing whose posts Facebook no longer serves. Deliberately the same shape

@@ -5,13 +5,11 @@ import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
 import { parseFilters, queryListings, type Filters } from "../web/query";
-import { FRESH_DAYS } from "../config";
 
 /**
- * The nightly mail step: agent digests first, then stale-listing warnings.
- * Runs inside ingest (between extraction and the usage reading, in its own
- * try/catch — mail being down must never fail a run that already stored
- * posts) and standalone via `bun run notify`.
+ * The nightly mail step: agent digests. Runs inside ingest (between extraction
+ * and the usage reading, in its own try/catch — mail being down must never
+ * fail a run that already stored posts) and standalone via `bun run notify`.
  */
 
 /** How many listings a digest prints; the rest collapse to one "…og N mere" link. */
@@ -435,78 +433,25 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
   return { sent, failed };
 }
 
-interface StaleRow {
-  id: string;
-  title: string | null;
-  email: string;
-  lang: Lang | null;
-}
-
 /**
- * A live manual listing older than the 14-day freshness window has silently
- * dropped off the site; its owner gets exactly one warning per staleness.
- * `stale_warned_at < p.posted_at` re-arms the mail after a Forny (which moves
- * posted_at forward), so the next lapse warns again.
+ * The stale-listing warning used to live here: a live manual listing older than
+ * FRESH_DAYS had silently dropped off the site, and its owner got one mail
+ * telling them to press Forny. Removed 2026-08-26 with the expiry it warned
+ * about — a landlord's listing now runs until they deactivate it, so the mail
+ * had no subject left and would have told every landlord weekly that a listing
+ * on the front page was not on the front page. `user_listings.stale_warned_at`
+ * is left in place: dropping a column is not worth a migration, and nothing
+ * reads it.
  */
-async function runStaleWarnings(): Promise<{ sent: number; failed: number }> {
-  const rows = await sql<StaleRow[]>`
-    SELECT ul.listing_group AS id, l.derived->>'title' AS title, u.email, u.lang
-    FROM user_listings ul
-    JOIN posts p ON p.legacy_id = ul.listing_group
-    JOIN users u ON u.id = ul.user_id
-    LEFT JOIN listings l ON l.listing_group = ul.listing_group
-    WHERE ul.status = 'live'
-      AND p.source = 'manual'
-      -- Same midnight boundary as isFresh() in query.ts — now()-based drift
-      -- would mail "vises ikke længere" while the listing is still visible
-      -- until midnight. ::int disambiguates date - $n to date - integer.
-      AND p.posted_at < current_date - ${FRESH_DAYS}::int
-      AND (ul.stale_warned_at IS NULL OR ul.stale_warned_at < p.posted_at)
-      AND u.email_verified AND u.email IS NOT NULL`;
-
-  let sent = 0;
-  let failed = 0;
-  for (const row of rows) {
-    try {
-      const lang = row.lang ?? "da";
-      const title = row.title ?? t(lang, "staleMailTitleFallback");
-      const kontoUrl = `${PUBLIC_ORIGIN}/konto`;
-      const account = t(lang, "myAccount");
-      await sendMail({
-        to: row.email,
-        subject: t(lang, "staleMailSubject", { title }),
-        html:
-          `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
-          `<p>${t(lang, "staleMailLine", { title: escapeHtml(title) })} ` +
-          `${t(lang, "staleMailFix", { account: `<a href="${escapeHtml(kontoUrl)}">${account}</a>` })}</p></div>`,
-        text:
-          `${t(lang, "staleMailLine", { title })} ` +
-          `${t(lang, "staleMailFix", { account })}: ${kontoUrl}\n`,
-      });
-      // updated_at rides along: dataVersion() reads max(updated_at) and
-      // Postgres does not auto-touch it.
-      await sql`
-        UPDATE user_listings SET stale_warned_at = now(), updated_at = now()
-        WHERE listing_group = ${row.id}`;
-      sent += 1;
-    } catch (error) {
-      failed += 1;
-      console.error(`[notify] stale warning ${row.id}: ${describe(error)}`);
-    }
-  }
-  return { sent, failed };
-}
-
-export async function runNotify(): Promise<{ digests: number; warnings: number; failed: number }> {
+export async function runNotify(): Promise<{ digests: number; failed: number }> {
   const digests = await runDigests();
-  const warnings = await runStaleWarnings();
-  return { digests: digests.sent, warnings: warnings.sent, failed: digests.failed + warnings.failed };
+  return { digests: digests.sent, failed: digests.failed };
 }
 
 // Standalone entry — the ingest imports runNotify() and must not re-run it here.
 if (import.meta.main) {
   await migrate();
-  const { digests, warnings, failed } = await runNotify();
-  console.log(`\n${digests} digests, ${warnings} stale warnings, ${failed} failed`);
-  process.exit(failed > 0 && digests + warnings === 0 ? 1 : 0);
+  const { digests, failed } = await runNotify();
+  console.log(`\n${digests} digests, ${failed} failed`);
+  process.exit(failed > 0 && digests === 0 ? 1 : 0);
 }

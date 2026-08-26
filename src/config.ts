@@ -109,13 +109,24 @@ export const ACTOR_USD_PER_RUN = 0.001;
 export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "danbolig.dk", "findroommate.dk", "grenesrental.com"];
 
 /**
- * Days without posting activity before a listing leaves the default view —
- * and before its photos are deleted from the bucket. The web's isFresh() and
- * the worker's pruneStaleImages() must read the same number: pruning on a
- * shorter clock strips photos off listings still on the front page, a longer
- * one just pays storage for cards nobody sees by default.
+ * Days without posting activity before a SCRAPED listing leaves the default
+ * view — and before its photos are deleted from the bucket. The web's
+ * isFresh() and the worker's pruneStaleImages() must read the same number:
+ * pruning on a shorter clock strips photos off listings still on the front
+ * page, a longer one just pays storage for cards nobody sees by default.
+ *
+ * A week since 2026-08-26, down from a fortnight. Measured on the day: it took
+ * the default view from 495 lejemål to 301, and with the deleted-post check
+ * running the visible set is fresher than the bigger number ever was — a
+ * quarter of the fortnight's tail had already been taken down on Facebook.
+ * A repost or bump restarts the clock, so a home that is still being offered
+ * keeps its place.
+ *
+ * It does NOT apply to a landlord's own listing. Those leave when the landlord
+ * deactivates them and at no other time — see isFresh() in web/query.ts and
+ * the source gate in pruneStaleImages().
  */
-export const FRESH_DAYS = 14;
+export const FRESH_DAYS = 7;
 
 /**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a

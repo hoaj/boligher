@@ -3377,10 +3377,10 @@ const T = {
     listingOne: "{n} lejemål",
     listingMany: "{n} lejemål",
     summaryLoading: "indlæser…",
-    summaryMatch: "{count} fra de sidste 2 uger",
-    summaryFirst: "viser de første {n} lejemål fra de sidste 2 uger",
-    summaryShown: "{count} vist fra de sidste 2 uger",
-    summaryOfTotal: "{count} af {total} vist fra de sidste 2 uger",
+    summaryMatch: "{count} fra den seneste uge",
+    summaryFirst: "viser de første {n} lejemål fra den seneste uge",
+    summaryShown: "{count} vist fra den seneste uge",
+    summaryOfTotal: "{count} af {total} vist fra den seneste uge",
     summaryMoreFailed: "kunne ikke hente flere lejemål",
     summaryLoadFailed: "kunne ikke hente lejemål",
     applyChart: "Vis prisudvikling",
@@ -3485,7 +3485,7 @@ const T = {
     onePointBody: "{when}: {avg} i gennemsnit, ud af {basis}. Vælg en længere periode for at se en udvikling.",
     tipAverage: "Gennemsnit",
     chartRead: "{when}: gennemsnit {avg}, {count}.",
-    noteBeyondList: "Kurven ser længere tilbage end listen. Den tæller også lejemål, der er udløbet eller faldet ud af de sidste 2 uger.",
+    noteBeyondList: "Kurven ser længere tilbage end listen. Den tæller også lejemål, der er udløbet eller faldet ud af den seneste uge.",
     noteExpired: "Kurven tæller også lejemål, der er udløbet, og som listen derfor ikke viser.",
     noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
     tableCaption: "Husleje: gennemsnit pr. periode",
@@ -3742,10 +3742,10 @@ const T = {
     listingOne: "{n} listing",
     listingMany: "{n} listings",
     summaryLoading: "loading…",
-    summaryMatch: "{count} in the last 2 weeks",
-    summaryFirst: "showing the first {n} listings from the last 2 weeks",
-    summaryShown: "{count} shown from the last 2 weeks",
-    summaryOfTotal: "{count} of {total} shown from the last 2 weeks",
+    summaryMatch: "{count} in the last week",
+    summaryFirst: "showing the first {n} listings from the last week",
+    summaryShown: "{count} shown from the last week",
+    summaryOfTotal: "{count} of {total} shown from the last week",
     summaryMoreFailed: "could not load more listings",
     summaryLoadFailed: "could not load listings",
     applyChart: "Show price trend",
@@ -3847,7 +3847,7 @@ const T = {
     onePointBody: "{when}: {avg} on average, out of {basis}. Choose a longer period to see a trend.",
     tipAverage: "Average",
     chartRead: "{when}: average {avg}, {count}.",
-    noteBeyondList: "The curve reaches further back than the list. It also counts listings that have expired or dropped out of the last 2 weeks.",
+    noteBeyondList: "The curve reaches further back than the list. It also counts listings that have expired or dropped out of the last week.",
     noteExpired: "The curve also counts listings that have expired and that the list therefore does not show.",
     noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
     tableCaption: "Rent: average per period",
@@ -5423,7 +5423,7 @@ function card(listing) {
     if (from) timing.append(dot(), el("span", "from", t("cardAvailable", { date: from })));
   }
   // Last activity, not first listing: a repost restarts the clock, and the
-  // default view hides anything without activity for two weeks — the age
+  // default view hides anything without activity for a week — the age
   // printed here has to be the stamp that filter reads.
   const at = listing.lastPostedAt ?? listing.listedAt ?? listing.postedAt;
   const age = ageText(at);
@@ -5639,7 +5639,7 @@ function paintSummary() {
   renderApply();
   // The curve counts a DIFFERENT set from the list: rows that state a rent,
   // over the chosen period, expired opslag included — none of which "X lejemål
-  // de sidste 2 uger" names. The wider claim is only made when it is true, and
+  // den seneste uge" names. The wider claim is only made when it is true, and
   // a period holding no price at all is left to the card's own notice rather
   // than answered with "0 lejemål med pris".
   if (chartView) {
@@ -5654,7 +5654,7 @@ function paintSummary() {
     summary.textContent = t("summaryLoading");
     return;
   }
-  // The site only reaches two weeks back, and a bare count reads as the whole
+  // The site only reaches a week back, and a bare count reads as the whole
   // market — so every line below carries the window, rather than a shared
   // suffix glued on: the two languages do not put it in the same place.
   // matchCount counts the rows these filters match. Paging is not the reader's
@@ -6716,8 +6716,15 @@ const quantile = (sorted, p) => {
   return Math.round(sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo));
 };
 
-/** Whether the drawn period reaches past the two weeks the list can show. */
-const beyondList = () => (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > 14;
+/**
+ * Whether the drawn period reaches past the week the list can show.
+ * Mirrors FRESH_DAYS in src/config.ts — this page has no import, so the two
+ * have to be moved together. Left at 14 it would print "the curve also counts
+ * expired opslag" on the 14- and 30-day presets, which now DO reach past the
+ * list, understating the chart's own basis.
+ */
+const LIST_DAYS = 7;
+const beyondList = () => (Date.parse(chartToday()) - Date.parse(series.from)) / DAY > LIST_DAYS;
 
 /** What one point covers, as a noun the captions can take. */
 const bucketNoun = () =>
@@ -7096,7 +7103,7 @@ function renderChart() {
   });
 
   // The chart's own basis, which is not the count above the grid: that one is
-  // the list's, and the list stops at two weeks. Whether the curve reaches past
+  // the list's, and the list stops at a week. Whether the curve reaches past
   // that window is a property of the chosen period — the default week does not —
   // so the wider claim is only made when it is true. The count itself now stands
   // in Datagrundlag, with the period it covers beside it.

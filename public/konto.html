@@ -897,20 +897,16 @@ const T = {
     statusFlagged: "Til gennemsyn",
     statusRejected: "Afvist",
     statusDeactivated: "Skjult af dig",
-    statusStale: "Skal fornys",
     noTitle: "(uden overskrift)",
-    metaRenewed: "fornyet {when}",
+    metaRenewed: "rykket op {when}",
     metaSent: "sendt {when}",
     metaUpdated: "opdateret {when}",
-    listingExpiresIn: "Forsvinder om {days}, hvis du ikke fornyer. Vi sender en påmindelse først.",
-    daysLeft: "{n} dage",
-    listingExpiresSoon: "Forsvinder snart, hvis du ikke fornyer. Vi sender en påmindelse først.",
-    staleHint: "Lejemålet står ikke længere på forsiden. Tryk Forny, så kommer det frem igen.",
+    liveHint: "Lejemålet står på forsiden, indtil du skjuler det. Tryk Ryk op, så kommer det øverst igen.",
     flaggedHint: "Et menneske kigger på det, inden det bliver synligt. Du får besked, som regel samme dag.",
     rejectedHint: "Afvist efter kontrol. Kontakt boligher, hvis det er en fejl.",
     deactivatedHint: "Kun du kan se det. Tryk Vis igen, når det skal frem.",
     edit: "Ret",
-    renew: "Forny",
+    renew: "Ryk op",
     deactivate: "Skjul",
     activate: "Vis igen",
     confirmDeleteListingTitle: "Slet lejemålet permanent?",
@@ -1083,20 +1079,16 @@ const T = {
     statusFlagged: "In review",
     statusRejected: "Rejected",
     statusDeactivated: "Hidden by you",
-    statusStale: "Needs renewing",
     noTitle: "(no headline)",
-    metaRenewed: "renewed {when}",
+    metaRenewed: "bumped {when}",
     metaSent: "sent {when}",
     metaUpdated: "updated {when}",
-    listingExpiresIn: "Disappears in {days} unless you renew it. We send a reminder first.",
-    daysLeft: "{n} days",
-    listingExpiresSoon: "Disappears soon unless you renew it. We send a reminder first.",
-    staleHint: "The listing no longer shows on the front page. Press Renew and it comes back.",
+    liveHint: "The listing stays on the front page until you hide it. Press Bump to move it back to the top.",
     flaggedHint: "A human looks at it before it goes live. You hear from us, usually the same day.",
     rejectedHint: "Rejected after review. Contact boligher if that is a mistake.",
     deactivatedHint: "Only you can see it. Press Show again when it should come back.",
     edit: "Edit",
-    renew: "Renew",
+    renew: "Bump",
     deactivate: "Hide",
     activate: "Show again",
     confirmDeleteListingTitle: "Delete the listing for good?",
@@ -1193,8 +1185,6 @@ function shortDate(value) {
 }
 
 const DAY = 86_400_000;
-/** Same clock as isFresh() in src/web/query.ts: no activity for 14 days hides a listing. */
-const FRESH_DAYS = 14;
 
 /** "for 4 dage siden" in the reader's own language, from a full timestamp. */
 function relTime(value) {
@@ -2167,15 +2157,10 @@ const LISTING_STATUS = {
 function listingItem(listing, reload) {
   // "Skjult — forny" is computed, not stored: the 14-day clock ticks against
   // today, and a stored verdict would freeze at write time. Compare against
-  // UTC midnight, not Date.now(): isFresh() cuts at current_date - 14 in the
-  // database's UTC day, and a rolling-hours clock would call a listing hidden
-  // (or visible) hours before the server does.
-  const at = Date.parse(listing.lastPostedAt ?? "");
-  const now = new Date();
-  const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const cutoff = utcMidnight - FRESH_DAYS * DAY;
-  const stale = listing.status === "live" && Number.isFinite(at) && at < cutoff;
-  const daysLeft = Number.isFinite(at) ? Math.max(0, Math.floor((at - cutoff) / DAY)) : null;
+  // No freshness clock here any more: isFresh() exempts manual listings, so a
+  // landlord's listing runs until they hide it. This used to mirror the
+  // server's 14-day cutoff and paint a "Skal fornys" warning; keeping it would
+  // warn about a listing that is on the front page.
 
   const item = el("div", `item${listing.status === "deactivated" ? " off" : ""}`);
   const top = el("div", "item-top");
@@ -2198,8 +2183,7 @@ function listingItem(listing, reload) {
 
   const main = el("div", "item-main");
   const known = LISTING_STATUS[listing.status];
-  if (stale) main.append(pill("pill warn", "clock", t("statusStale")));
-  else if (known) main.append(pill(known.cls, known.icon, t(known.label)));
+  if (known) main.append(pill(known.cls, known.icon, t(known.label)));
   else main.append(pill("pill", null, listing.status));
 
   main.append(el("span", "item-title", listing.title || t("noTitle")));
@@ -2286,17 +2270,8 @@ function listingItem(listing, reload) {
     box.append(icon(iconName, "sm"), line);
     return box;
   };
-  if (stale) item.append(foot("warn", "clock", t("staleHint")));
-  else if (listing.status === "live" && daysLeft !== null) {
-    if (daysLeft > 1) {
-      // The remaining days are what the line is about, so they carry the
-      // weight. The split follows {days} rather than the rendered number, so
-      // each language keeps its own word order and its own plural.
-      const [lead, tail] = t("listingExpiresIn").split("{days}");
-      const span = el("strong", null, t("daysLeft", { n: nf.format(daysLeft) }));
-      item.append(foot("warn", "clock", lead, span, tail));
-    } else item.append(foot("warn", "clock", t("listingExpiresSoon")));
-  } else if (listing.status === "flagged") item.append(foot(null, "info", t("flaggedHint")));
+  if (listing.status === "live") item.append(foot(null, "info", t("liveHint")));
+  else if (listing.status === "flagged") item.append(foot(null, "info", t("flaggedHint")));
   else if (listing.status === "rejected") item.append(foot("bad", "info", t("rejectedHint")));
   else if (listing.status === "deactivated") item.append(foot(null, "info", t("deactivatedHint")));
 
