@@ -483,14 +483,24 @@ counts deleted copies too: a post that was taken down was still activity on the
 day it went up, and the card's "x dage siden", the newest sort and `isFresh()`
 must read one clock.
 
-The cadence is two bands, because deletion is front-loaded: posts under 3 days
-old are re-checked every 6 hours, the rest every 24, 120 per ingest cycle. That
-is ~1,490 probes a day against a capacity of 1,920 (16 cycles × 120) over ~875
-posts in visible clusters. Tune from the `[links]` line, which prints what each
-run found. It rides the ingest cron rather than taking its own — Railway's
-per-service cron config is the one thing here that has silently applied nothing
-— and it sits OUTSIDE the `dailyJobs` gate, or one batch a day would never
-drain the queue.
+**One cadence band, and the queue is scope-gated.** Every post is re-checked
+once a day, 80 per ingest cycle: ~875 probes a day against a capacity of 1,280
+(16 cycles × 80). Two numbers there were each got wrong once and are worth not
+re-deriving. The queue MUST filter `l.in_scope` — joining `listings` alone
+still leaves 1851 posts in the 14-day window, because out-of-scope clusters are
+more than half of it, and they are never shown so their liveness changes
+nothing. And the checker sits OUTSIDE the `dailyJobs` gate: no post is checked
+more than once a day, but one batch a day would never drain 875, and 16 small
+batches keep each run two minutes long instead of half an hour. It rides the
+ingest cron rather than taking its own, because Railway's per-service cron
+config is the one thing here that has silently applied nothing.
+
+An earlier draft had a second band — posts under 3 days old re-checked every 6
+hours, since deletion is front-loaded (12% go within a day). Removed on request
+2026-08-26, and the reasoning holds without the request: it bought hours of
+freshness on cards that already carry a date, at four times the traffic against
+an endpoint we would rather stay welcome at. Tune from the `[links]` line,
+which prints what each run found.
 
 **The rent and size readouts are `type="text"`, deliberately.** They print the
 grouped Danish figure ("8.500"), and `input[type=number]` refuses to hold a

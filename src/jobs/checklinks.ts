@@ -47,22 +47,25 @@ const TIMEOUT_MS = 20_000;
 const GAP_MS = 1_500;
 
 /**
- * Two cadences, because deletion is front-loaded: 12% of posts are gone within
- * a day of being posted, after which the survivors die at roughly a point a
- * day. Checking the young pool four times as often spends the requests where
- * the staleness actually is, and those are the cards the newest sort puts on
- * top. Tune from the `[links]` line: it prints how many each run found.
+ * How stale a reading may get before the post is asked about again. One band,
+ * not two: an earlier draft re-checked posts under three days old every six
+ * hours, on the grounds that deletion is front-loaded (12% go within a day).
+ * It is — but the extra checks buy hours of freshness on a page whose cards
+ * carry a date, at four times the requests against an endpoint we would rather
+ * stay welcome at. A day late is not a defect worth the traffic.
+ *
+ * Tune from the `[links]` line, which prints what each run found. Anyone
+ * restoring the young band should read the cadence note in CLAUDE.md first.
  */
-const YOUNG_DAYS = 3;
-const YOUNG_INTERVAL = "6 hours";
-const OLD_INTERVAL = "24 hours";
+const CHECK_INTERVAL = "24 hours";
 
 /**
- * Per ingest cycle. At 16 cycles a day this clears the ~875 posts in visible
- * clusters comfortably, and it caps what a single run can do if the queue ever
- * backs up behind an outage.
+ * Per ingest cycle. 16 cycles a day gives 1,280 probes against a corpus of
+ * ~875 posts in visible clusters, so a day's queue clears with room to spare
+ * and the first pass over a cold table drains in well under a day. It also
+ * caps what one run can do if the queue backs up behind an outage.
  */
-const BATCH = 120;
+const BATCH = 80;
 
 /**
  * Below this a run has too few readings to judge itself, above it a run that
@@ -131,12 +134,19 @@ interface Queued {
 
 /**
  * The queue: posts in a cluster the site can still show, never checked or
- * checked longer ago than their age band allows.
+ * checked longer ago than CHECK_INTERVAL.
  *
  * Joined to `listings` rather than sweeping `posts`, because a post outside a
- * scored cluster is one no card links to — that is 875 rows instead of 1851.
+ * scored cluster is one no card links to. Both halves of that join matter and
+ * both were measured: without the join the window holds 1851 posts, and
+ * without `in_scope` it still holds 1851 — the scope gate is what brings it to
+ * 875, and it is more than half the traffic. A cluster that later rederives
+ * into scope simply joins the queue then.
+ *
  * `source = 'facebook'` twice over: a landlord's own listing has no Facebook
  * post to ask about, and probing one would mark a live home deleted.
+ *
+ * Oldest reading first, so a backlog drains in the order it went stale.
  */
 async function queue(limit: number): Promise<Queued[]> {
   return (await sql`
@@ -147,18 +157,11 @@ async function queue(limit: number): Promise<Queued[]> {
     JOIN listings l ON l.listing_group = p.listing_group
     WHERE p.source = 'facebook'
       AND l.source = 'facebook'
+      AND l.in_scope
       AND p.deleted_at IS NULL
       AND p.url LIKE 'http%'
       AND p.posted_at >= current_date - ${FRESH_DAYS}
-      AND (
-        p.checked_at IS NULL
-        OR p.checked_at < now() - (
-          CASE WHEN p.posted_at > now() - ${`${YOUNG_DAYS} days`}::interval
-               THEN ${YOUNG_INTERVAL}::interval
-               ELSE ${OLD_INTERVAL}::interval
-          END
-        )
-      )
+      AND (p.checked_at IS NULL OR p.checked_at < now() - ${CHECK_INTERVAL}::interval)
     ORDER BY p.checked_at NULLS FIRST, p.legacy_id
     LIMIT ${limit}
   `) as unknown as Queued[];
