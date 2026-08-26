@@ -8,101 +8,178 @@
 <x-dc>
 <helmet>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
     a { color: #2e6b4f; } a:hover { color: #24543e; }
     .ic { flex: none; display: inline-flex; }
-    .allrow { display: flex; align-items: center; gap: 11px; width: 100%; padding: 13px 2px; border: 0; border-bottom: 1px solid #e4e6e2; background: none; color: #1c1e1c; font: inherit; text-align: left; cursor: pointer; }
-    .allrow:last-child { border-bottom: 0; }
+
+    /* --- head --- */
+    .head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2; }
+    .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c; }
+    .back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 4px; border: 0; border-radius: 999px; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer; }
+
+    /* --- body --- */
+    .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 14px 14px; }
+
+    /* --- foot --- */
+    .foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2; }
+    .reset { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .apply { flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* --- the tick row (decision 1) --- */
+    .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
+    .tick .box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; color: #ffffff; }
+    .tick .box svg { display: none; width: 13px; height: 13px; }
+    .tick.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tick.on .box { border-color: #2e6b4f; background: #2e6b4f; }
+    .tick.on .box svg { display: block; }
+    .tick.hover { background: #eaf0eb; }
+    .tick.focus { outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .tick .lbl { flex: 0 1 auto; min-width: 0; }
+    /* the count belongs to its label (decision 2) */
+    .cnt { flex: none; min-width: 3ch; color: #70746e; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .tick.on .cnt { color: #2e6b4f; }
+
+    /* --- section captions; an axis break is a 1px #878d85 rule, not a caption --- */
+    .cap { grid-column: 1 / -1; margin: 10px 0 2px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+
+    /* --- two columns declare their rhythm (decision 4) --- */
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; row-gap: 4px; align-content: start; }
+    .cols .full { grid-column: 1 / -1; }
+    .one { display: grid; row-gap: 4px; }
+
+    /* --- the menu row: a declared 46px floor, a subordinate chevron --- */
+    .arow { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 0 10px; border: 0; border-bottom: 1px solid #e4e6e2; background: none; color: #1c1e1c; font: inherit; text-align: left; cursor: pointer; }
+    .arow.last { border-bottom: 0; }
+    .arow.hover { background: #f5f5f2; }
+    .arow.focus { outline: 2px solid #2e6b4f; outline-offset: -2px; }
+    .arow .gi { flex: none; width: 19px; height: 19px; color: #666b64; }
+    .arow .nm { flex: 1 1 auto; min-width: 0; font-size: 15px; }
+    /* the chevron is quiet on purpose: 16px, line-strong, never the icon's equal */
+    .arow .chev { flex: none; width: 16px; height: 16px; color: #878d85; }
+    .vals { flex: none; display: flex; align-items: center; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .more { flex: none; color: #2e6b4f; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .any { flex: none; color: #70746e; font-size: 13px; }
   </style>
 </helmet>
 <div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
 
   <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
 
-    <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
-      <span class="ic" style="color: #2e6b4f;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>
-      <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c;">Filtre</h2>
-      <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer;">
+    <div class="head">
+      <span class="ic" style="color: #2e6b4f;">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg>
+      </span>
+      <h2>Filtre</h2>
+      <button class="x" type="button">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
       </button>
     </div>
 
-    <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px;">
-      <div style="display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; padding: 8px 10px; border-radius: 8px; background: #eaf0eb; font-size: 12px; color: #2e6b4f;">
-        <span class="ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></span>
+    <div class="body">
+
+      <div style="display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 8px 10px; border-radius: 8px; background: #eaf0eb; font-size: 12px; color: #2e6b4f;">
+        <span class="ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></span>
         <span style="flex: 1 1 auto;">Du retter den gemte s&#248;gning <span style="font-weight: 600;">2-v&#230;relses, Amager, u. 12.000</span></span>
       </div>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Boligform</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #2e6b4f; font-weight: 600;">Lejlighed</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Omr&#229;de</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #2e6b4f; font-weight: 600;">Amager Vest</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M14.5 9.5A2.5 2.5 0 0 0 12 8h-.5a2 2 0 0 0 0 4h1a2 2 0 0 1 0 4H12a2.5 2.5 0 0 1-2.5-1.5"></path><path d="M12 6.5v11"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Pris</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #2e6b4f; font-weight: 600;">maks. 12.000 kr.</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7" height="7" rx="1.4"></rect><rect x="13.5" y="4.5" width="7" height="7" rx="1.4"></rect><rect x="3.5" y="14.5" width="7" height="5" rx="1.4"></rect><rect x="13.5" y="14.5" width="7" height="5" rx="1.4"></rect></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Antal v&#230;relser</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #2e6b4f; font-weight: 600;">2 v&#230;relser</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"></path><path d="M20 15v5h-5"></path><path d="M20 9V4h-5"></path><path d="M4 15v5h5"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">St&#248;rrelse</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17"></path><path d="M8 3.5v3"></path><path d="M16 3.5v3"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Indflytning</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Lejeperiode</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12V8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V12"></path><path d="M3 12h18v5H3z"></path><path d="M5.5 17v2"></path><path d="M18.5 17v2"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">M&#248;blering</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"></path><path d="M14 3.5V8h4"></path><path d="M8.5 13h7"></path><path d="M8.5 16.5h4"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">CPR-registrering</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3"></circle><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"></path><path d="M16 6.2a3 3 0 0 1 0 4.6"></path><path d="M17.5 19.5a5.5 5.5 0 0 0-2.2-4.4"></path></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">K&#248;n</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
-      <button class="allrow">
-        <span class="ic" style="color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></span>
-        <span style="flex: 1 1 auto; font-size: 15px;">Visning</span>
-        <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #70746e;">Alle</span>
-        <span class="ic" style="color: #878d85;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-      </button>
+
+      <div class="arow last">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <span class="nm">S&#248;g</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="cap">Boligen</div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"></path><path d="M4 13h16"></path><path d="M12 3v18"></path></svg>
+        <span class="nm">Boligform</span>
+        <span class="vals"><span class="chip">Lejlighed</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="2.6"></circle></svg>
+        <span class="nm">Omr&#229;de</span>
+        <span class="vals"><span class="chip">Amager Vest</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v15.5"></path><path d="M4 20.5h16"></path><path d="M14 11.5h.01"></path></svg>
+        <span class="nm">Antal v&#230;relser</span>
+        <span class="vals"><span class="chip">2 v&#230;relser</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow hover last">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"></path><path d="M4 12v8h8"></path><path d="M12 4h8v8"></path></svg>
+        <span class="nm">St&#248;rrelse</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="cap">Lejeaftalen</div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"></path><path d="M12 6.4v11.2"></path></svg>
+        <span class="nm">Pris</span>
+        <span class="vals"><span class="chip">maks. 12.000 kr.</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M3.5 10h17"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg>
+        <span class="nm">Indflytning</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow focus">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+        <span class="nm">Lejeperiode</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"></path><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"></path><path d="M3 17v2.5"></path><path d="M21 17v2.5"></path></svg>
+        <span class="nm">M&#248;blering</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"></rect><circle cx="8.8" cy="11" r="2"></circle><path d="M5.5 15.6c.5-1.4 1.8-2.1 3.3-2.1s2.8.7 3.3 2.1"></path><path d="M14.5 10.5h4"></path><path d="M14.5 13.8h4"></path></svg>
+        <span class="nm">CPR-registrering</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="arow last">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.8"></circle><circle cx="16.5" cy="9.5" r="2.2"></circle><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"></path><path d="M16 14.2c2.6.3 4.5 2.2 4.5 4.8"></path></svg>
+        <span class="nm">K&#248;n</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
+      <div class="cap">Listen</div>
+
+      <div class="arow last">
+        <svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg>
+        <span class="nm">Visning</span>
+        <span class="vals"><span class="any">Alle</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+      </div>
+
     </div>
 
-    <div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2;">
-      <button style="flex: none; min-height: 44px; padding: 10px 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 14px; cursor: pointer;">Ryd 4</button>
-      <button style="flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">Vis 31 lejem&#229;l</button>
+    <div class="foot">
+      <button class="reset" type="button">Ryd 4</button>
+      <button class="apply" type="button">Vis 31 lejem&#229;l</button>
     </div>
 
   </div>

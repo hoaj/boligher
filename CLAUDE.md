@@ -971,7 +971,7 @@ that cost an hour each to rediscover:
 
 - **Board stems are unique across the whole canvas**, not per page, and
   `Main.dc.html` is taken by Fundament. Every page past the first prefixes its
-  boards with the feature (`Opret-`, `Gemte-`).
+  boards with the feature (`Opret-`, `Gemte-`, `Filtre-`).
 - **`seed-canvas.mjs --extract` refuses the live page** — "no appifact-doc
   state block" — although the block is right there. Read the artifact, parse
   the JSON in `<script type="application/json" id="appifact-doc">` yourself,

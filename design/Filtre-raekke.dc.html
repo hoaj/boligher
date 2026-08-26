@@ -1,0 +1,213 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .sec {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #666b64;
+    }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .board { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 12px 14px; }
+    .meas { margin: 2px 0 0; font-size: 11px; line-height: 1.55; color: #70746e; font-variant-numeric: tabular-nums; }
+
+    /* --- the redesigned row, verbatim from the shell --- */
+    .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
+    .tick .box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; color: #ffffff; }
+    .tick .box svg { display: none; width: 13px; height: 13px; }
+    .tick.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tick.on .box { border-color: #2e6b4f; background: #2e6b4f; }
+    .tick.on .box svg { display: block; }
+    .tick.hover { background: #eaf0eb; }
+    .tick.focus { outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .tick .lbl { flex: 0 1 auto; min-width: 0; }
+    .cnt { flex: none; min-width: 3ch; color: #70746e; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .tick.on .cnt { color: #2e6b4f; }
+
+    /* --- the axis break: a rule, not a caption --- */
+    .axis { grid-column: 1 / -1; height: 1px; margin: 12px 0; background: #878d85; }
+
+    /* --- the row as it stands today: .check, index.html:365 --- */
+    .check { display: flex; align-items: center; gap: 9px; padding: 9px 0; font-size: 14px; cursor: pointer; }
+    .check .b16 { flex: none; width: 16px; height: 16px; border: 1px solid #878d85; border-radius: 3px; background: #ffffff; box-sizing: border-box; }
+    .check .count { margin-left: auto; min-width: 2.5ch; text-align: right; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums; }
+    .check.split { margin-top: 8px; padding-top: 10px; border-top: 1px solid #e4e6e2; }
+
+    /* dashed = m&#229;lestreg, ikke tilstand */
+    .guide { outline: 1px dashed #878d85; }
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; box-sizing: border-box; padding: 18px 24px; display: flex; flex-direction: column; gap: 8px; background: #f5f5f2; color: #1c1e1c">
+
+  <div>
+    <h1 style="margin: 0 0 4px; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Tick-r&#230;kken</h1>
+    <p class="note">Filtermodalens t&#230;tteste flade, tegnet i 1:1. M&#229;lene st&#229;r under hver tegning.</p>
+  </div>
+
+  <div class="board">
+    <p class="sec">Tilstande og gulv &#8212; .tick mod .check</p>
+
+    <div style="display: flex; gap: 10px; align-items: flex-start">
+
+      <div style="flex: 1 1 0; min-width: 0">
+        <div class="tick guide">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Kvinde</span>
+        </div>
+        <p class="meas">hvile &#183; 44px</p>
+        <p class="meas" style="margin-top: 0">boks 20 &#183; gap 10</p>
+      </div>
+
+      <div style="flex: 1 1 0; min-width: 0">
+        <div class="tick hover">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Mand</span>
+        </div>
+        <p class="meas">hover &#183; #eaf0eb</p>
+        <p class="meas" style="margin-top: 0">hele r&#230;kken</p>
+      </div>
+
+      <div style="flex: 1 1 0; min-width: 0">
+        <div class="tick on">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Andet</span>
+        </div>
+        <p class="meas">ticket &#183; #eaf0eb</p>
+        <p class="meas" style="margin-top: 0">m&#230;rkat 600</p>
+      </div>
+
+      <div style="flex: 1 1 0; min-width: 0">
+        <div class="tick focus">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Mand</span>
+        </div>
+        <p class="meas">fokus &#183; 2px ring</p>
+        <p class="meas" style="margin-top: 0">offset 2px</p>
+      </div>
+
+      <div style="flex: 1 1 0; min-width: 0">
+        <div class="check guide">
+          <span class="b16"></span>
+          <span>Kvinde</span>
+        </div>
+        <p class="meas">i dag &#183; 39,7px</p>
+        <p class="meas" style="margin-top: 0">boks 16 &#183; gap 9</p>
+      </div>
+
+    </div>
+
+    <div style="display: grid; grid-template-columns: 245px 245px; column-gap: 28px; margin-top: 10px">
+      <div>
+        <div class="tick">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Mere end 1 &#229;r</span>
+          <span class="cnt">109</span>
+        </div>
+        <p class="meas" style="padding: 0 10px">3ch tabular &#183; lige efter m&#230;rkatet</p>
+      </div>
+      <div>
+        <div class="tick">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Under 3 mdr.</span>
+          <span class="cnt">&#8211;</span>
+        </div>
+        <p class="meas" style="padding: 0 10px">tankestreg f&#248;r facets &#183; i dag 2,5ch</p>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top: 8px">44px er gulvet .btn og .suggest-row allerede holder; .check ligger 4,3px under.</p>
+  </div>
+
+  <div class="board">
+    <p class="sec">Aksebrud &#8212; 1px #878d85 mod h&#229;rstregen</p>
+    <div style="display: flex; gap: 20px; align-items: flex-start">
+
+      <div style="width: 200px">
+        <div class="tick">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">6-12 mdr.</span>
+        </div>
+        <div class="axis"></div>
+        <div class="tick">
+          <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span class="lbl">Ikke oplyst i opslaget</span>
+        </div>
+        <p class="meas" style="padding: 0 10px">1px #878d85 &#183; 12px luft &#183; 3,4:1</p>
+      </div>
+
+      <div style="width: 200px">
+        <div class="check">
+          <span class="b16"></span>
+          <span>6-12 mdr.</span>
+        </div>
+        <div class="check split">
+          <span class="b16"></span>
+          <span>Ikke oplyst i opslaget</span>
+        </div>
+        <p class="meas">i dag &#183; 1px #e4e6e2 &#183; 17/19px</p>
+      </div>
+
+      <p class="note" style="flex: 1 1 0; margin: 0">H&#229;rstregen er 1,26:1 mod panel, 1,1:1 mod --bg &#8212; og mangler helt i Boligform.</p>
+    </div>
+  </div>
+
+  <div class="board">
+    <p class="sec">R&#230;kkerytme &#8212; row-gap i to spalter</p>
+    <div style="display: flex; gap: 16px; align-items: flex-start">
+
+      <div style="width: 273px">
+        <p class="meas" style="margin: 0 0 4px">row-gap 4px &#183; column-gap 28px</p>
+        <div style="display: grid; grid-template-columns: repeat(2, 122px); column-gap: 28px; row-gap: 4px">
+          <div class="tick">
+            <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+            <span class="lbl">Kvinde</span>
+          </div>
+          <div class="tick">
+            <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+            <span class="lbl">Mand</span>
+          </div>
+          <div class="tick">
+            <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+            <span class="lbl">Andet</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="width: 273px">
+        <p class="meas" style="margin: 0 0 4px">i dag &#183; row-gap udeklareret = 0</p>
+        <div style="display: grid; grid-template-columns: repeat(2, 122px); column-gap: 28px">
+          <div class="check">
+            <span class="b16"></span>
+            <span>Kvinde</span>
+          </div>
+          <div class="check">
+            <span class="b16"></span>
+            <span>Mand</span>
+          </div>
+          <div class="check">
+            <span class="b16"></span>
+            <span>Andet</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <p class="note" style="margin-top: 8px">Spalterne er tegnet p&#229; 122px; i modalen er de 245px. Uden row-gap pakker ticks p&#229; 0.</p>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

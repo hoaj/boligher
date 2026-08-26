@@ -2,7 +2,8 @@
   "pages": [
     { "id": "page-fundament", "name": "Fundament" },
     { "id": "page-opret", "name": "Opret lejemål" },
-    { "id": "page-gemte", "name": "Gemte søgninger" }
+    { "id": "page-gemte", "name": "Gemte søgninger" },
+    { "id": "page-filtre", "name": "Filtre" }
   ],
   "artboards": [
     { "file": "Main.dc.html", "title": "Fundament", "page": "page-fundament", "x": 0, "y": 0, "w": 1160, "h": 1700 },
@@ -26,6 +27,26 @@
     { "file": "Gemte-filtre.dc.html", "title": "Gemte søgninger · \"Ret filtrene\" lander her", "page": "page-gemte", "x": 760, "y": 1060, "w": 640, "h": 724 },
     { "file": "Gemte-tom.dc.html", "title": "Gemte søgninger · Ingen gemte", "page": "page-gemte", "x": 1520, "y": 1060, "w": 640, "h": 724 },
     { "file": "Gemte-loggetud.dc.html", "title": "Gemte søgninger · Logget ud", "page": "page-gemte", "x": 2280, "y": 1060, "w": 640, "h": 724 }
+  ,
+    { "file": "Filtre-idag.dc.html", "title": "Filtre \u00b7 I dag", "page": "page-filtre", "x": 0, "y": 0, "w": 640, "h": 724 },
+    { "file": "Filtre-menu.dc.html", "title": "Filtre \u00b7 Nyt, menuen", "page": "page-filtre", "x": 760, "y": 0, "w": 640, "h": 724 },
+    { "file": "Filtre-mobil.dc.html", "title": "Filtre \u00b7 Nyt, telefon", "page": "page-filtre", "x": 1520, "y": 0, "w": 470, "h": 924 },
+    { "file": "Filtre-raekke.dc.html", "title": "Filtre \u00b7 R\u00e6kken, anatomi", "page": "page-filtre", "x": 2110, "y": 0, "w": 640, "h": 724 },
+
+    { "file": "Filtre-fritekst.dc.html", "title": "S\u00f8g \u00b7 fritekst og forslag", "page": "page-filtre", "x": 0, "y": 1060, "w": 640, "h": 724 },
+    { "file": "Filtre-boligform.dc.html", "title": "Boligform", "page": "page-filtre", "x": 760, "y": 1060, "w": 640, "h": 724 },
+    { "file": "Filtre-omraade.dc.html", "title": "Omr\u00e5de", "page": "page-filtre", "x": 1520, "y": 1060, "w": 640, "h": 724 },
+    { "file": "Filtre-pris.dc.html", "title": "Pris", "page": "page-filtre", "x": 2280, "y": 1060, "w": 640, "h": 724 },
+
+    { "file": "Filtre-vaerelser.dc.html", "title": "Antal v\u00e6relser", "page": "page-filtre", "x": 0, "y": 1900, "w": 640, "h": 724 },
+    { "file": "Filtre-stoerrelse.dc.html", "title": "St\u00f8rrelse", "page": "page-filtre", "x": 760, "y": 1900, "w": 640, "h": 724 },
+    { "file": "Filtre-indflytning.dc.html", "title": "Indflytning", "page": "page-filtre", "x": 1520, "y": 1900, "w": 640, "h": 724 },
+    { "file": "Filtre-lejeperiode.dc.html", "title": "Lejeperiode", "page": "page-filtre", "x": 2280, "y": 1900, "w": 640, "h": 724 },
+
+    { "file": "Filtre-moeblering.dc.html", "title": "M\u00f8blering", "page": "page-filtre", "x": 0, "y": 2740, "w": 640, "h": 724 },
+    { "file": "Filtre-cpr.dc.html", "title": "CPR-registrering", "page": "page-filtre", "x": 760, "y": 2740, "w": 640, "h": 724 },
+    { "file": "Filtre-koen.dc.html", "title": "K\u00f8n", "page": "page-filtre", "x": 1520, "y": 2740, "w": 640, "h": 724 },
+    { "file": "Filtre-visning.dc.html", "title": "Visning", "page": "page-filtre", "x": 2280, "y": 2740, "w": 640, "h": 724 }
   ],
   "annotations": [
     { "id": "valg", "page": "page-opret", "x": 2620, "y": 0, "w": 320, "text": "Bygget: chatten er en RIGTIG LLM-samtale — modellen læser hvert svar (sammensat, løst, med rettelser), opdaterer opslaget og stiller selv næste spørgsmål. Scope-låst til opslaget, højst 50 ture pr. bruger pr. dag.\n\nDet scriptede flow er fallback-tilstanden når modellen ikke svarer — se Fallback-boardet.\n\nIngen krav; kun kontakt (mail eller telefon) kan opslaget ikke undvære." },
@@ -33,7 +54,12 @@
     { "id": "gemte-idag", "page": "page-gemte", "x": 0, "y": -230, "w": 640, "text": "I DAG\nGem-formularen fylder de øverste 250 px, så listen begynder under halvvejs — og med 3 gemte søgninger scroller den allerede: tredje række er klippet.\nModalens titel er sr-only, så overskriften står først nede over listen." },
     { "id": "gemte-nyt", "page": "page-gemte", "x": 760, "y": -230, "w": 1400, "text": "NYT\nListen er indholdet, gem er handlingen: rækkerne får hele kroppen, og gem flytter ned i .sheet-foot, hvor sitets andre sheets har deres primære knap.\nGem-blokken viser den nuværende søgning som sine egne kriterier plus antal lejemål — det man er ved at gemme, står der bogstaveligt.\nRækken er én etage: navn + klokke + ⋯ på linje 1, kriterier og \"3 nye\" på linje 2. Klokken er selve kontakten: mail tændes med ét tryk.\nSamme tokens hele vejen, tokens.css. Én tilføjelse deles med Filtre: en hårlinje under .sheet-head, fordi kroppen nu er en liste der ruller op under den." },
     { "id": "gemte-ret", "page": "page-gemte", "x": 760, "y": 1810, "w": 640, "text": "RET FILTRENE\n⋯-menuens anden linje åbner Filtre-modalen med søgningen anvendt — chevronen siger at den fører videre. Strimlen øverst i Filtre navngiver den søgning man retter, så man kan se hvor man kom fra.\nI dag hedder punktet \"Åbn og ret filtrene\" og lukker kun modalen; det er den ene rigtige adfærdsændring her." },
-    { "id": "gemte-tilstande", "page": "page-gemte", "x": 1520, "y": 1810, "w": 640, "text": "TILSTANDE\nGem-blokken er med i alle tilstande — også tom og logget ud, hvor den er hele pointen." }
+    { "id": "gemte-tilstande", "page": "page-gemte", "x": 1520, "y": 1810, "w": 640, "text": "TILSTANDE\nGem-blokken er med i alle tilstande — også tom og logget ud, hvor den er hele pointen." },
+    { "id": "filtre-idag", "page": "page-filtre", "x": 0, "y": -250, "w": 640, "text": "I DAG\nElleve usorterede r\u00e6kker i en krop der rummer ti. R\u00e6kken har ingen erkl\u00e6ret h\u00f8jde og rammer 44px ved et tilf\u00e6lde. Chevronen taber p\u00e5 specificitet og tegner 19px muted \u2014 lige s\u00e5 h\u00f8j som gruppens eget ikon, s\u00e5 r\u00e6kken har to lige kraftige glyffer og ingen underordnet. Visning-r\u00e6kkens v\u00e6rdi er en kommasat s\u00e6tning p\u00e5 56 tegn.\nBoardet er rullet til bunden, s\u00e5 netop den s\u00e6tning kan l\u00e6ses." },
+    { "id": "filtre-nyt", "page": "page-filtre", "x": 760, "y": -250, "w": 1400, "text": "NYT\nSyv beslutninger, og de g\u00e6lder alle sider:\n1. Fluebensr\u00e6kken er en rigtig kontrol \u2014 44px, hele r\u00e6kken hover og hele r\u00e6kken viser sin tilstand. I dag erkl\u00e6rer .check kun cursor: pointer, er 39,7px h\u00f8j og l\u00e6gger fokusringen om en 16px boks yderst til venstre i en 245px r\u00e6kke.\n2. Tallet h\u00f8rer til sin etiket i stedet for at st\u00e5 en h\u00e5ndsbredde ude til h\u00f8jre, og reserverer sin bredde med en tankestreg s\u00e5 intet hopper n\u00e5r facets lander.\n3. Aksebruddet er en 1px #878d85-streg. Den gamle #e4e6e2-h\u00e5rlinje l\u00e5 p\u00e5 1,1:1 mod panelet og sagde intet.\n4. To spalter erkl\u00e6rer deres row-gap; i dag pakkes flueben p\u00e5 0 under et brud med 18px luft.\n5. Tilbage siger hvor den f\u00f8rer hen. I dag er den en cirkel magen til \u2715 i den anden ende.\n6. Foden viser kun det der g\u00f8r noget.\n7. Hver gruppe skal kunne kendes med titlen d\u00e6kket til \u2014 Pris og St\u00f8rrelse er pixeltvillinger i dag." },
+    { "id": "filtre-soeg", "page": "page-filtre", "x": 0, "y": 810, "w": 640, "text": "S\u00d8G ER NY I MODALEN\nFritekst st\u00e5r med vilje ikke i ALL_ORDER: feltet bor i baren. Men p\u00e5 telefonen er modalen den eneste vej ind i grupperne, s\u00e5 en s\u00f8gt tekst kan hverken ses eller ryddes derfra \u2014 og en gemt s\u00f8gning der b\u00e6rer q= viser l\u00e6seren ingenting. Den ligger nu \u00f8verst, over den f\u00f8rste overskrift, med termen i sitets egne anf\u00f8rselstegn." },
+    { "id": "filtre-ny-tekst", "page": "page-filtre", "x": 1520, "y": 810, "w": 1240, "text": "NY TEKST DER MANGLER EN N\u00d8GLE\nHuset kr\u00e6ver at brugertekst kommer fra ordbogen, og disse strenge findes ikke i produktet endnu. De skal have en n\u00f8gle i src/i18n.ts og i sidens egen T f\u00f8r de bygges:\n\u00b7 menuens tre overskrifter \u2014 Boligen, Lejeaftalen, Listen\n\u00b7 skridtforklaringen under skalaen \u2014 250 kr. / 500 kr. / 1.000 kr. og 1 kvm / 5 kvm / 10 kvm\n\u00b7 Omr\u00e5de ukendt som FILTERetiket. Strengen findes (areaUnknown), men den er en kort-streng med \u00e9n kalder; som flueben skal den have sin egen n\u00f8gle OG en wire-v\u00e6rdi, som parseFilters, serializeFilters og AGENT_QUERY_KEYS ikke b\u00e6rer i dag.\nDesuden: Visning-boardets Ryd 1 foruds\u00e6tter at de to inputs f\u00e5r et name, ellers t\u00e6ller sheetClearCount() dem ikke." },
+    { "id": "filtre-ruller", "page": "page-filtre", "x": 0, "y": 3520, "w": 1400, "text": "TRE BOARDS RULLER, OG DET ER MED VILJE\nMenuen har altid rullet: elleve r\u00e6kker i en 502px krop g\u00e5r ikke op, hverken f\u00f8r eller efter. Med S\u00f8g-r\u00e6kken og de tre overskrifter er den 661px, alts\u00e5 godt en r\u00e6kke mere end i dag \u2014 den pris betaler grupperingen for at listen kan skimmes i stedet for l\u00e6ses. Folden er lagt s\u00e5 den halverer en r\u00e6kke i stedet for at lande i et mellemrum, s\u00e5 der er et synligt \u00abmere herunder\u00bb.\nOmr\u00e5de ruller ogs\u00e5, og er den eneste gruppe der aldrig kunne passe: 908px ved tyve kommuner, 1591px ved seksogtredive. Kommunerne er derfor foldet sammen til \u00e9n r\u00e6kke hver med sit eget tal." }
   ],
-  "launch": { "view": "canvas", "page": "page-fundament" }
+  "launch": { "view": "canvas", "page": "page-filtre" }
 }
