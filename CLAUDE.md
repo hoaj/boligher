@@ -357,6 +357,48 @@ ETag basis: `dataVersion()` reads `max(updated_at)` and Postgres does not
 auto-touch the column, so a forgotten touch means an approve or deactivate
 that never busts the `/api/listings` cache.
 
+**Beskeder exist only where BOTH ends have an account, and `startConversation()`
+in `src/messages.ts` is the one gate.** A manual listing has a `user_listings`
+row with a `user_id`; a scraped Facebook post has an author name and nobody to
+deliver to. The gate is three conditions — `source = 'manual'`, `status =
+'live'`, and the landlord's own `contact_chat` tick — and all three answer with
+the same `closed`, because they are all "you cannot write here". Everything
+upstream (the button on `/opslag`, a link in a mail) may be stale or forged, and
+nothing downstream re-checks. Access inside a thread is `owner_id = me OR
+tenant_id = me`, written into the WHERE of every statement and never checked
+after a row is in hand; a foreign thread id answers 404, because a 403 would
+confirm the thread exists.
+
+**`contact_chat` lives on `user_listings`, NOT in `listings.data`.** It is a
+preference of the account that owns the listing, not something a post can state,
+so the model is never asked about it: no `schema.ts` entry, no `prompt.ts`
+clause, no `SCHEMA_VERSION` question, and a scraped row cannot carry it because
+only a row in this table can. It is also why `contact_method` stayed a
+four-value enum — adding `"chat"` would put a value in `listingSchema` that the
+prompt then has to explain, for a field nothing reads. A manual listing with
+neither address nor number writes `contact_method: "unknown"`, which is the
+honest reading: the text names no channel.
+
+**`messages.created_at` is `timestamptz(3)`, and the precision is load-bearing.**
+The value leaves as an ISO string and comes back as the poll's `?efter=`. An ISO
+string carries milliseconds; a default `timestamptz` stores microseconds. At full
+precision every poll re-fetched the message it had just been handed — `.857922`
+is greater than the `.857` it was told about — so the browser showed each of its
+own messages twice, 15 seconds apart. Truncating in the WHERE would also work and
+would cost the index; storing what the wire can carry costs nothing. For the same
+reason `insert()` returns the row's `created_at` via `RETURNING` rather than a JS
+`new Date()`: the client compares that value against the database's clock.
+
+**The notification mail goes out only on the read → unread flip.** Five messages
+in a row send one mail; the next one waits until the recipient has caught up.
+That needs no cooldown column and no queue — it falls out of the read stamps the
+inbox needs anyway (`recipient_unread === 0` before the insert). Two riders: a
+recipient who read the thread within `PRESENT_WINDOW` is not mailed, because
+being mailed about a message you are mid-reply to reads as a bug; and an account
+whose address is not `email_verified` gets nothing but the header badge, which
+`/konto` already explains. The send is fire-and-forget AFTER the write — a dead
+mail provider must never lose a message that is already stored.
+
 ## Behaviour that looks like a bug but is not
 
 **A quiet group is not fetched every cycle, on purpose.** An empty Apify run
@@ -890,7 +932,19 @@ bun run extract     # extraction only, for pending rows
 bun run rederive    # recompute derived from stored extractions, no API calls
 bun run checklinks  # one batch: ask Facebook which linked posts still exist
 bun run notify      # agent digests + stale warnings — sends real mail via Resend
+bun run beskeder-smoke  # 34 checks for src/messages.ts against a LOCAL Postgres
 bun run dev         # http://localhost:4173
+```
+
+`beskeder-smoke` is the one test in this repo that needs a real database, and it
+needs one because the risky half of beskeder is SQL: the gate, the unread
+arithmetic, the two read stamps, the `?efter=` poll and the delete cascade are
+not reachable from a pure-function test. It refuses any `DATABASE_URL` without
+`localhost` in it, and it TRUNCATEs — point it at a throwaway:
+
+```sh
+createdb boligher_beskeder
+DATABASE_URL="postgresql://$USER@localhost:5432/boligher_beskeder" bun run beskeder-smoke
 ```
 
 **Work against a throwaway local Postgres, not Railway.** The deadlock trap
@@ -987,7 +1041,7 @@ key — never to "undefined"), a Danish one may not.
 - **Each page carries its own inline `const T = { da, en }`** and its own
   `t("key")` — no shared `/i18n.js`. Same trade-off as the page-local header CSS
   in `privatliv.html`: a shared file is an external request on pages that are
-  self-contained, and one `?v=` bump on all ten pages every time one page's
+  self-contained, and one `?v=` bump on all eleven pages every time one page's
   wording changes. The cost is real (60-80 strings repeat across three or more
   pages) and named in a `ponytail:` comment in `public/konto.html`, which is the
   **reference page** — copy its form.
