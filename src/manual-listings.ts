@@ -116,9 +116,9 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   // METRO only when stated: a neighborhood off the metro list derives
   // in_scope=0 and the listing would be invisible — better to refuse than to
   // publish into a void. An unstated one is fine: the listing is in the
-  // UNFILTERED list and the text search, but the place filter has no
-  // "Ikke oplyst" tick, so no neighborhood= selection can reach it. Its own
-  // tjekliste names the cost before publishing.
+  // UNFILTERED list and the text search, and the place filter's "Område
+  // ukendt" tick reaches it — but nobody ticking a named område does, which is
+  // nearly every searcher. Its own tjekliste names the cost before publishing.
   let neighborhood: Neighborhood | null = null;
   if (payload.neighborhood != null && payload.neighborhood !== "") {
     if (typeof payload.neighborhood === "string" && METRO.has(payload.neighborhood as Neighborhood)) {

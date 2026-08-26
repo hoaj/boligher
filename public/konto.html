@@ -841,6 +841,7 @@ const T = {
     chipAnnex: "anneks",
     chipAllotment: "kolonihavehus",
     chipFormUnknown: "boligform ikke oplyst",
+    chipAreaUnknown: "område ukendt",
     chipWholeHome: "helt lejemål",
     chipFurnished: "møbleret",
     chipPartlyFurnished: "delvist møbleret",
@@ -1027,6 +1028,7 @@ const T = {
     chipAnnex: "annex",
     chipAllotment: "allotment house",
     chipFormUnknown: "type of home not stated",
+    chipAreaUnknown: "area unknown",
     chipWholeHome: "whole home",
     chipFurnished: "furnished",
     chipPartlyFurnished: "partly furnished",
@@ -2022,7 +2024,7 @@ function criteriaChips(query) {
   if (p.get("shared") === "1") chips.push(t("chipShared"));
   for (const value of p.getAll("dwelling")) chips.push(value);
   for (const value of p.getAll("kommune")) chips.push(value);
-  for (const value of p.getAll("neighborhood")) chips.push(value);
+  for (const value of p.getAll("neighborhood")) chips.push(value === "unknown" ? t("chipAreaUnknown") : value);
   for (const value of p.getAll("furnishing")) chips.push(chipOf(FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(CPR_LABEL, value));
   for (const value of p.getAll("gender")) chips.push(chipOf(GENDER_LABEL, value));
