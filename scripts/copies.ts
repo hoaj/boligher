@@ -72,6 +72,27 @@ for (const cluster of ["A", "B", "C", "D", "E", "F"]) {
   }
 }
 
+// Photo rows for the two listings whose photos must survive or die on opposite
+// rules: E is a 90-day-old landlord listing (keep — the upload is the only
+// copy there has ever been) and F a 30-day-old scraped one (delete). The prune
+// itself needs S3, so this asserts the SELECT that chooses the victims rather
+// than running it — that query is the whole decision, and it is the half of
+// this change that cannot be undone.
+for (const [id, key] of [["E1", "e-key"], ["F1", "f-key"]] as const) {
+  await sql`
+    INSERT INTO images (hash, legacy_id, position, key, content_type, bytes)
+    VALUES (${`hash-${id}`}, ${id}, 0, ${key}, 'image/jpeg', 1000)`;
+}
+const doomed = (await sql`
+  SELECT i.legacy_id FROM images i
+  JOIN posts p ON p.legacy_id = i.legacy_id
+  WHERE p.source = 'facebook'
+    AND p.posted_at < current_date - 7
+    AND NOT EXISTS (SELECT 1 FROM posts fp
+                    WHERE fp.listing_group = p.listing_group
+                      AND fp.posted_at >= current_date - 7)`) as Array<{ legacy_id: string }>;
+const prunes = doomed.map((r) => r.legacy_id);
+
 const res = await queryListings(parseFilters(new URL("https://x/api/listings?limit=50")));
 const got = (res.listings as Array<{ id: string; url: string }>).map((l) => ({ id: l.id, url: l.url }));
 const ids = got.map((g) => g.id);
@@ -86,6 +107,8 @@ const checks: Array<[string, boolean]> = [
   ["a landlord's listing is shown however old it is", ids.includes("E1")],
   ["a scraped listing past the freshness window is hidden", !ids.includes("F1")],
   ["matchCount counts only what the list shows", res.matchCount === 3],
+  ["the prune keeps a landlord's photos however old the listing", !prunes.includes("E1")],
+  ["the prune still takes a stale scraped listing's photos", prunes.includes("F1")],
 ];
 
 let failed = 0;

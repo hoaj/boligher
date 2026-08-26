@@ -38,8 +38,14 @@ const CLUSTER_LOOKBACK_DAYS = 2 * WINDOW_DAYS;
 /**
  * A listing the model refused is left alone this long before the same text is
  * sent again. Without it every run re-pays for the same guaranteed failure.
+ *
+ * Three days, not seven, since FRESH_DAYS came down to a week. At seven the
+ * cooldown expired on exactly the day the cluster left the freshness window:
+ * the retry was paid for on a post that could no longer be shown whatever the
+ * model answered. Three leaves four days of visibility for a retry that works,
+ * and still spares six of the eight cycles a day.
  */
-const FAILURE_COOLDOWN_DAYS = 7;
+const FAILURE_COOLDOWN_DAYS = 3;
 
 /** Enough of the model's complaint to debug from, without pasting a stack trace into the table. */
 const MAX_ERROR_CHARS = 2000;

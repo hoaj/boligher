@@ -191,10 +191,15 @@ Synlighedsgaten `(source = 'facebook' OR status = 'live')` sidder i
 listevisningen og i alle tre facet-statements, så sidebarens tal aldrig
 tæller skjulte opslag.
 
-Manuelle opslag udløber ikke — `notExpired()` undtager dem, for "ledig fra"
-er en indflytningsdato, ikke en deadline — men 14-dages-friskheden gælder
-stadig: Forny-knappen er udlejerens bump, og notify-steppet mailer én
-advarsel pr. lapse, når et live opslag er gledet af forsiden.
+Manuelle opslag udløber ikke, og siden 2026-08-26 lapser de heller ikke på
+friskhed: både `notExpired()` og `isFresh()` undtager dem, så `ul.status` er
+hele deres levetid. Kun udlejeren selv (skjul eller slet), en admin der
+skjuler efter en anmeldelse, eller en håndskrevet DELETE afslutter et godkendt
+udlejer-opslag. `pruneStaleImages()` bærer den matchende `source = 'facebook'`-
+gate, ellers ville billederne blive slettet en uge senere under et kort der
+stadig står på forsiden. Forny-knappen — "Ryk op" i konto — er nu udelukkende
+et bump i `Nyeste`-sorteringen; stale-advarslen er fjernet med den udløb den
+advarede om.
 
 `user_listings.updated_at` er en del af ETag-grundlaget (`dataVersion()`), og
 Postgres rører den ikke selv — hver eneste UPDATE på tabellen sætter den i
