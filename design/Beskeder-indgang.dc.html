@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    /* .cta fra public/opslag.html, værdi for værdi: pill, 46px høj, første
+       fyldt og resten optrukne — én primær vej pr. kort. */
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .cta p { flex-basis: 100%; margin: 0; font-size: 13px; color: #666b64; }
+    .pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 0 18px;
+      border: 1px solid #2e6b4f; border-radius: 999px; background: #2e6b4f;
+      color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .pill.alt { background: #ffffff; color: #2e6b4f; border-color: #878d85; }
+    .pill svg { flex: none; width: 17px; height: 17px; }
+    .card { padding: 18px 20px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 620px; padding: 36px 40px; display: flex; flex-direction: column; gap: 24px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Indgangen ligger på lejemålet</h1>
+    <p class="note" style="max-width: 760px">Handlingsblokken på <span class="mono">/opslag/<id></span>, over folden. Kun på et lejemål udlejeren selv har oprettet — bag et skrabet Facebook-opslag er der ingen konto at skrive til, og de beholder deres “Åbn opslaget på Facebook” uændret.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p class="cap">I dag</p>
+      <div class="card">
+        <div class="cta">
+          <p>Skriv til udlejeren for at høre mere eller aftale en fremvisning.</p>
+          <span class="pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+            Send mail
+          </span>
+          <span class="pill alt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.7 1.5C10.6 19.6 4.4 13.4 3.5 5.7A1.5 1.5 0 0 1 5 4Z"/></svg>
+            Ring op
+          </span>
+        </div>
+      </div>
+      <p class="note">Mailadressen ligger åbent på en offentlig side, og svaret lander i udlejerens private indbakke mellem alt andet.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p class="cap">Forslag</p>
+      <div class="card">
+        <div class="cta">
+          <p>Skriv til udlejeren for at høre mere eller aftale en fremvisning. Svaret lander i din indbakke her på siden.</p>
+          <span class="pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.5 7.5 0 0 1-10.8 6.7L4 20l1.4-4.9A7.5 7.5 0 1 1 20 12Z"/></svg>
+            Skriv til udlejer
+          </span>
+          <span class="pill alt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+            Send mail
+          </span>
+          <span class="pill alt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.7 1.5C10.6 19.6 4.4 13.4 3.5 5.7A1.5 1.5 0 0 1 5 4Z"/></svg>
+            Ring op
+          </span>
+        </div>
+      </div>
+      <p class="note">Mail og telefon bliver stående. De er udlejerens eget valg af kanal, og det er ikke vores at skjule — reglen om én fyldt pill pr. kort gør rangordenen tydelig uden at fjerne noget.</p>
+    </div>
+
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 2px">
+    <div style="padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+      <p class="cap" style="margin-bottom: 6px">Ikke logget ind</p>
+      <p class="note">Knappen fører til <span class="mono">/konto?login=1&next=…</span> og tilbage til den samme tråd bagefter — sitets eksisterende <span class="mono">next=</span>-mønster, intet nyt.</p>
+    </div>
+    <div style="padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+      <p class="cap" style="margin-bottom: 6px">Sit eget lejemål</p>
+      <p class="note">Ingen knap. Serveren afviser også en tråd mod eget lejemål, mod et skrabet opslag og mod et lejemål der ikke er <span class="mono">live</span>.</p>
+    </div>
+    <div style="padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+      <p class="cap" style="margin-bottom: 6px">Fra udlejerens side</p>
+      <p class="note">Under <span class="mono">/konto?lejemaal=1</span> får hvert lejemål et “3 beskeder”-mærke, der åbner indbakken filtreret på netop det.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

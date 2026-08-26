@@ -716,7 +716,6 @@
   #chatSend svg { width: 20px; height: 20px; }
   #chatSend:hover { background: var(--accent-soft); }
   #modeBtnM { display: none; width: 100%; min-height: 44px; }
-  .chat-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 
   /* ---------- "Dit opslag"-strimlen og sheeten ---------- */
 
@@ -1115,7 +1114,6 @@
             <button type="button" class="btn" id="modeBtnM"></button>
           </div>
         </div>
-        <p class="chat-note" data-t="chatNote"></p>
       </div>
 
   <!-- Every fieldset ships disabled: the page decides who may write in it only
@@ -1799,7 +1797,7 @@ const T = {
 
     /* --- siden --- */
     editTitle: "Rediger lejemål",
-    createLede: "Svar med dine egne ord — opslaget bygger sig selv, mens du svarer. Du kan springe alt over, og intet gemmes før du trykker Udgiv.",
+    createLede: "Svar med dine egne ord — intet gemmes, før du trykker Udgiv.",
     formLede: "Udfyld felterne selv — intet er påkrævet, og intet gemmes før du trykker Udgiv.",
     editLede: "Ret dit lejemål og gem ændringerne.",
     loadingForm: "Henter formularen…",
@@ -1817,13 +1815,12 @@ const T = {
     /* --- de to tilstande --- */
     modeToForm: "Udfyld felterne selv",
     modeToChat: "Tilbage til chatten",
-    chatNote: "Du chatter med en AI, der forstår almindelig dansk: skriv løst, sammensat eller ufuldstændigt — modellen læser svaret, sætter det på opslaget og spørger efter det vigtigste der mangler. Den skriver aldrig andet end det, du selv har sagt, og \"det ved jeg ikke\" er et gyldigt svar. Knappen øverst skifter til formularen med alt det, samtalen allerede har udfyldt.",
     chatModelDown: "Jeg kunne ikke læse svaret lige nu. Vi fortsætter med faste spørgsmål — eller du kan udfylde felterne selv.",
     chatFieldsDown: "Felterne kunne ikke opdateres ud fra svaret — ret dem selv i formularen, eller skriv det igen.",
 
     /* --- chatten --- */
     chatOpening: "Hej! Hvad skal du have udlejet — et værelse eller en hel bolig?",
-    chatPasteInvite: "Har du allerede skrevet en annonce? Sæt den ind her — så læser jeg den og udfylder felterne på én gang.",
+    chatPasteInvite: "Sæt en færdig annonce ind, så udfylder jeg felterne.",
     chatPlaceholderFirst: "Skriv et svar — eller sæt din annonce ind …",
     chatPlaceholder: "Skriv et svar …",
     chatSendLabel: "Send",
@@ -2092,7 +2089,7 @@ const T = {
     listingNotFound: "The listing does not exist",
 
     editTitle: "Edit listing",
-    createLede: "Answer in your own words — the listing builds itself as you go. You can skip everything, and nothing is saved until you press Publish.",
+    createLede: "Answer in your own words — nothing is saved until you press Publish.",
     formLede: "Fill in the fields yourself — nothing is required, and nothing is saved until you press Publish.",
     editLede: "Change your listing and save.",
     loadingForm: "Loading the form…",
@@ -2109,12 +2106,11 @@ const T = {
 
     modeToForm: "Fill in the fields yourself",
     modeToChat: "Back to the chat",
-    chatNote: "You are chatting with an AI that understands plain language: write loosely, compound or incomplete — the model reads your answer, puts it on the listing and asks for the most important thing still missing. It never writes anything you did not say yourself, and \"I don't know\" is a valid answer. The button at the top switches to the form with everything the conversation has already filled in.",
     chatModelDown: "I could not read that right now. We continue with fixed questions — or you can fill in the fields yourself.",
     chatFieldsDown: "The fields could not be updated from that answer — edit them in the form, or write it again.",
 
     chatOpening: "Hi! What are you renting out — a room or a whole home?",
-    chatPasteInvite: "Already written an ad? Paste it here — I will read it and fill in the fields in one go.",
+    chatPasteInvite: "Paste a finished ad and I will fill in the fields.",
     chatPlaceholderFirst: "Write an answer — or paste your ad …",
     chatPlaceholder: "Write an answer …",
     chatSendLabel: "Send",

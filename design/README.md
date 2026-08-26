@@ -11,7 +11,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Gemte søgninger, Filtre. One canvas because every page is drawn out of the
+lejemål, Gemte søgninger, Filtre, Beskeder. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -35,6 +35,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Opret-manuel.dc.html` | The form behind the button, prefilled from the chat, with the "Vigtigt at have med" rail and "Tilbage til chatten" |
 | `Opret-tablet.dc.html` | 834px — narrow header, "Dit opslag" strip |
 | `Opret-mobil.dc.html` | 390px — chat start, "Dit opslag" bottom sheet, chat underway |
+| `Opret-tekstcut.dc.html` | 390px — the instruction text as shipped, the cut that was built, and the tighter alternative that was not |
 | `Gemte-idag.dc.html` | Gemte søgninger as shipped, for comparison: the form on top, the list below the fold |
 | `Gemte-desktop.dc.html` | The proposal, 560x640: list first, gem in the sheet foot, one-storey rows |
 | `Gemte-moerk.dc.html` | The same in the dark palette |
@@ -59,6 +60,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-cpr.dc.html` | CPR-registrering |
 | `Filtre-koen.dc.html` | Køn |
 | `Filtre-visning.dc.html` | Visning |
+| `Beskeder-indbakke.dc.html` | The inbox, desktop: thread list beside the open thread |
+| `Beskeder-indgang.dc.html` | Where the thread starts — the button on a manual listing |
+| `Beskeder-mobil.dc.html` | 390px — list and thread as two screens |
+| `Beskeder-moerk.dc.html` | The same in the dark palette |
+| `Beskeder-tilstande.dc.html` | States, the row menu and the notification mail |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
@@ -71,6 +77,21 @@ later model reading; the preview renders exactly what `index.html`'s card and
 creating the listing (scope-locked in the reply system prompt), and a user has
 at most 50 chat turns per day. `Opret-*` is the implementation reference for
 `public/opret.html` and `src/samtale.ts`.
+
+**Mindre tekst på telefonen** (drawn and BUILT 2026-08-26, `Opret-tekstcut`).
+The chat mode opened with 119 words of instruction above and below the panel,
+and every promise in them was made two or three times — "intet gemmes før
+Udgiv" in the lede and again in the note, the paste offer in a dashed bubble
+and again in the field's placeholder, the way to the form on the button and
+again in the note. One rule fixed it: **each promise is made once, in the one
+place it belongs**. `createLede` keeps the Udgiv promise alone, the paste
+bubble keeps the offer alone, and `chatNote` is deleted with its `<p>` and its
+CSS rule — its four claims were either already on screen (the button, the
+"Spring over" chip) or something the chat demonstrates in its first reply. The
+alternative that also drops the paste bubble was rejected on a measurement, not
+a taste: the placeholder truncates at 261px inside the pill, right where the
+offer is ("… eller sæt din ann…"), so the fastest route for a landlord holding
+a finished ad would disappear. The bubble costs 74px and stays.
 
 Opret mechanics fixed by measurement (see `src/samtale.ts`): each turn is TWO
 model calls — extraction rides `draftFromText`'s proven prompt+schema path
