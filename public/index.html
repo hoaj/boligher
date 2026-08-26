@@ -1605,8 +1605,11 @@
     }
     .card:hover .card-title { color: var(--accent); }
   }
-  /* What a tap gets instead, and only while the finger is down. */
-  .card:active { border-color: var(--accent); }
+  /* What a press gets instead. Not :active: on touch that matches from the
+     moment the finger lands and holds for the whole gesture, so a drag to
+     scroll lit up whatever card it started on. .is-pressed is the same paint,
+     handed out only while the press stays a press. */
+  .card.is-pressed { border-color: var(--accent); }
   .card:has(.card-title a:focus-visible) {
     border-color: var(--accent);
     outline: 2px solid var(--accent);
@@ -2446,7 +2449,7 @@
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
      palette exists to avoid; hover — or, where there is none, the tap — restores
-     the photo so it can still be judged. Without the :active half a phone in
+     the photo so it can still be judged. Without the .is-pressed half a phone in
      dark mode had no state left that cleared the dim at all.
      The dim is a token so the three theme states swap one value instead of
      repeating the three selectors under each; in light it is `none`, so the
@@ -2460,7 +2463,7 @@
   @media (hover: hover) {
     .card:hover .thumb img { filter: none; }
   }
-  .card:active .thumb img { filter: none; }
+  .card.is-pressed .thumb img { filter: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -5728,6 +5731,28 @@ function renderMore(label) {
     row.append(top);
   }
   if (!wantTop && top) top.remove();
+}
+
+/* On touch, :active matches from the moment the finger lands and holds for the
+   whole gesture, so a drag to scroll lit up whatever card it started on. This is
+   the same paint, given only to a press that never becomes a scroll: the browser
+   fires pointercancel the instant it claims the gesture for panning, and scroll
+   is the second signal for the engines that do not. Capture, like the file's
+   other two global press listeners — and capture is also what lets one scroll
+   listener see a scroll inside any element, since scroll does not bubble. */
+let pressedCard = null;
+const clearPress = () => {
+  pressedCard?.classList.remove("is-pressed");
+  pressedCard = null;
+};
+addEventListener("pointerdown", (event) => {
+  clearPress();
+  // A skeleton is not a target, so it gets no press.
+  pressedCard = event.target.closest?.(".card:not(.skel)") ?? null;
+  pressedCard?.classList.add("is-pressed");
+}, true);
+for (const type of ["pointerup", "pointercancel", "scroll"]) {
+  addEventListener(type, clearPress, true);
 }
 
 function render(listings, append) {

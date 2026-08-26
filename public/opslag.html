@@ -291,9 +291,23 @@
   .lightbox::backdrop { background: rgba(0, 0, 0, 0.92); }
   /* pointer-events: none is what makes the backdrop reachable: the image is
      sized to the whole dialog, so without it every click on the black bands
-     around the photograph lands on the <img> and dismissal never fires. */
+     around the photograph lands on the <img> and dismissal never fires. Now
+     that the track is inside the dialog those clicks land on the scroller
+     instead, so the handler closes on anything that is not a button — a tap on
+     the photo included, because object-fit: contain paints the bands inside the
+     img's own box and nothing but the button rects can be told apart. */
   .lightbox img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-  .lightbox .g-btn { position: fixed; top: 12px; right: 12px; }
+  /* Enlarged, the lead IS the dialog: the same snap-scrolling track, the same
+     two arrows, the same counter, moved in on open and moved back on close. */
+  .lightbox .lead {
+    width: 100%; height: 100%; max-height: none; aspect-ratio: auto;
+    border: 0; border-radius: 0; background: none;
+  }
+  /* Only the close button is fixed to the corner — the arrows keep .g-nav's
+     placement inside the lead, which is why this is `>` and not a descendant:
+     .lightbox .g-btn would outrank .g-nav and stack both arrows on the close. */
+  .lightbox > .g-btn { position: fixed; top: 12px; right: 12px; }
+  .lightbox .g-enlarge { display: none; }
   .g-count {
     position: absolute; bottom: 8px; right: 8px;
     display: inline-flex; align-items: center; gap: 5px;
@@ -1321,6 +1335,9 @@ function gallery(images) {
     if (i === cur) return;
     cur = i;
     setCount(i);
+    // The dialog's accessible name follows the visible counter while the reader
+    // scrolls, so a screen reader and the badge never disagree.
+    if (box.open) box.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
     marks.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
     const mark = marks[i];
     if (mark) mark.parentElement.scrollTo({ left: mark.offsetLeft - (mark.parentElement.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
@@ -1334,20 +1351,24 @@ function gallery(images) {
   setCount(0);
 
   // Full size on demand. <dialog> is the whole mechanism — the top layer, the
-  // backdrop, Escape and the focus return are the platform's — so the button
-  // only has to say which copy it opens.
+  // backdrop, Escape and the focus return are the platform's — so opening only
+  // has to move the lead in and put the copy the reader enlarged back under the
+  // snap. The track comes with it, so the swipe, the two arrows and the counter
+  // are the ones the card already wired: one scroller, not a second one built
+  // for the dialog.
   const box = el("dialog", "lightbox");
-  const fullImage = document.createElement("img");
-  fullImage.alt = "";
   const close = el("button", "g-btn");
   close.type = "button";
+  // The arrows come before it in the DOM now, so say where focus lands.
+  close.autofocus = true;
   close.setAttribute("aria-label", t("galleryClose"));
   close.append(icon("close"));
   close.addEventListener("click", () => box.close());
-  box.append(fullImage, close);
-  // The backdrop is the dialog's own box, so a click that misses the photograph
-  // lands on it and closes — what every viewer on a phone does first.
-  box.addEventListener("click", (event) => { if (event.target === box) box.close(); });
+  box.append(close);
+  // The photographs cannot be clicked, so every click that is not one of the
+  // buttons lands on the dialog or on the track around them and dismisses —
+  // what every viewer on a phone does first.
+  box.addEventListener("click", (event) => { if (!event.target.closest("button")) box.close(); });
 
   wrap.append(lead, box);
 
@@ -1371,6 +1392,16 @@ function gallery(images) {
     syncNav();
     lead.append(prev, next);
 
+    // Swipe on touch, the two arrows on a pointer, these on the keyboard — all
+    // three funnel through the same scroll position. Only inside the dialog: on
+    // the page the same keys are the reader's own scrolling. No bounds check —
+    // scrollTo clamps, and syncNav() already disables the arrow at each end.
+    box.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      goTo(cur + (event.key === "ArrowRight" ? 1 : -1));
+    });
+
     const strip = el("div", "strip");
     images.forEach((image, i) => {
       const button = el("button");
@@ -1393,17 +1424,28 @@ function gallery(images) {
 
   if (count) lead.append(count);
   lead.append(enlargeButton(() => {
-    fullImage.src = slides[cur].src;
-    // The dialog is the only thing on screen, so it says which copy it holds —
-    // the counter and the strip stay behind on the page.
-    box.setAttribute("aria-label", t("photoNofM", { n: cur + 1, total: images.length }));
+    const at = cur;
+    box.prepend(lead);
+    // The dialog is the only thing on screen, so it says which copy it holds.
+    box.setAttribute("aria-label", t("photoNofM", { n: at + 1, total: images.length }));
     // showModal() takes the top layer but not the scroll: without this the page
     // moves under the open photo, and Escape then hands focus back to a button
     // that is no longer on screen.
     document.documentElement.style.overflow = "hidden";
     box.showModal();
+    // Re-inserting a scroller zeroes its scrollLeft, and the dialog is not the
+    // card's width: put the enlarged copy back under the snap synchronously,
+    // before the queued scroll event reads a position nobody asked for. This is
+    // also what makes "open from photo N starts at photo N" true.
+    track.scrollLeft = at * track.clientWidth;
   }));
-  box.addEventListener("close", () => { document.documentElement.style.overflow = ""; });
+  box.addEventListener("close", () => {
+    const at = cur;
+    // prepend restores the card's own child order: lead, box, strip.
+    wrap.prepend(lead);
+    track.scrollLeft = at * track.clientWidth;
+    document.documentElement.style.overflow = "";
+  });
   return wrap;
 }
 
