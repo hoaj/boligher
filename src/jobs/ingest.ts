@@ -378,8 +378,10 @@ async function main(runStarted: Date): Promise<void> {
   }
 
   // Which of the posts we link to Facebook still serves. Deliberately OUTSIDE
-  // the daily gate: one batch of 120 a day would never drain a queue of ~875,
-  // and every cycle is what lets the young pool be re-checked every 6 hours.
+  // the daily gate: no post is checked more than once a day, but one batch of
+  // 80 a day would never drain a queue of ~875 — spreading the same day's work
+  // over 16 small batches is what keeps each one two minutes long instead of
+  // half an hour.
   // It rides the ingest cron rather than taking a schedule of its own, because
   // Railway's per-service cron config is the one thing in this project that has
   // silently applied nothing — and 16 cycles already spread the batches out
