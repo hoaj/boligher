@@ -561,6 +561,42 @@ channel with no wording behind it, nearly always "facebook", because the posts
 are on Facebook. Nothing reads that field today (see the known-issues list), so
 it got a prompt clause rather than a repair.
 
+**The model will not be argued out of the direction of a post — stop rewriting
+the prompt and drop it at the scope gate.** "2 piger søger vores kommende hjem"
+came back `room_offer` twice: once after a clause was added to the rule that
+carried the direction test, and again after that test was promoted to the
+prompt's first rule, standing alone. The schema field's own `.describe()` has
+said "Classify on the SUBJECT of søger/søges, never the verb" the whole time.
+What beats all three is the shape of the post: these wanted-ads carry an emoji
+facts block — "Husleje: op til 17.000", "Indflytning: 1. oktober", "Udlejes
+umøbleret" — identical in form to an offer's, and the form outvotes the prose.
+`isWantedAd()` in `derive.ts` is the answer, beside `isHousingSwap()` and for
+the same reason: `record_type` keeps whatever the model actually said, and only
+`in_scope` moves. A third prompt attempt is money for nothing.
+
+Its three conditions are each a measured false positive, not a guess, and the
+order they were discovered in is the useful part. **Position cannot decide the
+direction**, however tempting it is: Danish puts the seeker before the verb and
+the sought after it, so "piger søger hjem" looks decidable — but "er du på udkig
+efter et værelse?" is an advert addressing its reader and is word-for-word the
+same shape. The seeker has to be READ, and it must be the writer. **No person
+may stand between the verb and the dwelling**, or "vi søger to nye roommates til
+vores lejlighed" goes with it, which is how half the room offers open. **And the
+dwelling must not be the writer's own** — "jeg søger en fremlejer til mit
+værelse" has a first-person seeker and an object no word list can enumerate, but
+the room is already theirs, and a home you have is one you are letting. Drafts
+without the second and third conditions would have hidden 26 and 5 real homes;
+the survivors are pinned as tests in `derive.test.ts`. Measured over 2525 posts
+the final rule matches 304, of which 301 the model had already called `wanted`
+itself, and the 3 in-scope flips are three copies of the one post.
+
+Rolling it out is `bun run rederive` — free, whole corpus, no model call — and
+it updated exactly the 3 rows the measurement predicted. Note what it does NOT
+do: `/api/listing/:id` is deliberately not scope-filtered, so the post still
+opens on its own URL and the page renders it like any other. It is out of the
+list, the facets, the filters and every gemt søgning, which is what "out of
+scope" means here.
+
 **A fællesspisning of zero is silence unless the post says otherwise.** The
 schema reads `shared_dinners_per_week: 0` as "vi spiser ikke sammen", but zero
 is also what the model answers for a post that never mentions eating — which is
@@ -761,6 +797,7 @@ let it through, and name the answer even when it is "nothing":
 | Where it went wrong | What to change | Cost |
 |---|---|---|
 | The model read the text wrong | `src/prompt.ts`, occasionally `src/schema.ts` | new posts only, unless `SCHEMA_VERSION` bumps |
+| The model read it wrong and the prompt has already been tried twice | the scope gate in `src/derive.ts` — see `isWantedAd` | free — `bun run rederive` |
 | The model was right, the interpretation wasn't | `src/derive.ts` | free — `bun run rederive` |
 | Extraction and derivation are both right | the frontend — a label, a format, a fallback | free |
 | One bad post, rules already correct | delete the `listings` row, `bun run extract` | one model call |
