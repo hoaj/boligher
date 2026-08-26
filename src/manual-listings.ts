@@ -461,7 +461,7 @@ export function draftShape(listing: ExtractedListing, text: string): Draft {
  * does it — it calls process.exit(1) without DEEPINFRA_API_KEY, and a web
  * container without the key must still boot.
  */
-export async function draftFromText(text: string): Promise<Draft | null> {
+export async function draftFromText(text: string, repairText: string = text): Promise<Draft | null> {
   try {
     if (!process.env.DEEPINFRA_API_KEY) throw new Error("Missing DEEPINFRA_API_KEY");
     const { model } = await import("./llm");
@@ -475,7 +475,11 @@ export async function draftFromText(text: string): Promise<Draft | null> {
       prompt: buildUserPrompt({ text, postedAt: new Date().toISOString(), listedAt: null }),
       abortSignal: AbortSignal.timeout(DRAFT_TIMEOUT_MS),
     });
-    return draftShape(object, text);
+    // repairText: the words the repairs and text-regex derivations may read.
+    // The chat passes the USER's messages alone — with the whole transcript,
+    // the assistant asking "er det en lejlighed, et hus …?" was enough for
+    // dwellingFor() to read a boligform nobody had stated.
+    return draftShape(object, repairText);
   } catch (error) {
     console.error(`[udkast] ${describe(error)}`);
     return null;

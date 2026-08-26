@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .bubble-ai { max-width: 82%; align-self: flex-start; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px 12px 12px 4px; background: #ffffff; font-size: 14px; line-height: 1.5; }
+    .bubble-me { max-width: 82%; align-self: flex-end; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: #eaf0eb; font-size: 14px; line-height: 1.5; }
+    .quick { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; font-size: 13px; cursor: pointer; }
+  </style>
+</helmet>
+<div style="width: 1160px; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 28px; background: #f5f5f2; box-sizing: border-box">
+
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Fallback — når modellen ikke svarer</h1>
+    <p class="note" style="max-width: 760px">En udbyder kan hænge i timevis (det er sket for ingest-pipelinen), et rate limit kan ramme, et kald kan time ud. Ingen af delene må koste en udlejer et opslag. Chatten siger det ærligt, i okker — en tilstand, ikke en fejl — og fortsætter med faste spørgsmål og quick-svar: det scriptede flow, der allerede er bygget og i drift, er reserveplanen, ikke spild.</p>
+  </div>
+
+  <div style="display: flex; gap: 24px; align-items: flex-start">
+
+    <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 10px; padding: 18px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px">
+      <div class="bubble-me">Jeg udlejer et lyst værelse i vores 3-værelses på Nørrebro, 5.800 om måneden inkl. varme …</div>
+      <div style="align-self: flex-start; max-width: 82%; padding: 10px 14px; border-radius: 12px 12px 12px 4px; background: #fbf3dd; color: #7a5c12; font-size: 14px; line-height: 1.5">Jeg kunne ikke læse svaret lige nu. Vi fortsætter med faste spørgsmål — eller du kan udfylde felterne selv.</div>
+      <div class="bubble-ai">Hvad udlejer du — et værelse eller en hel bolig?</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span class="quick">Et værelse</span>
+        <span class="quick">En hel bolig</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 999px; margin-top: 6px">
+        <span style="flex: 1; font-size: 16px; color: #666b64">Skriv et svar …</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2" style="width: 20px; height: 20px; flex: none"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg>
+      </div>
+    </div>
+
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 12px">
+      <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+        <p class="cap" style="margin-bottom: 6px">Hvornår den falder tilbage</p>
+        <p class="note">Timeout på kaldet (samme loft som udkast-endpointets 45 s), 429 fra rate limit, eller udbyderfejl. Ét fejlet kald er nok — der ventes ikke på flere; næste besked prøver modellen igen, og lykkes den, fortsætter samtalen sømløst.</p>
+      </div>
+      <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+        <p class="cap" style="margin-bottom: 6px">Hvad reserveplanen kan</p>
+        <p class="note">De faste spørgsmål stiller de samme vigtige spørgsmål i samme rækkefølge og skriver i de samme felter — quick-svar for alt der kan opremses, bogstavelig læsning af tal, datoer og områdenavne. Ingen sammensatte svar og ingen rettelser midt i en sætning; dét siger okker-beskeden ærligt.</p>
+      </div>
+      <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+        <p class="cap" style="margin-bottom: 6px">Hvad der aldrig påvirkes</p>
+        <p class="note">Formularen, tjeklisten, previewet og Udgiv kører uden model overhovedet. En udlejer kan altid skrive alt selv og udgive — fallbacken er et blødere trin på vejen dertil, ikke en dør der lukker.</p>
+      </div>
+      <div style="background: #fbf3dd; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+        <p class="cap" style="margin-bottom: 6px; color: #7a5c12">Beskeden er okker, ikke rød</p>
+        <p class="note" style="color: #7a5c12">Et udfald er en tilstand udlejeren står i, ikke en fejl de har begået. Grøn forbliver handling, rød findes stadig ikke på siden.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -171,6 +171,17 @@ package hardcodes `supportsStructuredOutputs: false`, so the AI SDK silently
 drops the JSON schema and only logs a warning. The model then invents its own
 field names and every response fails validation. `src/llm.ts` explains it.
 
+**Structured calls are only fast on the proven prompt+schema pair — do not
+vary either half.** Measured 2026-08-26 on gemma-3-27b: `SYSTEM_PROMPT` +
+`buildUserPrompt` + the exact `listingSchema` answers in 11-19 s, while a
+wrapper object around the schema, a flat `.extend()` with one string field,
+and the same schema behind a rewritten system prompt each hang past 90 s —
+constrained json_schema decoding stalls off the trained pattern. This is why
+the opret chat (`src/samtale.ts`) is TWO calls: extraction rides
+`draftFromText` verbatim with the transcript as the "post text", and the reply
+is a plain `generateText`. A new structured need should reuse the proven pair
+or be probed with a timed script before it ships.
+
 **Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
 is a hex unix expiry). Hotlinking is not an option; images are downloaded during
 ingestion and content-addressed in the bucket.

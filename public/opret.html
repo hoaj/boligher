@@ -654,6 +654,19 @@
     background: var(--panel);
   }
   .bubble-ai.paste { border-style: dashed; color: var(--muted); }
+  /* An outage is a state the writer stands in, not an error they made. */
+  .bubble-ai.warn { background: var(--warn-bg); border-color: var(--warn-bg); color: var(--warn); }
+  /* The model reading: three dots, visible latency told honestly. The global
+     reduced-motion rule at the sheet's foot flattens the pulse. */
+  .bubble-ai.typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px 16px; }
+  .bubble-ai.typing span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--line-strong);
+    animation: typing-pulse 1.2s ease-in-out infinite;
+  }
+  .bubble-ai.typing span:nth-child(2) { animation-delay: 0.2s; }
+  .bubble-ai.typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing-pulse { 50% { opacity: 0.35; } }
   .bubble-me {
     align-self: flex-end;
     border-radius: 12px 12px 4px 12px;
@@ -1793,7 +1806,8 @@ const T = {
     /* --- de to tilstande --- */
     modeToForm: "Udfyld felterne selv",
     modeToChat: "Tilbage til chatten",
-    chatNote: "Chatten spørger kun til de vigtige oplysninger, én ad gangen, og \"Spring over\" er altid et svar. Den finder aldrig på en værdi — et sprunget spørgsmål er \"Ikke oplyst\" på opslaget. Knappen øverst skifter til formularen med alt det, chatten allerede har udfyldt.",
+    chatNote: "Du chatter med en AI, der forstår almindelig dansk: skriv løst, sammensat eller ufuldstændigt — modellen læser svaret, sætter det på opslaget og spørger efter det vigtigste der mangler. Den skriver aldrig andet end det, du selv har sagt, og \"det ved jeg ikke\" er et gyldigt svar. Knappen øverst skifter til formularen med alt det, samtalen allerede har udfyldt.",
+    chatModelDown: "Jeg kunne ikke læse svaret lige nu. Vi fortsætter med faste spørgsmål — eller du kan udfylde felterne selv.",
 
     /* --- chatten --- */
     chatOpening: "Hej! Hvad skal du have udlejet — et værelse eller en hel bolig?",
@@ -2078,7 +2092,8 @@ const T = {
 
     modeToForm: "Fill in the fields yourself",
     modeToChat: "Back to the chat",
-    chatNote: "The chat only asks about the important details, one at a time, and \"Skip\" is always an answer. It never makes a value up — a skipped question reads \"Not stated\" on the listing. The button at the top switches to the form with everything the chat has already filled in.",
+    chatNote: "You are chatting with an AI that understands plain language: write loosely, compound or incomplete — the model reads your answer, puts it on the listing and asks for the most important thing still missing. It never writes anything you did not say yourself, and \"I don't know\" is a valid answer. The button at the top switches to the form with everything the conversation has already filled in.",
+    chatModelDown: "I could not read that right now. We continue with fixed questions — or you can fill in the fields yourself.",
 
     chatOpening: "Hi! What are you renting out — a room or a whole home?",
     chatPasteInvite: "Already written an ad? Paste it here — I will read it and fill in the fields in one go.",
@@ -3473,6 +3488,32 @@ let currentQ = null;
 let udkastCalls = 0;
 let pastedNow = false;
 let firstSend = true;
+// The model is the engine until the daily turn limit parks it; transient
+// failures fall back one message at a time and try again on the next.
+let modelDown = false;
+let chatBusy = false;
+const chatHistory = [];
+// The server's contract caps a message at 2000 chars and the whole payload at
+// 12000; one over-long entry would 400 EVERY later turn until it scrolled out
+// of the window, so nothing enters the history untrimmed.
+const CHAT_MSG_MAX = 2000;
+function pushHistory(role, text) {
+  chatHistory.push({ role, text: text.slice(0, CHAT_MSG_MAX) });
+}
+function boundedHistory() {
+  const bounded = [];
+  let total = 0;
+  for (let i = chatHistory.length - 1; i >= 0 && bounded.length < 30; i--) {
+    const message = chatHistory[i];
+    if (total + message.text.length > 11000) break;
+    total += message.text.length;
+    bounded.unshift(message);
+  }
+  return bounded;
+}
+// Controls the user edited by hand in FORM mode: a chat turn never writes
+// over those — the person's own typing outranks the model's reading.
+const formTouched = new Set();
 
 const motion = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
@@ -3745,6 +3786,7 @@ function buildQuickItems(q) {
     pick: () => {
       if (item.noAdvance) { item.run(); return; }
       meSay(item.label);
+      pushHistory("user", item.label);
       clearQuicks();
       const summary = item.write();
       chatAnswered.add(q.id);
@@ -3759,7 +3801,7 @@ function buildQuickItems(q) {
     items.push({
       label: t("skip"),
       skip: true,
-      pick: () => { meSay(t("skip")); clearQuicks(); q.skipped = true; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
+      pick: () => { meSay(t("skip")); pushHistory("user", t("skip")); clearQuicks(); q.skipped = true; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
     });
   }
   return items;
@@ -3768,12 +3810,14 @@ function buildQuickItems(q) {
 function askNext(prefix) {
   const q = QUESTIONS.find((question) => !question.skipped && !question.done());
   currentQ = q ?? null;
-  if (!q) {
-    aiSay(prefix ? `${prefix}\n\n${t("chatDone")}` : t("chatDone"));
-    return;
-  }
-  aiSay(prefix ? `${prefix}\n\n${q.text()}` : q.text());
-  showQuicks(buildQuickItems(q));
+  // Scripted turns join the history too, so a model that comes back after an
+  // outage reads the whole conversation, not a hole.
+  const spoken = !q
+    ? (prefix ? `${prefix}\n\n${t("chatDone")}` : t("chatDone"))
+    : (prefix ? `${prefix}\n\n${q.text()}` : q.text());
+  aiSay(spoken);
+  pushHistory("assistant", spoken);
+  if (q) showQuicks(buildQuickItems(q));
 }
 
 /** What the udkast filled in, named back to the writer — board copy's list. */
@@ -3813,7 +3857,7 @@ async function chatUdkast(text) {
 
 async function onChatSend() {
   const text = chatText.value.trim();
-  if (!text) return;
+  if (!text || chatBusy) return;
   const wasPasted = pastedNow;
   pastedNow = false;
   firstSend = false;
@@ -3821,13 +3865,51 @@ async function onChatSend() {
   chatText.value = "";
   chatText.style.height = "auto";
   chatText.placeholder = t("chatPlaceholder");
+  await handleUserText(text, wasPasted);
+}
+
+/* The one funnel every user message takes — typed, quick-reply or pasted.
+   The model is the primary engine; the scripted queue below is the fallback
+   the Fallback board draws: one failed call is enough, the okker bubble says
+   it, and the NEXT message tries the model again. Only the daily 50-turn
+   limit parks the model for the rest of the session. */
+async function handleUserText(text, wasPasted) {
+  if (chatBusy) return;
   meSay(text);
+  pushHistory("user", text);
   clearQuicks();
-  // Budget: the udkast endpoint is rate limited, so the model only reads
-  // LONG text — an annonce, not an answer. A pasted område name must not
-  // burn a model call, and a stray short first message must not become the
-  // beskrivelse; 80 characters is the floor everywhere. At most two calls
-  // per session unless the writer pastes again.
+  if (!modelDown) {
+    // A text past the per-message cap IS an annonce, not an answer — it goes
+    // whole down the udkast path (its lid is 10.000), and only its head
+    // joined the history above.
+    if (text.length > CHAT_MSG_MAX) {
+      await chatUdkast(text);
+      return;
+    }
+    const outcome = await modelTurn();
+    if (outcome === "ok") return;
+    // The okker bubble is already on screen. A long text is still worth a
+    // read: udkast is a separate endpoint and may be alive when the chat
+    // call was not — and it is what the message most likely is.
+    if (text.length >= 80 && (udkastCalls < 2 || wasPasted)) {
+      await chatUdkast(text);
+      return;
+    }
+    // Before re-asking, give the failed message to the scripted parser for
+    // the first missing question — "Et værelse" said to the model is still
+    // "Et værelse" said to the queue.
+    const firstMissing = QUESTIONS.find((question) => !question.skipped && !question.done());
+    const caught = firstMissing?.parse ? firstMissing.parse(text) : null;
+    if (caught !== null && caught !== undefined) {
+      chatAnswered.add(firstMissing.id);
+      renderAll();
+      askNext(t("chatSet", { list: caught }));
+      return;
+    }
+    askNext();
+    return;
+  }
+  // Scripted engine: literal parsing, quick replies, no model.
   if (text.length >= 80 && (udkastCalls < 2 || wasPasted)) {
     await chatUdkast(text);
     return;
@@ -3843,6 +3925,135 @@ async function onChatSend() {
   if (currentQ) showQuicks(buildQuickItems(currentQ));
 }
 
+/** One model turn over the whole conversation. "ok" painted a reply; "fail"
+    painted the okker bubble and the caller picks the fallback. */
+async function modelTurn() {
+  const typing = el("div", "bubble-ai typing");
+  typing.append(el("span"), el("span"), el("span"));
+  chatLog.append(typing);
+  typing.scrollIntoView({ block: "nearest", behavior: motion() });
+  chatBusy = true;
+  try {
+    const { payload } = buildPayload();
+    // No description in the field state: after a paste it holds the whole ad
+    // and the 4000-char lid would cut the JSON mid-string — and the server
+    // never reads it.
+    const { description, ...fieldsPayload } = payload;
+    const res = await fetch("/api/mine/samtale", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        messages: boundedHistory(),
+        fields: JSON.stringify({ ...fieldsPayload, photos: photoFiles.length + currentPhotoCount }).slice(0, 4000),
+      }),
+    });
+    const data = await readJson(res);
+    typing.remove();
+    if (res.status === 401) {
+      setFormEnabled(false);
+      renderGate();
+      return "ok";
+    }
+    if (!res.ok || typeof data?.reply !== "string") {
+      // The daily 50-turn lid answers with its own sentence and limit: true —
+      // that one parks the model for the session; anything else is transient.
+      if (res.status === 429 && data?.limit) modelDown = true;
+      aiSay(typeof data?.error === "string" ? data.error : t("chatModelDown"), "warn");
+      return "fail";
+    }
+    const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
+    if (data.listing) applyChatListing(data.listing, data.updated);
+    for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
+    renderAll();
+    // The extraction is the half that gathers knowledge; the reply call can
+    // fail on its own, and then the scripted copy confirms and asks instead.
+    if (!data.reply) {
+      const list = draftSummary();
+      askNext(list ? t("chatSet", { list }) : undefined);
+      return "ok";
+    }
+    aiSay(data.reply);
+    pushHistory("assistant", data.reply);
+    const quicks = Array.isArray(data.quickReplies)
+      ? data.quickReplies.filter((label) => typeof label === "string" && label.trim() !== "").slice(0, 4)
+      : [];
+    if (quicks.length) showModelQuicks(quicks);
+    return "ok";
+  } catch {
+    typing.remove();
+    aiSay(t("chatModelDown"), "warn");
+    return "fail";
+  } finally {
+    chatBusy = false;
+  }
+}
+
+/** The model's own suggested answers: pressing one just says it. */
+function showModelQuicks(labels) {
+  showQuicks(labels.map((label) => ({ label, pick: () => handleUserText(label, false) })));
+}
+
+/**
+ * The model's listing applied to the form. Three guards, in the user's
+ * favour: fields edited BY HAND in form mode always win (formTouched); the
+ * beskrivelse and the overskrift are never chat-written — draftShape fills
+ * them from its own composition, and a box the landlord left empty must stay
+ * a forslag, not become typed text; the account contact survives a turn the
+ * conversation never mentioned it in.
+ */
+const UPDATED_SEL = {
+  record_type: 'input[name="record_type"]',
+  dwelling: 'input[name="dwelling"]',
+  neighborhood: "#neighborhood",
+  room_sqm: "#roomSqm",
+  home_sqm: "#homeSqm",
+  rent_dkk: "#rent",
+  available_from: "#availableFrom",
+  tenancy_term: 'input[name="tenancy_term"]',
+  furnishing: 'input[name="furnishing"]',
+};
+
+function applyChatListing(listing, updated) {
+  // A field the conversation just spoke about sheds its hand-edit guard: the
+  // chat correction is the newer intent, and the reply is about to confirm
+  // the new value — a form that silently kept the old one would make the
+  // assistant lie.
+  if (Array.isArray(updated)) {
+    for (const key of updated) {
+      const sel = UPDATED_SEL[key];
+      if (!sel) continue;
+      for (const control of form.querySelectorAll(sel)) formTouched.delete(control);
+    }
+  }
+  const keepDesc = $("#description").value;
+  const keepTitle = $("#title").value;
+  const keepEmail = $("#contactEmail").value;
+  const keepPhone = $("#contactPhone").value;
+  const touched = [...formTouched].filter((control) => control.isConnected).map((control) =>
+    control.type === "radio" || control.type === "checkbox"
+      ? { control, checked: control.checked }
+      : { control, value: control.value });
+  // The model's extras replace the previous turn's — prefill appends. But a
+  // row the landlord typed BY HAND must survive the turn: the snapshot
+  // cannot restore a detached input, so touched extras keep their rows and
+  // the model's own extras stand aside.
+  if (touched.some((kept) => kept.control.closest(".extra-row"))) {
+    listing = { ...listing, monthly_extras: [] };
+  } else {
+    for (const row of extraRows()) row.remove();
+    renderExtrasButton();
+  }
+  prefill(listing);
+  $("#description").value = keepDesc;
+  $("#title").value = keepTitle;
+  if (!$("#contactEmail").value) $("#contactEmail").value = keepEmail;
+  if (!$("#contactPhone").value) $("#contactPhone").value = keepPhone;
+  for (const kept of touched) {
+    if ("checked" in kept) kept.control.checked = kept.checked;
+    else kept.control.value = kept.value;
+  }
+}
+
 /** The submit's 422 on contact, answered as the kontakt question — not as a
     dead error under a hidden form. */
 function askContactAgain() {
@@ -3854,11 +4065,35 @@ function askContactAgain() {
   showQuicks(buildQuickItems(q));
 }
 
+/* The opening starters set record_type THEMSELVES: a button press between two
+   enum values needs no model to interpret it — and the extraction prompt,
+   built for posts, misfiled a bare "En hel bolig" answer live. The model
+   takes the conversation from there. */
+function pickOpening(label, value) {
+  if (chatBusy) return;
+  meSay(label);
+  pushHistory("user", label);
+  clearQuicks();
+  setRadio("record_type", value);
+  renderRecordType();
+  chatAnswered.add("record");
+  renderAll();
+  if (modelDown) {
+    askNext(t("chatSet", { list: label }));
+    return;
+  }
+  modelTurn().then((outcome) => { if (outcome !== "ok") askNext(); });
+}
+
 function startChat() {
   aiSay(t("chatOpening"));
-  currentQ = QUESTIONS[0];
-  showQuicks(buildQuickItems(QUESTIONS[0]));
+  pushHistory("assistant", t("chatOpening"));
   chatLog.append(el("div", "bubble-ai paste", t("chatPasteInvite")));
+  // The opening is static — no model call before the user has said anything.
+  showQuicks([
+    { label: t("typeRoom"), paths: I_SOFA, pick: () => pickOpening(t("typeRoom"), "room_offer") },
+    { label: t("typeWholeHome"), paths: I_HOUSE, pick: () => pickOpening(t("typeWholeHome"), "home_offer") },
+  ]);
 }
 
 $("#chatSend").addEventListener("click", onChatSend);
@@ -3873,6 +4108,16 @@ chatText.addEventListener("input", () => {
   chatText.style.height = "auto";
   chatText.style.height = `${Math.min(chatText.scrollHeight, 120)}px`;
 });
+
+// What the landlord types by hand in FORM mode outranks any later model
+// reading — applyChatListing() restores these on every turn.
+for (const type of ["input", "change"]) {
+  form.addEventListener(type, (event) => {
+    if (mode === "form" && event.target instanceof Element && event.target.matches("input, select, textarea")) {
+      formTouched.add(event.target);
+    }
+  });
+}
 
 $("#modeBtn").addEventListener("click", () => applyMode(mode === "chat" ? "form" : "chat"));
 $("#modeBtnM").addEventListener("click", () => applyMode("form"));
