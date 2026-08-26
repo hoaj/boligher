@@ -448,5 +448,68 @@ export async function migrate(): Promise<void> {
     // skipped — and falls back to Accept-Language; a NOT NULL DEFAULT would
     // claim a choice the user never made.
     await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS lang text`;
+
+    // Whether the landlord wants to be written to through boligher. It sits
+    // HERE and not in listings.data on purpose: the LLM is never asked about
+    // it, so it needs no schema entry, no prompt clause and no SCHEMA_VERSION
+    // question — and a scraped row can never accidentally carry it, because
+    // only a row in this table can. The same rule as every other column here
+    // applies: an UPDATE must set updated_at = now() by hand, or the ETag
+    // never busts and the old contact block stays in every warm cache.
+    await tx`ALTER TABLE user_listings ADD COLUMN IF NOT EXISTS contact_chat boolean NOT NULL DEFAULT false`;
+
+    // A conversation between one lejer and the udlejer of one lejemål.
+    //
+    // owner_id is denormalised off user_listings so "my threads" is one index
+    // hit rather than a join through it for every render; it is written once,
+    // at creation, and a listing does not change hands.
+    //
+    // Read state is TWO TIMESTAMPS rather than a flag per message: unread is
+    // "messages newer than my stamp that I did not send myself", which is one
+    // range scan and needs no row written per message read. It is also what
+    // makes the mail rule free — see sendMessage() in src/messages.ts.
+    //
+    // The cascade off posts is deliberate: deleting a lejemål deletes the
+    // conversations about it. An inbox full of threads about homes that no
+    // longer exist is worse than no history, and the owner has "deaktivér",
+    // which keeps both. FRESH_DAYS never deletes a posts row, so this only
+    // ever fires on an explicit delete.
+    await tx`
+      CREATE TABLE IF NOT EXISTS conversations (
+        id              text PRIMARY KEY,
+        listing_group   text NOT NULL REFERENCES posts(legacy_id) ON DELETE CASCADE,
+        owner_id        text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        tenant_id       text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at      timestamptz NOT NULL DEFAULT now(),
+        -- Not derived from messages: the list sorts on it, and a max()
+        -- subquery per row is free at thirty threads and not at thirty thousand.
+        last_message_at timestamptz NOT NULL DEFAULT now(),
+        owner_read_at   timestamptz,
+        tenant_read_at  timestamptz
+      )`;
+    // One thread per (lejemål, lejer). Writing about a second lejemål is a
+    // second thread: the subject is the home, not the person.
+    await tx`CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_pair ON conversations(listing_group, tenant_id)`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_conversations_owner ON conversations(owner_id, last_message_at DESC)`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_conversations_tenant ON conversations(tenant_id, last_message_at DESC)`;
+
+    await tx`
+      CREATE TABLE IF NOT EXISTS messages (
+        id              text PRIMARY KEY,
+        conversation_id text NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        sender_id       text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body            text NOT NULL,
+        -- (3) — MILLISECONDS, and the only column here that is pinned. This
+        -- value leaves as an ISO string and comes back as the poll's ?efter=,
+        -- and an ISO string carries milliseconds while the default timestamptz
+        -- stores microseconds. At full precision every poll re-fetched the
+        -- message it had just been given: .857922 is greater than the .857 it
+        -- was told about. Truncating in the WHERE would work and would cost the
+        -- index; storing what the wire can carry costs nothing.
+        created_at      timestamptz(3) NOT NULL DEFAULT now()
+      )`;
+    // Serves both the thread read and the "?efter=" poll, which is the same
+    // scan with a tighter lower bound.
+    await tx`CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(conversation_id, created_at)`;
   });
 }

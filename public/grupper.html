@@ -35,7 +35,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -425,6 +425,7 @@
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <div class="user-nav" id="userNav" popover>
     <a href="/opret" data-t="navCreate">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto" data-t="navAccount">Konto</a>
   </div>
 </header>
@@ -542,6 +543,8 @@
       navPrices: "Prisudvikling",
       navCreate: "Opret lejemål",
       navAccount: "Konto",
+      navMessages: "Beskeder",
+      navMessagesUnread: "Beskeder, {n} ulæste",
       navView: "Visning",
       navMenu: "Menu",
       skipToContent: "Spring til indholdet",
@@ -571,6 +574,8 @@
       navPrices: "Price trend",
       navCreate: "Post a listing",
       navAccount: "Account",
+      navMessages: "Messages",
+      navMessagesUnread: "Messages, {n} unread",
       navView: "View",
       navMenu: "Menu",
       skipToContent: "Skip to content",

@@ -131,3 +131,27 @@
     text-decoration: none;
   }
   .skip:focus { left: 0; }
+
+  /* The unread badge beside "Beskeder" in the header. It lives here rather
+     than page-locally because the header carries it on six pages and this is
+     exactly the case the shared file exists for — six copies of a two-rule
+     component is the drift the page-local trade-off accepts for a whole
+     header, not for one chip. Empty until /api/me answers, and hidden while
+     empty, so a logged-out visitor and a read inbox both show the bare word. */
+  .nav-count {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    /* --panel rather than white: on the dark palette the accent is a light
+       green, and white text on it is unreadable. */
+    color: var(--panel);
+    font-size: var(--fs-cap);
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-count:empty { display: none; }

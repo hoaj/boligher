@@ -17,7 +17,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -320,6 +320,7 @@
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <div class="user-nav" id="userNav" popover>
     <a href="/opret">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto">Konto</a>
   </div>
 </header>
@@ -440,6 +441,8 @@ const T = {
     navPrices: "Prisudvikling",
     navCreate: "Opret lejemål",
     navAccount: "Konto",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
     navMenu: "Menu",
     skipToContent: "Spring til indholdet",
 
@@ -492,6 +495,8 @@ const T = {
     navPrices: "Price trend",
     navCreate: "Post a listing",
     navAccount: "Account",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
     navMenu: "Menu",
     skipToContent: "Skip to the content",
 
@@ -567,6 +572,7 @@ function paintChrome() {
   $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#navMessages [data-t]').textContent = t("navMessages");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
 }
 paintChrome();

@@ -34,7 +34,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
 <style>
   /* ---------- header ---------- */
 
@@ -1065,6 +1065,7 @@
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <div class="user-nav" id="userNav" popover>
     <a href="/opret" aria-current="page">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto">Konto</a>
   </div>
 </header>
@@ -1536,9 +1537,17 @@
 
       <fieldset disabled>
         <legend data-t="legendContact"></legend>
-        <!-- Neither field is required alone, so the "mindst én" rule has to be
-             read before the two unmarked labels, not after them. -->
+        <!-- No single field is required alone, so the "mindst én" rule has to be
+             read before the three unmarked labels, not after them. -->
         <p class="hint" data-t="contactHint"></p>
+        <!-- Beskeder stands first and starts ticked: it is the only option that
+             does not put a private address on a public page, and a landlord who
+             wants to be reached some other way unticks it. -->
+        <label class="check">
+          <input type="checkbox" id="contactChat" checked>
+          <span data-t="fieldChat"></span>
+        </label>
+        <p class="hint" data-t="chatHint"></p>
         <label class="field">
           <span data-t="fieldEmail"></span>
           <span class="fi">
@@ -1770,6 +1779,8 @@ const T = {
     navPrices: "Prisudvikling",
     navCreate: "Opret lejemål",
     navAccount: "Konto",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
     navMenu: "Menu",
     genericError: "Noget gik galt. Prøv igen.",
     retry: "Prøv igen",
@@ -1827,8 +1838,9 @@ const T = {
     qTermEnd: "Hvornår slutter lejeperioden? Skriv slutdatoen — fx 1. maj 2027.",
     qPhotos: "Har du fotos af boligen? Opslag med fotos åbnes langt oftere — uden foto vises din tekst som et brev.",
     qContactHas: "Hvordan skal lejere kontakte dig? Vi har sat {email} på fra din konto — skriv et telefonnummer, hvis det også skal med.",
-    qContactNone: "Hvordan skal lejere kontakte dig? Skriv en mail eller et telefonnummer — det er det ene, opslaget ikke kan undvære.",
+    qContactNone: "Hvordan skal lejere kontakte dig? Lejere kan altid skrive til dig under Beskeder — skriv en mail eller et telefonnummer, hvis du hellere vil kontaktes der.",
     chatKeepMail: "Behold mailen",
+    chatUseMessages: "Brug beskeder her på siden",
     chatAddPhotos: "Tilføj fotos",
     chatPhotosCount: "{n} fotos",
     chatSet: "Sat på opslaget: {list}",
@@ -1948,7 +1960,9 @@ const T = {
 
     /* --- kontakt --- */
     legendContact: "Kontakt",
-    contactHint: "Angiv mail, telefon eller begge dele. Kontakten vises på lejemålet.",
+    contactHint: "Vælg mindst én måde at blive kontaktet på. Mail og telefon vises på lejemålet; beskeder gør ikke.",
+    fieldChat: "Beskeder her på boligher",
+    chatHint: "Lejere skriver til dig fra lejemålet, og du svarer under Beskeder. Din mailadresse er ikke synlig — du får en mail, når en samtale har noget nyt.",
     fieldEmail: "Mail",
     fieldPhone: "Telefon",
     errNotAPhone: "Det ligner ikke et telefonnummer",
@@ -2060,6 +2074,8 @@ const T = {
     navPrices: "Price trend",
     navCreate: "Post a listing",
     navAccount: "Account",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
     navMenu: "Menu",
     genericError: "Something went wrong. Try again.",
     retry: "Try again",
@@ -2113,8 +2129,9 @@ const T = {
     qTermEnd: "When does the rental period end? Write the end date — e.g. 1 May 2027.",
     qPhotos: "Do you have photos of the home? Listings with photos are opened far more often — without one your text shows as a letter.",
     qContactHas: "How should tenants contact you? We put {email} on from your account — write a phone number if that should be on too.",
-    qContactNone: "How should tenants contact you? Write an email or a phone number — it is the one thing the listing cannot do without.",
+    qContactNone: "How should tenants contact you? Renters can always write to you under Messages — give an email or a phone number if you would rather be reached there.",
     chatKeepMail: "Keep the email",
+    chatUseMessages: "Use messages here on the site",
     chatAddPhotos: "Add photos",
     chatPhotosCount: "{n} photos",
     chatSet: "Put on the listing: {list}",
@@ -2220,7 +2237,9 @@ const T = {
     errPhotoType: "Use photos in JPEG, PNG or WebP",
 
     legendContact: "Contact",
-    contactHint: "Give an email, a phone number or both. The contact details are shown on the listing.",
+    contactHint: "Pick at least one way to be reached. Email and phone are shown on the listing; messages are not.",
+    fieldChat: "Messages here on boligher",
+    chatHint: "Renters write to you from the listing and you reply under Messages. Your email address stays hidden — you get an email when a conversation has something new.",
     fieldEmail: "Email",
     fieldPhone: "Phone",
     errNotAPhone: "That does not look like a phone number",
@@ -2353,6 +2372,19 @@ buildFormats();
    el(): headeren står fast i markup'en, og formularen er markup med data-t på
    hvert felt. Begge males herfra — ved opstart og igen, hvis /api/me flytter
    sproget under siden. */
+
+/** The header's unread badge. An empty string hides it — see .nav-count:empty
+    in tokens.css — so logged out and "nothing new" paint the same bare word.
+    The count also has to reach a screen reader as words rather than as a digit
+    glued onto "Beskeder", hence the aria-label. */
+function setUnread(n) {
+  const badge = document.querySelector("#navUnread");
+  const link = document.querySelector("#navMessages");
+  if (!badge || !link) return;
+  badge.textContent = n > 0 ? String(n) : "";
+  link.setAttribute("aria-label", n > 0 ? t("navMessagesUnread", { n: String(n) }) : t("navMessages"));
+}
+
 function paintChrome() {
   document.title = `${t(editId ? "editTitle" : "navCreate")} · boligher`;
   $(".view-nav").setAttribute("aria-label", t("navView"));
@@ -2360,6 +2392,7 @@ function paintChrome() {
   $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#navMessages [data-t]').textContent = t("navMessages");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
   $("#pageTitle").textContent = t(editId ? "editTitle" : "navCreate");
   $("#lede").textContent = t(editId ? "editLede" : mode === "chat" ? "createLede" : "formLede");
@@ -2803,6 +2836,9 @@ function buildPayload() {
   if (description.length > MAX_DESCRIPTION) errors.description = t("errDescription", { n: nf.format(MAX_DESCRIPTION) });
   else payload.description = description;
 
+  // Always sent, both ways: the server reads a missing key as false, and an
+  // edit that unticks it has to be able to say so.
+  payload.contact_chat = $("#contactChat").checked;
   const email = $("#contactEmail").value.trim();
   const phone = $("#contactPhone").value.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.contact_email = t("notAnEmail");
@@ -3754,8 +3790,20 @@ const QUESTIONS = [
     },
     quicks() {
       const email = $("#contactEmail").value.trim();
-      if (!email) return [];
-      return [{ label: t("chatKeepMail"), write: () => { this.answered = true; return email; } }];
+      const out = [];
+      if (email) out.push({ label: t("chatKeepMail"), write: () => { this.answered = true; return email; } });
+      // Without this the question is a dead end for a landlord who wants only
+      // beskeder: the parser takes an address or a number and nothing else, and
+      // there would be no way to say "that is what the box is for".
+      out.push({
+        label: t("chatUseMessages"),
+        write: () => {
+          $("#contactChat").checked = true;
+          this.answered = true;
+          return t("chatUseMessages");
+        },
+      });
+      return out;
     },
     parse(text) {
       const email = text.match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
@@ -4219,6 +4267,9 @@ function prefill(listing) {
   setValue("#description", listing.text);
   setValue("#contactEmail", listing.contact_email);
   setValue("#contactPhone", listing.contact_phone);
+  // A listing created before beskeder existed reads false, which is right: its
+  // owner never chose it, and nobody may write to them until they do.
+  $("#contactChat").checked = listing.contactChat === true;
   renderCurrentPhotos(listing.images);
   renderRecordType();
   renderTerm();
@@ -4265,6 +4316,7 @@ async function boot() {
     const res = await fetch("/api/me", { headers: { accept: "application/json" } });
     if (!res.ok) throw new Error(String(res.status));
     user = (await readJson(res))?.user ?? null;
+    setUnread(user?.counts?.unread ?? 0);
   } catch {
     stateEl.hidden = true;
     renderLoadError();

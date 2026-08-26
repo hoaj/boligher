@@ -38,7 +38,7 @@
      hours regardless of origin cache headers, so only a new URL is a new file.
      Ten pages link it — the five other public ones and the four under /admin —
      and they all have to carry the same string. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
 <style>
   /* The results toolbar's measured height, read by the two anchors the skip
      link lands on. Local to this page, not
@@ -3182,6 +3182,8 @@ const T = {
 
     navCreate: "Opret lejemål",
     navAccount: "Konto",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
     navMenu: "Menu",
     retry: "Prøv igen",
     cancel: "Annuller",
@@ -3553,6 +3555,8 @@ const T = {
 
     navCreate: "Post a listing",
     navAccount: "Account",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
     navMenu: "Menu",
     retry: "Try again",
     cancel: "Cancel",
@@ -7502,9 +7506,24 @@ function renderAccount() {
   // layout the visitor sees it move through.
   const opret = el("a", null, t("navCreate"));
   opret.href = "/opret";
+
+  // Beskeder sits beside Opret and is shown logged out too, exactly like it:
+  // the link bounces to the login page and back, and hiding it would mean a
+  // visitor who has just been mailed about a reply cannot find their way in.
+  // The count is only ever known for a signed-in visitor, and an empty badge
+  // is hidden by .nav-count:empty, so both states paint the same node.
+  const unread = me?.counts?.unread ?? 0;
+  const beskeder = el("a");
+  beskeder.href = "/beskeder";
+  beskeder.append(el("span", null, t("navMessages")));
+  const badge = el("span", "nav-count", unread > 0 ? String(unread) : "");
+  beskeder.append(badge);
+  // The digit must not read as part of the word to a screen reader.
+  beskeder.setAttribute("aria-label", unread > 0 ? t("navMessagesUnread", { n: String(unread) }) : t("navMessages"));
+
   const accountEl = el("div", "account");
   accountEl.id = "account";
-  userNavEl.replaceChildren(opret, accountEl);
+  userNavEl.replaceChildren(opret, beskeder, accountEl);
 
   // Logged in there is no menu: Konto is a plain link to /konto, which is the
   // one place "Log ud" lives now.

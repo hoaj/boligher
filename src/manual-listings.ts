@@ -73,6 +73,13 @@ export interface ManualListing {
   description: string;
   /** null = the landlord did not say — the same silence as an unread post. */
   dwelling: Dwelling | null;
+  /**
+   * "Skriv til mig gennem boligher." Lands on user_listings, never in `data`:
+   * it is a preference of the account that owns the listing, not something a
+   * post can state, so the model is never asked about it and a scraped row can
+   * never carry it.
+   */
+  contactChat: boolean;
 }
 
 export type ValidationResult =
@@ -311,8 +318,12 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   if (contactEmail && !looksLikeEmail(contactEmail)) errors.contact_email = "Det ligner ikke en mailadresse";
   const contactPhone = asString(payload.contact_phone);
   if (contactPhone && !looksLikePhone(contactPhone)) errors.contact_phone = "Det ligner ikke et telefonnummer";
-  if (!contactEmail && !contactPhone) {
-    errors.contact = "Angiv mindst én kontaktmulighed — mail eller telefon";
+  // Beskeder counts as a way to be reached, which is the whole point of it: a
+  // landlord can now publish without putting an address or a number on a public
+  // page. Unreachable is still refused — one of the three has to be there.
+  const contactChat = payload.contact_chat === true;
+  if (!contactEmail && !contactPhone && !contactChat) {
+    errors.contact = "Angiv mindst én kontaktmulighed — beskeder her på siden, mail eller telefon";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -349,7 +360,11 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     cpr_registration: cprRegistration,
     contact_email: contactEmail,
     contact_phone: contactPhone,
-    contact_method: contactEmail ? "email" : "phone",
+    // "chat" is deliberately NOT added to the enum: it would put a value in
+    // listingSchema that the prompt then has to explain to the model, for a
+    // field nothing reads (see the known-issues list). With neither address nor
+    // number the honest answer is that the text names no channel.
+    contact_method: contactEmail ? "email" : contactPhone ? "phone" : "unknown",
     title,
     warnings: [],
   } satisfies ExtractedListing);
@@ -359,7 +374,7 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   // spam check, edit prefill, derived.title — then all see a real headline.
   data.title = titleFor(data, dwelling ?? "unknown");
 
-  return { ok: true, value: { data, description, dwelling } };
+  return { ok: true, value: { data, description, dwelling, contactChat } };
 }
 
 /**
@@ -504,7 +519,7 @@ export async function createManualListing(
     WHERE user_id = ${user.id} AND status <> 'rejected'`;
   if ((cap?.n ?? 0) >= MANUAL_CAP) return { kind: "cap" };
 
-  const { data, description } = validated.value;
+  const { data, description, contactChat } = validated.value;
   const derived = deriveManual(validated.value);
   const id = newId("m");
 
@@ -520,8 +535,8 @@ export async function createManualListing(
       INSERT INTO listings (listing_group, model, schema_version, text_hash, source, data, derived)
       VALUES (${id}, 'manual', ${SCHEMA_VERSION}, ${textHash(description)}, 'manual', ${data}::jsonb, ${derived}::jsonb)`;
     await tx`
-      INSERT INTO user_listings (listing_group, user_id, status)
-      VALUES (${id}, ${user.id}, 'flagged')`;
+      INSERT INTO user_listings (listing_group, user_id, status, contact_chat)
+      VALUES (${id}, ${user.id}, 'flagged', ${contactChat})`;
   });
 
   return { kind: "created", id, title: data.title, description };
@@ -538,7 +553,7 @@ export async function updateManualListing(
   const validated = validateManualPayload(payload);
   if (!validated.ok) return { kind: "invalid", errors: validated.errors };
 
-  const { data, description } = validated.value;
+  const { data, description, contactChat } = validated.value;
   const derived = deriveManual(validated.value);
   await sql.begin(async (tx) => {
     // posted_at stays put: an edit is not a bump — Forny is.
@@ -548,6 +563,12 @@ export async function updateManualListing(
     await tx`
       UPDATE listings SET data = ${data}::jsonb, derived = ${derived}::jsonb,
         text_hash = ${textHash(description)}, schema_version = ${SCHEMA_VERSION}, extracted_at = now()
+      WHERE listing_group = ${id}`;
+    // updated_at by hand, like every other write here: it is the ETag basis,
+    // and without it a landlord who turns beskeder off stays writable to
+    // everyone holding a warm cache of the listing.
+    await tx`
+      UPDATE user_listings SET contact_chat = ${contactChat}, updated_at = now()
       WHERE listing_group = ${id}`;
   });
   return { kind: "updated", title: data.title, description };

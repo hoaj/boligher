@@ -118,6 +118,40 @@ test("no contact is the one refusal that stays", () => {
   expect(v.errors.contact).toBeDefined();
 });
 
+/**
+ * Beskeder is a third way to be reachable — the point of it being that a
+ * landlord can publish without putting an address or a number on a public page.
+ * The three tests below are the whole rule: it counts, it is off unless asked
+ * for, and it does not invent a channel in contact_method.
+ */
+test("beskeder alone is contact enough", () => {
+  const v = validateManualPayload({ record_type: "room_offer", contact_chat: true });
+  expect(v.ok).toBe(true);
+  if (!v.ok) return;
+  expect(v.value.contactChat).toBe(true);
+  expect(v.value.data.contact_email).toBeNull();
+  expect(v.value.data.contact_phone).toBeNull();
+  // Neither address nor number was given, so the listing names no channel.
+  // "chat" is not in the enum on purpose — see the comment at the call site.
+  expect(v.value.data.contact_method).toBe("unknown");
+});
+
+test("contact_chat defaults to off when the payload does not ask for it", () => {
+  const v = validateManualPayload({ record_type: "room_offer", contact_email: "a@b.dk" });
+  expect(v.ok).toBe(true);
+  if (!v.ok) return;
+  expect(v.value.contactChat).toBe(false);
+});
+
+test("a truthy-looking non-true contact_chat does not count as contact", () => {
+  // The column is a real boolean; "true" from a stray form encoding must not
+  // publish an unreachable listing.
+  const v = validateManualPayload({ record_type: "room_offer", contact_chat: "true" });
+  expect(v.ok).toBe(false);
+  if (v.ok) return;
+  expect(v.errors.contact).toBeDefined();
+});
+
 test("a stated rent still has to be plausible", () => {
   const v = validateManualPayload({ record_type: "room_offer", contact_email: "a@b.dk", rent_dkk: 200 });
   expect(v.ok).toBe(false);

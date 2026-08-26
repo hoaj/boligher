@@ -392,7 +392,7 @@ const LISTING_SOURCE = `
     SELECT
       l.listing_group AS id, l.data, l.derived, l.source,
       p.url, p.author_name, p.posted_at, p.listed_at, p.text,
-      ul.status AS manual_status,
+      ul.status AS manual_status, COALESCE(ul.contact_chat, false) AS contact_chat,
       c.copies, c.last_posted_at, i.images,
       -- How many rows the filters actually match, so the header can say
       -- "viser 20 af 47" without a second round trip.
@@ -450,6 +450,8 @@ interface ListingRow {
   source: string;
   /** user_listings.status — null for every scraped listing. */
   manual_status: string | null;
+  /** The landlord ticked "skriv til mig gennem boligher". False for every scraped listing. */
+  contact_chat: boolean;
   url: string;
   author_name: string | null;
   posted_at: Date | string;
@@ -990,6 +992,11 @@ function shape(r: ListingRow) {
     // 'facebook' or 'manual' — the card badge and the detail page's contact
     // section branch on it.
     source: r.source,
+    // Whether "Skriv til udlejer" may be offered. It is the landlord's own
+    // tick, not an inference from source: a manual listing whose owner did not
+    // want beskeder must not get the button, and startConversation() refuses
+    // it server-side either way.
+    contactChat: r.contact_chat === true,
     author: r.author_name,
     postedAt: iso(r.posted_at),
     listedAt: iso(r.listed_at),

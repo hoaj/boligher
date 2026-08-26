@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Beskeder · boligher</title>
+<link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
+<!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
+     i OS-temaet først og skifter så. /konto skriver værdien. -->
+<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<!-- Sproget, før maling og i samme form som temaet ovenfor. Rækkefølgen er
+     ?lang= → localStorage → brugerens lang fra /api/me → navigator.language →
+     dansk; de to sidste led kan et head-script se, det tredje kan det ikke, så
+     siden spejler brugerens valg i localStorage og rammer det herfra. -->
+<script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
+<!-- Same version string as the other pages — bump them together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
+<style>
+  /* Typeskalaen fra tokens.css er den eneste her, der må sætte en tekststørrelse.
+     Headeren nedenfor er en ordret kopi fra konto.html, så dens 13/19px hører
+     til sin egen skala frem for denne: rettes de her, kommer denne sides header
+     bare til at afvige fra de andres. */
+  :root {
+    --fs-title: 26px;
+    --fs-sheet: 18px;
+    --fs-num: 17px;
+    --fs-body: 15px;
+    --fs-meta: 13px;
+    --fs-cap: 11px;
+    --fs-field: 16px;
+  }
+
+  h1, h2, p, form, ul, li, figure { margin: 0; }
+  ul { list-style: none; padding: 0; }
+  [hidden] { display: none !important; }
+  /* Same shape the header's .wm-text uses below 861px: out of the picture,
+     still in the accessibility tree. */
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- fælles chrome, kopieret fra index.html ---------- */
+
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { color: inherit; text-decoration: none; }
+  /* Mark and name in one link, and the whole cluster is the target. The house's
+     dot is the "her" the name ends on, so it takes the same accent as the two
+     green syllables — currentcolor would hand it the ink the letters carry. */
+  .wordmark {
+    display: flex; align-items: center; gap: 7px;
+    padding: 4px 2px;
+    font-size: 19px; line-height: 1; font-weight: 600; letter-spacing: -0.025em;
+  }
+  .wordmark .mark { flex: none; width: 24px; height: 24px; }
+  /* <i> for brevity in a string repeated on six pages; the element carries no
+     emphasis, only the colour, which is why it is reset. */
+  .wordmark i { color: var(--accent); font-style: normal; }
+  .user-nav { display: flex; gap: 8px; }
+  /* The same segmented pair index.html carries, so the chrome does not change
+     shape when the visitor leaves the list. NOTHING is lit: both are links back
+     to the front page, and the white pill there says "this is the view on
+     screen", which is a thing no other page can be. The auto margin sits here
+     rather than on #userNav, so the two clusters land together at the right end
+     with the hairline between them, as on the front page. */
+  .view-nav {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    margin-left: auto;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--bg);
+  }
+  /* The cluster carries the popover attribute at every width, because the
+     attribute is markup and cannot be media-queried — but above 860px it is
+     just a box in the header, so every one of the UA's [popover] declarations
+     has to be undone here. */
+  #userNav {
+    display: flex;
+    position: static; inset: auto;
+    width: auto; height: auto;
+    margin: 0;
+    padding: 0 0 0 12px;
+    border: 0; border-left: 1px solid var(--line);
+    background: none; color: inherit; overflow: visible;
+  }
+  .view-nav a,
+  .user-nav a {
+    display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    font-size: var(--fs-meta); color: var(--muted); text-decoration: none;
+  }
+  .view-nav a {
+    justify-content: center;
+    gap: 7px;
+    min-width: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+  }
+  .view-nav a svg { width: 17px; height: 17px; }
+  .view-nav .view-word { white-space: nowrap; }
+  .view-nav a:hover,
+  .user-nav a:hover { color: var(--ink); }
+  /* The one glyph in a chrome made of words, because below 860px no word fits
+     beside the mark. 44 wide against the row's 32 tall: the one header control a
+     thumb has to find rather than an eye. */
+  .burger {
+    display: none;
+    align-items: center; justify-content: center;
+    min-width: 44px; height: 44px; margin-block: -6px; padding: 0;
+    border: 0; background: none; color: var(--muted);
+    font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
+  }
+  .burger:hover,
+  .burger[aria-expanded="true"] { color: var(--ink); }
+  .site-header [aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  /* The same 860px index.html uses, so the burger appears at one width across
+     the site rather than at two. */
+  @media (max-width: 860px) {
+    /* Same as index.html: below 861px the letters go .sr-only rather than
+       display:none, so the link keeps its accessible name while the mark, the
+       two view links and the burger fit on ONE row. With the name in the row
+       the header wrapped to two bands and cost 44px of every phone viewport. */
+    .wordmark .wm-text {
+      position: absolute;
+      width: 1px; height: 1px;
+      margin: -1px; padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* Three columns rather than one auto margin: the mark, the switch, the
+       burger. Only the middle column is content-sized, so the track sits on the
+       header's own centre line whatever the other two measure — an auto margin
+       centres it only when the mark and the burger are the same width, and they
+       are 28 against 44. justify-items keeps the wordmark's link at its own
+       width: stretched to its column it would make the left third of the row a
+       tap target for /. The burger's own auto margin is resolved before
+       alignment, so it beats justify-items and holds the far edge. At 320 the
+       fr columns are down to their content minimums and the track sits a few px
+       left of centre — the row that fits, rather than an overlap. */
+    .site-header { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: start; }
+    .burger { display: inline-flex; margin-left: auto; }
+    .view-nav a { padding: 0 10px; }
+    /* .user-nav's own display:flex is an author rule and beats the UA's
+       [popover] hide by origin, so the hide is restated here. */
+    #userNav:not(:popover-open) { display: none; }
+    /* Without the popover API both :popover-open rules drop and the cluster
+       keeps rendering inline, so the burger must not be a live control with
+       nothing behind it. */
+    @supports not selector(:popover-open) {
+      .burger { display: none; }
+      /* #userNav:not(:popover-open) is invalid here, so the whole hide drops
+         and the cluster renders in the row. Its 176px min-width would land in
+         the first 1fr column and push the grid past the viewport; the wrapping
+         flex row it had before still only wraps. */
+      .site-header { display: flex; }
+    }
+    /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
+       the header is sticky at top 0, so this is always 6px under its bottom
+       edge. Every declaration also overrides the UA's own :popover-open block. */
+    #userNav:popover-open {
+      display: grid;
+      position: fixed; inset: auto;
+      top: calc(var(--header-h) + 6px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto; height: auto; min-width: 210px;
+      gap: 0; margin: 0; padding: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--panel); color: var(--ink);
+      overflow: visible; box-shadow: var(--shadow);
+    }
+    /* One row shape, 44px thumb targets: the header's 32px band is a row's
+       height and has no business inside a dropdown. */
+    .site-header #userNav a {
+      width: 100%; height: 44px;
+      justify-content: flex-start; padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--ink);
+    }
+    .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
+
+  }
+
+  /* The same small-screen tier index.html carries, and it is what pays for the
+     words being back in the switch: 2px off each of the link's side paddings,
+     2px off the gap between glyph and word, and the header's own column gap
+     down to 6 is what holds mark, switch and burger on ONE row at 320. */
+  @media (max-width: 374px) {
+    .site-header { gap: 10px 6px; padding-inline: 12px; }
+    .view-nav a { padding: 0 8px; gap: 5px; }
+  }
+
+  /* ---------- siden ----------
+
+     Indbakken er ikke kontoens smalle spalte: den fylder viewporten under
+     headeren, så listen og tråden hver ruller for sig og skrivefeltet bliver
+     stående. Derfor 100dvh og ikke 100vh — på mobil ville browserlinjen ellers
+     skubbe feltet ud under skærmkanten. */
+  main {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--header-h));
+  }
+  /* Ikonerne: ét sæt, 24×24, inline <use> fra spritet øverst i body, så de
+     arver currentColor og siden stadig ikke laver en eneste request. Samme tre
+     størrelser som konto.html. */
+  .ic { flex: none; width: 20px; height: 20px; }
+  .ic.sm { width: 16px; height: 16px; }
+  .ic.lg { width: 24px; height: 24px; }
+
+  .state {
+    margin: 0;
+    padding: 40px clamp(16px, 4vw, 28px);
+    color: var(--muted);
+    font-size: var(--fs-body);
+  }
+  .state.error { color: var(--danger); }
+
+  /* To ruder over 860px, én skærm under. Samme breakpoint som resten af sitet,
+     så burgeren og layoutskiftet sker ved ÉN bredde. */
+  #inbox {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+
+  .pane-list {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  .list-head {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 18px 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .list-head h1 {
+    flex: 1 1 auto;
+    font-size: var(--fs-title);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .list-head .count {
+    flex: none;
+    font-size: var(--fs-meta);
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  #threads { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+  /* Én samtale. Ulæst bæres af BÅDE prikken og den fede skrift — farve alene er
+     aldrig betydning her — og rækkens aria-label bærer selve tallet, så en
+     skærmlæser hører "2 ulæste" frem for at møde en prik uden navn. */
+  .trow {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  #threads li:first-child .trow { border-top: 0; }
+  .trow:hover { background: var(--bg); }
+  .trow[aria-current="true"] { background: var(--accent-soft); }
+  .trow[aria-current="true"]::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+  }
+  .thumb {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .trow-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .trow-top { display: flex; align-items: center; gap: 7px; }
+  .dot { flex: none; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--accent); }
+  .who {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 14px; font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .trow.unread .who { font-weight: 700; }
+  .when { flex: none; font-size: var(--fs-cap); color: var(--faint); font-variant-numeric: tabular-nums; }
+  .about, .snip {
+    font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .about { color: var(--muted); }
+  .snip { color: var(--faint); }
+  .trow.unread .snip { color: var(--ink); }
+
+  /* ---------- tråden ---------- */
+
+  .pane-thread { min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .thread-head {
+    flex: none;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .thread-head .titles { flex: 1 1 auto; min-width: 0; }
+  .thread-head .name { font-size: var(--fs-body); font-weight: 600; letter-spacing: -0.01em; }
+  .thread-head .sub {
+    font-size: var(--fs-meta); color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .thread-head .sub a { color: var(--accent); }
+  /* 44px, ikke headerens 36: det er de to kontroller en tommel leder efter. */
+  .iconbtn {
+    flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: var(--radius-pill);
+    background: none; color: var(--muted);
+    cursor: pointer;
+  }
+  .iconbtn:hover { color: var(--ink); background: var(--bg); }
+  .back-btn { display: none; margin-left: -10px; }
+
+  #log {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 20px clamp(14px, 3vw, 24px);
+  }
+  .daysep {
+    align-self: center;
+    margin: 4px 0;
+    font-size: var(--fs-cap); font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--faint);
+  }
+  /* Sans, ikke --serif. Serif markerer materiale løftet ind UDEFRA — brevkortene
+     og selve Facebook-opslaget; en samtale, der fødes her, er sidens eget UI.
+     Notifikationsmailen citerer beskeden i serif, fordi den dér ER et citat. */
+  .bub {
+    max-width: 74%;
+    padding: 10px 14px;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .bub.them {
+    align-self: flex-start;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius) var(--radius) var(--radius) 4px;
+  }
+  .bub.me {
+    align-self: flex-end;
+    background: var(--accent-soft);
+    border-radius: var(--radius) var(--radius) 4px var(--radius);
+  }
+  .bub.pending { opacity: 0.55; }
+  .bub.failed { background: var(--danger-bg); border: 1px solid var(--danger); }
+  .stamp { font-size: var(--fs-cap); color: var(--faint); font-variant-numeric: tabular-nums; }
+  .stamp.me { align-self: flex-end; }
+  .stamp.them { align-self: flex-start; }
+  .stamp.fail { align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; color: var(--danger); font-size: 12px; }
+  .stamp.fail button {
+    border: 0; background: none; padding: 0;
+    color: inherit; font: inherit; text-decoration: underline; cursor: pointer;
+  }
+
+  /* "N nye beskeder" frem for at rykke viewporten under fingeren på en, der er
+     scrollet op for at læse noget længere oppe. */
+  .jump {
+    position: sticky; bottom: 6px;
+    align-self: center;
+    display: inline-flex; align-items: center; gap: 7px;
+    min-height: 36px; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+    background: var(--panel); color: var(--ink);
+    font: inherit; font-size: var(--fs-meta); font-weight: 600;
+    box-shadow: var(--shadow); cursor: pointer;
+  }
+
+  .composer {
+    flex: none;
+    display: flex; align-items: flex-end; gap: 10px;
+    padding: 12px clamp(14px, 3vw, 20px) 8px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+  /* --fs-field og ikke --fs-body: alt under 16px får iOS til at zoome hele
+     siden, når feltet får fokus. */
+  .composer textarea {
+    flex: 1 1 auto;
+    min-height: 44px; max-height: 148px;
+    padding: 11px 12px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    background: var(--panel); color: var(--ink);
+    font: inherit; font-size: var(--fs-field); line-height: 1.45;
+    resize: none;
+  }
+  .send {
+    flex: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 20px;
+    border: 1px solid var(--accent); border-radius: var(--radius-sm);
+    background: var(--accent); color: var(--panel);
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .send[disabled] { opacity: 0.55; cursor: default; }
+  .composer-foot {
+    flex: none;
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 0 clamp(14px, 3vw, 20px) 12px;
+    background: var(--panel);
+  }
+  .composer-foot .hint { flex: 1 1 auto; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .composer-foot .left { flex: none; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .composer-foot .left.over { color: var(--danger); font-weight: 600; }
+  .msg.error { margin: 0 clamp(14px, 3vw, 20px) 12px; color: var(--danger); font-size: var(--fs-meta); background: var(--panel); }
+
+  /* ---------- tomme skærme ---------- */
+
+  .empty {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px;
+    padding: 44px 24px;
+    text-align: center;
+  }
+  .empty h2 { font-size: var(--fs-body); font-weight: 600; }
+  .empty p { max-width: 34ch; font-size: var(--fs-meta); line-height: 1.5; color: var(--muted); }
+  .empty a { font-size: var(--fs-meta); font-weight: 600; color: var(--accent); }
+  .empty .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 18px;
+    border: 1px solid var(--accent); border-radius: var(--radius-pill);
+    background: var(--accent); color: var(--panel);
+    font-size: 14px; font-weight: 600; text-decoration: none;
+  }
+
+  /* ---------- én skærm ad gangen under 861px ---------- */
+
+  @media (max-width: 860px) {
+    #inbox { grid-template-columns: minmax(0, 1fr); }
+    .pane-list { border-right: 0; }
+    .back-btn { display: inline-flex; }
+    /* Listen og tråden er to skærme og aldrig begge på én gang; browserens egen
+       tilbageknap er vejen tilbage, fordi hver skærm har sin egen adresse. */
+    body[data-screen="list"] .pane-thread { display: none; }
+    body[data-screen="thread"] .pane-list { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body data-screen="list">
+
+<a class="skip" href="#main" id="skip">Spring til indholdet</a>
+
+<!-- Ét ikonsæt: 24×24, 1,9px streg, runde hjørner og ender. De arver
+     currentColor, så de følger temaet af sig selv, og de ligger her frem for i
+     en ikonpakke, fordi siden ikke laver eksterne requests. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.5 7.5 0 0 1-10.8 6.7L4 20l1.4-4.9A7.5 7.5 0 1 1 20 12Z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4.5 4.5L17 13l3 3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><path d="M12 16.2h.01"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></symbol>
+</svg>
+
+<header class="site-header">
+  <a class="brand wordmark" href="/">
+    <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+            stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
+    </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
+  </a>
+  <nav class="view-nav" aria-label="Visning">
+    <a href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="14" width="18" height="6" rx="1.6"/>
+        </svg>
+      <span class="view-word">Lejemål</span>
+    </a>
+    <a href="/?view=priser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M4 18.5 9 12l3.5 4L16 11l4 7.5Z"/><path d="M3 5.5h18"/>
+        </svg>
+      <span class="view-word">Prisudvikling</span>
+    </a>
+  </nav>
+  <button type="button" class="burger" id="burger" popovertarget="userNav"
+          aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
+  <div class="user-nav" id="userNav" popover>
+    <a href="/opret">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages" aria-current="page"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
+    <a href="/konto">Konto</a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Begge sprog: en <noscript> kan ikke oversættes af det script der er slået fra. -->
+  <noscript><p class="state">Siden kræver JavaScript. / This page requires JavaScript.</p></noscript>
+  <p class="state" id="state">Henter dine beskeder…</p>
+  <div id="inbox" hidden></div>
+</main>
+
+<script type="module">
+/**
+ * Server contract this page is written against (owned by src/web/server.ts):
+ *
+ *   GET  /api/me                       -> { user: null } | { user: { …, counts: { unread } } }
+ *   GET  /api/beskeder                 -> { conversations: [{ id, listingId, listingTitle,
+ *                                          thumb, counterpart, lastBody, lastFromMe, lastAt,
+ *                                          unread, isOwner }] }
+ *   GET  /api/beskeder/:id             -> { id, listingId, listingTitle, counterpart, isOwner,
+ *                                          messages: [{ id, fromMe, body, at }] }
+ *   GET  /api/beskeder/:id?efter=<iso> -> the same shape, messages newer than <iso> only
+ *   POST /api/beskeder/:id  { body }   -> { message } | { error }
+ *   POST /api/beskeder  { listingId, body } -> { id } | { error } (409 closed/own, 429 cap)
+ *
+ * Reading a thread moves the read stamp server-side, so the poll is also what
+ * keeps "ulæst" honest while the tab is open.
+ *
+ * The screens, driven by the query string — the same trappe /konto goes, where
+ * a parameter IS a screen:
+ *   /beskeder                  the list (and, above 860px, the newest thread beside it)
+ *   /beskeder?samtale=<id>     one thread
+ *   /beskeder?nyt=<lejemål>    write the first message about a lejemål; on send it
+ *                              becomes an ordinary ?samtale= thread
+ *
+ * Logged out, the page replaces itself with the login screen, exactly as
+ * /opret does — the shell is public, the content is not.
+ */
+
+const $ = (s, root = document) => root.querySelector(s);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** One icon off the sprite. Never the only carrier of meaning. */
+function icon(name, cls) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", cls ? `ic ${cls}` : "ic");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+/* ---------- sprog ----------
+ *
+ * Formen er konto.html's; se ponytail-noten der for hvorfor ordbogen står helt
+ * ud på hver side frem for i en delt /i18n.js.
+ *
+ * To ord der IKKE er synonymer: lejemål (annoncen her) og opslag (Facebook-
+ * posten den kom fra). En samtale handler om et LEJEMÅL.
+ */
+const T = {
+  da: {
+    navView: "Visning",
+    navListings: "Lejemål",
+    navPrices: "Prisudvikling",
+    navCreate: "Opret lejemål",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
+    navAccount: "Konto",
+    navMenu: "Menu",
+    skipToContent: "Spring til indholdet",
+
+    pageTitle: "Beskeder",
+    loading: "Henter dine beskeder…",
+    loadFailed: "Vi kunne ikke hente dine beskeder.",
+    retry: "Prøv igen",
+    genericError: "Noget gik galt. Prøv igen.",
+
+    unreadCount: "{n} ulæste",
+    unreadOne: "1 ulæst",
+    threadLabel: "Samtale med {name} om {title}",
+    threadLabelUnread: "{n} ulæste beskeder fra {name} om {title}",
+    fromYou: "Du: {body}",
+    noSubject: "Lejemålet",
+    someone: "Bruger",
+    srFrom: "Fra {name}:",
+    srFromYou: "Fra dig:",
+    /* Falder tilbage på rollen, aldrig på mailadressen: en adresse er ikke vores
+       at give videre til den anden part. */
+    roleTenant: "Lejer",
+    roleLandlord: "Udlejer",
+
+    aboutListing: "om {title}",
+    openListing: "Åbn lejemålet",
+    reportThread: "Anmeld samtale",
+    moreActions: "Flere handlinger",
+    backToList: "Tilbage til beskeder",
+
+    write: "Skriv en besked…",
+    send: "Send",
+    sending: "Sender…",
+    sendFailed: "Kunne ikke sendes",
+    composerHint: "Enter laver linjeskift. Knappen sender — eller ⌘/Ctrl + Enter.",
+    charsLeft: "{n} tegn tilbage",
+    newMessages: "{n} nye beskeder",
+    newMessage: "1 ny besked",
+
+    todayCap: "I dag",
+    yesterdayCap: "I går",
+
+    emptyTitle: "Ingen beskeder endnu",
+    emptyTenant: "Når du skriver til en udlejer, står samtalen her — og svaret lander samme sted.",
+    emptyTenantCta: "Se ledige lejemål",
+    emptyLandlord: "Lejere kan skrive til dig direkte fra dine lejemål. Så snart nogen gør, står samtalen her.",
+    emptyLandlordCta: "Se dine lejemål",
+    emptyNoListings: "Du har ingen lejemål endnu",
+    emptyNoListingsBody: "Beskeder kommer ind på et lejemål. Opret et, så kan lejere skrive til dig herfra.",
+    emptyNoListingsCta: "Opret lejemål",
+    pickThread: "Vælg en samtale",
+    pickThreadBody: "Vælg en samtale i listen for at læse den.",
+
+    newTitle: "Skriv til udlejer",
+    newAbout: "om {title}",
+    newHint: "Skriv, hvem du er, og hvad du gerne vil vide. Udlejeren ser dit navn, ikke din mailadresse.",
+    newFailed: "Der kan ikke skrives til dette lejemål.",
+    threadGone: "Samtalen findes ikke længere.",
+  },
+  en: {
+    navView: "View",
+    navListings: "Listings",
+    navPrices: "Price trend",
+    navCreate: "Post a listing",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
+    navAccount: "Account",
+    navMenu: "Menu",
+    skipToContent: "Skip to content",
+
+    pageTitle: "Messages",
+    loading: "Loading your messages…",
+    loadFailed: "We could not load your messages.",
+    retry: "Try again",
+    genericError: "Something went wrong. Try again.",
+
+    unreadCount: "{n} unread",
+    unreadOne: "1 unread",
+    threadLabel: "Conversation with {name} about {title}",
+    threadLabelUnread: "{n} unread messages from {name} about {title}",
+    fromYou: "You: {body}",
+    noSubject: "The listing",
+    someone: "User",
+    srFrom: "From {name}:",
+    srFromYou: "From you:",
+    roleTenant: "Renter",
+    roleLandlord: "Landlord",
+
+    aboutListing: "about {title}",
+    openListing: "Open the listing",
+    reportThread: "Report conversation",
+    moreActions: "More actions",
+    backToList: "Back to messages",
+
+    write: "Write a message…",
+    send: "Send",
+    sending: "Sending…",
+    sendFailed: "Could not be sent",
+    composerHint: "Enter makes a new line. The button sends — or ⌘/Ctrl + Enter.",
+    charsLeft: "{n} characters left",
+    newMessages: "{n} new messages",
+    newMessage: "1 new message",
+
+    todayCap: "Today",
+    yesterdayCap: "Yesterday",
+
+    emptyTitle: "No messages yet",
+    emptyTenant: "When you write to a landlord, the conversation appears here — and so does the reply.",
+    emptyTenantCta: "Browse listings",
+    emptyLandlord: "Renters can write to you straight from your listings. As soon as someone does, it appears here.",
+    emptyLandlordCta: "See your listings",
+    emptyNoListings: "You have no listings yet",
+    emptyNoListingsBody: "Messages arrive on a listing. Post one, and renters can write to you from here.",
+    emptyNoListingsCta: "Post a listing",
+    pickThread: "Pick a conversation",
+    pickThreadBody: "Pick a conversation from the list to read it.",
+
+    newTitle: "Message the landlord",
+    newAbout: "about {title}",
+    newHint: "Say who you are and what you would like to know. The landlord sees your name, not your email address.",
+    newFailed: "This listing cannot be messaged.",
+    threadGone: "That conversation no longer exists.",
+  },
+};
+
+const STORED_LANG = (() => {
+  try { return localStorage.getItem("boligher-lang") ?? ""; } catch { return ""; }
+})();
+let LANG = document.documentElement.lang === "en" ? "en" : "da";
+/** Dansk er kilden: en engelsk streng må mangle, en dansk må ikke. */
+const t = (key, vars) => {
+  const raw = T[LANG]?.[key] ?? T.da[key] ?? key;
+  return vars ? raw.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : raw;
+};
+function setLang(next) {
+  LANG = next;
+  document.documentElement.lang = next;
+  try { localStorage.setItem("boligher-lang", next); } catch { /* private mode */ }
+}
+
+let nf = new Intl.NumberFormat(LANG === "en" ? "en-GB" : "da-DK", { maximumFractionDigits: 0 });
+let timeFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", { hour: "2-digit", minute: "2-digit" });
+let dayFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", { weekday: "short" });
+let dateFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "short" });
+let longFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "long", year: "numeric" });
+function buildFormats() {
+  const locale = LANG === "en" ? "en-GB" : "da-DK";
+  nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  timeFmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+  dayFmt = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  dateFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  longFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" });
+}
+
+/* ---------- tid ---------- */
+
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const daysAgo = (date) => Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+
+/** Klokkeslæt i dag, ugedag denne uge, dato derefter — samme trappe som kortenes alder. */
+function shortWhen(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const days = daysAgo(date);
+  if (days <= 0) return timeFmt.format(date);
+  if (days === 1) return t("yesterdayCap").toLowerCase();
+  if (days < 7) return dayFmt.format(date);
+  return dateFmt.format(date);
+}
+
+function daySeparator(iso) {
+  const date = new Date(iso);
+  const days = daysAgo(date);
+  if (days <= 0) return t("todayCap");
+  if (days === 1) return t("yesterdayCap");
+  return longFmt.format(date);
+}
+
+/* ---------- chrome ---------- */
+
+function paintChrome() {
+  document.title = `${t("pageTitle")} · boligher`;
+  $("#skip").textContent = t("skipToContent");
+  $(".view-nav").setAttribute("aria-label", t("navView"));
+  $('.view-nav a[href="/"] .view-word').textContent = t("navListings");
+  $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
+  $("#burger").setAttribute("aria-label", t("navMenu"));
+  $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#navMessages [data-t]').textContent = t("navMessages");
+  $('#userNav a[href="/konto"]').textContent = t("navAccount");
+}
+
+/** The header's unread badge. Empty hides it — see .nav-count:empty. */
+function setUnread(n) {
+  $("#navUnread").textContent = n > 0 ? String(n) : "";
+  $("#navMessages").setAttribute(
+    "aria-label",
+    n > 0 ? t("navMessagesUnread", { n: nf.format(n) }) : t("navMessages"),
+  );
+}
+
+function showState(text, isError) {
+  const state = $("#state");
+  state.hidden = false;
+  state.className = isError ? "state error" : "state";
+  state.replaceChildren(document.createTextNode(text));
+  if (isError) {
+    const retry = el("button", null, t("retry"));
+    retry.type = "button";
+    retry.style.cssText = "margin-left:10px;border:0;background:none;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer";
+    retry.addEventListener("click", () => location.reload());
+    state.append(" ", retry);
+  }
+  $("#inbox").hidden = true;
+}
+
+/* ---------- data ---------- */
+
+async function readJson(res) {
+  try { return await res.json(); } catch { return null; }
+}
+
+let me = null;
+let conversations = [];
+/** The open thread, or null on the list screen. */
+let open = null;
+/** Set while a ?nyt= compose screen is up: the lejemål being written about. */
+let composeFor = null;
+let poller = null;
+
+const params = () => new URLSearchParams(location.search);
+
+/* ---------- listen ---------- */
+
+function counterpartName(conv) {
+  if (conv.counterpart) return conv.counterpart;
+  // No profile name on the other account. The ROLE is truer than a blank, and
+  // the mail address is not ours to pass on.
+  return conv.isOwner ? t("roleTenant") : t("roleLandlord");
+}
+
+function threadRow(conv) {
+  const li = el("li");
+  const button = el("button", conv.unread > 0 ? "trow unread" : "trow");
+  button.type = "button";
+  const name = counterpartName(conv);
+  const title = conv.listingTitle || t("noSubject");
+  button.setAttribute(
+    "aria-label",
+    conv.unread > 0
+      ? t("threadLabelUnread", { n: nf.format(conv.unread), name, title })
+      : t("threadLabel", { name, title }),
+  );
+  if (open?.id === conv.id) button.setAttribute("aria-current", "true");
+
+  const thumb = el("div", "thumb");
+  if (conv.thumb) {
+    const img = el("img");
+    img.src = `/img/${conv.thumb}`;
+    img.alt = "";
+    img.loading = "lazy";
+    thumb.append(img);
+  } else {
+    thumb.append(icon("photo"));
+  }
+  button.append(thumb);
+
+  const main = el("div", "trow-main");
+  const top = el("div", "trow-top");
+  if (conv.unread > 0) top.append(el("span", "dot"));
+  top.append(el("span", "who", name));
+  top.append(el("span", "when", shortWhen(conv.lastAt)));
+  main.append(top);
+  main.append(el("span", "about", title));
+  // "Du:" foran ens egen sidste besked, så man kan se om bolden ligger hos én selv.
+  const snippet = conv.lastFromMe ? t("fromYou", { body: conv.lastBody }) : conv.lastBody;
+  main.append(el("span", "snip", snippet.replace(/\s+/g, " ")));
+  button.append(main);
+
+  button.addEventListener("click", () => openThread(conv.id));
+  li.append(button);
+  return li;
+}
+
+function emptyList() {
+  const box = el("div", "empty");
+  box.append(icon("chat", "lg"));
+  // Three different next steps, so three different empty screens: a renter goes
+  // looking, a landlord with listings waits, and a landlord without one has
+  // something to do first.
+  const landlord = (me?.counts?.listings ?? 0) > 0;
+  const noListings = me?.role === "udlejer" && (me?.counts?.listings ?? 0) === 0;
+  if (noListings) {
+    box.append(el("h2", null, t("emptyNoListings")));
+    box.append(el("p", null, t("emptyNoListingsBody")));
+    const cta = el("a", "btn", t("emptyNoListingsCta"));
+    cta.href = "/opret";
+    box.append(cta);
+    return box;
+  }
+  box.append(el("h2", null, t("emptyTitle")));
+  box.append(el("p", null, landlord ? t("emptyLandlord") : t("emptyTenant")));
+  const cta = el("a", null, landlord ? t("emptyLandlordCta") : t("emptyTenantCta"));
+  cta.href = landlord ? "/konto?lejemaal=1" : "/";
+  box.append(cta);
+  return box;
+}
+
+function renderList() {
+  const pane = el("div", "pane-list");
+  const head = el("div", "list-head");
+  head.append(el("h1", null, t("pageTitle")));
+  const unread = conversations.reduce((sum, c) => sum + (c.unread ?? 0), 0);
+  if (unread > 0) {
+    head.append(el("span", "count", unread === 1 ? t("unreadOne") : t("unreadCount", { n: nf.format(unread) })));
+  }
+  pane.append(head);
+
+  if (conversations.length === 0) {
+    pane.append(emptyList());
+    return pane;
+  }
+  const list = el("ul");
+  list.id = "threads";
+  for (const conv of conversations) list.append(threadRow(conv));
+  pane.append(list);
+  return pane;
+}
+
+/* ---------- tråden ---------- */
+
+function threadHead(title, subtitle, listingId) {
+  const head = el("div", "thread-head");
+  const back = el("button", "iconbtn back-btn");
+  back.type = "button";
+  back.setAttribute("aria-label", t("backToList"));
+  back.append(icon("back"));
+  back.addEventListener("click", () => {
+    // history.back() would leave the list behind on a deep link straight into
+    // a thread; a push to the list address always lands somewhere real.
+    if (history.state?.fromList) history.back();
+    else go("/beskeder");
+  });
+  head.append(back);
+
+  const titles = el("div", "titles");
+  titles.append(el("div", "name", title));
+  const sub = el("div", "sub");
+  if (listingId) {
+    const link = el("a", null, subtitle);
+    link.href = `/opslag/${encodeURIComponent(listingId)}`;
+    sub.append(link);
+  } else {
+    sub.append(document.createTextNode(subtitle));
+  }
+  titles.append(sub);
+  head.append(titles);
+
+  if (listingId) {
+    const more = el("a", "iconbtn");
+    more.href = `/opslag/${encodeURIComponent(listingId)}`;
+    more.setAttribute("aria-label", t("openListing"));
+    more.append(icon("home"));
+    head.append(more);
+  }
+  return head;
+}
+
+/** The composer, shared by an open thread and the ?nyt= first message. */
+function composer(onSend) {
+  const wrap = document.createDocumentFragment();
+  const form = el("form", "composer");
+  const box = el("textarea");
+  box.rows = 1;
+  box.maxLength = 4000;
+  box.placeholder = t("write");
+  box.setAttribute("aria-label", t("write"));
+  const button = el("button", "send", t("send"));
+  button.type = "submit";
+  form.append(box, button);
+
+  const foot = el("div", "composer-foot");
+  foot.append(el("span", "hint", t("composerHint")));
+  const left = el("span", "left");
+  foot.append(left);
+
+  const grow = () => {
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 148)}px`;
+    // The counter only appears near the ceiling; a number ticking down from
+    // 4000 on an empty box is noise.
+    const remaining = 4000 - box.value.length;
+    left.textContent = remaining <= 400 ? t("charsLeft", { n: nf.format(remaining) }) : "";
+    left.className = remaining <= 0 ? "left over" : "left";
+    button.disabled = box.value.trim() === "";
+  };
+  box.addEventListener("input", grow);
+  // No Enter-to-send: on a phone Enter is a newline and cannot reliably be
+  // anything else, and one rule everywhere beats a rule that changes with the
+  // device. The shortcut is there for a desktop that wants it.
+  box.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  button.disabled = true;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = box.value.trim();
+    if (!text) return;
+    box.value = "";
+    grow();
+    box.focus();
+    await onSend(text, () => {
+      // Put the words back so nothing is lost when the send fails outright.
+      box.value = text;
+      grow();
+    });
+  });
+
+  wrap.append(form, foot);
+  return wrap;
+}
+
+function bubble(message) {
+  const node = el("div", message.fromMe ? "bub me" : "bub them");
+  // Left or right is the only thing that says who wrote this, and a screen
+  // reader cannot see either. The name goes in front of the words, hidden.
+  const who = el("span", "sr-only", message.fromMe ? t("srFromYou") : t("srFrom", { name: threadName() }));
+  node.append(who, document.createTextNode(message.body));
+  return node;
+}
+
+/** The other party's display name, for labels and the thread heading. */
+function threadName() {
+  if (!open) return t("someone");
+  return open.counterpart || (open.isOwner ? t("roleTenant") : t("roleLandlord"));
+}
+
+/** Rebuild the log from `open.messages`, day separators and all. */
+function paintLog(log) {
+  log.replaceChildren();
+  let lastDay = "";
+  for (const message of open.messages) {
+    const day = message.at ? daySeparator(message.at) : "";
+    if (day && day !== lastDay) {
+      log.append(el("div", "daysep", day));
+      lastDay = day;
+    }
+    log.append(bubble(message));
+    if (message.state === "pending") {
+      log.append(el("span", "stamp me", t("sending")));
+    } else if (message.state === "failed") {
+      const line = el("span", "stamp fail");
+      line.append(icon("warn", "sm"));
+      line.append(document.createTextNode(`${t("sendFailed")} · `));
+      const again = el("button", null, t("retry"));
+      again.type = "button";
+      again.addEventListener("click", () => retry(message));
+      line.append(again);
+      log.append(line);
+    } else {
+      const stamp = el("span", message.fromMe ? "stamp me" : "stamp them");
+      const time = el("time", null, message.at ? timeFmt.format(new Date(message.at)) : "");
+      if (message.at) time.dateTime = message.at;
+      stamp.append(time);
+      log.append(stamp);
+    }
+  }
+}
+
+let atBottom = true;
+function scrollLogToEnd(log, smooth) {
+  log.scrollTo({ top: log.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+  atBottom = true;
+}
+
+function renderThread() {
+  const pane = el("div", "pane-thread");
+  pane.append(threadHead(threadName(), t("aboutListing", { title: open.listingTitle || t("noSubject") }), open.listingId));
+
+  const log = el("div");
+  log.id = "log";
+  // Set AFTER the first paint (below) — announced on load it would read the
+  // whole history aloud.
+  pane.append(log);
+  paintLog(log);
+
+  const error = el("p", "msg error");
+  error.hidden = true;
+  pane.append(error);
+
+  pane.append(composer(async (text, restore) => {
+    const optimistic = {
+      id: `local-${Date.now()}`,
+      fromMe: true,
+      body: text,
+      at: new Date().toISOString(),
+      state: "pending",
+    };
+    open.messages.push(optimistic);
+    paintLog(log);
+    scrollLogToEnd(log, true);
+    const ok = await deliver(optimistic, error, log, restore);
+    if (ok) void refreshList();
+  }));
+
+  log.addEventListener("scroll", () => {
+    atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  });
+  return pane;
+}
+
+/** POST one message and settle its bubble. Returns whether it landed. */
+async function deliver(message, errorLine, log, restore) {
+  try {
+    const res = await fetch(`/api/beskeder/${encodeURIComponent(open.id)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ body: message.body }),
+    });
+    const data = await readJson(res);
+    if (!res.ok) {
+      // A refusal is the server's sentence, not a network hiccup: show it and
+      // give the words back rather than leaving a bubble that will never send.
+      open.messages = open.messages.filter((m) => m !== message);
+      paintLog(log);
+      errorLine.textContent = data?.error ?? t("genericError");
+      errorLine.hidden = false;
+      restore();
+      return false;
+    }
+    errorLine.hidden = true;
+    Object.assign(message, data?.message ?? {}, { state: undefined, fromMe: true });
+    paintLog(log);
+    if (atBottom) scrollLogToEnd(log, false);
+    return true;
+  } catch {
+    // Offline or a dropped connection: keep the bubble and offer the retry.
+    message.state = "failed";
+    paintLog(log);
+    return false;
+  }
+}
+
+async function retry(message) {
+  const log = $("#log");
+  const errorLine = $(".msg.error");
+  if (!log) return;
+  message.state = "pending";
+  paintLog(log);
+  const ok = await deliver(message, errorLine, log, () => {});
+  if (ok) void refreshList();
+}
+
+/* ---------- den nye samtale (?nyt=) ---------- */
+
+function renderCompose(listing) {
+  const pane = el("div", "pane-thread");
+  pane.append(threadHead(t("newTitle"), t("newAbout", { title: listing.title || t("noSubject") }), listing.id));
+
+  const log = el("div");
+  log.id = "log";
+  const box = el("div", "empty");
+  box.append(icon("chat", "lg"));
+  box.append(el("h2", null, listing.title || t("noSubject")));
+  box.append(el("p", null, t("newHint")));
+  log.append(box);
+  pane.append(log);
+
+  const error = el("p", "msg error");
+  error.hidden = true;
+  pane.append(error);
+
+  pane.append(composer(async (text, restore) => {
+    try {
+      const res = await fetch("/api/beskeder", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ listingId: listing.id, body: text }),
+      });
+      const data = await readJson(res);
+      if (!res.ok || !data?.id) {
+        error.textContent = data?.error ?? t("newFailed");
+        error.hidden = false;
+        restore();
+        return;
+      }
+      composeFor = null;
+      await loadList();
+      go(`/beskeder?samtale=${encodeURIComponent(data.id)}`);
+    } catch {
+      error.textContent = t("genericError");
+      error.hidden = false;
+      restore();
+    }
+  }));
+  return pane;
+}
+
+/* ---------- skærmen ---------- */
+
+function pickPlaceholder() {
+  const box = el("div", "empty");
+  box.append(icon("chat", "lg"));
+  box.append(el("h2", null, t("pickThread")));
+  box.append(el("p", null, t("pickThreadBody")));
+  const pane = el("div", "pane-thread");
+  pane.append(box);
+  return pane;
+}
+
+function render(composeListing) {
+  const inbox = $("#inbox");
+  $("#state").hidden = true;
+  inbox.hidden = false;
+  const panes = [renderList()];
+  if (composeListing) panes.push(renderCompose(composeListing));
+  else if (open) panes.push(renderThread());
+  else panes.push(pickPlaceholder());
+  inbox.replaceChildren(...panes);
+  document.body.dataset.screen = open || composeListing ? "thread" : "list";
+
+  const log = $("#log");
+  if (log && open) {
+    scrollLogToEnd(log, false);
+    // Only now: a live region set before the first paint is read out in full.
+    log.setAttribute("aria-live", "polite");
+    log.setAttribute("aria-relevant", "additions");
+  }
+  const textarea = $(".composer textarea");
+  if (textarea && window.matchMedia("(min-width: 861px)").matches) textarea.focus();
+}
+
+/* ---------- navigation ---------- */
+
+function go(href, replace) {
+  const url = new URL(href, location.origin);
+  if (replace) history.replaceState({ fromList: false }, "", url);
+  else history.pushState({ fromList: !open }, "", url);
+  void route();
+}
+
+/**
+ * Reload the threads AND repaint the list pane. Only the list: replacing the
+ * whole screen would throw away the thread's scroll position and the caret in
+ * the composer, mid-conversation.
+ */
+async function refreshList() {
+  if (!(await loadList())) return;
+  const old = $("#inbox .pane-list");
+  if (old) old.replaceWith(renderList());
+}
+
+async function loadList() {
+  try {
+    const res = await fetch("/api/beskeder", { headers: { accept: "application/json" } });
+    if (!res.ok) return false;
+    const data = await readJson(res);
+    conversations = Array.isArray(data?.conversations) ? data.conversations : [];
+    setUnread(conversations.reduce((sum, c) => sum + (c.unread ?? 0), 0));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadThread(id) {
+  const res = await fetch(`/api/beskeder/${encodeURIComponent(id)}`, { headers: { accept: "application/json" } });
+  if (!res.ok) return null;
+  const data = await readJson(res);
+  if (!data?.id) return null;
+  return { ...data, messages: Array.isArray(data.messages) ? data.messages : [] };
+}
+
+function openThread(id) {
+  go(`/beskeder?samtale=${encodeURIComponent(id)}`);
+}
+
+/* ---------- polling ----------
+ *
+ * En postkasse er ikke Messenger. Der hentes hvert 15. sekund mens fanen er
+ * synlig, og hvert 60. når der ikke er sket noget i fem minutter — svaret er
+ * normalt en tom liste, og læsestemplet flytter sig som sideeffekt, hvilket er
+ * det, der holder "ulæst" ærligt mens fanen står åben.
+ */
+const FAST_MS = 15_000;
+const SLOW_MS = 60_000;
+const IDLE_AFTER_MS = 5 * 60_000;
+let lastActivity = Date.now();
+
+function stopPolling() {
+  if (poller) clearTimeout(poller);
+  poller = null;
+}
+
+function schedulePoll() {
+  stopPolling();
+  if (!open) return;
+  const idle = Date.now() - lastActivity > IDLE_AFTER_MS;
+  poller = setTimeout(pollOnce, idle ? SLOW_MS : FAST_MS);
+}
+
+async function pollOnce() {
+  if (!open || document.visibilityState !== "visible") {
+    schedulePoll();
+    return;
+  }
+  const settled = open.messages.filter((m) => !m.state);
+  const since = settled.length ? settled[settled.length - 1].at : null;
+  try {
+    const url = `/api/beskeder/${encodeURIComponent(open.id)}${since ? `?efter=${encodeURIComponent(since)}` : ""}`;
+    const res = await fetch(url, { headers: { accept: "application/json" } });
+    if (res.ok) {
+      const data = await readJson(res);
+      const fresh = (data?.messages ?? []).filter((m) => !m.fromMe);
+      if (fresh.length) {
+        lastActivity = Date.now();
+        // Splice in front of anything still in flight, so a pending bubble of
+        // ours stays at the bottom where it was typed.
+        const pending = open.messages.filter((m) => m.state);
+        open.messages = [...open.messages.filter((m) => !m.state), ...fresh, ...pending];
+        const log = $("#log");
+        if (log) {
+          paintLog(log);
+          if (atBottom) scrollLogToEnd(log, true);
+          else showJump(log, fresh.length);
+        }
+        void refreshList();
+      }
+    }
+  } catch {
+    // A failed poll is not worth telling anyone about; the next one tries again.
+  }
+  schedulePoll();
+}
+
+function showJump(log, n) {
+  log.querySelector(".jump")?.remove();
+  const button = el("button", "jump");
+  button.type = "button";
+  button.append(document.createTextNode(n === 1 ? t("newMessage") : t("newMessages", { n: nf.format(n) })));
+  button.append(icon("down", "sm"));
+  button.addEventListener("click", () => {
+    button.remove();
+    scrollLogToEnd(log, true);
+  });
+  log.append(button);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    lastActivity = Date.now();
+    void pollOnce();
+  }
+});
+for (const type of ["pointerdown", "keydown"]) {
+  document.addEventListener(type, () => { lastActivity = Date.now(); }, { passive: true });
+}
+
+/* ---------- ruten ---------- */
+
+async function route() {
+  const query = params();
+  const threadId = query.get("samtale");
+  const newFor = query.get("nyt");
+  stopPolling();
+
+  if (newFor) {
+    open = null;
+    composeFor = newFor;
+    let listing = { id: newFor, title: "" };
+    try {
+      const res = await fetch(`/api/listing/${encodeURIComponent(newFor)}`, { headers: { accept: "application/json" } });
+      const data = await readJson(res);
+      // The title is a nicety; the id is what the send needs, and the server
+      // refuses a listing that cannot be written to whatever this said.
+      if (res.ok && data?.derived?.title) listing.title = data.derived.title;
+      else if (res.ok && data?.title) listing.title = data.title;
+    } catch { /* the compose screen works without it */ }
+    render(listing);
+    return;
+  }
+
+  composeFor = null;
+  if (threadId) {
+    open = await loadThread(threadId);
+    if (!open) {
+      // Deleted, or never theirs. Back to the list rather than a dead end.
+      go("/beskeder", true);
+      return;
+    }
+    render(null);
+    void loadList();
+    schedulePoll();
+    return;
+  }
+
+  open = null;
+  render(null);
+}
+
+window.addEventListener("popstate", () => { void route(); });
+
+/* ---------- start ---------- */
+
+(async () => {
+  paintChrome();
+  let payload;
+  try {
+    const res = await fetch("/api/me", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(String(res.status));
+    payload = await res.json();
+  } catch {
+    showState(t("loadFailed"), true);
+    return;
+  }
+
+  me = payload?.user ?? null;
+  // Step three of the order the <head> script began: ?lang= -> localStorage ->
+  // the user's stored lang -> navigator.language -> Danish.
+  const chosenHere = ["da", "en"].includes(params().get("lang")) || ["da", "en"].includes(STORED_LANG);
+  if (me?.lang && !chosenHere && me.lang !== LANG) {
+    setLang(me.lang);
+    buildFormats();
+    paintChrome();
+  }
+
+  if (!me) {
+    // The login wall, the same shape /opret uses: replace, not assign, so back
+    // from the login page does not bounce straight in again.
+    location.replace(`/konto?login=1&next=${encodeURIComponent(location.pathname + location.search)}`);
+    return;
+  }
+
+  setUnread(me.counts?.unread ?? 0);
+  if (!(await loadList())) {
+    showState(t("loadFailed"), true);
+    return;
+  }
+  await route();
+})();
+</script>
+
+<script>
+  // The popover's own toggle drives aria-expanded on the burger: the
+  // invoker's aria-expanded is not mapped in every engine that ships it.
+  const burger = document.getElementById("burger");
+  const userNav = document.getElementById("userNav");
+  userNav.addEventListener("toggle", (event) => {
+    burger.setAttribute("aria-expanded", String(event.newState === "open"));
+  });
+  // The menu hangs off the header's measured bottom edge, and tokens.css ships
+  // only a 52px fallback. index.html measures the same way.
+  const siteHeader = document.querySelector(".site-header");
+  new ResizeObserver(() => {
+    const height = Math.round(siteHeader.getBoundingClientRect().height);
+    if (height) document.documentElement.style.setProperty("--header-h", height + "px");
+  }).observe(siteHeader);
+</script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side. -->
+<script type="module" src="/cookies.js?v=ck1"></script>
+</body>
+</html>

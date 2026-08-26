@@ -17,7 +17,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
 <style>
   /* The design system's type scale, and the only values on this page that may
      set a text size. Six steps, one per rank — the character comes from the
@@ -587,6 +587,7 @@
   <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.4 2.9-6 6.5-6s6.5 2.6 6.5 6"/></symbol>
   <symbol id="i-saved" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.5 7.5 0 0 1-10.8 6.7L4 20l1.4-4.9A7.5 7.5 0 1 1 20 12Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16.5 14.5 12 10 7.5"/><path d="M14.5 12H4"/></symbol>
@@ -635,6 +636,7 @@
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <div class="user-nav" id="userNav" popover>
     <a href="/opret">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto" aria-current="page">Konto</a>
   </div>
 </header>
@@ -751,6 +753,8 @@ const T = {
     navPrices: "Prisudvikling",
     navCreate: "Opret lejemål",
     navAccount: "Konto",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
     navMenu: "Menu",
     skipToContent: "Spring til indholdet",
     genericError: "Noget gik galt. Prøv igen.",
@@ -775,7 +779,7 @@ const T = {
     forgotLede: "Skriv din mailadresse. Så sender vi et link til en ny adgangskode.",
     resetLede: "Vælg en ny adgangskode. Den logger dig ind her og ud alle andre steder.",
     loginAgentLede: "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen og få en mail, når nye lejemål matcher.",
-    loginLede: "Du skal have en konto for at gemme en søgning eller oprette et lejemål. At kigge kræver ingenting.",
+    loginLede: "Du skal have en konto for at gemme en søgning, skrive til en udlejer eller oprette et lejemål. At kigge kræver ingenting.",
     emailLabel: "Mailadresse",
     emailPlaceholder: "dig@eksempel.dk",
     passwordLabel: "Adgangskode",
@@ -940,6 +944,8 @@ const T = {
     navPrices: "Price trend",
     navCreate: "Post a listing",
     navAccount: "Account",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
     navMenu: "Menu",
     skipToContent: "Skip to content",
     genericError: "Something went wrong. Try again.",
@@ -963,7 +969,7 @@ const T = {
     forgotLede: "Enter your email address. We send you a link for choosing a new password.",
     resetLede: "Choose a new password. It logs you in here and out everywhere else.",
     loginAgentLede: "Log in to save your search. Then you can bring the filters back and get a mail when new listings match.",
-    loginLede: "You need an account to save a search or post a listing. Looking around costs nothing.",
+    loginLede: "You need an account to save a search, message a landlord or post a listing. Looking around costs nothing.",
     emailLabel: "Email address",
     emailPlaceholder: "you@example.com",
     passwordLabel: "Password",
@@ -1146,6 +1152,19 @@ buildFormats();
 
 /* Headeren og skip-linket er de eneste stykker tekst siden ikke selv bygger med
    el(), så de males herfra — ved opstart og igen ved hvert sprogskift. */
+
+/** The header's unread badge. An empty string hides it — see .nav-count:empty
+    in tokens.css — so logged out and "nothing new" paint the same bare word.
+    The count also has to reach a screen reader as words rather than as a digit
+    glued onto "Beskeder", hence the aria-label. */
+function setUnread(n) {
+  const badge = document.querySelector("#navUnread");
+  const link = document.querySelector("#navMessages");
+  if (!badge || !link) return;
+  badge.textContent = n > 0 ? String(n) : "";
+  link.setAttribute("aria-label", n > 0 ? t("navMessagesUnread", { n: String(n) }) : t("navMessages"));
+}
+
 function paintChrome() {
   $("#skip").textContent = t("skipToContent");
   $(".view-nav").setAttribute("aria-label", t("navView"));
@@ -1153,6 +1172,7 @@ function paintChrome() {
   $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#navMessages [data-t]').textContent = t("navMessages");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
 }
 
@@ -2444,6 +2464,17 @@ function renderAccount(user) {
     label: t("myListings"),
     value: nf.format(counts.listings ?? 0),
   }));
+  // The inbox is one of the things the account holds, so it belongs on the hub
+  // beside the other two — the header link is for getting there from anywhere
+  // else. The count is ulæste, not threads: a row reading "0" next to a full
+  // inbox would be wrong, and the number that matters here is what is waiting.
+  const messagesRow = navRow({
+    href: "/beskeder",
+    iconName: "chat",
+    label: t("navMessages"),
+    value: nf.format(counts.unread ?? 0),
+  });
+  things.append(messagesRow);
   main.append(capSection("yourThings", things));
 
   const roleErr = statusMsg("msg error");
@@ -2524,6 +2555,7 @@ async function start() {
   }
 
   const user = payload.user;
+  setUnread(user?.counts?.unread ?? 0);
   // Step three of the order the <head> script began: ?lang= -> localStorage ->
   // the user's stored lang -> navigator.language -> Danish. It only gets a say
   // when neither of the first two spoke, and setLang mirrors it into
