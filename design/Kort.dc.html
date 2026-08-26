@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap {
+      margin: 0 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #666b64;
+    }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #e4e6e2;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);
+      width: 300px;
+    }
+    .thumb { position: relative; aspect-ratio: 3 / 2; background: #eaf0eb; border-bottom: 1px solid #e4e6e2; }
+    .card-body { display: grid; grid-template-rows: auto auto auto; gap: 4px; padding: 10px 13px 12px; }
+    .card-title { margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em; min-height: 2.6em; }
+    .figures { display: flex; align-items: baseline; gap: 8px; min-height: 26px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+    .timing { display: flex; align-items: baseline; white-space: nowrap; overflow: hidden; font-size: 12px; line-height: 1.55; color: #70746e; }
+    .dot { flex: 1 0 14px; text-align: center; color: #878d85; font-size: 16px; line-height: 1; }
+    .kind { padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; }
+  </style>
+</helmet>
+<div style="width: 1160px; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 28px; background: #f5f5f2; box-sizing: border-box">
+
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Kortet</h1>
+    <p class="note" style="max-width: 760px">Ét lejemål i listen. Tre faste rækker under fotoet — titel, de to tal, tidslinjen — så alle kort i en række har samme højde uden at strække noget. Grid: <span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px">repeat(auto-fill, minmax(240px, 1fr))</span>, gap 16.</p>
+  </div>
+
+  <div style="display: flex; gap: 24px; align-items: flex-start">
+
+    <div>
+      <p class="cap">Med foto</p>
+      <div class="card">
+        <div class="thumb">
+          <div style="position: absolute; inset: 0; background: linear-gradient(135deg, #d8e2d8 0%, #eaf0eb 55%, #f0ede4 100%)"></div>
+          <span style="position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; font-variant-numeric: tabular-nums">+4</span>
+          <span style="position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px">
+            <span class="kind">Værelse</span>
+            <span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55)">
+              <svg viewBox="0 0 32 32" fill="none" style="width: 12px; height: 12px"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#ffffff"/></svg>
+            </span>
+          </span>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Lyst værelse i delevenlig lejlighed på Nørrebro</h3>
+          <div class="figures">
+            <p style="margin: 0; flex: none; font-size: 17px; font-weight: 600; letter-spacing: -0.01em">5.800 kr.</p>
+            <p style="margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: #666b64">14 kvm værelse</p>
+          </div>
+          <div class="timing">
+            <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #666b64">Nørrebro</span>
+            <span class="dot">·</span>
+            <span style="flex: none">klar 1. okt.</span>
+            <span class="dot">·</span>
+            <span style="flex: none">3 dage siden</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="cap">Uden foto — et brev, ikke et manglende billede</p>
+      <div class="card">
+        <div class="thumb" style="display: flex; align-items: center; padding: 14px 16px 12px 15px; box-sizing: border-box">
+          <span style="position: absolute; top: -10px; left: 8px; font: italic 64px/1 ui-serif, 'New York', Georgia, serif; color: #2e6b4f; opacity: 0.35">&#8222;</span>
+          <p style="margin: 0; padding-top: 14px; font: italic 13.5px/1.5 ui-serif, 'New York', Georgia, serif; color: #1c1e1c">Hej! Vi er to veninder der fremlejer vores skønne 3-værelses på Amager mens vi er på udveksling. Lejligheden ligger fem minutter fra metroen …</p>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">3-værelses på Amager fremlejes i et halvt år</h3>
+          <div class="figures">
+            <p style="margin: 0; flex: none; font-size: 17px; font-weight: 600; letter-spacing: -0.01em">11.000 kr.</p>
+            <p style="margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: #666b64">78 kvm i alt</p>
+          </div>
+          <div class="timing">
+            <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #666b64">Amager Vest</span>
+            <span class="dot">·</span>
+            <span style="flex: none">i dag</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="cap">Skelet — mens listen henter</p>
+      <div class="card">
+        <div class="thumb" style="background: #e4e6e2; border-bottom: 1px solid #e4e6e2"></div>
+        <div class="card-body">
+          <div class="card-title" style="display: flex; flex-direction: column; justify-content: center">
+            <span style="display: block; height: 11px; margin: 3px 0; border-radius: 999px; background: #e4e6e2; width: 70%"></span>
+            <span style="display: block; height: 11px; margin: 3px 0; border-radius: 999px; background: #e4e6e2; width: 45%"></span>
+          </div>
+          <div class="figures" style="align-items: center">
+            <span style="display: block; height: 11px; border-radius: 999px; background: #e4e6e2; width: 45%"></span>
+          </div>
+          <div class="timing">
+            <span style="display: block; height: 11px; border-radius: 999px; background: #e4e6e2; width: 70%"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 16px 18px">
+      <p class="cap">Reglerne rækkerne håndhæver</p>
+      <p class="note">Titlen klippes til præcis to linjer — én linje reserverer den anden, så tallene starter i samme y på hvert kort. I talrækken er kvm-teksten den eneste der må miste tegn: en klippet pris er et falsk tal, "39 kv…" er stadig læseligt. I tidslinjen ejer hver prik sit mellemrum (flex-spacere), område står hårdt til venstre og alder hårdt til højre; et kort uden indflytningsdato mister prikken med den.</p>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 16px 18px">
+      <p class="cap">Hover og badge-hjørnet</p>
+      <p class="note">Hover er et 1px løft: accent-kant, lidt dybere skygge, translateY(-1px) — kun bag <span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px">(hover: hover)</span>, for en finger kan ikke forlade et kort. Badges står på grå scrim (sort 55%), aldrig i brandfarver: hvad lejemålet ER til venstre, +N-tælleren til højre, kilden (Facebook-f eller huset) som monokrom hvid i en 20px cirkel. Et ukendt tal beholder sin plads i stedet for at forsvinde.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

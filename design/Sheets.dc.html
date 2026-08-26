@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap {
+      margin: 0 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #666b64;
+    }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+  </style>
+</helmet>
+<div style="width: 1160px; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 28px; background: #f5f5f2; box-sizing: border-box">
+
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Sheets, dialoger og tilstande</h1>
+    <p class="note" style="max-width: 760px">Filterfladen er pills og sheets: en pill åbner den ene gruppe den nævner. Over 861px er sheeten en modal midt på skærmen (560×640, fast højde så fladen ikke hopper mellem menu og gruppe); under er den en bundsheet med greb, 20px topradius, der kommer op hvor tommelfingeren allerede er.</p>
+  </div>
+
+  <div style="display: flex; gap: 24px; align-items: flex-start">
+
+    <div style="flex: none">
+      <p class="cap">Sheet-anatomi (desktop-modal, 560px)</p>
+      <div style="width: 460px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20,24,21,0.18); overflow: hidden">
+        <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px">
+          <span style="flex: none; display: inline-flex; color: #2e6b4f">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          </span>
+          <h2 style="flex: 1; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Område</h2>
+          <span style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </span>
+        </div>
+        <div style="flex: 1; padding: 0 20px 8px">
+          <div style="display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border: 1px solid #878d85; border-radius: 8px; margin-bottom: 12px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#666b64" stroke-width="2" style="width: 17px; height: 17px; flex: none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <span style="font-size: 16px; color: #666b64">Find et område</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-bottom: 1px solid #e4e6e2; font-size: 14px">
+            <span style="flex: none; width: 16px; height: 16px; border-radius: 3px; background: #2e6b4f; display: inline-flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" style="width: 12px; height: 12px"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
+            <span>København</span>
+            <span style="margin-left: auto; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums">214</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#666b64" stroke-width="2" style="width: 16px; height: 16px; margin-left: 8px"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div style="display: flex; align-items: center; gap: 9px; padding: 9px 12px 9px 37px; border-bottom: 1px solid #e4e6e2; font-size: 14px">
+            <span style="flex: none; width: 16px; height: 16px; border: 1px solid #878d85; border-radius: 3px; background: #ffffff; box-sizing: border-box"></span>
+            <span>Vesterbro</span>
+            <span style="margin-left: auto; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums">38</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 9px; padding: 9px 12px; font-size: 14px">
+            <span style="flex: none; width: 16px; height: 16px; border: 1px solid #878d85; border-radius: 3px; background: #ffffff; box-sizing: border-box"></span>
+            <span>Frederiksberg</span>
+            <span style="margin-left: auto; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums">41</span>
+          </div>
+        </div>
+        <div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px 14px; border-top: 1px solid #e4e6e2">
+          <button style="flex: 1; padding: 10px 14px; min-height: 44px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Vis 253 lejemål</button>
+        </div>
+      </div>
+      <p class="note" style="margin-top: 12px; max-width: 460px">Hoved (ikon i accent, titel, ✕ på --bg), krop (den ENE scrollende boks — footeren scroller aldrig væk fra tommelfingeren), fod med én Vis-knap der bærer antallet. Scrim: rgba(20,24,21,0.42).</p>
+    </div>
+
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 24px">
+
+      <div>
+        <p class="cap">Bekræft-dialog — native dialog.confirm</p>
+        <div style="width: 400px; border: 1px solid #878d85; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05)">
+          <div style="display: grid; gap: 8px; padding: 20px">
+            <h2 style="margin: 0; font-size: 16px; letter-spacing: -0.005em">Slet "Værelse på Nørrebro"?</h2>
+            <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #666b64">Søgningen og dens mail-agent slettes. Det kan ikke fortrydes.</p>
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px">
+              <button style="padding: 10px 14px; min-height: 44px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 14px; cursor: pointer">Behold</button>
+              <button style="padding: 10px 14px; min-height: 44px; border: 1px solid #b3383d; border-radius: 8px; background: #b3383d; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Slet søgning</button>
+            </div>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 10px; max-width: 460px">Native &lt;dialog&gt; — toplag, fokusfælde og Esc er browserens. De to valg har lige vægt i form; kun det destruktive er rødt.</p>
+      </div>
+
+      <div>
+        <p class="cap">Ændret søgning — editbaren (okker, aldrig grøn)</p>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fbf3dd; border: 1px solid #e4e6e2; border-radius: 8px">
+          <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #7a5c12">Ændret fra <strong>"Værelse på Nørrebro"</strong>: + Maks. 12.500 kr.</span>
+          <button style="min-height: 40px; padding: 0 18px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Gem</button>
+          <button style="min-height: 40px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Fortryd</button>
+        </div>
+        <p class="note" style="margin-top: 10px">Grøn betyder "aktiv kontrol" overalt på siden — dette er en tilstand læseren er i, så striben er okker (--warn).</p>
+      </div>
+
+      <div>
+        <p class="cap">Tom liste — vejen ud er et faktum, ikke et råd</p>
+        <div style="display: flex; flex-direction: column; gap: 8px; max-width: 520px">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; font-size: 14px; cursor: pointer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2" style="width: 17px; height: 17px; flex: none"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <span style="flex: 1">Uden <strong>Maks. husleje 8.000 kr.</strong></span>
+            <span style="flex: none; font-weight: 600; color: #2e6b4f; font-variant-numeric: tabular-nums">31 lejemål</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #ffffff; font-size: 14px; cursor: pointer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2" style="width: 17px; height: 17px; flex: none"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <span style="flex: 1">Uden <strong>Møbleret</strong> (hover)</span>
+            <span style="flex: none; font-weight: 600; color: #2e6b4f; font-variant-numeric: tabular-nums">12 lejemål</span>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 10px; max-width: 520px">Én række pr. sat filter, hver med antallet af lejemål det ville returnere at droppe det. Tallet er et løfte knappen skal holde — og at trykke gør det rækken nævner.</p>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

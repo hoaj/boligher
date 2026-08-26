@@ -1,0 +1,234 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    :root {
+      --bg: #f5f5f2;
+      --panel: #ffffff;
+      --ink: #1c1e1c;
+      --muted: #666b64;
+      --faint: #70746e;
+      --line: #e4e6e2;
+      --line-strong: #878d85;
+      --accent: #2e6b4f;
+      --accent-soft: #eaf0eb;
+      --warn: #7a5c12;
+      --warn-bg: #fbf3dd;
+      --danger: #b3383d;
+      --danger-bg: #f7e3e3;
+      --brand-ochre: #e3ad3c;
+      --shadow: 0 1px 2px rgba(26, 34, 28, 0.05);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap {
+      margin: 0 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #666b64;
+    }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+  </style>
+</helmet>
+<div style="width: 1160px; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 40px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg viewBox="0 0 32 32" fill="none" style="width: 30px; height: 30px">
+        <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/>
+      </svg>
+      <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">bo<span style="color: #2e6b4f">lig</span>her — design system</h1>
+    </div>
+    <p class="note" style="max-width: 720px">Fundamentet: farver, typografi, radier og skygge, som de står i <span class="mono">public/tokens.css</span>. Accenten er Københavnergrøn — den mørkegrønne farve København maler sine bænke, kiosker og lygtepæle med. Neutralerne er varmet et trin mod kalket puds. Alt andet er et stille, disciplineret værktøj.</p>
+  </div>
+
+  <div>
+    <p class="cap">Palette — lys (basis) og mørk</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #f5f5f2; border: 1px solid #e4e6e2; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--bg</strong><div class="mono">#f5f5f2 · sidens gulv</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #ffffff; border: 1px solid #e4e6e2; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--panel</strong><div class="mono">#ffffff · kort, sheets, kontroller</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #1c1e1c; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--ink</strong><div class="mono">#1c1e1c · brødtekst</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #666b64; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--muted</strong><div class="mono">#666b64 · sekundær tekst, labels</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #70746e; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--faint</strong><div class="mono">#70746e · 4,6:1 på panel — skal klare AA, bærer "Ingen pris fundet"</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #e4e6e2; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--line</strong><div class="mono">#e4e6e2 · hårstreger, skillelinjer</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #878d85; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--line-strong</strong><div class="mono">#878d85 · kant på alle inputs og knapper, ~3,2:1 (WCAG 1.4.11)</div></div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #2e6b4f; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--accent</strong><div class="mono">#2e6b4f · Københavnergrøn, 6,3:1 — betyder altid "aktiv kontrol"</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #eaf0eb; border: 1px solid #e4e6e2; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--accent-soft</strong><div class="mono">#eaf0eb · hover-flader, tomme fotos, lit tilstande</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #7a5c12; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--warn</strong><div class="mono">#7a5c12 / bg #fbf3dd · en tilstand læseren er i, aldrig en kontrol</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #b3383d; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--danger</strong><div class="mono">#b3383d / bg #f7e3e3 · kun destruktivt — slet, afvis. Aldrig en tilstand</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff">
+          <div style="width: 44px; height: 44px; border-radius: 8px; background: #e3ad3c; flex: none"></div>
+          <div style="flex: 1"><strong style="font-size: 14px">--brand-ochre</strong><div class="mono">#e3ad3c · mærkets egen okker. Et udsagn om et lejemål, aldrig en kontrol</div></div>
+        </div>
+        <div style="padding: 14px; border: 1px solid #373a37; border-radius: 12px; background: #1b1c1b">
+          <p class="cap" style="color: #a2a59d; margin-bottom: 10px">Mørk palette (samme roller)</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #1b1c1b; border: 1px solid #373a37" title="--bg #1b1c1b"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #252725" title="--panel #252725"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #eae9e4" title="--ink #eae9e4"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #a2a59d" title="--muted #a2a59d"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #96c6a9" title="--accent #96c6a9"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #263229" title="--accent-soft #263229"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #d7bd73" title="--warn #d7bd73"></div>
+            <div style="width: 34px; height: 34px; border-radius: 8px; background: #e06c65" title="--danger #e06c65"></div>
+          </div>
+          <p style="margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #a2a59d">bg #1b1c1b · panel #252725 · ink #eae9e4 · muted #a2a59d · accent #96c6a9 (~7,9:1) · accent-soft #263229 · warn #d7bd73 · danger #e06c65. Tre tilstande: OS-default via media query, eksplicit valg via <span style="font-family: ui-monospace, Menlo, monospace">data-theme</span> på roden.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="cap">Typografi — én skala, ét trin pr. rolle</p>
+    <div style="display: flex; flex-direction: column; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 6px 20px">
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid #e4e6e2">
+        <span class="mono" style="flex: none; width: 150px">--fs-title · 26px</span>
+        <span style="font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Sidetitel</span>
+        <span class="note" style="margin-left: auto">1.2 / 600 / -0.02em</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid #e4e6e2">
+        <span class="mono" style="flex: none; width: 150px">--fs-sheet · 18px</span>
+        <span style="font-size: 18px; line-height: 1.35; font-weight: 600">Sheetens egen titel</span>
+        <span class="note" style="margin-left: auto">1.35 / 600</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid #e4e6e2">
+        <span class="mono" style="flex: none; width: 150px">--fs-num · 17px</span>
+        <span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em">8.500 kr.</span>
+        <span class="note" style="margin-left: auto">tal på et kort — 600, tabular-nums</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid #e4e6e2">
+        <span class="mono" style="flex: none; width: 150px">--fs-field · 16px</span>
+        <span style="font-size: 16px">Alt der tastes i</span>
+        <span class="note" style="margin-left: auto">under 16px zoomer iOS hele siden ved fokus</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid #e4e6e2">
+        <span class="mono" style="flex: none; width: 150px">--fs-body · 15px</span>
+        <span style="font-size: 15px; line-height: 1.55">Basen alt andet regnes fra — 15/1.55</span>
+        <span class="note" style="margin-left: auto">brødtekst</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid #e4e6e2">
+        <span class="mono" style="flex: none; width: 150px">--fs-meta · 13px</span>
+        <span style="font-size: 13px; color: #666b64">Hjælpetekst, antal, chips, labels</span>
+        <span class="note" style="margin-left: auto">sekundær</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 20px; padding: 12px 0">
+        <span class="mono" style="flex: none; width: 150px">--fs-cap · 11px</span>
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64">Gruppeoverskrift</span>
+        <span class="note" style="margin-left: auto">700 / 0.08em / uppercase</span>
+      </div>
+    </div>
+    <div style="display: flex; gap: 12px; margin-top: 12px">
+      <div style="flex: 1; padding: 16px 18px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px">
+        <p class="note" style="margin-bottom: 6px"><strong style="color: #1c1e1c">UI er sans, posterens ord er serif.</strong> Én regel, begge sider:</p>
+        <p style="margin: 0; font: italic 13.5px/1.5 ui-serif, 'New York', Georgia, serif">„Hej! Vi fremlejer vores lyse 2-værelses på Vesterbro fra 1. oktober …"</p>
+        <p class="mono" style="margin-top: 8px">--serif: ui-serif, "New York", Georgia, "Times New Roman", serif</p>
+      </div>
+      <div style="flex: 1; padding: 16px 18px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px">
+        <p class="note" style="margin-bottom: 6px"><strong style="color: #1c1e1c">Tal er altid tabulære.</strong> Priser står på linje ned gennem en kolonne, og en aflæsning skubber ikke sin nabo når "9.000" bliver "10.000":</p>
+        <p style="margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">8.500 kr. &nbsp;·&nbsp; 10.500 kr. &nbsp;·&nbsp; 12.000 kr.</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div>
+      <p class="cap">Radier — fire, én pr. rolle</p>
+      <div style="display: flex; gap: 12px; align-items: flex-end; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 18px">
+        <div style="text-align: center">
+          <div style="width: 76px; height: 56px; border: 1px solid #878d85; border-radius: 8px; background: #f5f5f2"></div>
+          <p class="mono" style="margin: 6px 0 0">--radius-sm 8<br>felt, knap</p>
+        </div>
+        <div style="text-align: center">
+          <div style="width: 76px; height: 56px; border: 1px solid #878d85; border-radius: 12px; background: #f5f5f2"></div>
+          <p class="mono" style="margin: 6px 0 0">--radius 12<br>kort, sheet</p>
+        </div>
+        <div style="text-align: center">
+          <div style="width: 76px; height: 56px; border: 1px solid #878d85; border-radius: 20px; background: #f5f5f2"></div>
+          <p class="mono" style="margin: 6px 0 0">--radius-lg 20<br>bundsheet-top</p>
+        </div>
+        <div style="text-align: center">
+          <div style="width: 76px; height: 36px; border: 1px solid #878d85; border-radius: 999px; background: #f5f5f2"></div>
+          <p class="mono" style="margin: 6px 0 0">--radius-pill 999<br>pills, chips</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">Skygge og fokus</p>
+      <div style="display: flex; gap: 16px; align-items: center; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 18px">
+        <div style="text-align: center">
+          <div style="width: 110px; height: 56px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05)"></div>
+          <p class="mono" style="margin: 6px 0 0">--shadow<br>0 1px 2px 5%</p>
+        </div>
+        <div style="text-align: center">
+          <div style="width: 110px; height: 56px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; outline: 2px solid #2e6b4f; outline-offset: 2px"></div>
+          <p class="mono" style="margin: 8px 0 0">:focus-visible<br>2px accent, offset 2</p>
+        </div>
+        <div style="flex: 1">
+          <p class="note">Én diskret skygge til hvilende flader; popovers og sheets må gå dybere (0 10px 32px 18%). Fokusringen er accentfarven overalt.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
