@@ -97,8 +97,16 @@ export const ACTOR_USD_PER_RUN = 0.001;
  * images.ts, same predicate), so adding a domain here is the whole job.
  * Matching on the domain and not the bare word is deliberate - "boligskift"
  * is ordinary Danish for moving house.
+ *
+ * danbolig.dk is an estate agent, and the entry is not about referrals at all:
+ * every one of its posts here is a home FOR SALE on a site about renting. All
+ * four in the corpus when it was added carried the link in `link` and said so
+ * in the text - "Huset er til salg", "PENTHOUSE TIL SALG", "nedsat med 500.000
+ * kr." - and none was a rental that merely cited a listing. record_type should
+ * have caught them as "not_housing" and did not, which is the second reason the
+ * domain is the more reliable half.
  */
-export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "findroommate.dk", "grenesrental.com"];
+export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "danbolig.dk", "findroommate.dk", "grenesrental.com"];
 
 /**
  * Days without posting activity before a listing leaves the default view —

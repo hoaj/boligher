@@ -61,6 +61,23 @@ group("linksToBlockedDomain", () => {
     expect(linksToBlockedDomain(post({ link: "https://grenesrental.com/bolig/123" }))).toBe(true);
   });
 
+  // The four shapes the estate agent's own posts carried in the corpus: a
+  // property path, a query string, a search URL, and one on www.
+  test("danbolig.dk is blocked in every shape its posts used", () => {
+    expect(linksToBlockedDomain(post({ link: "https://danbolig.dk/bolig/koebenhavn/2400/lejlighed/2100001403-210/" }))).toBe(true);
+    expect(linksToBlockedDomain(post({ link: "https://www.danbolig.dk/?propertyid=0290000954&brokerid=029" }))).toBe(true);
+    expect(linksToBlockedDomain(post({ link: "https://danbolig.dk/soeg/?q=Kastrupvej+50&o=relevant" }))).toBe(true);
+    expect(linksToBlockedDomain(post({ text: "Huset er til salg, se danbolig.dk" }))).toBe(true);
+  });
+
+  // The mirror of the boligskift case: the agent's name must not eat a post
+  // that only happens to contain the letters.
+  test("danbolig as a bare word or another domain is not blocked", () => {
+    expect(linksToBlockedDomain(post({ text: "Vi fandt den gennem en dansk boligportal" }))).toBe(false);
+    expect(linksToBlockedDomain(post({ text: "se mindanbolig.dk" }))).toBe(false);
+    expect(linksToBlockedDomain(post({ text: "se danbolig.dkx" }))).toBe(false);
+  });
+
   // The corpus case: a poster whose photos were screenshots of findroommate.dk,
   // with no link and no domain in the body — only Facebook's OCR of the images.
   test("the domain read by OCR off the poster's own photos is caught", () => {
