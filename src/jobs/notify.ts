@@ -4,7 +4,7 @@ import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
 // src/i18n.ts and not src/web/server.ts: importing the server here would start
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
-import { parseFilters, queryListings, type Filters } from "../web/query";
+import { AREA_UNKNOWN, parseFilters, queryListings, type Filters } from "../web/query";
 
 /**
  * The nightly mail step: agent digests. Runs inside ingest (between extraction
@@ -199,9 +199,13 @@ function criteriaOf(f: Filters, lang: Lang): string {
     parts.push(...dwellings);
   }
   // One area named and the rest counted: the line has to survive an inbox
-  // preview, and the button below it opens the search with all of them.
-  const [first, ...rest] = f.neighborhoods;
-  if (first) parts.push(rest.length ? `${first} ${t(lang, "chipMore", { n: rest.length })}` : first);
+  // preview, and the button below it opens the search with all of them. Every
+  // område is its own name in both languages except the one tick that is not a
+  // place, which needs the dictionary like any other label.
+  const [head, ...rest] = f.neighborhoods.map((value) =>
+    value === AREA_UNKNOWN ? t(lang, "chipAreaUnknown") : value,
+  );
+  if (head) parts.push(rest.length ? `${head} ${t(lang, "chipMore", { n: rest.length })}` : head);
   for (const value of f.furnishing) parts.push(label(lang, FURNISHING_LABEL, value));
   for (const value of f.cpr) parts.push(label(lang, CPR_LABEL, value));
   for (const value of f.types) parts.push(label(lang, TYPE_LABEL, value));

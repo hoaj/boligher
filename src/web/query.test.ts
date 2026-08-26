@@ -4,8 +4,15 @@ import { expect, test } from "bun:test";
 // set. resolvePeriod never opens a connection, so any string will do — and
 // setting it here keeps the test independent of whatever the shell exports.
 process.env.DATABASE_URL ??= "postgresql://unused";
-const { resolvePeriod, parseFilters, serializeFilters, RELAX_GROUPS, isActive, DEFAULT_FILTERS } =
-  await import("./query");
+const {
+  resolvePeriod,
+  parseFilters,
+  serializeFilters,
+  listingWhere,
+  RELAX_GROUPS,
+  isActive,
+  DEFAULT_FILTERS,
+} = await import("./query");
 
 const SPAN = { first: "2026-07-27", last: "2026-08-15" };
 const TODAY = "2026-08-15";
@@ -90,6 +97,35 @@ test("the køn ticks round-trip", () => {
   const f = parseFilters(new URL(`https://x/api/listings?${query}`));
   expect(f.gender).toEqual(["woman", "other", "unknown"]);
   expect(serializeFilters(f)).toBe(query);
+});
+
+// "Område ukendt" is a sentinel VALUE on the neighborhood key, so the round
+// trip is the whole safety argument: a stored søgning that never carried it
+// serializes back byte for byte, and one that does keeps its place in the list.
+test("the område-ukendt tick round-trips beside a named område", () => {
+  const query = "neighborhood=N%C3%B8rrebro&neighborhood=unknown";
+  const f = parseFilters(new URL(`https://x/api/listings?${query}`));
+  expect(f.neighborhoods).toEqual(["Nørrebro", "unknown"]);
+  expect(serializeFilters(f)).toBe(query);
+});
+
+// The unstated tick is a sentinel value on the neighborhood key, and kommune=
+// is a different key over a different vocabulary — so ?kommune=unknown is an
+// unrecognised kommune, which has always matched nothing. It matters because
+// kommune is in AGENT_QUERY_KEYS: a spelling that quietly became the unstated
+// tick would be stored in agents and mailed for years.
+test("the unstated tick is read on neighborhood=, never on kommune=", () => {
+  const areaClause = (query: string) => {
+    const params: unknown[] = [];
+    const bind = (value: unknown) => `$${params.push(value)}`;
+    const where = listingWhere(parseFilters(new URL(`https://x/api/listings?${query}`)), bind);
+    return where.find((clause) => clause.includes("l.neighborhood"));
+  };
+  expect(areaClause("neighborhood=unknown")).toBe("(l.neighborhood IS NULL)");
+  expect(areaClause("kommune=unknown")).toBe("(l.neighborhood = $1)");
+  expect(areaClause("neighborhood=unknown&neighborhood=N%C3%B8rrebro")).toBe(
+    "(l.neighborhood = $1 OR l.neighborhood IS NULL)",
+  );
 });
 
 // The værelses-ticks are the panel's own six keys and not the raw number in the

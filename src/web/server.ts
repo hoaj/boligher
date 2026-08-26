@@ -47,6 +47,7 @@ import {
 } from "../messages";
 import { moderateCreated, moderateEdited } from "../moderate";
 import {
+  AREA_UNKNOWN,
   dataVersion,
   facets,
   groupListingCounts,
@@ -732,9 +733,13 @@ function defaultAgentName(f: Filters): string {
     parts.push(...dwellings);
   }
   // Proper nouns both, in the panel's own order: kommuner stand before the
-  // single områder, exactly as composedAgentName() spells the chips.
+  // single områder, exactly as composedAgentName() spells the chips. Every
+  // område is its own name except the one tick that is not a place — spelled
+  // out here, or a composed name would carry the raw wire token.
   parts.push(...f.kommuner);
-  parts.push(...f.neighborhoods);
+  for (const value of f.neighborhoods) {
+    parts.push(value === AREA_UNKNOWN ? "område ukendt" : value);
+  }
   for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
   for (const value of f.cpr) parts.push(CPR_LABEL[value] ?? value);
   for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);

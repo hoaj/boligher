@@ -262,6 +262,21 @@ const HOME_FORMS = new Set(["lejlighed", "hus", "anneks", "kolonihave"]);
 const DWELLING_UNKNOWN = "(l.dwelling IS NULL OR l.dwelling = 'unknown')";
 
 /**
+ * How the place axis spells "no område stated". A sentinel VALUE on the
+ * existing neighborhood key and not a parameter of its own: a value added to a
+ * key is additive, so every stored søgning keeps matching exactly what it
+ * matched before and AGENT_QUERY_KEYS needs nothing. It cannot collide with a
+ * place — NEIGHBORHOODS is a closed vocabulary of Danish proper nouns — and it
+ * is the spelling every other group's unstated tick already carries.
+ *
+ * Only a landlord's own listing can be one: derive()'s scope gate demands a
+ * METRO neighborhood, and deriveManual() is what overrides that gate for a
+ * manual row whose område was left blank. Their cards print "Område ukendt",
+ * and until this tick nothing in the panel could reach them.
+ */
+export const AREA_UNKNOWN = "unknown";
+
+/**
  * Six schema values, four ticks. Non-binær and the two combinations share
  * "Andet" because a tick per value would print three permanent zeroes: the
  * corpus holds none of them, and a searcher who is neither kvinde nor mand
@@ -502,7 +517,7 @@ export interface QueryOptions {
  * that has since passed does not unmake the rent a landlord asked three weeks
  * ago. With the gates off, f.includeExpired has nothing left to say.
  */
-function listingWhere(
+export function listingWhere(
   f: Filters,
   bind: (value: unknown) => string,
   options: QueryOptions & { currentOnly?: boolean } = {},
@@ -543,19 +558,25 @@ function listingWhere(
     if (!values.length) return;
     where.push(`(${column} IN (${values.map((v) => bind(v)).join(",")}))`);
   };
-  // Neighborhood and record_type have no unknown token: a listing with no
-  // neighborhood is already out of scope, and record_type is the scope gate.
-  // A kommune value expands to its member områder HERE, at query time, so the
-  // stored filter is one word and follows the schema. An unknown kommune
-  // expands to itself and matches nothing — the same answer an unknown
-  // neighborhood= gives.
-  oneOf("l.neighborhood", [...new Set([
-    ...f.neighborhoods,
-    ...f.kommuner.flatMap((kommune) => {
-      const members = NEIGHBORHOODS.filter((name) => kommuneFor(name) === kommune);
-      return members.length ? members : [kommune];
-    }),
-  ])]);
+  // record_type has no unknown token: it IS the scope gate. The place axis has
+  // one now, so it spells its ticks out the way Møblering below does rather
+  // than going through oneOf — AREA_UNKNOWN is a NULL column, not a value to
+  // match — and it is read on the neighborhood key ALONE, because that is the
+  // key the tick writes. A kommune expands to its member områder HERE, at query
+  // time, so the stored filter is one word and follows the schema. An
+  // unrecognised kommune expands to itself and matches nothing — the same
+  // answer an unrecognised neighborhood= has always given, and ?kommune=unknown
+  // is one of those rather than a second spelling of the unstated tick.
+  const kommuneAreas = f.kommuner.flatMap((kommune) => {
+    const members = NEIGHBORHOODS.filter((name) => kommuneFor(name) === kommune);
+    return members.length ? members : [kommune];
+  });
+  const named = [
+    ...new Set([...f.neighborhoods.filter((value) => value !== AREA_UNKNOWN), ...kommuneAreas]),
+  ];
+  const areaParts = named.map((value) => `l.neighborhood = ${bind(value)}`);
+  if (f.neighborhoods.includes(AREA_UNKNOWN)) areaParts.push("l.neighborhood IS NULL");
+  if (areaParts.length) where.push(`(${areaParts.join(" OR ")})`);
   oneOf("l.record_type", f.types);
   // No unknown escape: the sidebar prints a count beside "Kun kollektiv/
   // kollegie", and the escape made that 32 return 62 — every home whose
@@ -1066,12 +1087,14 @@ export async function facets(): Promise<unknown> {
   // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
   // no user input in either statement.
   const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows, rentRows, sqmRows] = await Promise.all([
+    // The coalesce is what gives the "Område ukendt" tick a count, out of the
+    // same statement and the same gate as every named område: a landlord may
+    // publish without naming one, and those rows are in scope with a NULL.
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
-      SELECT l.neighborhood, count(*)::int AS n FROM listings l
+      SELECT coalesce(l.neighborhood, '${AREA_UNKNOWN}') AS neighborhood, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${VISIBLE_LISTING}
-        AND l.neighborhood IS NOT NULL
-      GROUP BY l.neighborhood ORDER BY n DESC`),
+      GROUP BY 1 ORDER BY n DESC`),
     // The merged panel axis plus its shared-living refinement. Same combos the
     // forms clause in queryListings filters on, or the counts would lie.
     sql.unsafe<Array<Record<string, number>>>(`
@@ -1182,7 +1205,12 @@ export async function facets(): Promise<unknown> {
   ]);
 
   return {
-    neighborhoods: counts,
+    // Split, because the two are drawn as different things: the named områder
+    // are the list, grouped by kommune, and the unstated half is one tick at
+    // its foot. Left among them, the panel's kommuneOf() would file the
+    // sentinel as a kommune of its own.
+    neighborhoods: counts.filter((r) => r.neighborhood !== AREA_UNKNOWN),
+    areaUnknown: counts.find((r) => r.neighborhood === AREA_UNKNOWN)?.n ?? 0,
     forms: formRows[0] ?? {},
     periods: periodRows[0] ?? {},
     furnishing: Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])),

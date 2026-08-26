@@ -363,76 +363,178 @@
     color: var(--muted);
   }
 
+  /* The row is the control, not the 16px box at its left edge: 44px is the floor
+     .btn and .suggest-row already hold, and hover, ticked and focus are the
+     whole strip. The box then only has to say which state the row is in. */
   .check {
     display: flex;
     align-items: center;
-    gap: 9px;
-    /* 9px top and bottom lifts the row from 30px to ~40px, and the 2px grid gap
-       on #hoods stops 46 gapless strips from swallowing a mis-tap. */
-    padding: 9px 0;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
     font-size: 14px;
     cursor: pointer;
   }
-  .check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  /* Guarded, because a finger has no way to leave a row — untick one on a phone
+     and the tint would stay behind, the same trap the card's lift avoids. */
+  @media (hover: hover) {
+    .check:hover { background: var(--accent-soft); }
+  }
+  .check:has(:checked) { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  /* The ring belongs to the row for the reason Boligform's tile already found:
+     drawn on the input it frames 16px of a 245px choice. */
+  .check:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .check input:focus-visible { outline: none; }
+  .check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  /* The mark is a hole in the fill, not a glyph on top of it: Firefox draws no
+     pseudo-element on an <input>, and a data-URI checkmark would bake a colour
+     the dark palette cannot move — what shows through the hole is the row's own
+     accent-soft, in either palette. A browser that cannot compose two mask
+     layers drops the declaration whole and keeps the filled square, which still
+     reads as ticked. */
+  .check input:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E") center / 13px no-repeat exclude,
+          linear-gradient(black, black);
+  }
+  /* Some of a kommune's områder ticked is not the kommune ticked, and only the
+     kommune's own box can say so: kommune= is ONE stored value that follows the
+     kommune the day NEIGHBORHOODS gains an område, where a handful of områder
+     stays that handful for good. Drawn as a dash on the panel and not as a hole
+     in a filled box, so partial reads as its own state rather than as a tick
+     someone smudged. It is the native property, so the box also reports mixed
+     to a screen reader — syncKommuneBoxes() is what sets it, and only ever on a
+     box that is not itself checked. */
+  .check input:indeterminate {
+    border-color: var(--accent);
+    background: linear-gradient(var(--accent), var(--accent)) center / 11px 2px no-repeat,
+                var(--panel);
+  }
+  /* Windows' own palette overwrites background and border-color, which is all
+     the ticked state is — the row's fill goes with it and the box is left
+     empty. Taking both back with system colours is what survives; the hole
+     above then reads as Canvas inside Highlight. The dash needs no line of its
+     own: forced-color-adjust is off for the box, so it keeps the accent it was
+     drawn with on the panel it was drawn on. */
+  @media (forced-colors: active) {
+    .check input { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
+    .check input:checked { border-color: Highlight; background: Highlight; }
+  }
   /* min-width, because the number arrives with /api/facets and every label in
      every group grew sideways when it did — three characters of air against a
-     whole fieldset changing width. Right-aligned so the digits line up as they
-     fill. */
+     whole fieldset changing width. It stands where the label ends rather than at
+     the far right, so the two read as one line; the dash is that width made
+     visible while the counts are still on their way. */
   .check .count {
-    margin-left: auto;
-    min-width: 2.5ch;
-    text-align: right;
-    font-size: 12px;
+    flex: none;
+    min-width: 3ch;
+    font-size: 13px;
+    font-weight: 400;
     color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
+  .check .count:empty::before { content: "–"; }
+  .check:has(:checked) .count { color: var(--accent); }
   /* An område with no current matches is still reachable with "Vis udløbne
      opslag" on, so it stays selectable. It used to be opacity 0.5, which put the
      label at 3.3:1 — the count alone now carries the state, in text. */
   .check.is-empty > span:not(.count) { color: var(--muted); }
-  /* The list is empty until /api/facets answers and then fills to its cap, so
-     the room is reserved rather than found: without it the price control, the
-     size control and everything below them jumped 208px on first paint. */
-  /* The list is empty until /api/facets answers, so the room is reserved rather
-     than found — without it everything below jumped 208px on first paint. */
-  #hoods { display: grid; gap: 2px; min-height: 208px; align-content: start; }
-  /* One row per kommune, sorted by how much each holds, so the likely picks
-     stand at the top and the søgefelt is the short way to the rest. */
-  #hoods .check { padding: 9px 12px; border-bottom: 1px solid var(--line); }
-  #hoods .check:last-child { border-bottom: 0; }
+  /* No min-height. The 208px reserved here was the room a 280px panel needed
+     before the counts landed; the panel is display:none at every width now and
+     the list lives in the sheet's own scroller, where the reservation only
+     parked blank space under the last kommune. */
+  #hoods { display: grid; gap: 2px; align-content: start; }
   /* Every kommune is the SAME row — checkbox, name, count — whether it has
-     områder under it or not, and whatever state those områder are in. The one
-     with several carries a chevron button beside the row that unfolds them; the
-     button only shows the list, it says nothing about the row's own state. */
-  .hood-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
-  #hoods .hood-row .check { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+     områder under it or not, and whatever state those områder are in, sorted by
+     how much each holds so the likely picks stand at the top. No hairline
+     between them any more: the row tints and hovers as one strip, which is its
+     own edge, and a border drawn under a radius cuts across the corners the
+     strip just made. */
+  .hood-row { display: flex; align-items: center; }
+  #hoods .hood-row .check { flex: 1 1 auto; min-width: 0; }
+  /* The chevron beside the row unfolds the områder and says nothing about the
+     row's own state, so it is a quiet circle rather than a second control with
+     a border of its own. 44px of hit area and 30px of paint: background-clip
+     stops the fill at the content box, so the finger's target is bigger than
+     the mark it is aiming at. */
   .hood-open {
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
+    height: 44px;
     margin: 0;
-    padding: 0;
+    padding: 7px;
     border: 0;
-    border-left: 1px solid var(--line);
-    background: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg);
+    background-clip: content-box;
     color: var(--muted);
     cursor: pointer;
   }
   .hood-open svg { width: 16px; height: 16px; transition: transform 0.15s; }
-  .hood-open:hover { color: var(--ink); }
+  .hood-open:hover { background-color: var(--accent-soft); color: var(--accent); }
   .hood-open[aria-expanded="true"] svg { transform: rotate(180deg); }
-  /* The unfolded områder, indented one checkbox under their kommune. The
-     container carries the closing hairline, because its own last row gives
-     one up to #hoods .check:last-child. */
-  #hoods .hood-subs .check { padding-left: 37px; }
-  .hood-subs { border-bottom: 1px solid var(--line); }
+  /* The unfolded områder, hung on a rule that starts past the kommune's own
+     box. The indent has to be readable on a row whose tick is empty — a
+     padding-left alone said nothing there — and it is what makes these belong
+     to the kommune above rather than stand beside it. */
+  .hood-subs {
+    margin: 2px 0 6px 20px;
+    padding-left: 9px;
+    border-left: 1px solid var(--line);
+  }
   .hood-subs[hidden] { display: none; }
 
+  /* The unstated half, pinned to the foot of the list for the reason the
+     søgefelt is pinned to its head: Område fits no viewport — 908px at twenty
+     kommuner — so a tick that only stood at the bottom would be a tick nobody
+     scrolls to. Sticky against the sheet's own scroller, and it comes to rest
+     in place when the list ends. The tint and the rule are the sheet's foot
+     chrome, not an axis break: this is not another område, it is what is left
+     when none is named. Bled to the body's edges so the strip reads as the
+     container's rather than as a row with a line over it. Drawn in
+     --line-strong all the same, for the reason .check.split is: a hairline at
+     1.26:1 on the panel is a line only to whoever drew it. */
+  .hood-unknown {
+    position: sticky;
+    bottom: 0;
+    margin: 4px -14px 0;
+    padding: 3px 14px;
+    border-top: 1px solid var(--line-strong);
+    background: var(--bg);
+  }
 
-  /* The box that finds an område without scrolling the list. */
-  .hood-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+
+  /* The box that finds an område without scrolling the list — and it may not
+     scroll away from the list it is for: at twenty kommuner the group is three
+     bodies tall, so a reader who has scrolled to the bottom is exactly the one
+     who wants the søgefelt. Sticky and not a second scroller, because the sheet
+     already has one and two nested ones fight over a flick. Opaque, or the rows
+     travel through it. */
+  .hood-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 6px 0 12px;
+    background: var(--panel);
+  }
   .hood-search {
     display: flex;
     align-items: center;
@@ -467,13 +569,38 @@
   .field { display: grid; gap: 5px; }
   .field + .field { margin-top: 12px; }
   .field > span { font-size: 13px; color: var(--muted); }
+  /* Indflytning is one field in a sheet of its own, so it holds the same 44px
+     floor as .check and .hood-search rather than the 40 the generic input rule
+     leaves it at. Scoped to .field and not to input[type="date"]: the price
+     period draws two of them as 34px pills. The face is painted over the box,
+     so it takes the same inset or the printed date sits 2px off the caret. */
+  .field input[type="date"] { min-height: 44px; padding: 0 12px; }
+  .field .date-face { padding: 0 12px; }
 
   /* A rule marks a row that is not one of the group's own values: the opslag
      that state none of them, and — in Boligform — the shared-living refinement,
      which narrows whatever is ticked above rather than being another boligform.
-     The same rule in all four groups that have one, so a line means the same
-     thing wherever it appears: below it, the axis has stopped. */
-  .check.split { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+     The same rule in all six groups that have one, so a line means the same
+     thing wherever it appears: below it, the axis has stopped. --line-strong
+     and not --line, because a hairline at 1.26:1 on the panel is a line only
+     to whoever drew it — and it is spelled once here, so Boligform's own CSS
+     can no longer delete it by restating the border. Drawn beside the row and
+     not on it: a border-top would curve with the row's own radius and add its
+     12px to a row that is 44px like every other one. */
+  .check.split { position: relative; margin-top: 24px; }
+  .check.split::before {
+    content: "";
+    position: absolute;
+    inset: -12px 0 auto;
+    height: 1px;
+    background: var(--line-strong);
+  }
+  /* A rule drawn as a background and not as a border is one the forced palette
+     paints out — and the axis break is the one line in the group that says
+     where the group's own values stop. */
+  @media (forced-colors: active) {
+    .check.split::before { forced-color-adjust: none; background: CanvasText; }
+  }
   /* .check's display:flex outranks the UA's [hidden] rule, so the attribute
      needs its meaning restated — this is what keeps empty optional rows away. */
   .check[hidden] { display: none; }
@@ -565,29 +692,56 @@
      and no libraries, and the native element is the only thing that arrives
      with arrow keys, Home/End and role="slider" already working. */
   .range-label { font-size: 13px; color: var(--muted); }
-  .range-head { display: flex; align-items: center; gap: 8px; color: var(--faint); }
-  .range-head .slider-value {
-    /* The 280px panel has no room for a label and two boxes on one line, so
-       the pair gets its own row and splits it. */
-    flex: 1;
+  .range-head { display: flex; align-items: center; gap: 12px; color: var(--faint); }
+  /* The readout is the precise path — a finger on the rail lands within a stop
+     or two of where it aimed — so it is dressed as the field it is: 48px, its
+     own border, and the unit printed beside the figure. It was a 33px box with
+     no frame and no unit, under this file's own 44px floor for anything a
+     finger has to hit, in the one place the range is set exactly. */
+  .range-box {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     min-width: 0;
-    padding: 4px 6px;
-    text-align: center;
-    font-size: 15px;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+  /* The ring belongs to the box, for the reason the tick row's does: drawn on
+     the input it would frame the figure and leave its own frame outside. */
+  .range-box:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+  .range-box .range-unit { font-weight: 600; }
+  .range-head .range-num {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--fs-num);
     font-weight: 600;
     /* Tabular figures, or the readout shoves its neighbour sideways on every
-       step as "9.000" becomes "10.000". */
+       step as "9.000" becomes "10.000". Right-aligned, so the figure ends
+       against its unit rather than floating between two labels. */
     font-variant-numeric: tabular-nums;
+    text-align: right;
   }
+  .range-head .range-num:focus-visible { outline: none; }
   /* The scale under the track. Not two ends any more but a mark at each quarter
      of the range, so the travel can be read at a glance — and the marks sit
      where their VALUE falls on the ladder, not at even quarters of the rail:
      the ladder is dense where the listings are, so an evenly spaced mark would
      name a figure the thumb under it does not carry. That honesty costs
      something at the top end, where four fifths of the range is squeezed into a
-     fifth of the track — so a label closer than TICK_GAP to its neighbour is
-     dropped rather than printed on top of it, and the two ends always keep
-     theirs. The marks themselves are 1px and never collide. */
+     fifth of the track — so a mark closer than TICK_GAP to its neighbour goes,
+     label and all. Dropping the label alone left a 1px rule with nothing under
+     it, which reads as the midpoint between the two figures either side; on the
+     size ladder it is not one. The bottom end always keeps its label, and the
+     ceiling has left this scale for the compartment past the break. */
   .slider-scale {
     position: relative;
     height: 24px;
@@ -736,37 +890,64 @@
   .agent-note a { color: var(--accent); }
   .agent-status { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .agent-status:empty { display: none; }
-  /* The tick that decides whether the saved search also mails. Its own row, so
-     the sentence wraps under itself rather than under the box. */
-  .agent-notify { display: flex; gap: 8px; font-size: 13px; line-height: 1.45; }
-  .agent-notify input { margin: 2px 0 0; }
 
   /* ---------- gemte søgninger ---------- */
 
-  .saved-n { color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
-  .saved-list { margin: 0; padding: 0; list-style: none; }
-  .saved-empty { margin: 0; padding: 0 14px 14px; font-size: 13px; color: var(--muted); }
-  .saved-empty[hidden] { display: none; }
-  /* position: relative, because the row menu is absolutely placed inside it. */
-  .saved-item { position: relative; border-top: 1px solid var(--line); }
-  .saved-pick {
+  /* The list IS the modal's body now, so it takes part of the body's own inset
+     back: a hover fill, and the tint on the row the filters spell out, have to
+     reach for the sheet's edges rather than standing in a column of their own. */
+  .saved-list { margin: 0 -8px; padding: 0; list-style: none; }
+  /* position: relative, because the row menu is absolutely placed inside it —
+     and because the name's button is stretched over the whole row. */
+  .saved-item {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    width: 100%;
-    padding: 11px 14px 8px;
+    gap: 6px;
+    padding: 6px 4px 12px 12px;
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  .saved-item:first-child { border-top: 0; }
+  .saved-top { display: flex; align-items: center; gap: 6px; }
+  /* One storey: the name applies the søgning, the bell and the ⋯ are their own
+     controls beside it. A button may not contain a button, so the name's is
+     stretched over the row with a pseudo-element and the other two are lifted
+     back above it — the whole row is the target it looks like, and the two
+     icons still take their own press. */
+  .saved-pick {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
     border: 0;
     background: none;
     color: var(--ink);
     font: inherit;
+    font-size: 15px;
+    font-weight: 600;
     text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
   }
-  .saved-pick:hover { background: var(--accent-soft); }
-  .saved-name { font-size: 15px; font-weight: 600; }
-  /* The row the filters currently spell out; weight carries it as well. */
-  .saved-pick[aria-current] .saved-name { color: var(--accent); }
-  .saved-crit { display: flex; flex-wrap: wrap; gap: 4px; }
+  .saved-pick::after { content: ""; position: absolute; inset: 0; }
+  .saved-item:has(.saved-pick:hover) { background: var(--accent-soft); }
+  /* The row the filters currently spell out. The rail is what says so from
+     across the list; the tint and the accent name say it up close. */
+  .saved-item:has([aria-current]) { background: var(--accent-soft); }
+  .saved-pick[aria-current] { color: var(--accent); }
+  .saved-item:has([aria-current])::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+  .saved-crit { display: flex; flex-wrap: wrap; gap: 4px; padding-right: 8px; }
   .saved-chip {
     padding: 1px 7px;
     border-radius: 999px;
@@ -775,22 +956,9 @@
     font-size: 11px;
     font-weight: 600;
   }
-  .saved-foot {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 8px 8px 14px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  /* The two icons differ in shape as well as in colour, so the row still says
-     which one it is to an eye that cannot tell the green from the grey. */
-  .saved-foot svg.on { color: var(--accent); }
-  .saved-foot svg.off { color: var(--faint); }
-  .saved-mail { flex: 1 1 auto; }
-  .saved-foot svg.on + .saved-mail { color: var(--accent); font-weight: 600; }
   .saved-new {
     flex: none;
+    align-self: center;
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--accent);
@@ -798,13 +966,17 @@
     font-size: 11px;
     font-weight: 700;
   }
+  /* 44px where the row is pressed with a thumb; the ≥861px block takes them
+     down to 36. position, so they stand above the stretched name. */
+  .saved-bell,
   .saved-more {
+    position: relative;
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -812,7 +984,11 @@
     color: var(--muted);
     cursor: pointer;
   }
+  .saved-bell:hover,
   .saved-more:hover { background: var(--accent-soft); color: var(--accent); }
+  /* Mail on. The two bells differ in shape as well as in fill, so the row still
+     says which one it is to an eye that cannot tell the green from the grey. */
+  .saved-bell.on { background: var(--accent-soft); color: var(--accent); }
   .saved-menu {
     position: absolute;
     right: 8px;
@@ -1049,82 +1225,197 @@
   }
   :root[data-theme="dark"] { --hist-in: #5fb98c; --hist-out: #39433b; }
 
+  /* The plot: the ladder's own zone, a gutter carrying the break, and the
+     compartment past it. One grid rather than four boxes each placing itself,
+     because the bar above the break and the bar below it are the same
+     measurement — the overflow's slot has to be the bars row exactly, or a
+     height in percent means two different things on either side of the break.
+     It also settles the rail: the inputs sit in the ladder's column and no
+     wider, so the travel ends where the ladder does. */
+  .plot {
+    /* The count over the overflow bar, and the height every bar is drawn in. */
+    --lane: 18px;
+    --bars: 108px;
+    display: grid;
+    grid-template-columns: 1fr 20px 62px;
+    grid-template-rows: var(--lane) var(--bars) 44px auto auto;
+    /* Stacks on .field's own 5px gap: 12px between the readouts and the shape. */
+    margin-top: 7px;
+  }
+  .plot > .hist { grid-area: 2 / 1; }
+  .plot > .range { grid-area: 3 / 1; }
+  .plot > .plot-break { grid-area: 3 / 2; }
+  .plot > .slider-scale { grid-area: 4 / 1; }
+  .plot > .slider-steps { grid-area: 5 / 1; }
+  .plot > .plot-over { grid-area: 1 / 3 / 5 / 4; }
+
   /* Bars above the track, not behind it: the track is 4px and reads --from/--to
-     to paint the chosen span, and a bar crossing it would fight that. Fixed
-     height, so the control's own box never moves when the numbers land. The
-     margins stack on .field's own 5px gap: at 5px above and 1px below (a -4px
-     pull) the shape was wedged between the readouts and the rail. */
-  .hist {
-    position: relative;
-    height: 64px;
-    margin: 12px 0 6px;
-  }
-  .hist-bar {
-    position: absolute;
-    bottom: 0;
-    border-radius: 3px 3px 0 0;
-    background: var(--hist-in);
-  }
+     to paint the chosen span, and a bar crossing it would fight that. The row
+     is a fixed height, so the control's own box never moves when the numbers
+     land. */
+  .hist { position: relative; }
+  .hist-bar, .plot-bar { border-radius: 3px 3px 0 0; background: var(--hist-in); }
+  .hist-bar { position: absolute; bottom: 0; }
   /* Outside the chosen range — still drawn, because what you left out is half
      of what the shape tells you. */
-  .hist-bar.out { background: var(--hist-out); }
+  .hist-bar.out, .plot-bar.out { background: var(--hist-out); }
+
+  /* Everything above the ladder's ceiling, in a compartment of its own. It used
+     to be handed the last stop's position and painted over the bar already
+     standing there, so listings above 20.000 kr. were drawn as if they were
+     19-20.000 — and on the size ladder the same bar covered 39 and half of 38.
+     Its own plate says the axis has stopped; the tint is the compartment, not
+     another bar's background. The rail row inside it stays empty on purpose:
+     the ladder's travel ends at the break, and what lies past it is a bucket
+     rather than more track. */
+  .plot-over {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  /* The one bar whose span the axis under it cannot name, so it states its own
+     count instead. */
+  .plot-n {
+    flex: none;
+    height: var(--lane);
+    text-align: center;
+    /* The scale's size, not the ticks' 13px: everything drawn inside the plot
+       reads at one size, and this is the only number among them. */
+    font-size: 12px;
+    line-height: var(--lane);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .plot-slot { flex: none; display: flex; align-items: flex-end; height: var(--bars); padding: 0 11px; }
+  .plot-bar { width: 100%; }
+  .plot-cap {
+    /* Pushed onto the scale row, where the marks it stands beside are. */
+    margin-top: auto;
+    text-align: center;
+    /* "20.000+ kr." is wider than the plate and may say so: it is centred on
+       the compartment it names, and there is nothing either side of it to hit. */
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  /* The break, drawn on the axis line and not left to the plate's own edge to
+     imply: two slashes are what a reader already knows means "the scale jumps
+     here". margin-top centres it on the 4px track .range lays at 20px. */
+  .plot-break { align-self: start; width: 20px; height: 18px; margin-top: 13px; color: var(--line-strong); }
+
+  /* One step of the rail is the same width the whole way along and does not buy
+     the same thing: 3.000-8.000 kr. takes 54% of the track and 13.000-20.000 kr.
+     19%, about 8px per 1.000 kr. Without this the compressed top end is silent —
+     the scale can only afford a mark every 5.000 kr. up there. The bands are
+     laid out by flex share and not pinned to each band's centre: pinned, three
+     labels on a phone's 280px rail sit on top of each other, and a label that
+     drifts a few pixels inside its own band still names the right band. The
+     rules above them are exact — they are drawn where the step changes. */
+  .slider-steps {
+    position: relative;
+    display: flex;
+    margin-top: 14px;
+    font-size: var(--fs-cap);
+    font-weight: 600;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .step-band { flex-shrink: 0; text-align: center; white-space: nowrap; }
+  /* In the air above the labels, so a rule can never cross the word it divides. */
+  .step-edge { position: absolute; top: -11px; width: 1px; height: 11px; background: var(--line-strong); }
+  @media (forced-colors: active) { .step-edge { forced-color-adjust: none; background: CanvasText; } }
 
   /* The naming row inside the sheet: no frame of its own, because the sheet is
      the frame. It kept a border and a background while it lived in the panel. */
-  /* The gemte-søgninger sheet: two titled sections on the one modal surface.
-     Everything else it draws with — .chip, .btn, .agent-note, .agent-status,
-     .agent-notify, .saved-item and friends — already exists, so this is the
-     whole of its stylesheet. */
-  .save-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  /* A grid, so every child of a section is spaced by one rule instead of each
-     carrying its own margin — and stretched, so the two buttons in here are the
-     same full-width shape. */
-  .save-sec {
-    display: grid;
-    gap: 10px;
-    justify-items: stretch;
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-  }
-  .save-sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  .save-head {
+  /* The gemte-søgninger sheet: the rows ARE the body, and gem sits in the foot
+     — the seat every other sheet on this page gives its primary button.
+     Everything else it draws with — .btn, .agent-note, .agent-status,
+     .saved-item and friends — already exists, so this is the whole of its
+     stylesheet. */
+  /* Nothing to list: why, and what the block below the fold is for. */
+  .saved-lede {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
+    justify-content: center;
+    gap: 14px;
+    min-height: 100%;
+    padding: 24px 16px;
+    text-align: center;
   }
-  .save-head svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
-  .save-head .saved-n { margin-left: auto; }
+  .saved-lede-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .saved-lede-mark svg { width: 30px; height: 30px; stroke-width: 1.8; }
+  .saved-lede p { margin: 0; font-size: 15px; font-weight: 600; }
+  .saved-lede p + p {
+    max-width: 330px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  /* The foot shares its seat with #sheetReset and #sheetApply, which are both
+     empty on this sheet — .sheet-apply:empty further down is what keeps the
+     empty span from claiming half the row. */
+  .save-foot { flex: 1 1 auto; display: grid; gap: 10px; }
+  .save-foot:empty { display: none; }
+  /* What the button is about to save, on screen rather than implied. Dashed
+     while it is a søgning that could still be kept, solid once it already is:
+     the border is the second reading of the caption's own "· allerede gemt". */
+  .now-box {
+    display: grid;
+    gap: 7px;
+    padding: 10px 12px;
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+  }
+  .now-box.is-saved { border-style: solid; }
+  .now-head { display: flex; align-items: baseline; gap: 8px; }
+  .now-cap {
+    flex: 1 1 auto;
+    font-size: var(--fs-cap);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .now-n {
+    flex: none;
+    font-size: var(--fs-cap);
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .now-crit { display: flex; flex-wrap: wrap; gap: 4px; }
+  /* Outlined where a row's are filled: the two sets of criteria are on screen
+     together, and the reader has to be able to tell the one being saved from
+     the ones already saved. */
+  .now-chip {
+    padding: 0 7px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+  }
   .save-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
   .save-go svg { flex: none; width: 17px; height: 17px; }
   /* .btn:disabled restyles border and colour only, and .btn.primary is declared
      after it and wins both — so a disabled primary needs its own dimming. */
   .save-go[disabled] { opacity: 0.55; cursor: default; }
-  /* The rows are what the section head above them names, so they get the frame
-     that says so — the sheet's own 1px --line and --radius, not .panel or
-     .card: both paint var(--panel) on a sheet that is already var(--panel),
-     and a shadow with nothing under it. The old margin: 0 -14px pulled the list
-     out to the sheet's edge, which a box cannot do, and it only ever undid the
-     phone's 14px inset and never the 20px the ≥861px sheet uses.
-     NOT overflow: hidden — .saved-menu is absolutely placed below its row, so
-     the last row's menu would be clipped. The first row rounds its own top
-     corners instead, which is the only place a .saved-pick hover fill can
-     square off the box. */
-  .sheet-body .saved-list {
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-  /* Nothing saved yet: the <ul> has no children, and an empty box is a 2px
-     hairline under a heading with no rows beneath it. */
-  .sheet-body .saved-list:empty { display: none; }
-  .sheet-body .saved-item:first-child .saved-pick { border-radius: var(--radius) var(--radius) 0 0; }
-  .sheet-body .saved-item:first-child { border-top: 0; }
-  .sheet-body .saved-empty { padding: 0 0 8px; }
 
   /* ---------- søgeforslag ---------- */
 
@@ -1222,6 +1513,35 @@
   .suggest-row.is-active { background: var(--accent-soft); color: var(--accent); }
   .suggest-row.is-active > svg { color: var(--accent); }
 
+  /* Søg's group wrapper has two homes and draws in neither: display:contents
+     leaves the field and the forslag as the bar's own flex items, and the box
+     it generates nowhere means .fb-suggest still resolves against the bar. */
+  .fb-q { display: contents; }
+  /* In the sheet it becomes the body's column. The pill flattens to the sheet's
+     own field shape at the thumb floor, and the forslag stop hanging off the
+     bar: static, unframed and unscrolled, because the sheet body is already the
+     one scrolling box and a list inside it would be a second. */
+  .sheet-body .fb-q { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+  .sheet-body .fb-search {
+    /* flex:none, or the bar's own `flex: 1 1 0` survives the move and the basis
+       of 0 becomes the field's HEIGHT in a column — it collapsed to the input's
+       27px min-content and the declared 44 never got a say. */
+    flex: none;
+    height: 44px;
+    max-width: none;
+    border-radius: var(--radius-sm);
+  }
+  .sheet-body .fb-suggest {
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
   /* One row per group in the modal's menu: the name, what it currently holds,
      and the way in. A button and not a link — it swaps the modal's content in
      place, it does not navigate. */
@@ -1230,7 +1550,10 @@
     align-items: center;
     gap: 11px;
     width: 100%;
-    padding: 13px 2px;
+    /* Declared, not inherited: the row used to clear the file's own 44px floor
+       only because .allrow-name happens to be 15px/1.55. */
+    min-height: 46px;
+    padding: 0 10px;
     border: 0;
     border-bottom: 1px solid var(--line);
     background: none;
@@ -1239,74 +1562,116 @@
     text-align: left;
     cursor: pointer;
   }
-  .allrow:last-child { border-bottom: 0; }
-  .allrow:hover { color: var(--accent); }
+  /* A caption below is the same edge as the end of the list: the rule belongs
+     between two rows of one section, never under the last of them. */
+  .allrow:last-child,
+  .allrow:has(+ .sheet-cap) { border-bottom: 0; }
+  /* A tint, not a repaint: the leading icon and the chevron carry the row's
+     hierarchy, and turning both accent on hover flattened it. */
+  .allrow:hover { background: var(--bg); }
+  /* Inward, or the ring on a full-bleed row is clipped by the scrolling body. */
+  .allrow:focus-visible { outline-offset: -2px; }
   .allrow svg { flex: none; width: 19px; height: 19px; color: var(--muted); }
-  .allrow:hover svg { color: var(--accent); }
-  .allrow-name { flex: 1 1 auto; font-size: 15px; }
-  .allrow-value {
-    flex: 0 1 auto;
+  .allrow-name {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13px;
-    color: var(--faint);
+    font-size: 15px;
   }
-  .allrow-value.set { color: var(--accent); font-weight: 600; }
-  .allrow-chev { width: 16px; height: 16px; color: var(--line-strong); }
-
-  /* Boligform is the one group whose values have shapes, so in the sheet it is a
-     grid of tiles rather than a column of ticks: six names read as a list, six
-     pictures read at a glance. Only in the sheet — in the gear's list the group
-     is one row like every other. The checkbox stays in the DOM and stays the
-     thing that is checked; :has() draws the state from it, so every reader that
-     live-queries input[name="form"] is untouched. */
-  .sheet-body fieldset[data-group="form"] {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 4px;
-  }
-  .sheet-body fieldset[data-group="form"] .check {
-    position: relative;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    min-height: 0;
-    padding: 12px 6px 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    text-align: center;
-  }
-  /* Not a boligform but a refinement of them, so it keeps its tick and its row. */
-  .sheet-body fieldset[data-group="form"] .check.split {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    text-align: left;
-  }
-  .sheet-body fieldset[data-group="form"] .check:not(.split) input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .sheet-body fieldset[data-group="form"] .tile-icon { width: 26px; height: 26px; color: var(--ink); }
-  .sheet-body fieldset[data-group="form"] .check span:not(.count) { font-size: 13px; font-weight: 600; }
-  .sheet-body fieldset[data-group="form"] .check:not(.split) .count { margin: 0; min-width: 0; }
-  .sheet-body fieldset[data-group="form"] .check:not(.split):has(:checked) {
-    border: 2px solid var(--accent);
-    padding: 11px 5px 9px;
+  /* Two classes, because `.allrow svg` above is (0,1,1) and beats a bare one:
+     all three of these declarations used to lose, so the chevron shipped as the
+     group icon's equal — 19px --muted — and the row had two glyphs of the same
+     weight and no subordinate. */
+  .allrow .allrow-chev { width: 16px; height: 16px; color: var(--line-strong); }
+  /* What the group holds, as VALUES: two of them named, the rest counted. The
+     one joined sentence this replaces ran to 56 characters in Visning, in a box
+     that ellipsised while the 7-character name beside it had room to spare —
+     so this side is the one that gives way when the row runs out of width, and
+     the name is what it gives way to. */
+  .allrow-vals { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .allrow-chip {
+    /* A value whose label is a whole sentence — Visning's two are — may not eat
+       the name it stands beside, however wide the row gets. */
+    min-width: 0;
+    max-width: 22ch;
+    overflow: hidden;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
-  .sheet-body fieldset[data-group="form"] .check:has(:checked) .tile-icon,
-  .sheet-body fieldset[data-group="form"] .check:not(.split):has(:checked) .count { color: var(--accent); }
-  /* The ring belongs to the tile: the box it would otherwise draw on is the one
-     made invisible above. */
-  .sheet-body fieldset[data-group="form"] .check:not(.split):has(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+  .allrow-more {
+    flex: none;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
+  .allrow-any { flex: none; color: var(--faint); font-size: 13px; }
+
+  /* A caption over a run of rows: three of them turn eleven groups into three
+     lists. Not a <legend> — the fieldsets it heads live in the panel, and only
+     their menu rows are here. */
+  .sheet-cap {
+    margin: 10px 0 2px;
+    padding: 0 10px;
+    font-size: var(--fs-cap);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* "Ret filtrene" lands here, so the menu says which gemt søgning the ticks
+     below it belong to — the same modal opened cold belongs to nobody. */
+  .sheet-editing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .sheet-editing svg { flex: none; width: 14px; height: 14px; }
+  .sheet-editing span { flex: 1 1 auto; }
+  .sheet-editing strong { font-weight: 600; }
+
+  /* Boligform is the one group whose values have pictures, so its rows carry a
+     glyph — and they are the tick row every other group uses, at full width.
+     The 3-column grid of tiles this replaces almost never held three: two are
+     all the corpus usually states, and hus, anneks and kolonihavehus each
+     arrive the day a listing does, so the group's shape moved with its data.
+     One column is two values and six drawn the same way. It also ends the
+     second affordance — the values above the rule were pictures, the one below
+     it an ordinary checkbox, in one fieldset — and gives the checkbox back:
+     the tile hid it at opacity 0 and drew ticked as a border and a tint, and
+     the forced palette paints the tint out and gives every border one colour,
+     so ticked came down to a pixel of width. Køn shares the one column and
+     nothing else here: it has no glyphs, only three stated ticks that two
+     columns leave odd. */
+  .sheet-body fieldset[data-group="form"],
+  .sheet-body fieldset[data-group="gender"] { display: grid; row-gap: 4px; padding-top: 6px; }
+  /* Above the 44px floor the other groups keep: the glyph is 24px and the label
+     a 15px line, because the picture is what these rows are read by. */
+  .sheet-body fieldset[data-group="form"] .check { min-height: 52px; font-size: 15px; }
+  /* Also an empty span on the two rows that have no glyph, so a label starts at
+     the same x whether its value has a picture or not. */
+  .sheet-body fieldset[data-group="form"] .form-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    color: var(--muted);
+  }
+  .sheet-body fieldset[data-group="form"] .check:has(:checked) .form-icon { color: var(--accent); }
 
   /* ---------- one filter at a time ---------- */
 
@@ -1353,21 +1718,53 @@
     .sheet-head { padding: 16px 20px 12px; }
     .sheet-body { padding: 0 20px; }
     .sheet-foot { padding: 14px 20px; }
-    /* The partition groups' ticks in two columns: at 560px a lone column
-       leaves the count a hand's width from its label. The "Ikke oplyst" split
-       row keeps its own full-width line under the hairline. */
+    /* A pointer needs no 44px target, and a row of three of them reads as a
+       row rather than as three stacked buttons at this size. */
+    .saved-item { padding: 8px 8px 12px 14px; }
+    .saved-bell,
+    .saved-more { width: 36px; height: 36px; }
+    /* The partition groups' ticks in two columns: four to six short rows read
+       as one list in a 560px box rather than as a column half as long as the
+       sheet. Køn is not among them: three stated ticks leave the third alone in
+       a second row, which one column does not. A row an even split would strand
+       the same way spans both columns instead: the split row always, and .full
+       for the last stop of a ladder that ends odd — Ubegrænset and 5+
+       værelser, the fifth of five. */
     .sheet-body fieldset[data-group="period"],
     .sheet-body fieldset[data-group="furnishing"],
     .sheet-body fieldset[data-group="cpr"],
-    .sheet-body fieldset[data-group="rooms"],
-    .sheet-body fieldset[data-group="gender"] {
+    .sheet-body fieldset[data-group="rooms"] {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 28px;
+      /* Declared, or the ticks pack at 0 under a break that carries 12px. */
+      row-gap: 4px;
       align-content: start;
       padding-top: 6px;
     }
-    .sheet-body fieldset .check.split { grid-column: 1 / -1; }
+    .sheet-body fieldset .check.split,
+    .sheet-body fieldset .check.full { grid-column: 1 / -1; }
+    /* The områder under an unfolded kommune, in the same two columns and for
+       the same reason. Declared on the fold and not on the fieldset, because
+       these ticks are built by loadFacets() and hang under a kommune row
+       rather than standing beside it. The :not() is load-bearing:
+       .hood-subs[hidden] stands earlier in the file and weighs less than this
+       selector, so a plain one here would unfold every kommune the moment the
+       modal got wide. */
+    .sheet-body .hood-subs:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 28px;
+      row-gap: 4px;
+    }
+    /* Half the width is half the room for a name: "Bispebjerg / Nordvest" is
+       the one that runs out, and it gives way rather than pushing its own count
+       off the end of the row. */
+    .sheet-body .hood-subs .check > span:not(.count) {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
   }
   .sheet-grip {
     flex: none;
@@ -1391,12 +1788,6 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-  /* Gemte søgninger names itself again at the foot of its own modal, so the
-     head's copy would be the second one on screen. .sr-only and not hidden:
-     aria-labelledby reads a directly referenced node, and the h2 is also the
-     flex spacer that holds ✕ at the right edge — out of flow it takes the gap
-     with it, so ✕ would push itself there instead. */
-  .sheet-head h2.sr-only + .sheet-x { margin-left: auto; }
   .sheet-icon { flex: none; display: inline-flex; color: var(--accent); }
   .sheet-icon svg { width: 20px; height: 20px; }
   .sheet-x {
@@ -1415,7 +1806,29 @@
   }
   .sheet-x svg { width: 16px; height: 16px; }
   .sheet-x:hover { background: var(--accent-soft); color: var(--accent); }
-  /* .sheet-x's inline-flex outranks the UA's [hidden] rule; the back arrow is
+  /* The way back names where it goes. Drawn as a circle it was --bg on --panel,
+     identical to the ✕ at the other end of the head: the two controls that
+     leave the group were the quietest things in the modal, and neither said
+     what leaving meant. */
+  .sheet-back {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 8px 0 4px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sheet-back svg { flex: none; width: 16px; height: 16px; }
+  .sheet-back:hover { background: var(--accent-soft); }
+  /* .sheet-back's inline-flex outranks the UA's [hidden] rule; the way back is
      only on screen while a group is, never on the menu. */
   .sheet-back[hidden] { display: none; }
   /* The one scrolling box. Overflow lives here and not on .sheet, so the footer
@@ -1441,6 +1854,9 @@
     border-top: 1px solid var(--line);
   }
   .sheet-apply { flex: 1 1 auto; display: flex; }
+  /* Gemte søgninger takes #apply out of the foot and puts its own block there;
+     the span it leaves behind would otherwise still claim its share of the row. */
+  .sheet-apply:empty { display: none; }
   .sheet-apply .btn { flex: 1 1 auto; }
 
   @media (max-width: 860px) {
@@ -2515,15 +2931,14 @@
   <!-- Hidden host, the same idea as <aside id="filters">. The gemte søgninger
        live in #sheet now: ONE modal surface on this page, so the scrim, the
        inert page behind it, Escape and the ✕ are the ones already written
-       rather than a second set hand-rolled around a popover. The two nodes
-       below are MOVED into #sheetBody when the modal opens and parked back
-       here when it closes; renderSavedSearches() writes through captured
-       references either way, so it never has to know which side of the move
-       they are on. The templates never move. -->
+       rather than a second set hand-rolled around a popover. The list below is
+       MOVED into #sheetBody when the modal opens and parked back here when it
+       closes; renderSavedSearches() writes through a captured reference either
+       way, so it never has to know which side of the move it is on. The
+       templates never move. -->
   <div id="savedHost" hidden>
     <ul class="saved-list" id="savedList" tabindex="-1"
         aria-label="Gemte søgninger" data-t-aria="savedSearches"></ul>
-    <p class="saved-empty" id="savedEmpty" data-t="savedNone">Du har ingen gemte søgninger endnu.</p>
     <!-- Icons from Lucide (ISC), pasted rather than fetched: a page that makes
          no requests does not start making them for three shapes. -->
     <template id="iconMailOn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></template>
@@ -2617,18 +3032,29 @@
          through the refinement below the rule and belong to no tick above it. -->
     <fieldset data-group="form">
       <legend data-t="legendForm">Boligform</legend>
-      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse" data-t-label="chipRoom"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 17v2.5"/><path d="M21 17v2.5"/></svg><span data-t="tickRoom">Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
-      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed" data-t-label="chipFlat"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21V8l8-5 8 5v13"/><path d="M4 13h16"/><path d="M12 3v18"/></svg><span data-t="tickFlat">Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
-      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
-      <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
+      <label class="check"><input type="checkbox" name="form" value="vaerelse" data-label="værelse" data-t-label="chipRoom"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 17v2.5"/><path d="M21 17v2.5"/></svg><span data-t="tickRoom">Værelse</span><span class="count" data-form-count="vaerelse"></span></label>
+      <label class="check"><input type="checkbox" name="form" value="lejlighed" data-label="lejlighed" data-t-label="chipFlat"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21V8l8-5 8 5v13"/><path d="M4 13h16"/><path d="M12 3v18"/></svg><span data-t="tickFlat">Lejlighed</span><span class="count" data-form-count="lejlighed"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span class="form-icon"></span><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span class="form-icon"></span><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
     <fieldset data-group="neighborhood">
       <legend data-t="legendArea">Område</legend>
       <div id="hoods"></div>
+      <!-- The house rule one level up: the half that states nothing gets a
+           labelled tick with its own count, not an invisible escape. It is a
+           landlord's own listing every time — a scraped opslag with no område
+           is out of scope before it reaches the list — and its card reads
+           "Område ukendt", so the tick that reaches it says the same words.
+           Static markup outside #hoods on purpose: loadFacets() replaces that
+           list wholesale and filterHoods() walks its children, and this is a
+           tick at the FOOT of the list rather than a place in it. -->
+      <div class="hood-unknown">
+        <label class="check"><input type="checkbox" name="neighborhood" value="unknown" data-label="område ukendt" data-t-label="chipAreaUnknown"><span data-t="tickAreaUnknown">Område ukendt</span><span class="count" data-neighborhood-count="unknown"></span></label>
+      </div>
     </fieldset>
 
     <fieldset data-group="rent">
@@ -2645,30 +3071,52 @@
              typed value is read back through its digits alone, so a visitor may
              type 8500 or 8.500. -->
         <div class="range-head">
-          <input type="text" class="slider-value range-num" id="rentMinNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Fra" data-t-ph="rangeFrom" aria-label="Laveste husleje i kroner" data-t-aria="ariaRentMinKr">
+          <div class="range-box">
+            <span data-t="rangeFrom">Fra</span>
+            <input type="text" class="range-num" id="rentMinNum" inputmode="numeric" autocomplete="off"
+                   aria-label="Laveste husleje i kroner" data-t-aria="ariaRentMinKr">
+            <span class="range-unit" data-t="unitKr">kr.</span>
+          </div>
           <span aria-hidden="true">–</span>
-          <input type="text" class="slider-value range-num" id="rentMaxNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Til" data-t-ph="rangeTo" aria-label="Højeste husleje i kroner" data-t-aria="ariaRentMaxKr">
+          <div class="range-box">
+            <span data-t="rangeTo">Til</span>
+            <input type="text" class="range-num" id="rentMaxNum" inputmode="numeric" autocomplete="off"
+                   aria-label="Højeste husleje i kroner" data-t-aria="ariaRentMaxKr">
+            <span class="range-unit" data-t="unitKr">kr.</span>
+          </div>
         </div>
-        <!-- The corpus's own price distribution, drawn above the track the two
-             thumbs run along, so the reader picks a cap against the shape of
-             what is actually offered rather than against an empty rail. Bars
-             are positioned on the LADDER, not on kroner: the stops are dense
-             below 8.000 and sparse above 13.000, so a linear bar would not line
-             up with the thumb it sits under. aria-hidden — it is the same fact
-             the ticks' own counts carry, and 21 bars read aloud is noise. -->
-        <div class="hist" id="rentHist" aria-hidden="true"></div>
-        <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
-             thumbs cannot drift apart. -->
-        <div class="range">
-          <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje" data-t-aria="ariaRentMin">
-          <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje" data-t-aria="ariaRentMax">
+        <div class="plot">
+          <!-- The corpus's own price distribution, drawn above the track the two
+               thumbs run along, so the reader picks a cap against the shape of
+               what is actually offered rather than against an empty rail. Bars
+               are positioned on the LADDER, not on kroner: the stops are dense
+               below 8.000 and sparse above 13.000, so a linear bar would not line
+               up with the thumb it sits under. aria-hidden — it is the same fact
+               the ticks' own counts carry, and 21 bars read aloud is noise. -->
+          <div class="hist" id="rentHist" aria-hidden="true"></div>
+          <!-- The compartment past the break: the opslag above the ladder's
+               ceiling, their count, and the only axis label that can name them.
+               renderHist() and renderScale() write into it. -->
+          <div class="plot-over" id="rentOver" aria-hidden="true">
+            <span class="plot-n"></span>
+            <span class="plot-slot"><span class="plot-bar"></span></span>
+            <span class="plot-cap"></span>
+          </div>
+          <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
+               thumbs cannot drift apart. -->
+          <div class="range">
+            <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje" data-t-aria="ariaRentMin">
+            <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje" data-t-aria="ariaRentMax">
+          </div>
+          <svg class="plot-break" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 15 10 3"/><path d="M10 15 16 3"/></svg>
+          <!-- Marks and labels are written by renderScale(): both carry a formatted
+               figure, which data-t cannot hold, and which of them get a label
+               depends on how close they land. -->
+          <div class="slider-scale" id="rentScale" aria-hidden="true"></div>
+          <!-- What a step of the rail buys in each band of the ladder, written by
+               renderSteps(). -->
+          <div class="slider-steps" id="rentSteps" aria-hidden="true"></div>
         </div>
-        <!-- Marks and labels are written by renderScale(): both carry a formatted
-             figure, which data-t cannot hold, and which of them get a label
-             depends on how close they land. -->
-        <div class="slider-scale" id="rentScale" aria-hidden="true"></div>
       </div>
     </fieldset>
 
@@ -2690,7 +3138,7 @@
       <label class="check"><input type="checkbox" name="rooms" value="2" data-label="2 værelser" data-t-label="chipRooms2"><span data-t="chipRooms2">2 værelser</span><span class="count" data-rooms-count="2"></span></label>
       <label class="check"><input type="checkbox" name="rooms" value="3" data-label="3 værelser" data-t-label="chipRooms3"><span data-t="chipRooms3">3 værelser</span><span class="count" data-rooms-count="3"></span></label>
       <label class="check"><input type="checkbox" name="rooms" value="4" data-label="4 værelser" data-t-label="chipRooms4"><span data-t="chipRooms4">4 værelser</span><span class="count" data-rooms-count="4"></span></label>
-      <label class="check"><input type="checkbox" name="rooms" value="5plus" data-label="5+ værelser" data-t-label="chipRooms5plus"><span data-t="chipRooms5plus">5+ værelser</span><span class="count" data-rooms-count="5plus"></span></label>
+      <label class="check full"><input type="checkbox" name="rooms" value="5plus" data-label="5+ værelser" data-t-label="chipRooms5plus"><span data-t="chipRooms5plus">5+ værelser</span><span class="count" data-rooms-count="5plus"></span></label>
       <label class="check split"><input type="checkbox" name="rooms" value="unknown" data-label="antal værelser ikke oplyst" data-t-label="chipRoomsUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-rooms-count="unknown"></span></label>
     </fieldset>
 
@@ -2702,21 +3150,38 @@
              say "værelse". -->
         <span class="range-label" data-t="sqmRangeLabel">Størrelse (kvm)</span>
         <div class="range-head">
-          <input type="text" class="slider-value range-num" id="sqmMinNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Fra" data-t-ph="rangeFrom" aria-label="Mindste størrelse i kvm" data-t-aria="ariaSqmMinUnit">
+          <div class="range-box">
+            <span data-t="rangeFrom">Fra</span>
+            <input type="text" class="range-num" id="sqmMinNum" inputmode="numeric" autocomplete="off"
+                   aria-label="Mindste størrelse i kvm" data-t-aria="ariaSqmMinUnit">
+            <span class="range-unit" data-t="unitSqm">kvm</span>
+          </div>
           <span aria-hidden="true">–</span>
-          <input type="text" class="slider-value range-num" id="sqmMaxNum" inputmode="numeric" autocomplete="off"
-                 placeholder="Til" data-t-ph="rangeTo" aria-label="Største størrelse i kvm" data-t-aria="ariaSqmMaxUnit">
+          <div class="range-box">
+            <span data-t="rangeTo">Til</span>
+            <input type="text" class="range-num" id="sqmMaxNum" inputmode="numeric" autocomplete="off"
+                   aria-label="Største størrelse i kvm" data-t-aria="ariaSqmMaxUnit">
+            <span class="range-unit" data-t="unitSqm">kvm</span>
+          </div>
         </div>
-        <!-- Same distribution regime as the price range, over the figure the
-             card prints and the filter reads — see DISPLAYED_SQM. -->
-        <div class="hist" id="sqmHist" aria-hidden="true"></div>
-        <!-- Same ladder regime as the price range above, from SQM_STOPS. -->
-        <div class="range">
-          <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse" data-t-aria="ariaSqmMin">
-          <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse" data-t-aria="ariaSqmMax">
+        <div class="plot">
+          <!-- Same distribution regime as the price range, over the figure the
+               card prints and the filter reads — see DISPLAYED_SQM. -->
+          <div class="hist" id="sqmHist" aria-hidden="true"></div>
+          <div class="plot-over" id="sqmOver" aria-hidden="true">
+            <span class="plot-n"></span>
+            <span class="plot-slot"><span class="plot-bar"></span></span>
+            <span class="plot-cap"></span>
+          </div>
+          <!-- Same ladder regime as the price range above, from SQM_STOPS. -->
+          <div class="range">
+            <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse" data-t-aria="ariaSqmMin">
+            <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse" data-t-aria="ariaSqmMax">
+          </div>
+          <svg class="plot-break" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 15 10 3"/><path d="M10 15 16 3"/></svg>
+          <div class="slider-scale" id="sqmScale" aria-hidden="true"></div>
+          <div class="slider-steps" id="sqmSteps" aria-hidden="true"></div>
         </div>
-        <div class="slider-scale" id="sqmScale" aria-hidden="true"></div>
       </div>
     </fieldset>
 
@@ -2747,7 +3212,7 @@
       <label class="check"><input type="checkbox" name="period" value="3to6" data-label="3-6 mdr." data-t-label="chipPeriod3to6"><span data-t="tickPeriod3to6">3-6 mdr.</span><span class="count" data-period-count="3to6"></span></label>
       <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr." data-t-label="chipPeriod6to12"><span data-t="tickPeriod6to12">6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
       <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år" data-t-label="chipPeriod12plus"><span data-t="tickPeriod12plus">Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
-      <label class="check"><input type="checkbox" name="period" value="open" data-label="ubegrænset" data-t-label="chipPeriodOpen"><span data-t="tickPeriodOpen">Ubegrænset</span><span class="count" data-period-count="open"></span></label>
+      <label class="check full"><input type="checkbox" name="period" value="open" data-label="ubegrænset" data-t-label="chipPeriodOpen"><span data-t="tickPeriodOpen">Ubegrænset</span><span class="count" data-period-count="open"></span></label>
       <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst" data-t-label="chipPeriodUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
@@ -2806,9 +3271,22 @@
       <!-- There is deliberately no off-switch for opslag with missing numbers:
            includeUnknown is always on (see src/web/query.ts — hiding every
            "the post doesn't say" row is what made the previous version of this
-           project unusable). The quality tick below is the one opt-in cut. -->
-      <label class="check"><input type="checkbox" id="qualityOnly"><span data-t="tickQuality">Skjul lejemål uden pris, boligform eller område</span></label>
-      <label class="check"><input type="checkbox" id="includeExpired"><span data-t="tickExpired">Vis udløbne lejemål</span></label>
+           project unusable). The quality tick below is the one opt-in cut.
+
+           The two ticks carry a name so sheetClearCount() can see them — it
+           counts input[type=checkbox][name]:checked, and without one the foot
+           read "Nulstil" while both were on. Spelled as their own wire keys and
+           given the value currentParams() writes, so restore()'s generic loop
+           over named boxes lands on the same answer as the explicit lines
+           beside it rather than a wrong one those then correct. Nothing else
+           reads the name: the query is still written by id, and no other
+           group's parameter is spelled "quality" or "includeExpired".
+
+           No counts here, and there will not be any: a count printed beside a
+           tick is a promise about what ticking it returns, and these two do not
+           partition anything — they narrow whatever the other ten groups left. -->
+      <label class="check"><input type="checkbox" id="qualityOnly" name="quality" value="1"><span data-t="tickQuality">Skjul lejemål uden pris, boligform eller område</span></label>
+      <label class="check"><input type="checkbox" id="includeExpired" name="includeExpired" value="1"><span data-t="tickExpired">Vis udløbne lejemål</span></label>
     </fieldset>
 
   </aside>
@@ -2842,24 +3320,36 @@
          the order in from .listhead, at the bar's right end; on a phone it stays
          in the row above the grid, where a fixed bottom bar has no room. -->
     <div class="filterbar" id="filterBar">
-      <!-- A real input, and typing in it no longer searches: it opens the
-           forslag below, and a filter is set only when one of them is picked —
-           a boligform tick, an område tick, or the typed word as fritekst. The
-           one #q node on the page; currentParams() reads qApplied, not this box.
-           role=combobox with the rows as options, so the field keeps focus and
-           the arrows walk aria-activedescendant. -->
-      <label class="fb-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" aria-hidden="true" focusable="false">
-          <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
-        </svg>
-        <input type="search" id="q" autocomplete="off" placeholder="fx Nørrebro, 2200, værelse"
-               data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria"
-               role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
-               aria-controls="qSuggest" aria-expanded="false">
-      </label>
-      <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
-           aria-label="Forslag" data-t-aria="suggestListAria"></div>
+      <!-- Søg is a filter group like the other eleven, and this is its whole
+           content: the field and the forslag it opens. The wrapper is
+           display:contents here, so both are the bar's own flex items and the
+           bar is the row it always was; openSheet("q") MOVES the wrapper into
+           #sheetBody and stashSheet() brings it back, exactly the trip every
+           fieldset makes. Moved and never copied — there is one #q on the page,
+           and a second box would hold a term qApplied knows nothing about. It
+           is in the modal at all because on a phone the bar is hidden while the
+           sheet is up, so a gemt søgning carrying q= could otherwise neither be
+           read nor dropped. -->
+      <div class="fb-q" data-group="q">
+        <!-- A real input, and typing in it no longer searches: it opens the
+             forslag below, and a filter is set only when one of them is picked —
+             a boligform tick, an område tick, or the typed word as fritekst. The
+             one #q node on the page; currentParams() reads qApplied, not this box.
+             role=combobox with the rows as options, so the field keeps focus and
+             the arrows walk aria-activedescendant. -->
+        <label class="fb-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+          </svg>
+          <input type="search" id="q" autocomplete="off" placeholder="fx Nørrebro, 2200, værelse"
+                 data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria"
+                 role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
+                 aria-controls="qSuggest" aria-expanded="false">
+        </label>
+        <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
+             aria-label="Forslag" data-t-aria="suggestListAria"></div>
+      </div>
       <!-- The way into every filter: opens the modal on its menu, where each row
            names a group and what it currently holds; a row swaps the modal's
            content in place. The badge carries how many groups are set. -->
@@ -3011,14 +3501,17 @@
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
     <!-- The way back to the menu, shown only on a group: the modal is ONE
-         surface whose content swaps in place, and this is the arrow that says
-         so. Before the icon, so Tab meets back before close. -->
-    <button type="button" class="sheet-x sheet-back" id="sheetBack" aria-label="Tilbage til alle filtre"
+         surface whose content swaps in place, and this is what says so. Before
+         the icon, so Tab meets back before close. It names its destination in
+         the same word the menu is titled with; the aria-label spells the whole
+         sentence and contains that word, so the two names cannot disagree. -->
+    <button type="button" class="sheet-back" id="sheetBack" aria-label="Tilbage til alle filtre"
             data-t-aria="backToFilters" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-        <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+        <path d="m15 6-6 6 6 6"/>
       </svg>
+      <span data-t="allFilters">Filtre</span>
     </button>
     <span class="sheet-icon" id="sheetIcon" aria-hidden="true"></span>
     <h2 id="sheetTitle"></h2>
@@ -3033,6 +3526,12 @@
   <div class="sheet-foot">
     <button type="button" class="fb-reset" id="sheetReset" data-t="reset">Nulstil</button>
     <span class="sheet-apply" id="sheetApply"></span>
+    <!-- Gemte søgninger's own foot: the søgning on screen right now, and the
+         button that keeps it. Its own seat rather than #sheetApply's, because
+         #apply is ONE node shared with the filter groups — this sheet leaves it
+         in the toolbar. Filled by renderSavedSheet() and emptied by
+         stashSheet(), which is the one place the foot changes hands. -->
+    <div class="save-foot" id="sheetSave"></div>
   </div>
 </div>
 
@@ -3047,6 +3546,7 @@
  *
  *   GET /api/facets
  *     { neighborhoods: [{ neighborhood: string, n: number }],   // in scope, not expired
+ *       areaUnknown: number,                                    // the same, with no område named
  *       all: string[],                                          // every known område
  *       forms: { vaerelse, lejlighed, hus, anneks, kolonihave, unknown, shared },
  *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
@@ -3105,6 +3605,10 @@
  * view carries an empty query string. includeUnknown is a wire parameter the server
  * still honours for old links, but this page no longer writes it — the panel
  * has no off-switch for opslag with missing numbers.
+ *
+ * neighborhood=unknown is the "Område ukendt" tick: a value on the place key
+ * and not a key of its own, so a gemt søgning stored before it existed carries
+ * the same parameters and matches the same lejemål as it always did.
  *
  * view=priser is this page's own, like sort: parseFilters() never reads it and
  * serializeFilters() never writes it, so it cannot reach a stored agent — and
@@ -3199,11 +3703,13 @@ const T = {
     savedSearches: "Gemte søgninger",
     savedNone: "Du har ingen gemte søgninger endnu.",
     savedNew: "{n} nye",
+    savedNoneLede: "Blokken nedenfor er den søgning du står med lige nu. Gem den, så er den ét klik væk næste gang.",
+    savedLoginLede: "En gemt søgning hører til din konto. Søgningen nedenfor følger med tilbage, når du er logget ind.",
     moreForSearch: "Flere handlinger for {name}",
     renameSearch: "Omdøb",
-    editSearchFilters: "Åbn og ret filtrene",
-    mailOff: "Slå daglig mail fra",
-    mailOn: "Slå daglig mail til",
+    editSearchFilters: "Ret filtrene",
+    /* Sætningen står foran navnet, som bæres af sit eget element. */
+    editingSaved: "Du retter den gemte søgning",
     duplicateSearch: "Dupliker",
     deleteSearch: "Slet søgningen",
     renamePrompt: "Nyt navn til søgningen",
@@ -3233,6 +3739,10 @@ const T = {
     chipAnnex: "anneks",
     chipAllotment: "kolonihavehus",
     chipFormUnknown: "boligform ikke oplyst",
+    // Its own key and not the card's areaUnknown: that one is a card's third
+    // row, this one is a filter label, and one key serving two surfaces means
+    // neither can be reworded without the other.
+    chipAreaUnknown: "område ukendt",
     chipShared: "kollektiv/kollegie",
     chipFurnished: "møbleret",
     chipPartlyFurnished: "delvist møbleret",
@@ -3261,7 +3771,6 @@ const T = {
     chipMoveIn: "indflytning senest {date}",
     chipQuality: "kun lejemål med pris, boligform og område",
     chipInclExpired: "inkl. udløbne",
-    removeFilter: "Fjern filter: {label}",
 
     /* --- siden og filterpanelet --- */
     docTitle: "boligher · lejemål i København",
@@ -3277,6 +3786,10 @@ const T = {
     filters: "Filtre",
     saveSearch: "Gem søgning",
     savedPick: "Vælg en gemt søgning",
+    /* Overskrifterne i filtermenuen: elleve grupper læses som tre. */
+    capHome: "Boligen",
+    capLease: "Lejeaftalen",
+    capList: "Listen",
     legendForm: "Boligform",
     legendArea: "Område",
     legendPrice: "Pris",
@@ -3294,6 +3807,10 @@ const T = {
     tickAnnex: "Anneks",
     tickAllotment: "Kolonihavehus",
     tickNotStated: "Ikke oplyst i opslaget",
+    // Not the shared "Ikke oplyst i opslaget" the five other groups tick: these
+    // are landlords' own listings, where there is no opslag to have stated it —
+    // and the card says "Område ukendt", so the tick reads like what it returns.
+    tickAreaUnknown: "Område ukendt",
     tickSharedOnly: "Kun kollektiv/kollegie",
     tickPeriodLt3: "Under 3 mdr.",
     tickPeriod3to6: "3-6 mdr.",
@@ -3314,6 +3831,10 @@ const T = {
     tickExpired: "Vis udløbne lejemål",
     rentRangeLabel: "Husleje inkl. faste udgifter",
     sqmRangeLabel: "Størrelse (kvm)",
+    /* Trinlegenden under de to skydere: et trin på skinnen er lige bredt hele
+       vejen, men det køber ikke det samme. {n} er tallet med sin enhed —
+       "250 kr.", "5 kvm" — sat med nf og unitKr/unitSqm som alle andre steder. */
+    stepSize: "{n} pr. trin",
     rangeFrom: "Fra",
     rangeTo: "Til",
     ariaRentMinKr: "Laveste husleje i kroner",
@@ -3516,10 +4037,16 @@ const T = {
     deleteSearchNamed: "Slet søgningen {name}",
     confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene selv bliver stående.",
     deleteSearchFailed: "vi kunne ikke slette den gemte søgning, prøv igen",
-    agentNotify: "Send mig en mail, når nye lejemål matcher",
     agentNoFilters: "Kan ikke gemme søgning uden filtre",
-    agentAlreadySaved: "Denne søgning er allerede gemt.",
     savedLoginToSee: "Log ind for at se dine gemte søgninger.",
+    /* Overskriften på blokken i foden: den søgning skærmen viser lige nu, og de
+       to ting der kan være anderledes ved den. */
+    nowSearch: "Din søgning nu",
+    nowSearchSaved: "Din søgning nu · allerede gemt",
+    nowSearchCarried: "Din søgning nu · følger med",
+    saveThisSearch: "Gem denne søgning",
+    saveMailNote: "Du får en daglig mail, når nye lejemål matcher. Klokken ved søgningen slår den fra.",
+    alreadySaved: "Allerede gemt",
     save: "Gem",
     saving: "Gemmer…",
     agentSaveFailed: "Vi kunne ikke gemme søgningen. Prøv igen.",
@@ -3572,11 +4099,12 @@ const T = {
     savedSearches: "Saved searches",
     savedNone: "You have no saved searches yet.",
     savedNew: "{n} new",
+    savedNoneLede: "The block below is the search you have right now. Save it, and it is one click away next time.",
+    savedLoginLede: "A saved search belongs to your account. The search below comes back with you once you are logged in.",
     moreForSearch: "More actions for {name}",
     renameSearch: "Rename",
-    editSearchFilters: "Open and edit the filters",
-    mailOff: "Turn the daily email off",
-    mailOn: "Turn the daily email on",
+    editSearchFilters: "Edit the filters",
+    editingSaved: "You are editing the saved search",
     duplicateSearch: "Duplicate",
     deleteSearch: "Delete the search",
     renamePrompt: "New name for the search",
@@ -3602,6 +4130,7 @@ const T = {
     chipAnnex: "annex",
     chipAllotment: "allotment house",
     chipFormUnknown: "type of home not stated",
+    chipAreaUnknown: "area unknown",
     chipShared: "shared flat/hall of residence",
     chipFurnished: "furnished",
     chipPartlyFurnished: "partly furnished",
@@ -3630,7 +4159,6 @@ const T = {
     chipMoveIn: "move in by {date}",
     chipQuality: "only listings with price, type of home and area",
     chipInclExpired: "incl. expired",
-    removeFilter: "Remove filter: {label}",
 
     docTitle: "boligher · homes to rent in Copenhagen",
     skipToListings: "Skip to the listings",
@@ -3644,6 +4172,9 @@ const T = {
     filters: "Filters",
     saveSearch: "Save search",
     savedPick: "Choose a saved search",
+    capHome: "The home",
+    capLease: "The tenancy",
+    capList: "The list",
     legendForm: "Type of home",
     legendArea: "Area",
     legendPrice: "Price",
@@ -3661,6 +4192,7 @@ const T = {
     tickAnnex: "Annex",
     tickAllotment: "Allotment house",
     tickNotStated: "Not stated in the post",
+    tickAreaUnknown: "Area unknown",
     tickSharedOnly: "Shared flat/hall of residence only",
     tickPeriodLt3: "Under 3 months",
     tickPeriod3to6: "3-6 months",
@@ -3681,6 +4213,7 @@ const T = {
     tickExpired: "Show expired listings",
     rentRangeLabel: "Rent incl. fixed costs",
     sqmRangeLabel: "Size (sqm)",
+    stepSize: "{n} per step",
     rangeFrom: "From",
     rangeTo: "To",
     ariaRentMinKr: "Lowest rent in kroner",
@@ -3879,10 +4412,14 @@ const T = {
     deleteSearchNamed: "Delete the search {name}",
     confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves stay.",
     deleteSearchFailed: "we could not delete the saved search, try again",
-    agentNotify: "Send me a mail when new listings match",
     agentNoFilters: "You cannot save a search without filters",
-    agentAlreadySaved: "This search is already saved.",
     savedLoginToSee: "Log in to see your saved searches.",
+    nowSearch: "Your search now",
+    nowSearchSaved: "Your search now · already saved",
+    nowSearchCarried: "Your search now · comes with you",
+    saveThisSearch: "Save this search",
+    saveMailNote: "You get a daily email when new listings match. The bell next to the search turns it off.",
+    alreadySaved: "Already saved",
     save: "Save",
     saving: "Saving…",
     agentSaveFailed: "We could not save the search. Try again.",
@@ -3967,6 +4504,10 @@ function paintChrome() {
   // The option labels just changed language, so the fitted width follows.
   fitSort();
   updateToggle();
+  // The marks under both rails, their ceiling labels and the step legends: all
+  // formatted figures with a unit in them, so none of them carries a data-t the
+  // loop above could have reached.
+  for (const range of [rentRange, sqmRange]) range.scale();
   renderApply();
   renderSavedSearches();
   for (const paint of dateFaces) paint();
@@ -4200,17 +4741,25 @@ function rangeLabel(min, max, unit) {
  * somewhere, so the ends have to mean "not filtering" — otherwise an untouched
  * panel would carry a rentMin and a rentMax into every URL it writes.
  */
-function rangeControl({ stops, ids, ticks, text }) {
+function rangeControl({ stops, ids, ticks, text, unit }) {
   const OFF = stops.length + 1;
   const minEl = $(`#${ids.min}`);
   const maxEl = $(`#${ids.max}`);
   const minNumEl = $(`#${ids.minNum}`);
   const maxNumEl = $(`#${ids.maxNum}`);
-  // The distribution above this control's rail, and the scale under it. Cached
-  // as nodes rather than re-queried: openSheet() MOVES the fieldset into the
-  // sheet and back, never clones it, so the references survive the trip.
+  // The distribution above this control's rail, the scale under it, the
+  // compartment past the break and the step legend. Cached as nodes rather than
+  // re-queried: openSheet() MOVES the fieldset into the sheet and back, never
+  // clones it, so the references survive the trip.
   const histBox = ids.hist ? $(`#${ids.hist}`) : null;
   const scaleBox = ids.scale ? $(`#${ids.scale}`) : null;
+  const stepsBox = ids.steps ? $(`#${ids.steps}`) : null;
+  const overBox = ids.over ? $(`#${ids.over}`) : null;
+  // The slot and not the bar, so paintHist() can walk it like any other box of
+  // bars — it holds exactly one, and it is the only bar with no ceiling.
+  const overSlot = overBox?.querySelector(".plot-slot") ?? null;
+  const overNum = overBox?.querySelector(".plot-n") ?? null;
+  const overCap = overBox?.querySelector(".plot-cap") ?? null;
   const track = minEl.parentElement;
   minEl.max = String(OFF);
   maxEl.max = String(OFF);
@@ -4267,7 +4816,8 @@ function rangeControl({ stops, ids, ticks, text }) {
     maxEl.setAttribute("aria-valuetext", text(high(), "max"));
     // A class toggle per bar, nothing read back — a style write like the two
     // --from/--to above it, so the 60fps contract this function is under holds.
-    if (histBox) paintHist(histBox, low(), high());
+    paintHist(histBox, low(), high());
+    paintHist(overSlot, low(), high());
   }
 
   /**
@@ -4338,9 +4888,19 @@ function rangeControl({ stops, ids, ticks, text }) {
     reset: () => control.set(null, null),
     /** The ladder, so the scale and the distribution can place a value on it. */
     stops,
-    /** Redraw the marks and their labels — the figures are formatted, so a
-     *  language change is a repaint. */
-    scale: () => renderScale(scaleBox, stops, ticks),
+    /** Redraw the marks, their labels and the step legend — every figure is
+     *  formatted, so a language change is a repaint. */
+    scale() {
+      renderScale(scaleBox, overCap, stops, ticks);
+      renderSteps(stepsBox, stops, unit);
+    },
+    /** The distribution, when /api/facets lands. The bars arrive after the
+     *  thumbs are already somewhere — a shared link sets a range before the
+     *  counts answer — so render() paints which half is kept. */
+    hist(data) {
+      renderHist(histBox, overSlot, overNum, stops, data);
+      render();
+    },
   };
   control.reset();
   control.scale();
@@ -4370,32 +4930,76 @@ const TICK_GAP = 0.16;
 /**
  * The scale under a range control: a mark at each quarter of the range, sitting
  * where its VALUE falls on the ladder rather than at an even quarter of the
- * rail. Every mark is drawn; a label is dropped when its neighbour is nearer
- * than TICK_GAP, which is what keeps the compressed top end legible. The two
- * ends are placed first and always keep theirs — they are the range.
+ * rail. A mark carries its label or it is not drawn — dropping the label alone
+ * left a bare tick the reader takes for a midpoint, which it happens to be for
+ * rent and is not for kvm. TICK_GAP is what keeps the compressed top end
+ * legible; the bottom end is placed first and always keeps its label.
+ *
+ * The ladder's ceiling is not one of these marks: everything at or above it is
+ * the compartment past the break, so its label — the only one carrying a "+" —
+ * is written there instead. That is also what gives 15.000 kr. its label back:
+ * it was inside TICK_GAP of a ceiling that no longer stands beside it.
  */
-function renderScale(box, stops, ticks) {
+function renderScale(box, cap, stops, ticks) {
   if (!box) return;
-  const placed = [0, ticks.length - 1];
-  for (let i = 1; i < ticks.length - 1; i++) {
-    const at = posOnLadder(stops, ticks[i].value);
-    if (placed.every((j) => Math.abs(at - posOnLadder(stops, ticks[j].value)) >= TICK_GAP)) placed.push(i);
+  if (cap) cap.textContent = ticks[ticks.length - 1].label();
+  const marks = ticks.slice(0, -1);
+  const placed = [0];
+  for (let i = 1; i < marks.length; i++) {
+    const at = posOnLadder(stops, marks[i].value);
+    if (placed.every((j) => Math.abs(at - posOnLadder(stops, marks[j].value)) >= TICK_GAP)) placed.push(i);
   }
-  box.replaceChildren(...ticks.map((tick, i) => {
-    const at = posOnLadder(stops, tick.value);
+  box.replaceChildren(...placed.map((i) => {
+    const at = posOnLadder(stops, marks[i].value);
+    const wrap = document.createDocumentFragment();
     const mark = el("span", "tick");
     mark.style.left = `${at * 100}%`;
-    if (!placed.includes(i)) return mark;
-    const wrap = document.createDocumentFragment();
-    const label = el("span", "tick-label", tick.label());
-    // The ends hug their own edge; everything between is centred on its mark.
-    // Half a centred label at either end would hang outside the panel.
+    const label = el("span", "tick-label", marks[i].label());
+    // The bottom end hugs its own edge; everything above it is centred on its
+    // mark. Half a centred label at the edge would hang outside the panel.
     if (i === 0) label.style.left = "0";
-    else if (i === ticks.length - 1) label.style.right = "0";
     else { label.style.left = `${at * 100}%`; label.style.transform = "translateX(-50%)"; }
     wrap.append(mark, label);
     return wrap;
   }));
+}
+
+/**
+ * The step legend under the rail. A step is the same width the whole way along
+ * and buys 250 kr. at the bottom of the price ladder and 1.000 kr. at the top,
+ * which the scale cannot say: up there it can only afford a mark every 5.000.
+ *
+ * A band is a run of stops the same distance apart, read off the ladder rather
+ * than declared beside it, so a stop that moves takes its legend with it. The
+ * rules are drawn where the step changes; the labels are laid out by flex share
+ * — see .slider-steps for why they are not pinned to each band's centre.
+ */
+function renderSteps(box, stops, unit) {
+  if (!box) return;
+  const last = stops.length - 1;
+  const edges = [0];
+  for (let i = 2; i < stops.length; i++) {
+    if (stops[i] - stops[i - 1] !== stops[i - 1] - stops[i - 2]) edges.push(i - 1);
+  }
+  edges.push(last);
+  const nodes = [];
+  for (let i = 1; i < edges.length; i++) {
+    const step = `${nf.format(stops[edges[i - 1] + 1] - stops[edges[i - 1]])} ${unit()}`;
+    // "pr. trin" is said once, over the widest band, and the bands after it name
+    // their figure alone: three whole sentences are 281px of text on a phone's
+    // 280px rail, which packs them shoulder to shoulder and leaves the middle
+    // one standing left of its own rule. Said once they each sit in their band
+    // at every width — and a legend reads that way anyway.
+    const band = el("span", "step-band", i === 1 ? t("stepSize", { n: step }) : step);
+    band.style.flexGrow = String(edges[i] - edges[i - 1]);
+    nodes.push(band);
+    if (i > 1) {
+      const edge = el("span", "step-edge");
+      edge.style.left = `${(edges[i - 1] / last) * 100}%`;
+      nodes.push(edge);
+    }
+  }
+  box.replaceChildren(...nodes);
 }
 
 /**
@@ -4405,6 +5009,7 @@ function renderScale(box, stops, ticks) {
  * which runs on every drag frame.
  */
 function paintHist(box, low, high) {
+  if (!box) return;
   const floor = low ?? -Infinity;
   const cap = high ?? Infinity;
   for (const bar of box.children) {
@@ -4434,7 +5039,8 @@ for (let kr = 13000; kr <= 20000; kr += 1000) RENT_STOPS.push(kr);
 const rentRange = rangeControl({
   stops: RENT_STOPS,
   ids: { min: "rentMin", max: "rentMax", minNum: "rentMinNum", maxNum: "rentMaxNum",
-         hist: "rentHist", scale: "rentScale" },
+         hist: "rentHist", scale: "rentScale", steps: "rentSteps", over: "rentOver" },
+  unit: () => t("unitKr"),
   // The range divided in four, which is what the marks under the track name.
   // The last one is the ladder's ceiling and means "and above", so it carries
   // the plus the readout does not.
@@ -4461,7 +5067,8 @@ for (let kvm = 110; kvm <= 200; kvm += 10) SQM_STOPS.push(kvm);
 const sqmRange = rangeControl({
   stops: SQM_STOPS,
   ids: { min: "sqmMin", max: "sqmMax", minNum: "sqmMinNum", maxNum: "sqmMaxNum",
-         hist: "sqmHist", scale: "sqmScale" },
+         hist: "sqmHist", scale: "sqmScale", steps: "sqmSteps", over: "sqmOver" },
+  unit: () => t("unitSqm"),
   ticks: [0, 50, 100, 150, 200].map((kvm, i, all) => ({
     value: kvm,
     label: () => `${nf.format(kvm)}${i === all.length - 1 ? "+" : ""} ${t("unitSqm")}`,
@@ -4610,7 +5217,9 @@ function activeFilters() {
   if (sqm) out.push(t("relaxSqm", { range: sqm }));
   const from = $("#availableFrom").value;
   if (from) out.push(t("relaxMoveIn", { date: shortDate(from) ?? from }));
-  const hoods = [...checkedValues("kommune"), ...checkedValues("neighborhood")];
+  // Labels, not values: every place ticks as its own name, and the one tick
+  // that is not a place would otherwise say "unknown" in a Danish sentence.
+  const hoods = [...checkedLabels("kommune"), ...checkedLabels("neighborhood")];
   if (hoods.length) out.push(t("relaxHood", { list: hoods.join(", ") }));
   const forms = [...checkedLabels("form"), ...checkedLabels("shared")];
   if (forms.length) out.push(t("relaxForm", { list: forms.join(", ") }));
@@ -4725,6 +5334,9 @@ const PILL_ICONS = {
      opens the modal and the modal's own heading draw one shape. */
   bookmark: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>',
   bookmarkPlus: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8.5v5"/><path d="M9.5 11h5"/>',
+  /* The two halves of "you are not logged in": the shut list, and the way in. */
+  lock: '<rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
 };
 
 const svgIcon = (key) => {
@@ -4749,10 +5361,11 @@ const svgIcon = (key) => {
  * kr."). A pill is not mid-sentence, so it takes the capital here rather than
  * the vocabulary gaining a second spelling of every value.
  */
+const sentenceCase = (label) => label.charAt(0).toLocaleUpperCase("da-DK") + label.slice(1);
 const summarise = (labels) => {
   const first = labels[0];
   if (!first) return "";
-  const head = first.charAt(0).toLocaleUpperCase("da-DK") + first.slice(1);
+  const head = sentenceCase(first);
   return labels.length > 1 ? `${head} +${labels.length - 1}` : head;
 };
 
@@ -4763,39 +5376,45 @@ function groupDefs() {
   });
 
   const forms = [...checkedLabels("form"), ...checkedLabels("shared")];
+  // Labels for the same reason activeFilters() reads them: a place IS its own
+  // label, and the one tick that is not a place carries one.
+  const hoods = [...checkedLabels("kommune"), ...checkedLabels("neighborhood")];
   const rent = rangeLabel(...rentRange.values(), t("unitKr"));
   const sqm = rangeLabel(...sqmRange.values(), t("unitSqm"));
   const from = $("#availableFrom").value;
+  const fromLabel = from ? t("chipMoveIn", { date: shortDate(from) ?? from }) : "";
   const q = qValue();
+  const qLabel = q ? `“${q}”` : "";
+  const views = [$("#qualityOnly").checked ? t("chipQuality") : "",
+                 $("#includeExpired").checked ? t("chipInclExpired") : ""].filter(Boolean);
 
   const defs = [
-    { key: "form", title: t("legendForm"), value: summarise(forms),
+    { key: "form", title: t("legendForm"), values: forms,
       clear: () => { for (const box of [...checked("form"), ...checked("shared")]) box.checked = false; } },
-    { key: "neighborhood", title: t("legendArea"),
-      value: summarise([...checkedValues("kommune"), ...checkedValues("neighborhood")]),
+    { key: "neighborhood", title: t("legendArea"), values: hoods,
       // Both spellings, because the fieldset presents them as one control — the
       // server relaxes them as one RELAX_GROUPS entry for the same reason.
       clear: () => { for (const box of [...checked("kommune"), ...checked("neighborhood")]) box.checked = false; } },
-    { key: "rent", title: t("legendPrice"), value: rent ?? "", clear: () => rentRange.reset() },
-    { key: "rooms", title: t("legendRooms"), value: summarise(checkedLabels("rooms")),
+    { key: "rent", title: t("legendPrice"), value: rent ?? "", values: rent ? [rent] : [],
+      clear: () => rentRange.reset() },
+    { key: "rooms", title: t("legendRooms"), values: checkedLabels("rooms"),
       clear: boxes("rooms").clear },
-    { key: "sqm", title: t("legendSize"), value: sqm ?? "", clear: () => sqmRange.reset() },
-    { key: "availableFrom", title: t("legendMoveIn"),
-      value: from ? t("chipMoveIn", { date: shortDate(from) ?? from }) : "",
+    { key: "sqm", title: t("legendSize"), value: sqm ?? "", values: sqm ? [sqm] : [],
+      clear: () => sqmRange.reset() },
+    { key: "availableFrom", title: t("legendMoveIn"), value: fromLabel,
+      values: fromLabel ? [fromLabel] : [],
       clear: () => { $("#availableFrom").value = ""; } },
-    { key: "period", title: t("legendPeriod"), value: summarise(checkedLabels("period")),
+    { key: "period", title: t("legendPeriod"), values: checkedLabels("period"),
       clear: boxes("period").clear },
-    { key: "furnishing", title: t("legendFurnishing"), value: summarise(checkedLabels("furnishing")),
+    { key: "furnishing", title: t("legendFurnishing"), values: checkedLabels("furnishing"),
       clear: boxes("furnishing").clear },
-    { key: "cpr", title: t("legendCpr"), value: summarise(checkedLabels("cpr")),
+    { key: "cpr", title: t("legendCpr"), values: checkedLabels("cpr"),
       clear: boxes("cpr").clear },
-    { key: "gender", title: t("legendGender"), value: summarise(checkedLabels("gender")),
+    { key: "gender", title: t("legendGender"), values: checkedLabels("gender"),
       clear: boxes("gender").clear },
-    { key: "q", title: t("legendSearch"), value: q ? `\u201c${q}\u201d` : "",
+    { key: "q", title: t("legendSearch"), value: qLabel, values: qLabel ? [qLabel] : [],
       clear: () => setQ("") },
-    { key: "view", title: t("navView"),
-      value: [$("#qualityOnly").checked ? t("chipQuality") : "", $("#includeExpired").checked ? t("chipInclExpired") : ""]
-        .filter(Boolean).join(", "),
+    { key: "view", title: t("navView"), value: views.join(", "), values: views,
       clear: () => { $("#qualityOnly").checked = false; $("#includeExpired").checked = false; },
       // The server counts the quality relaxation with includeExpired left as
       // the visitor set it, so the row that prints that number may only clear
@@ -4803,7 +5422,14 @@ function groupDefs() {
       relax: () => { $("#qualityOnly").checked = false; } },
   ];
 
-  return defs;
+  /* Two readings of one group, and they are not interchangeable — the same rule
+     that keeps chipsFor() and activeFilters() apart. `values` is one entry per
+     VALUE, which is what the menu row draws as chips; `value` is the group as
+     one string, which is what the empty state says its sentence with. Where the
+     string is not the values summarised — a range, a date, a term, and Visning,
+     which joins its two rather than counting one — the def spells it out;
+     everywhere else the two are the same fact, derived once here. */
+  return defs.map((def) => ({ ...def, value: def.value ?? summarise(def.values) }));
 }
 
 /** What the modal's menu shows: every group, in the panel's own order. */
@@ -4821,6 +5447,7 @@ function renderChips() {
   syncSaved();
   syncSheetReset();
   syncFilterBadge();
+  syncKommuneBoxes();
   renderAllRows();
   syncEditBar();
 }
@@ -4869,6 +5496,16 @@ function openSheet(key) {
   // The gemte-søgninger modal closes WHOLE: it has no back-arrow relationship
   // with the filter groups, so opening one from it is not navigation.
   if (sheetKey === SAVED) closeSheet({ silent: true });
+  // Looked up before anything moves. A group whose fieldset is not on the page
+  // has to leave the surface exactly as it was — and by the time the old guard
+  // ran, stashSheet() below had already emptied the foot and cleared sheetKey,
+  // leaving a modal on screen that Escape and ✕ could no longer close.
+  // [data-group] over the panel's own fieldsets, because Søg's home is the
+  // filter bar: its control is the one #q on the page, which cannot also be a
+  // copy parked in #filters. Whole-document is safe here — the group that is
+  // already open returned above, so nothing found is ever in the sheet.
+  const field = key === ALL ? null : document.querySelector(`[data-group="${key}"]`);
+  if (key !== ALL && !field) return;
   // Already open means this is NAVIGATION, not a second modal: the content
   // goes home and new content comes in, while the surface itself — scrim,
   // box, size, position — never blinks.
@@ -4876,9 +5513,6 @@ function openSheet(key) {
   if (swapping) stashSheet();
 
   if (key === ALL) return openAll(swapping);
-
-  const field = filtersEl.querySelector(`fieldset[data-group="${key}"]`);
-  if (!field) { if (swapping) closeSheet({ silent: true }); return; }
 
   if (!swapping) {
     sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -4904,6 +5538,10 @@ function openSheet(key) {
   // and the arrow is what says so — even when the group was opened directly.
   $("#sheetBack").hidden = false;
   showSheet(swapping);
+  // The one group that IS a field, so showSheet()'s rule is inverted for it:
+  // the keyboard a search sheet raises is the one the reader asked for by
+  // opening it, not typing UI sprung on someone who wanted to tick a box.
+  if (key === "q") $("#q").focus();
   renderChips();
 }
 
@@ -4913,12 +5551,15 @@ function openSheet(key) {
  * stands above its fieldset.
  */
 function stashSheet() {
-  const field = sheetHome ? sheetBodyEl.querySelector(":scope > fieldset") : null;
+  const field = sheetHome ? sheetBodyEl.querySelector(":scope > [data-group]") : null;
   if (field && sheetHome) sheetHome.replaceWith(field);
   sheetHome = null;
   // The apply button belongs to the phone overlay's own bar when no sheet holds
   // it; putting it back is what keeps that bar working.
   $(".filter-bar").append($("#apply"));
+  // Gemte søgninger's block leaves the foot the same way the fieldset leaves
+  // the body, so the seat is empty whoever takes it next.
+  $("#sheetSave").replaceChildren();
   const key = sheetKey;
   sheetKey = null;
   // The område søgefelt narrows the boxes, not the query, so it must not follow
@@ -4975,12 +5616,6 @@ function closeSheet(options = {}) {
   document.body.classList.remove("sheet-open");
   setBehindInert(false);
 $("#sheetBack").hidden = true;
-  // Only the gemte-søgninger sheet hides it; every other sheet wants it back,
-  // and syncSheetReset() writes the label but never .hidden.
-  $("#sheetReset").hidden = false;
-  // Same story: only that sheet silences its title, and every other one wants
-  // it on screen.
-  $("#sheetTitle").classList.remove("sr-only");
   // Rebuild BEFORE handing focus back — focusing first would put the keyboard
   // on an element a rebuild removes and drop it to <body>.
   renderChips();
@@ -5006,6 +5641,9 @@ function openAll(swapping = false) {
   $("#sheetApply").replaceChildren($("#apply"));
   $("#sheetBack").hidden = true;
   renderAllRows();
+  // The menu is the one surface that does not come through renderChips() on its
+  // way in, and the foot's reset only shows when it would clear something.
+  syncSheetReset();
   if (!swapping) {
     sheetEl.hidden = false;
     scrimEl.hidden = false;
@@ -5021,10 +5659,21 @@ function openAll(swapping = false) {
  * value each one prints is the same projection the pills read — one source, so
  * a row and a pill can never say different things about the same group.
  */
-/* Fritekst is not on the list: #q is a visible field in the bar, not a group
-   the modal has to reach. */
-const ALL_ORDER = ["form", "neighborhood", "rent", "rooms", "sqm", "availableFrom", "period",
-                   "furnishing", "cpr", "gender", "view"];
+/* Eleven rows read as one list of eleven; under three captions they read as
+   three lists of four, six and one. The captions are the only thing in the
+   menu that is not a control, so they carry no border and no press.
+
+   Søg stands above the first caption and belongs to none of them: it searches
+   the whole opslag rather than one of the three things they divide. It is in
+   the menu at all because #q is a field in the BAR, and the bar is behind this
+   modal's scrim — on a phone that makes the modal the only way to see or drop
+   a term, and a gemt søgning carrying q= arrives with one already set. */
+const ALL_SECTIONS = [
+  { keys: ["q"] },
+  { cap: "capHome", keys: ["form", "neighborhood", "rooms", "sqm"] },
+  { cap: "capLease", keys: ["rent", "availableFrom", "period", "furnishing", "cpr", "gender"] },
+  { cap: "capList", keys: ["view"] },
+];
 
 /**
  * Antal værelser only asks a question of a HEL bolig, so the group appears with
@@ -5036,32 +5685,83 @@ const ALL_ORDER = ["form", "neighborhood", "rent", "rooms", "sqm", "availableFro
 const roomsVisible = () =>
   $('input[name="form"][value="lejlighed"]').checked || checked("rooms").length > 0;
 
+/* Two values named and the rest counted — but a value whose label is a whole
+   sentence takes the room of two: Visning's "kun lejemål med pris, boligform og
+   område" is 40 characters where "Nørrebro" is 8. The budget is what a row can
+   print beside its name at 390px, where the menu is the only way into the
+   groups at all. The first value is always named however long it is — a row
+   that counted everything and named nothing would say less than the sentence
+   this replaces. */
+const MENU_CHIP_BUDGET = 26;
+
+function menuChips(values) {
+  const shown = [];
+  let used = 0;
+  for (const label of values) {
+    if (shown.length === 2 || (shown.length && used + label.length > MENU_CHIP_BUDGET)) break;
+    shown.push(label);
+    used += label.length;
+  }
+  return shown;
+}
+
+function menuRow(group) {
+  const row = el("button", "allrow");
+  row.type = "button";
+  row.append(svgIcon(group.key), el("span", "allrow-name", group.title));
+  const vals = el("span", "allrow-vals");
+  if (group.values.length) {
+    const shown = menuChips(group.values);
+    // The stored data-label is lowercase because it is built into composed
+    // agent names mid-sentence; a chip is not mid-sentence, so it takes the
+    // capital here — the same trade summarise() makes, through one helper.
+    for (const label of shown) vals.append(el("span", "allrow-chip", sentenceCase(label)));
+    const rest = group.values.length - shown.length;
+    if (rest > 0) vals.append(el("span", "allrow-more", `+${nf.format(rest)}`));
+  } else {
+    vals.append(el("span", "allrow-any", t("allAny")));
+  }
+  row.append(vals);
+  const chev = document.createElementNS(SVG_NS, "svg");
+  chev.setAttribute("viewBox", "0 0 24 24");
+  chev.setAttribute("fill", "none");
+  chev.setAttribute("stroke", "currentColor");
+  chev.setAttribute("stroke-width", "2.2");
+  chev.setAttribute("stroke-linecap", "round");
+  chev.setAttribute("aria-hidden", "true");
+  chev.innerHTML = '<path d="m9 6 6 6-6 6"/>';
+  chev.classList.add("allrow-chev");
+  row.append(chev);
+  row.addEventListener("click", () => openSheet(group.key));
+  return row;
+}
+
 function renderAllRows() {
   if (sheetKey !== ALL) return;
   const groups = new Map(groupsForAll().map((g) => [g.key, g]));
   // The panel is display:none at every width, so this row list is the ONLY way
   // into a group's sheet — dropping the row here is the whole hiding mechanism.
-  const order = ALL_ORDER.filter((key) => key !== "rooms" || roomsVisible());
-  if (!order.every((key) => groups.has(key))) return;
-  sheetBodyEl.replaceChildren(...order.map((key) => {
-    const group = groups.get(key);
-    const row = el("button", "allrow");
-    row.type = "button";
-    row.append(svgIcon(key), el("span", "allrow-name", group.title));
-    row.append(el("span", `allrow-value${group.value ? " set" : ""}`, group.value || t("allAny")));
-    const chev = document.createElementNS(SVG_NS, "svg");
-    chev.setAttribute("viewBox", "0 0 24 24");
-    chev.setAttribute("fill", "none");
-    chev.setAttribute("stroke", "currentColor");
-    chev.setAttribute("stroke-width", "2.2");
-    chev.setAttribute("stroke-linecap", "round");
-    chev.setAttribute("aria-hidden", "true");
-    chev.innerHTML = '<path d="m9 6 6 6-6 6"/>';
-    chev.classList.add("allrow-chev");
-    row.append(chev);
-    row.addEventListener("click", () => openSheet(key));
-    return row;
-  }));
+  const sections = ALL_SECTIONS
+    .map((section) => ({ ...section, keys: section.keys.filter((key) => key !== "rooms" || roomsVisible()) }))
+    .filter((section) => section.keys.length);
+  if (!sections.every((section) => section.keys.every((key) => groups.has(key)))) return;
+  const nodes = [];
+  // Whose ticks these are. Only while a gemt søgning is open — "Ret filtrene"
+  // is the press that lands here, and every ordinary open of the menu belongs
+  // to nobody. The name is its own element because it is the visitor's own
+  // words: textContent, never a sentence with a hole in it.
+  if (openSaved) {
+    const strip = el("div", "sheet-editing");
+    const line = el("span", null, `${t("editingSaved")} `);
+    line.append(el("strong", null, openSaved.name));
+    strip.append(svgIcon("bookmark"), line);
+    nodes.push(strip);
+  }
+  for (const section of sections) {
+    if (section.cap) nodes.push(el("div", "sheet-cap", t(section.cap)));
+    for (const key of section.keys) nodes.push(menuRow(groups.get(key)));
+  }
+  sheetBodyEl.replaceChildren(...nodes);
 }
 
 /**
@@ -5073,11 +5773,15 @@ function renderAllRows() {
  */
 function sheetClearCount() {
   if (sheetKey === ALL) return chipsFor().length;
-  const field = sheetBodyEl.querySelector(":scope > fieldset");
+  const field = sheetBodyEl.querySelector(":scope > [data-group]");
   if (!field) return 0;
   const singles = new Set();
   for (const input of field.querySelectorAll(".range-num, input[type='date'], input[type='search']")) {
-    if (input.value.trim()) singles.add(input.classList.contains("range-num") ? "range" : input.id);
+    // #q holds what is being TYPED, and the fritekst is qApplied — set only
+    // when a forslag is picked. The foot may not offer to clear a word that is
+    // not filtering yet; that is the same promise decision 6 makes.
+    const value = input.id === "q" ? qValue() : input.value.trim();
+    if (value) singles.add(input.classList.contains("range-num") ? "range" : input.id);
   }
   // [name], or Område's nameless "Hele kommunen" master would count beside the
   // 14 boxes it drives — it is a hand on the filters, not a filter itself.
@@ -5088,6 +5792,11 @@ function sheetClearCount() {
 function syncSheetReset() {
   const button = $("#sheetReset");
   const n = sheetKey ? sheetClearCount() : 0;
+  // The foot only offers what does something. An underlined accent control
+  // beside the filled one reads as the second half of a choice, and on an
+  // untouched group — or a virgin menu — the choice was between closing and
+  // clearing nothing.
+  button.hidden = n === 0;
   button.textContent = n ? t("resetCount", { n: nf.format(n) }) : t("reset");
   // A sentence with a number in it cannot be repainted from data-t, so it drops
   // the key while it carries one — setLang() reloads and comes back through here.
@@ -5115,6 +5824,10 @@ sheetEl.addEventListener("keydown", (event) => {
   // on screen: its own handler takes the press. Without this guard one Escape
   // would close the modal out from under an open menu.
   if (savedListEl.querySelector(".saved-menu")) return;
+  // Same for Søg's forslag, and the guard has to be here: #q stops propagation
+  // on Escape, but this listener captures and would already have shut the sheet
+  // the list was standing in. One press closes the list, the next the sheet.
+  if (!suggestEl.hidden) return;
   event.stopPropagation();
   closeSheet();
 }, { capture: true });
@@ -5987,6 +6700,18 @@ function facetBox(name, value, text, count, isChecked) {
 
 const hoodBox = (name, count, isChecked) => facetBox("neighborhood", name, name, count, isChecked);
 
+/**
+ * The wire value the "Område ukendt" tick writes on the neighborhood key — a
+ * sentinel beside the place names, so a stored søgning keeps its one place
+ * parameter and matches exactly what it always did.
+ *
+ * Its tick is static markup at the foot of the fieldset, and the list must
+ * never build a second one: two controls with the same name and value are
+ * counted twice by currentParams() and drop the parameter into every gemt
+ * søgning twice over.
+ */
+const AREA_UNKNOWN = "unknown";
+
 /* ---------- områdelisten ---------- */
 
 /**
@@ -6172,6 +6897,14 @@ function filterHoods(term) {
       any = any || hit;
     }
   }
+  // The unstated tick stands outside #hoods, so it takes its own turn at the
+  // needle: left out, "Ingen områder matcher" prints above a row still on
+  // screen. On its label and not its value — the wire word is "unknown" and the
+  // reader is typing Danish. Hidden, it stays checked like every row above.
+  const unstated = $(".hood-unknown");
+  const unstatedHit = !needle || unstated.querySelector("[data-t]").textContent.toLowerCase().includes(needle);
+  unstated.hidden = !unstatedHit;
+  any = any || unstatedHit;
   const none = hoodTopEl?.querySelector(".hood-none");
   if (none) none.hidden = !needle || any;
 }
@@ -6203,9 +6936,12 @@ const formBoxes = () =>
     .filter((box) => !box.closest(".check")?.hidden);
 
 /** Every område and kommune tick. One box per name: the fieldset is MOVED into
-    the sheet and never cloned, so this can never return a twin. */
+    the sheet and never cloned, so this can never return a twin. The unstated
+    half is not among them — a suggestion row is drawn from box.value and
+    matched on it, and neither is a place a reader types. */
 const areaBoxes = () =>
-  [...document.querySelectorAll('input[name="kommune"], input[name="neighborhood"]')];
+  [...document.querySelectorAll('input[name="kommune"], input[name="neighborhood"]')]
+    .filter((box) => box.value !== AREA_UNKNOWN);
 
 /** What ticking this box returns. A kommune is the sum of its members — the
     same sum kommuneGroup() prints on its own row. */
@@ -6331,12 +7067,16 @@ function renderSuggest() {
     .filter((box) => (box.dataset.label ?? "").toLowerCase().includes(term))
     .slice(0, 4)
     .map((box) => {
-      const label = box.closest(".check")?.querySelector("span:not(.count)")?.textContent ?? box.value;
-      // The tick's own tile icon where it has one — the boligform group is the
-      // only one that draws its values — and the house glyph otherwise, which
-      // is what "Kun kollektiv/kollegie" gets.
-      const tile = box.closest(".check")?.querySelector("svg.tile-icon");
-      const icon = tile ? tile.cloneNode(true) : svgIcon("form");
+      // Both selectors name .form-icon, because the two boligform rows with no
+      // picture carry an empty one to hold its column: the icon must be the svg
+      // and not that placeholder, and the label must be the span that is not.
+      const row = box.closest(".check");
+      const label = row?.querySelector("span:not(.count):not(.form-icon)")?.textContent ?? box.value;
+      // The tick's own glyph where it has one — the boligform group is the only
+      // one that draws its values — and the house glyph otherwise, which is what
+      // "Kun kollektiv/kollegie" gets.
+      const glyph = row?.querySelector("svg.form-icon");
+      const icon = glyph ? glyph.cloneNode(true) : svgIcon("form");
       const count = Number(formCounts?.[box.value]);
       return suggestRow(icon, label, t("suggestFormSub"),
         Number.isFinite(count) ? count : null, term, () => pickBox(box));
@@ -6395,6 +7135,27 @@ function syncHoods() {
 }
 
 /**
+ * The kommune's own box read against the områder folded under it. Its unticked
+ * state has two meanings a reader has to be able to tell apart, and they are
+ * two different filters: kommune= is ONE stored value the server expands at
+ * query time, so it follows the kommune the day NEIGHBORHOODS gains an område,
+ * where three neighborhood= values stay those three for good. The native
+ * property and not a class, so the box reports mixed to a screen reader as well
+ * as drawing the dash.
+ *
+ * Never on a box that is itself ticked: the whole kommune is not a part of it.
+ * Unlike syncHoods() this runs on every filter change — it moves nothing on
+ * screen, so it cannot pull the list out from under a finger.
+ */
+function syncKommuneBoxes() {
+  for (const group of document.querySelectorAll(".hood-group")) {
+    const box = group.querySelector('input[name="kommune"]');
+    box.indeterminate = !box.checked
+      && Boolean(group.querySelector('.hood-subs input[name="neighborhood"]:checked'));
+  }
+}
+
+/**
  * Counts beside the static ticks in Boligform, Lejeperiode and Møblering — the
  * axes are market knowledge, not data, so only the numbers arrive here. A
  * data-optional-<key> row (hus, anneks, kolonihavehus, boligform ikke oplyst,
@@ -6422,49 +7183,70 @@ function renderCounts(key, counts) {
  * A distribution above a range control's rail. The server counts in flat
  * buckets of `data.width` — the honest shape of the data — while the ladder is
  * what the control is indexed by, so each bar is placed and sized by where its
- * own two edges fall on the ladder. A bucket entirely above the last stop is
- * the overflow and takes the tail.
+ * own two edges fall on the ladder.
+ *
+ * The bucket above the ladder's ceiling is not one of these bars. It used to be
+ * given the last stop's own position, which is the rect the last real bar
+ * already occupies — two spans on one rect, and four opslag over 20.000 kr.
+ * drawn as if they were 19-20.000 — so it now stands in its own slot past the
+ * break, with its own count, where the axis has stopped and nothing else can
+ * name it.
  */
-function renderHist(box, range, data) {
+function renderHist(box, overSlot, overNum, stops, data) {
   if (!box) return;
-  if (!data || !Array.isArray(data.counts) || !data.counts.some(Boolean)) { box.replaceChildren(); return; }
-  const stops = range.stops;
-  const last = stops.length - 1;
+  if (!data || !Array.isArray(data.counts) || !data.counts.some(Boolean)) {
+    box.replaceChildren();
+    if (overNum) overNum.textContent = "";
+    if (overSlot) overSlot.firstElementChild.style.height = "0%";
+    return;
+  }
   // The ladder starts above zero — 3.000 kr., 5 kvm — so every bucket below its
   // first stop maps to position 0 and would draw as nothing. They are folded
   // into the first bar the ladder can hold instead: the cheapest rooms and the
-  // smallest ones are exactly what a reader setting a cap wants to see.
+  // smallest ones are exactly what a reader setting a cap wants to see. The
+  // buckets they came from are not drawn at all: three spans of zero width and
+  // zero height on the price ladder, one on the size ladder, on every repaint.
   const first = Math.floor(stops[0] / data.width);
   const folded = data.counts.map((n, i) =>
     i < first ? 0 : i === first ? data.counts.slice(0, first + 1).reduce((a, b) => a + b, 0) : n);
   const peak = Math.max(...folded);
   const overflow = folded.length - 1;
-  box.replaceChildren(...folded.map((n, i) => {
+  // Every bar is drawn against the same peak, on both sides of the break, or
+  // the compartment past it would be a second chart at a second scale.
+  const height = (n) => `${Math.max((n / peak) * 100, n ? 6 : 0)}%`;
+  const bars = [];
+  for (let i = first; i < overflow; i++) {
     const from = i * data.width;
     const to = from + data.width;
-    // The overflow bar is everything above the ladder's last stop, and the
-    // ladder ends there — so it is given the final segment rather than the zero
-    // width posOnLadder would hand it twice over.
-    const left = i === overflow ? posOnLadder(stops, stops[last - 1]) : posOnLadder(stops, from);
-    const right = i === overflow ? 1 : posOnLadder(stops, to);
+    const left = posOnLadder(stops, from);
     const bar = el("span", "hist-bar");
     bar.style.left = `${left * 100}%`;
-    bar.style.width = `${Math.max(right - left, 0) * 100}%`;
-    bar.style.height = `${Math.max((n / peak) * 100, n ? 6 : 0)}%`;
+    bar.style.width = `${Math.max(posOnLadder(stops, to) - left, 0) * 100}%`;
+    bar.style.height = height(folded[i]);
     // The span this bar actually COVERS, which the drawn geometry does not say:
-    // the folded bar reaches down to zero and the overflow one has no ceiling.
+    // the folded bar reaches down to zero.
     bar.dataset.from = String(i === first ? 0 : from);
-    bar.dataset.to = String(i === overflow ? Infinity : to);
-    return bar;
-  }));
-  // The bars arrive after the thumbs are already somewhere — a shared link sets
-  // a range before /api/facets answers — so the first paint is not free.
-  paintHist(box, ...range.values());
+    bar.dataset.to = String(to);
+    bars.push(bar);
+  }
+  box.replaceChildren(...bars);
+  if (overNum) overNum.textContent = folded[overflow] ? nf.format(folded[overflow]) : "";
+  if (overSlot) {
+    const bar = overSlot.firstElementChild;
+    bar.style.height = height(folded[overflow]);
+    // No ceiling, which is the whole of what this bar says.
+    bar.dataset.from = String(overflow * data.width);
+    bar.dataset.to = String(Infinity);
+  }
 }
 
 async function loadFacets(boot) {
   const box = $("#hoods");
-  const wanted = boot.getAll("neighborhood").filter(Boolean);
+  // The sentinel is filtered out here and not further down, because everything
+  // below builds a box for a wanted name the corpus does not hold — and its
+  // tick is already in the markup. A second one would be the twin every reader
+  // of input[name="neighborhood"] counts twice.
+  const wanted = boot.getAll("neighborhood").filter((name) => name && name !== AREA_UNKNOWN);
   const wantedKommuner = boot.getAll("kommune").filter(Boolean);
   try {
     const res = await fetch("/api/facets", { headers: { accept: "application/json" } });
@@ -6479,10 +7261,15 @@ async function loadFacets(boot) {
     renderCounts("cpr", data.cpr);
     renderCounts("gender", data.gender);
     renderCounts("rooms", data.rooms);
+    // The one område tick that is not in the list, and it comes as its own
+    // figure rather than as a row among the områder — see the split in
+    // facets(). undefined on an edge-cached body from before it existed, which
+    // renderCounts prints as the dash, not as a zero.
+    renderCounts("neighborhood", { unknown: data.areaUnknown });
     // Both guard internally: /api/facets is edge-cached, so for a few minutes
     // after a deploy a returning visitor's payload has no `sqm` key at all.
-    renderHist($("#rentHist"), rentRange, data.rent);
-    renderHist($("#sqmHist"), sqmRange, data.sqm);
+    rentRange.hist(data.rent);
+    sqmRange.hist(data.sqm);
 
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
@@ -6542,6 +7329,11 @@ async function loadFacets(boot) {
       }
     }
     syncHoods();
+    // Also here, and not only through renderChips(): the boxes are built after
+    // that crossroads has already run once — load() and loadFacets() boot in
+    // parallel — so a shared link's område would sit ticked under a kommune
+    // whose own box said nothing until the next filter change.
+    syncKommuneBoxes();
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
@@ -7548,11 +8340,11 @@ function renderAccount() {
 
 /* ---------- gemte søgninger ---------- */
 
+/* Captured rather than looked up on each write: the list is MOVED into
+   #sheetBody when the modal opens, and renderSavedSearches() writes to it from
+   either side of the move — including while it is detached, between one sheet
+   replacing the body and the next open putting it back. */
 const savedListEl = $("#savedList");
-/* Captured rather than looked up on each write: both nodes are MOVED into
-   #sheetBody when the modal opens and parked back in #savedHost when it closes,
-   and renderSavedSearches() writes to them from either side of the move. */
-const savedEmptyEl = $("#savedEmpty");
 const savedHostEl = $("#savedHost");
 
 /**
@@ -7630,7 +8422,11 @@ function criteriaChips(query) {
   for (const value of p.getAll("type")) chips.push(chipOf(AGENT_TYPE_LABEL, value));
   if (p.get("shared") === "1") chips.push(t("chipShared"));
   for (const value of p.getAll("dwelling")) chips.push(value);
-  for (const value of p.getAll("neighborhood")) chips.push(value);
+  // A place is its own chip; the one value on this key that names no place gets
+  // the label the tick carries, the way every other group's token is mapped.
+  for (const value of p.getAll("neighborhood")) {
+    chips.push(value === AREA_UNKNOWN ? t("chipAreaUnknown") : value);
+  }
   for (const value of p.getAll("period")) chips.push(chipOf(AGENT_PERIOD_LABEL, value));
   for (const value of p.getAll("furnishing")) chips.push(chipOf(AGENT_FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(AGENT_CPR_LABEL, value));
@@ -7652,7 +8448,6 @@ function criteriaChips(query) {
  */
 function renderSavedSearches() {
   const n = savedSearches.length;
-  savedEmptyEl.hidden = n > 0;
   const badge = $("#savedBadge");
   badge.textContent = String(n);
   badge.hidden = n === 0;
@@ -7660,24 +8455,28 @@ function renderSavedSearches() {
   savedListEl.replaceChildren(...savedSearches.map((agent) => {
     const row = el("li", "saved-item");
 
-    const pick = el("button", "saved-pick");
+    const top = el("div", "saved-top");
+    const pick = el("button", "saved-pick", agent.name);
     pick.type = "button";
-    pick.append(el("span", "saved-name", agent.name));
-    const chips = el("span", "saved-crit");
-    for (const chip of criteriaChips(agent.query)) chips.append(el("span", "saved-chip", chip));
-    pick.append(chips);
     pick.addEventListener("click", () => {
       closeSheet();
       applySavedSearch(agent.query, agent);
     });
 
-    const foot = el("div", "saved-foot");
-    const mail = savedIcon(agent.active ? "#iconMailOn" : "#iconMailOff");
-    mail.classList.add(agent.active ? "on" : "off");
-    // An icon is not a label: the state has to sit in the text a screen reader
-    // reads, or the row says nothing about mail at all.
-    foot.append(mail, el("span", "saved-mail", agent.active ? t("savedMailOn") : t("savedMailOff")));
-    if (agent.newCount > 0) foot.append(el("span", "saved-new", t("savedNew", { n: agent.newCount })));
+    // The control, not a status line: mail goes on with one press instead of
+    // two inside the ⋯. An icon is not a label, so the state sits in the
+    // accessible name — the row said "Daglig mail" / "Ingen mail" in text
+    // before, and it still says it to a screen reader.
+    const bell = el("button", agent.active ? "saved-bell on" : "saved-bell");
+    bell.type = "button";
+    const mailState = agent.active ? t("savedMailOn") : t("savedMailOff");
+    bell.setAttribute("aria-label", mailState);
+    bell.title = mailState;
+    bell.append(savedIcon(agent.active ? "#iconMailOn" : "#iconMailOff"));
+    bell.addEventListener("click", (event) => {
+      event.stopPropagation();
+      toggleSavedMail(agent);
+    });
 
     const more = el("button", "saved-more");
     more.type = "button";
@@ -7688,20 +8487,26 @@ function renderSavedSearches() {
       event.stopPropagation();
       toggleSavedMenu(row, agent, more);
     });
-    foot.append(more);
+    top.append(pick, bell, more);
 
-    row.append(pick, foot);
+    const chips = el("div", "saved-crit");
+    // First, because it is the one thing on the line that is news rather than a
+    // restatement of what the søgning asks for.
+    if (agent.newCount > 0) chips.append(el("span", "saved-new", t("savedNew", { n: agent.newCount })));
+    for (const chip of criteriaChips(agent.query)) chips.append(el("span", "saved-chip", chip));
+
+    row.append(top, chips);
     return row;
   }));
   syncSavedSelect();
   // A create, a delete, a rename or a mail toggle all land here, and every one
-  // of them changes the modal's heading count and can flip the Gem button
-  // between "gem" and "allerede gemt". Non-recursive: renderSavedSheet() never
-  // calls back into this.
+  // of them can flip the foot's block between "gem" and "allerede gemt".
+  // Non-recursive: renderSavedSheet() never calls back into this.
   renderSavedSheet();
 }
 
-/** Rename, re-filter, mail, duplicate, delete — the five things a stored search can have done to it. */
+/** Rename, re-filter, duplicate, delete — what is left once the bell in the row
+    took the mail out of here. */
 function toggleSavedMenu(row, agent, trigger) {
   const open = row.querySelector(".saved-menu");
   for (const menu of savedListEl.querySelectorAll(".saved-menu")) menu.remove();
@@ -7726,8 +8531,11 @@ function toggleSavedMenu(row, agent, trigger) {
   };
   menu.append(
     item(t("renameSearch"), false, () => renameSavedSearch(agent)),
-    item(t("editSearchFilters"), false, () => { closeSheet(); applySavedSearch(agent.query, agent); }),
-    item(agent.active ? t("mailOff") : t("mailOn"), false, () => toggleSavedMail(agent)),
+    // Applies the søgning AND opens the menu that can change it: leaving the
+    // reader on the forside with the filters silently rewritten is where the
+    // press was going, not where it was aimed. openSheet() closes this sheet
+    // whole on its way — the two have no back-arrow relationship.
+    item(t("editSearchFilters"), false, () => { applySavedSearch(agent.query, agent); openSheet(ALL); }),
     item(t("duplicateSearch"), false, () => duplicateSavedSearch(agent)),
     item(t("deleteSearch"), true, () => deleteSavedSearch(agent)),
   );
@@ -7758,7 +8566,7 @@ function matchedSavedSearch() {
 function syncSavedSelect() {
   const match = matchedSavedSearch();
   savedSearches.forEach((agent, i) => {
-    const pick = savedListEl.children[i]?.firstElementChild;
+    const pick = savedListEl.children[i]?.querySelector(".saved-pick");
     if (!pick) return;
     // Set, never toggled on: aria-current="" is read as false.
     if (agent === match) pick.setAttribute("aria-current", "true");
@@ -7879,7 +8687,14 @@ async function toggleSavedMail(agent) {
     });
     if (!res.ok) return;
     const { agent: updated } = await res.json();
-    if (updated) { agent.active = updated.active; renderSavedSearches(); }
+    if (!updated) return;
+    agent.active = updated.active;
+    const i = savedSearches.indexOf(agent);
+    renderSavedSearches();
+    // The bell that was just pressed was rebuilt out from under the press: put
+    // focus on the one that replaced it, or a toggle drops the keyboard to
+    // <body> and the next Tab starts over at the top of the dialog.
+    savedListEl.children[i]?.querySelector(".saved-bell")?.focus();
   } catch {
     // The row keeps saying what it said; the next open re-reads the truth.
   }
@@ -8097,9 +8912,6 @@ async function submitAgent(notify, button, status) {
 }
 
 const SAVED = "__saved";
-/** The mail tick, held outside the DOM: every rebuild redraws the box, so the
-    choice cannot live on it. */
-let saveNotify = true;
 
 /**
  * The gemte søgninger, on the SAME surface as the filters. #sheet brings the
@@ -8117,24 +8929,32 @@ function openSavedSheet() {
   sheetHome = null;
   sheetKey = SAVED;
   $("#sheetTitle").textContent = t("savedSearches");
-  // The name the dialog is announced by, and nothing the eye needs: the modal
-  // says "Gemte søgninger" again over the list at its foot.
-  $("#sheetTitle").classList.add("sr-only");
   $("#sheetIcon").replaceChildren(svgIcon("bookmark"));
   $("#sheetBack").hidden = true;
-  // No footer: the modal carries its own Gem, and "Nulstil" here would read as
-  // nulstil the gemte søgninger. #apply is back in .filter-bar by now.
+  // The foot is #sheetSave's, and it is the whole point of this sheet: neither
+  // the count on #apply nor a "Nulstil" that would read as nulstil the gemte
+  // søgninger belongs beside it. #apply is back in .filter-bar by now.
   $("#sheetApply").replaceChildren();
   $("#sheetReset").hidden = true;
   renderSavedSheet();
   showSheet(false);
 }
 
+/** The two states with nothing to list: a mark, what is missing, and what the
+    block in the foot is doing there. */
+function savedLede(icon, title, lede) {
+  const box = el("div", "saved-lede");
+  const mark = el("span", "saved-lede-mark");
+  mark.append(svgIcon(icon));
+  box.append(mark, el("p", null, title), el("p", null, lede));
+  return box;
+}
+
 /**
- * The modal's whole body, rebuilt on every filter change — the same treatment
- * renderAllRows() gets and for the same reason: the chips, the Gem button's
- * state and the "allerede gemt" line are three readings of ONE state and must
- * not be able to disagree.
+ * The modal's body and its foot, rebuilt on every filter change — the same
+ * treatment renderAllRows() gets and for the same reason: the block's chips,
+ * its caption and the Gem button's state are three readings of ONE state and
+ * must not be able to disagree.
  */
 function renderSavedSheet() {
   if (sheetKey !== SAVED) return;
@@ -8144,90 +8964,72 @@ function renderSavedSheet() {
   const query = filterParams().toString();
   const already = matchedSavedSearch();
 
-  /* 1. Gem søgning — what is filtered right now, then the button that keeps it. */
-  const save = el("div", "save-sec");
-  const head = el("div", "save-head");
-  head.append(svgIcon("bookmarkPlus"), el("span", null, t("saveSearch")));
-  save.append(head);
+  /* 1. The body is the list. It was the second half of a page that opened on a
+     form 250px tall, which put three saved søgninger below the fold of the
+     thing they were saved to be one press away from. */
+  if (!me) sheetBodyEl.replaceChildren(savedLede("lock", t("savedLoginToSee"), t("savedLoginLede")));
+  else if (savedSearches.length) sheetBodyEl.replaceChildren(savedListEl);
+  else sheetBodyEl.replaceChildren(savedLede("bookmark", t("savedNone"), t("savedNoneLede")));
 
-  // The same chips the rail draws, with the same undo: buttons and not inputs,
-  // so currentParams() cannot see them and the moved-never-cloned rule that
-  // governs the fieldsets is untouched here.
-  const chips = el("div", "save-chips");
-  for (const { label, undo } of chipsFor()) {
-    const chip = el("button", "chip", label);
-    chip.type = "button";
-    // No glyph appended: .chip::after already draws the ✕, and a second one —
-    // an svgIcon with no width — overflowed the button and ate the press.
-    chip.setAttribute("aria-label", t("removeFilter", { label }));
-    chip.addEventListener("click", () => { undo(); load(); });
-    chips.append(chip);
-  }
-  if (chips.children.length) save.append(chips);
+  /* 2. The foot draws the current søgning as its own block, so what the button
+     saves is on screen rather than implied. criteriaChips reads the wire query
+     the button POSTs — the same reading the rows above are drawn with, which is
+     what lets "allerede gemt" be believed. */
+  const now = el("div", already ? "now-box is-saved" : "now-box");
+  const head = el("div", "now-head");
+  head.append(el("span", "now-cap", t(!me ? "nowSearchCarried" : already ? "nowSearchSaved" : "nowSearch")));
+  // Only when the last answer stood behind one: before the first load and after
+  // a failed one the block says what is filtered and promises no count. And
+  // only when that answer counted THIS søgning: matchCount is the list's, and
+  // "Vis udløbne" is a tick filterParams() strips before the button POSTs, so
+  // with it on the number counts rows the gemte søgning can never match while
+  // the chips beside it correctly say nothing about udløbne.
+  if (matchCount != null && !$("#includeExpired").checked) head.append(el("span", "now-n", nListings(matchCount)));
+  const crit = el("div", "now-crit");
+  for (const label of criteriaChips(query)) crit.append(el("span", "now-chip", label));
+  now.append(head, crit);
 
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
 
   const go = el("button", "btn primary save-go");
   go.type = "button";
-  go.append(svgIcon("bookmarkPlus"), el("span", null, t("saveSearch")));
+  go.append(
+    svgIcon(me ? "bookmarkPlus" : "login"),
+    el("span", null, !me ? t("login") : already ? t("alreadySaved") : t("saveThisSearch")),
+  );
   // Three refusals, in the order they matter. Nothing filtered is the one the
-  // request names by its own words; a søgning that already exists is the second;
-  // logged out is not a refusal at all — it is a detour through the login page
-  // and back, which is why it is not tested here.
-  if (!query) {
+  // request names by its own words; a søgning that already exists is the second,
+  // and the block says so twice over — in its caption and on the button itself.
+  // Logged out is neither: it is a detour through the login page and back, so
+  // the button keeps working and only changes what it says.
+  if (me && !query) {
     go.disabled = true;
     status.textContent = t("agentNoFilters");
-  } else if (already) {
+  } else if (me && already) {
     go.disabled = true;
-    status.textContent = t("agentAlreadySaved");
   }
-  save.append(go);
-
-  // Saving and being mailed are one row here, as on boligsiden, but the mail is
-  // a tick and not a side effect: a søgning saved to switch back to must not
-  // sign anyone up for a nightly mail without saying so. It is the same
-  // `active` flag /konto toggles, so there is one list and one place to stop it.
-  const notify = el("label", "agent-notify");
-  const notifyBox = document.createElement("input");
-  notifyBox.type = "checkbox";
-  notifyBox.checked = saveNotify;
-  notifyBox.addEventListener("change", () => { saveNotify = notifyBox.checked; });
-  notify.append(notifyBox, el("span", null, t("agentNotify")));
-  save.append(status, notify);
   go.addEventListener("click", () => {
-    if (!me) { location.href = agentLoginUrl(); return; }
-    submitAgent(saveNotify, go, status);
+    // "vis" and not "1": the block promises the søgning comes back along with
+    // the reader, not that it will have been saved on arrival.
+    if (!me) { location.href = agentLoginUrl(false); return; }
+    // notify: true. The daily mail is what a gemt søgning is for, and it is not
+    // a side effect while the line under the button says so before the press —
+    // the bell in the row is where a change of mind belongs, one press away.
+    submitAgent(true, go, status);
   });
-  // A søgning that asked for mail on an account with no address has one more
-  // thing to do before any mail can reach it.
+
+  const foot = $("#sheetSave");
+  // Said before the press, not discovered in the inbox. Only where the press
+  // will actually save: logged out it is a detour through login first, and an
+  // already-saved søgning is the bell in its own row's business.
+  const mailNote = me && query && !already ? [el("p", "agent-note", t("saveMailNote"))] : [];
+  foot.replaceChildren(now, go, ...mailNote, status);
+  // A søgning whose bell was turned on, on an account with no address, has one
+  // more thing to do before any mail can reach it.
   if (me && !me.emailVerified && !me.email && savedSearches.some((agent) => agent.active)) {
-    save.append(emailCapture());
+    foot.append(emailCapture());
   }
-
-  /* 2. Gemte søgninger — the rows themselves, at the foot. */
-  const list = el("div", "save-sec");
-  const listHead = el("div", "save-head");
-  listHead.append(svgIcon("bookmark"), el("span", null, t("savedSearches")));
-  if (me && savedSearches.length) {
-    listHead.append(el("span", "saved-n", nf.format(savedSearches.length)));
-  }
-  list.append(listHead);
-  if (me) {
-    list.append(savedListEl, savedEmptyEl);
-  } else {
-    // Logged out there is nothing to list and nothing to hide: say which of the
-    // two it is, and give the way in.
-    list.append(el("p", "agent-note", t("savedLoginToSee")));
-    const login = el("a", "btn", t("login"));
-    // Written at render time, not at press: the address bar moves under the
-    // page on every filter change, and this one only opens the modal again —
-    // it does not save.
-    login.href = agentLoginUrl(false);
-    list.append(login);
-  }
-
-  sheetBodyEl.replaceChildren(save, list);
 }
 
 /* ---------- wiring ---------- */
@@ -8256,8 +9058,11 @@ document.addEventListener("input", (event) => {
   // /api/listings request through the guard above.
   if (sheetKey === SAVED) return;
   // Same for Område's søgefelt: it narrows which checkboxes are on screen, and
-  // the query only changes when one of them is ticked.
-  if (event.target.id === "hoodSearch") return;
+  // the query only changes when one of them is ticked. And for the bar's own
+  // field while Søg is the group in the sheet — #q is inside #sheetBody then,
+  // so the guard above starts seeing it: typing opens the forslag and sets no
+  // filter, which is the whole reason qApplied is a separate thing.
+  if (event.target.id === "hoodSearch" || event.target.id === "q") return;
   // A typed number is applied on change (blur/Enter) by the range control
   // itself, never mid-keystroke — "6" on the way to "6000" must not run as a
   // 3.000 kr. cap.
@@ -8531,7 +9336,12 @@ if (!shared) for (const [key, value] of search) boot.append(key, value);
 // asks for it, and /api/prices would then be fetched without the områder.
 const hoodsBox = $("#hoods");
 for (const name of boot.getAll("kommune").filter(Boolean)) hoodsBox.append(kommuneBox(name, null, true));
-for (const name of boot.getAll("neighborhood").filter(Boolean)) hoodsBox.append(hoodBox(name, null, true));
+// The sentinel is left out for the reason loadFacets() leaves it out: its tick
+// is static markup at the foot of the fieldset, and a second control with the
+// same name and value is counted twice by every reader of
+// input[name="neighborhood"] — the parameter doubles in the URL, in the
+// remembered string, and so again on the next boot.
+for (const name of boot.getAll("neighborhood").filter((name) => name && name !== AREA_UNKNOWN)) hoodsBox.append(hoodBox(name, null, true));
 
 // Every label the markup ships is Danish; this is where the page becomes the
 // visitor's language, before the first request and before restore() opens a
@@ -8603,7 +9413,7 @@ if (resume) {
     // The Gem button carries every guard — no filters, already saved, the cap —
     // and a disabled one does nothing, so a reload of this URL cannot store a
     // duplicate. Pressing it IS the check.
-    if (resume === "1") sheetBodyEl.querySelector(".save-go")?.click();
+    if (resume === "1") $("#sheetSave .save-go")?.click();
   });
 }
 

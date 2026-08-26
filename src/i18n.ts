@@ -186,6 +186,9 @@ const DA = {
   chipAnnex: "anneks",
   chipAllotment: "kolonihavehus",
   chipFormUnknown: "boligform ikke oplyst",
+  // The card's own words for a listing with no område, so the filter that
+  // reaches those listings reads like the listings it reaches.
+  chipAreaUnknown: "område ukendt",
   chipShared: "kollektiv/kollegie",
   chipWholeHome: "helt lejemål",
   chipFurnished: "møbleret",
@@ -367,6 +370,7 @@ const EN: Partial<Record<Key, string>> = {
   chipAnnex: "annex",
   chipAllotment: "allotment house",
   chipFormUnknown: "type of home not stated",
+  chipAreaUnknown: "area unknown",
   chipShared: "shared flat/hall of residence",
   chipWholeHome: "whole home",
   chipFurnished: "furnished",
