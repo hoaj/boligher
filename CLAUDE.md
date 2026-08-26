@@ -830,13 +830,17 @@ the old file lacks silently falls back to the body font.
 - `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
   today, but it grows with the archive.
 - `contact_method` is extracted and stored and **still nothing reads it**, now
-  deliberately. The detail page's "Kontakt på …" chip names the channel from
-  what was actually captured — mail, telefon — and falls back to "Messenger"
-  for any scraped opslag that named neither. That fallback is true by where the
-  opslag lives, not by what the model read, which is the point: the audit found
-  16% of in-scope rows claiming a channel with no wording behind it, nearly
-  always "facebook". A manual listing gets no such fallback and no chip. The
-  facts table's "Kontakt" row still prints only the address or the number.
+  deliberately. The detail page's "Kontakt på …" chip prints what was actually
+  captured — the address or the number, one chip per channel, so an opslag that
+  gives both stops hiding one behind the other — and falls back to "Messenger"
+  only for a scraped opslag that captured neither. That fallback is true by
+  where the opslag lives, not by what the model read, which is the point: the
+  audit found 16% of in-scope rows claiming a channel with no wording behind
+  it, nearly always "facebook". A manual listing never gets the fallback and
+  never needs it: the server refuses one with neither mail nor telefon. The
+  facts table keeps its "Kontakt" row and prints both values joined — the way
+  møblering and CPR each have a chip AND a row — and it is the one place a
+  scraped contact still sits under "Læst af AI · tjek altid mod opslaget".
 - **Photos never pass the spam check, and nothing else looks at them either.**
   The moderation LLM sees title and text only, at create and at photo replace
   alike — an approved listing can swap in any image without re-review.

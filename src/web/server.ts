@@ -21,9 +21,11 @@ import {
 import { escapeHtml, sendMail } from "../mail";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
+  DESCRIPTION_MAX,
   MANUAL_CAP,
   adminSetStatus,
   createManualListing,
+  draftFromText,
   deleteOwnListing,
   listOwnListings,
   looksLikeEmail,
@@ -1443,6 +1445,40 @@ async function handle(request: Request): Promise<Response> {
       await storeUploadedImages(created.id, photos.images);
       const status = await moderateCreated(created.id, created.title, created.description);
       return json({ id: created.id, status }, request, noStore, 201);
+    }
+
+    // Free text -> a filled-in form. One model call per press, so the brake IS
+    // the cost control; keyed on the account and never the IP — Cloudflare
+    // appends to X-Forwarded-For and the Railway origin answers with Cloudflare
+    // out of the path, so an IP key is one an attacker re-picks per request
+    // (the same rule as the login brake). Nothing is written to the database
+    // here and nothing is logged to extraction_failures: the form works without
+    // this button, which is what makes failing cheap.
+    if (url.pathname === "/api/mine/udkast") {
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      lang = auth.lang;
+      const body = await jsonBody(request);
+      const text = typeof body?.text === "string" ? body.text.trim() : "";
+      if (!text) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
+      // The same lid the beskrivelse carries: a text this route reads is one
+      // the listing could hold.
+      if (text.length > DESCRIPTION_MAX) {
+        return json({ error: t(lang, "draftTooLong", { n: DESCRIPTION_MAX }) }, request, noStore, 422);
+      }
+      // ponytail: the endpoint-wide cap lets one flooder mute the button for an
+      // hour. Both are evaluated, so neither miss goes uncounted.
+      const repeated = tooManyAttempts(`udkast:${auth.user.id}`, 10, 60 * 60_000);
+      const flooded = tooManyAttempts("udkast", 200, 60 * 60_000);
+      if (repeated || flooded) {
+        return json({ error: t(lang, "tooManyAttempts") }, request, noStore, 429);
+      }
+      const draft = await draftFromText(text);
+      // A provider timeout and an unreadable text get the same answer.
+      if (!draft) return json({ error: t(lang, "draftFailed") }, request, noStore, 503);
+      return json({ listing: draft }, request, noStore);
     }
 
     const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);

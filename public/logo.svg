@@ -5,10 +5,15 @@
        rendered into the 16 device pixels a tab gives them, which is a smudge.
        A favicon has room for one shape, so it gets the house.
 
-       The two greens are var(--accent) from tokens.css written out, because a
-       standalone SVG document has no stylesheet behind it and an unresolved
+       The two greens are the accent token from tokens.css written out, because
+       a standalone SVG document has no stylesheet behind it and an unresolved
        var() paints nothing at all. Light #2e6b4f, dark #96c6a9 — keep them in
        step with tokens.css if the accent ever moves.
+
+       Do NOT write the token's own name in here. Two hyphens in a row are
+       illegal inside an XML comment, this file is served as image/svg+xml and
+       therefore parsed as XML, and the whole document fails on them — which is
+       exactly how the tab came to show no house at all.
 
        Stroke 2.6 rather than the header's 2.3: at 16px that is 1.3 device
        pixels instead of 1.15, and the thinner one goes grey on a tab bar. -->

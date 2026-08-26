@@ -24,7 +24,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="boligher">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/logo.svg?v=hus1" type="image/svg+xml">
+<link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
      i OS-temaet først og skifter så. /konto skriver værdien. -->
 <script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
@@ -95,9 +95,10 @@
      the first of them, so all the slack gathers ahead of the pair and the two
      land together at the right end with the hairline between them. Below 860px
      .view-nav stays exactly where it is — the switch is chrome, and chrome does
-     not move house with the screen — while the burger takes an auto margin of
-     its own, so the two margins split the slack and the track lands between the
-     mark and the burger. .user-nav is not on that row at all; it is the
+     not move house with the screen. Below 860px the header is a three-column
+     grid — mark, switch, burger — so the track sits on the row's own centre
+     line; the auto margin below is what lands the switch and the account
+     cluster together at the right edge above the breakpoint. .user-nav is not on that row at all; it is the
      burger's popover. Four items in all — Lejemål,
      Prisudvikling, Opret lejemål, Konto — because those are the four
      destinations that exist on every page. Anything that acts on the opslag
@@ -150,8 +151,8 @@
   }
   /* Above 861px the auto margin gathers the row's slack ahead of the switch,
      so it and the account cluster land together at the right edge with
-     #userNav's hairline between them. Below it the burger carries an auto
-     margin too and the two share the slack — see the header comment above. */
+     #userNav's hairline between them. Below 861px the row is a grid and this
+     margin is inert, because the switch's column is content-sized. */
   .site-header .view-nav { margin-left: auto; }
   .view-nav button {
     position: relative;
@@ -174,8 +175,8 @@
     cursor: pointer;
   }
   .view-nav button svg { width: 17px; height: 17px; }
-  /* The word beside the icon is what says the two swap; it folds away on a
-     phone (see the narrow tier), where aria-label and title keep the name. */
+  /* The word beside the icon is what says the two swap, and it is on screen at
+     every width — two glyphs alone never said which view they swapped to. */
   .view-nav .view-word { white-space: nowrap; }
   .view-nav button:hover { color: var(--ink); }
   /* The cluster carries the popover attribute at every width, because the
@@ -427,36 +428,7 @@
   #hoods .hood-subs .check { padding-left: 37px; }
   .hood-subs { border-bottom: 1px solid var(--line); }
   .hood-subs[hidden] { display: none; }
-  /* The picked områder, above the list: they are the same checkboxes' state
-     read back, and pressing a chip unticks the one box it names. */
-  .hood-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
-  .hood-chips:empty { display: none; }
-  /* In the sheet the whole body scrolls, and the chips are the one thing in it
-     that must stay legible while a fold is being read. */
-  .sheet-body .hood-chips {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding-top: 2px;
-    background: var(--panel);
-  }
-  .hood-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 8px 0 11px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--panel);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .hood-chip svg { flex: none; width: 12px; height: 12px; }
-  .hood-chip:hover { filter: brightness(1.08); }
+
 
   /* The box that finds an område without scrolling the list. */
   .hood-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
@@ -1130,10 +1102,26 @@
   /* .btn:disabled restyles border and colour only, and .btn.primary is declared
      after it and wins both — so a disabled primary needs its own dimming. */
   .save-go[disabled] { opacity: 0.55; cursor: default; }
-  /* The rows carry their own 14px inset and .sheet-body adds another. Pulling
-     the list out to the sheet's edge keeps one inset and lets the dividers
-     span the width. */
-  .sheet-body .saved-list { margin: 0 -14px; padding: 0; }
+  /* The rows are what the section head above them names, so they get the frame
+     that says so — the sheet's own 1px --line and --radius, not .panel or
+     .card: both paint var(--panel) on a sheet that is already var(--panel),
+     and a shadow with nothing under it. The old margin: 0 -14px pulled the list
+     out to the sheet's edge, which a box cannot do, and it only ever undid the
+     phone's 14px inset and never the 20px the ≥861px sheet uses.
+     NOT overflow: hidden — .saved-menu is absolutely placed below its row, so
+     the last row's menu would be clipped. The first row rounds its own top
+     corners instead, which is the only place a .saved-pick hover fill can
+     square off the box. */
+  .sheet-body .saved-list {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  /* Nothing saved yet: the <ul> has no children, and an empty box is a 2px
+     hairline under a heading with no rows beneath it. */
+  .sheet-body .saved-list:empty { display: none; }
+  .sheet-body .saved-item:first-child .saved-pick { border-radius: var(--radius) var(--radius) 0 0; }
   .sheet-body .saved-item:first-child { border-top: 0; }
   .sheet-body .saved-empty { padding: 0 0 8px; }
 
@@ -1402,6 +1390,12 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
+  /* Gemte søgninger names itself again at the foot of its own modal, so the
+     head's copy would be the second one on screen. .sr-only and not hidden:
+     aria-labelledby reads a directly referenced node, and the h2 is also the
+     flex spacer that holds ✕ at the right edge — out of flow it takes the gap
+     with it, so ✕ would push itself there instead. */
+  .sheet-head h2.sr-only + .sheet-x { margin-left: auto; }
   .sheet-icon { flex: none; display: inline-flex; color: var(--accent); }
   .sheet-icon svg { width: 20px; height: 20px; }
   .sheet-x {
@@ -1612,8 +1606,11 @@
     }
     .card:hover .card-title { color: var(--accent); }
   }
-  /* What a tap gets instead, and only while the finger is down. */
-  .card:active { border-color: var(--accent); }
+  /* What a press gets instead. Not :active: on touch that matches from the
+     moment the finger lands and holds for the whole gesture, so a drag to
+     scroll lit up whatever card it started on. .is-pressed is the same paint,
+     handed out only while the press stays a press. */
+  .card.is-pressed { border-color: var(--accent); }
   .card:has(.card-title a:focus-visible) {
     border-color: var(--accent);
     outline: 2px solid var(--accent);
@@ -2264,10 +2261,19 @@
        The switch keeps its words on this tier as it has them above the
        breakpoint: the wordmark's letters are already sr-only here, which is
        what buys the room, and two glyphs alone never said which view they
-       swapped to. The auto margin rides .view-nav at every width now, so the
-       burger takes none of its own — two auto margins split the slack and
-       leave a hole between the switch and the button. */
-    .burger { display: inline-flex; }
+       swapped to.
+       Three columns rather than an auto margin: the mark, the switch, the
+       burger. Only the middle column is content-sized, so the track sits on the
+       header's own centre line whatever the other two measure — an auto margin
+       centres it only when the mark and the burger are the same width, and they
+       are not. justify-items keeps the wordmark's link at its own width:
+       stretched to its column it would make the left third of the row a tap
+       target for /. The burger's own auto margin is resolved before alignment,
+       so it beats justify-items and holds the far edge. At 320 the fr columns
+       are down to their content minimums and the track sits a few px left of
+       centre — the row that fits, rather than an overlap. */
+    .site-header { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: start; }
+    .burger { display: inline-flex; margin-left: auto; }
     /* Closed, the cluster must neither paint nor count toward --header-h.
        .user-nav's own display:flex is an author rule and beats the UA's
        [popover] hide by origin, so the hide is restated here. */
@@ -2277,6 +2283,11 @@
        — and the burger would be a live control with nothing behind it. */
     @supports not selector(:popover-open) {
       .burger { display: none; }
+      /* #userNav:not(:popover-open) is invalid here, so the whole hide drops
+         and the cluster renders in the row. Its 176px min-width would land in
+         the first 1fr column and push the grid past the viewport; the wrapping
+         flex row it had before still only wraps. */
+      .site-header { display: flex; }
     }
     /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
        the header is sticky at top 0, so this is always 6px under its bottom
@@ -2453,7 +2464,7 @@
 
   /* A bright white floor plan on a near-black page is the eye strain the dark
      palette exists to avoid; hover — or, where there is none, the tap — restores
-     the photo so it can still be judged. Without the :active half a phone in
+     the photo so it can still be judged. Without the .is-pressed half a phone in
      dark mode had no state left that cleared the dim at all.
      The dim is a token so the three theme states swap one value instead of
      repeating the three selectors under each; in light it is `none`, so the
@@ -2467,7 +2478,7 @@
   @media (hover: hover) {
     .card:hover .thumb img { filter: none; }
   }
-  .card:active .thumb img { filter: none; }
+  .card.is-pressed .thumb img { filter: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -2610,17 +2621,12 @@
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
       <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
-    <!-- The picked områder stand above the folds that hold them, because five
-         closed groups otherwise say nothing about what the filter is set to.
-         They are the same checkboxes' state read back, never a second copy of
-         it: pressing a chip unticks the one box it names. -->
     <fieldset data-group="neighborhood">
       <legend data-t="legendArea">Område</legend>
-      <div class="hood-chips" id="hoodChips"></div>
       <div id="hoods"></div>
     </fieldset>
 
@@ -3349,7 +3355,6 @@ const T = {
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
     hoodOpenAria: "Vis områder i {name}",
-    removeHood: "Fjern område: {name}",
     /* Ental til forslagsrækken, flertal til foldens egen linje. */
     nounHood: "Kvarter",
     nounMuni: "Kommune",
@@ -3717,7 +3722,6 @@ const T = {
     hoodGroupCount: "{n} {noun} · {total}",
     hoodGroupPicked: "{on} / {n} · {total}",
     hoodOpenAria: "Show areas in {name}",
-    removeHood: "Remove area: {name}",
     nounHood: "Neighbourhood",
     nounMuni: "Municipality",
     nounArea: "Area",
@@ -3941,10 +3945,6 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t-aria]")) node.setAttribute("aria-label", t(node.dataset.tAria));
   for (const node of document.querySelectorAll("[data-t-ph]")) node.placeholder = t(node.dataset.tPh);
   for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
-  // Områdefoldene er tegnet én gang af loadFacets() og overlever et sprogskift:
-  // boksene er stednavne, men foldens egen linje er en sætning med tre tal i,
-  // som data-t ikke kan bære. Samme skriver som ved hvert flueben.
-  syncHoods();
   // Facettallene på hurtigvalgene bærer samme slags sætning.
   renderQuickPicks();
   document.title = t("docTitle");
@@ -4712,7 +4712,6 @@ const PILL_ICONS = {
   filters: '<path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   city: '<path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>',
-  x: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>',
   offline: '<path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.4a6 6 0 0 1 7 0"/><path d="M12 19h.01"/><path d="m3 3 18 18"/>',
   refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 4v5h-5"/>',
@@ -4807,15 +4806,14 @@ const groupsForAll = groupDefs;
 
 /**
  * The pill rail is gone, but this stayed the one crossroads every filter
- * change drives through: the saved-search surfaces, the område chips, the
- * badge on the filter button and the modal's own rows are all re-settled here
+ * change drives through: the saved-search surfaces, the badge on the filter
+ * button and the modal's own rows are all re-settled here
  * rather than in their own listeners that could miss a filter path. The name
  * is historic; what it renders now is every readout OF the filters.
  */
 function renderChips() {
   renderSavedSheet();
   syncSaved();
-  syncHoods();
   syncSheetReset();
   syncFilterBadge();
   renderAllRows();
@@ -4975,6 +4973,9 @@ $("#sheetBack").hidden = true;
   // Only the gemte-søgninger sheet hides it; every other sheet wants it back,
   // and syncSheetReset() writes the label but never .hidden.
   $("#sheetReset").hidden = false;
+  // Same story: only that sheet silences its title, and every other one wants
+  // it on screen.
+  $("#sheetTitle").classList.remove("sr-only");
   // Rebuild BEFORE handing focus back — focusing first would put the keyboard
   // on an element a rebuild removes and drop it to <body>.
   renderChips();
@@ -5747,6 +5748,25 @@ function renderMore(label) {
   if (!wantTop && top) top.remove();
 }
 
+/* On touch, :active matches from the moment the finger lands and holds for the
+   whole gesture, so a drag to scroll lit up whatever card it started on. This is
+   the same paint, given only to a press that never becomes a scroll: the browser
+   fires pointercancel the instant it claims the gesture for panning, and scroll
+   is the second signal for the engines that do not. Capture, like the file's
+   other two global press listeners — and capture is also what lets one scroll
+   listener see a scroll inside any element, since scroll does not bubble. */
+const clearPress = () => $(".card.is-pressed")?.classList.remove("is-pressed");
+addEventListener("pointerdown", (event) => {
+  clearPress();
+  // A skeleton is not a target, so it gets no press. The class is the only
+  // record: a module variable would still point at a detached node after
+  // render() replaces the grid under a held finger.
+  event.target.closest?.(".card:not(.skel)")?.classList.add("is-pressed");
+}, true);
+for (const type of ["pointerup", "pointercancel", "scroll"]) {
+  addEventListener(type, clearPress, true);
+}
+
 function render(listings, append) {
   const cards = $("#cards");
   cards.classList.remove("is-skeleton");
@@ -6073,29 +6093,6 @@ function kommuneGroup(kommune, members, counts, wanted, wantedKommuner) {
 }
 
 /**
- * The picked områder as chips above the list. Not a fourth projection of the
- * filter state: each chip IS one checkbox read back, and pressing it unticks
- * that box. With five folds closed there is otherwise nothing on screen saying
- * what the group holds.
- */
-function renderHoodChips() {
-  const row = $("#hoodChips");
-  if (!row) return;
-  row.replaceChildren(...[...checked("kommune"), ...checked("neighborhood")].map((input) => {
-    const chip = el("button", "hood-chip");
-    chip.type = "button";
-    chip.setAttribute("aria-label", t("removeHood", { name: input.value }));
-    chip.append(el("span", null, input.value), svgIcon("x"));
-    chip.addEventListener("click", () => {
-      input.checked = false;
-      syncHoods();
-      load();
-    });
-    return chip;
-  }));
-}
-
-/**
  * The søgefelt above the Område list — the short way to one name in ~46. It
  * filters the checkboxes that are already there instead of being a second
  * list of names: the ticks stay the one copy every reader of
@@ -6131,7 +6128,7 @@ function hoodSheetTop() {
 /**
  * Narrow the list to the typed word. Rows, not names: hiding a checkbox
  * leaves it checked and readable, so a filtered view can never drop an område
- * the URL or a chip is holding. A kommune's own name matches for everything
+ * the URL or a tick is holding. A kommune's own name matches for everything
  * under it — "københavn" must surface Nørrebro, not an empty list.
  */
 function filterHoods(term) {
@@ -6248,9 +6245,18 @@ function suggestRow(icon, name, sub, count, term, pick) {
   if (sub) text.append(el("span", "suggest-sub", sub));
   row.append(text);
   if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
-  // pointerdown, not click: a click would land after the field's own blur, and
-  // the outside-press handler would already have closed the list.
-  row.addEventListener("pointerdown", (event) => { event.preventDefault(); pick(); });
+  // Two listeners, and the split is what stops the press reaching the card
+  // underneath. Picking on `pointerdown` took the row out of the DOM before the
+  // browser had synthesised the tap's `click` from touchend — and iOS does not
+  // cancel that click just because pointerdown's default was prevented, so it
+  // landed on whatever the closed list uncovered and a phone opened a lejemål
+  // nobody pressed. Acting on `click` keeps the row on screen until the press
+  // has been delivered TO it: the click that used to leak is now the click that
+  // does the work, so there is no second one left to leak.
+  // mousedown only prevents the default, which is what keeps the field focused
+  // on a pointer; it never cancels the click.
+  row.addEventListener("mousedown", (event) => event.preventDefault());
+  row.addEventListener("click", pick);
   suggestRows.push({ node: row, pick });
   return row;
 }
@@ -6299,7 +6305,7 @@ function pickBox(box) {
   closeSuggest();
   // The picked område may sit in a folded kommune; reopen it so the tick is
   // visible the next time the sheet is opened.
-  if (box.name === "neighborhood" || box.name === "kommune") syncHoods({ reopen: true });
+  if (box.name === "neighborhood" || box.name === "kommune") syncHoods();
   load();
 }
 
@@ -6367,14 +6373,12 @@ function renderSuggest() {
 }
 
 /**
- * The chips above the list and — only when the list was just built — which
- * kommuner stand unfolded: one holding a ticked område opens, so a shared link
- * shows what it selected. Nothing else is derived: the kommune rows read the
- * same whatever their områder hold, which is the point of them.
+ * Which kommuner stand unfolded: one holding a ticked område opens, so a shared
+ * link and a picked forslag show what they selected. Only when the list is
+ * built and when a forslag ticks a box — never on a tick inside the sheet,
+ * where folding under the finger would move the list the finger is on.
  */
-function syncHoods(options = {}) {
-  renderHoodChips();
-  if (!options.reopen) return;
+function syncHoods() {
   for (const group of document.querySelectorAll(".hood-group")) {
     const on = Boolean(group.querySelector(".hood-subs input:checked"));
     group.querySelector(".hood-subs").hidden = !on;
@@ -6529,16 +6533,13 @@ async function loadFacets(boot) {
         box.append(kommuneBox(name, null, true));
       }
     }
-    syncHoods({ reopen: true });
+    syncHoods();
   } catch {
     // Same reason: without a box the område in the URL would be dropped silently,
     // so the outage costs the counts and the browsing list, not the active filter.
     box.replaceChildren(tEl("p", "hint", "hoodsLoadFailed"));
     for (const name of wantedKommuner) box.append(kommuneBox(name, null, true));
     for (const name of wanted) box.append(hoodBox(name, null, true));
-    // The chips above are the only thing still saying what the filter holds
-    // when the folds could not be built.
-    renderHoodChips();
     // The form rows are static, so the filter itself survives the outage —
     // only the counts go quiet.
   }
@@ -8086,6 +8087,9 @@ function openSavedSheet() {
   sheetHome = null;
   sheetKey = SAVED;
   $("#sheetTitle").textContent = t("savedSearches");
+  // The name the dialog is announced by, and nothing the eye needs: the modal
+  // says "Gemte søgninger" again over the list at its foot.
+  $("#sheetTitle").classList.add("sr-only");
   $("#sheetIcon").replaceChildren(svgIcon("bookmark"));
   $("#sheetBack").hidden = true;
   // No footer: the modal carries its own Gem, and "Nulstil" here would read as
@@ -8233,9 +8237,6 @@ document.addEventListener("input", (event) => {
   for (const range of [rentRange, sqmRange]) {
     if (range.owns(event.target)) range.drag(event.target);
   }
-  // Same reason: the chip above the folds and the fold's own "3 / 13" are the
-  // feedback for the tick, and 250ms late they read as a lag in the checkbox.
-  if (event.target.name === "neighborhood" || event.target.name === "kommune") syncHoods();
   debounced();
 });
 
