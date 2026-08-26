@@ -36,6 +36,15 @@ import {
   updateManualListing,
 } from "../manual-listings";
 import { SAMTALE_DAILY_CAP, extractTurn, replyTurn, validateChatMessages } from "../samtale";
+import {
+  BODY_MAX,
+  listConversations,
+  listingThreadCounts,
+  readThread,
+  sendMessage,
+  startConversation,
+  unreadCount,
+} from "../messages";
 import { moderateCreated, moderateEdited } from "../moderate";
 import {
   dataVersion,
@@ -305,6 +314,9 @@ async function mePayload(user: AuthUser): Promise<unknown> {
     SELECT
       (SELECT count(*)::int FROM agents WHERE user_id = ${user.id}) AS agents,
       (SELECT count(*)::int FROM user_listings WHERE user_id = ${user.id}) AS listings`;
+  // The unread badge rides along here rather than on a route of its own: all
+  // six pages already call /api/me, so the header gets its number for free.
+  const unread = await unreadCount(user.id);
   return {
     user: {
       id: user.id,
@@ -316,7 +328,7 @@ async function mePayload(user: AuthUser): Promise<unknown> {
       // null when the welcome step was skipped; the browser then resolves the
       // language itself (see the head script in public/konto.html).
       lang: user.lang,
-      counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0 },
+      counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0, unread },
     },
   };
 }
@@ -1413,7 +1425,22 @@ async function handle(request: Request): Promise<Response> {
       lang = auth.lang;
 
       if (listing) {
-        return json({ listings: await listOwnListings(user.id) }, request, noStore);
+        // The thread count rides along so /konto?lejemaal=1 can put "3 beskeder"
+        // on the row without a second round trip per listing.
+        const [listings, threads] = await Promise.all([
+          listOwnListings(user.id),
+          listingThreadCounts(user.id),
+        ]);
+        return json(
+          {
+            listings: listings.map((l) => ({
+              ...(l as Record<string, unknown>),
+              threads: threads[String((l as { id?: unknown }).id ?? "")] ?? 0,
+            })),
+          },
+          request,
+          noStore,
+        );
       }
 
       // Create. The size gate comes before the body is touched.
@@ -1636,6 +1663,87 @@ async function handle(request: Request): Promise<Response> {
     // renew
     await renewListing(id);
     return json({ ok: true }, request, noStore);
+  }
+
+  /**
+   * Beskeder. Five routes, all behind requireUser, all noStore.
+   *
+   * Access is written into the WHERE of every statement in src/messages.ts —
+   * `owner_id = me OR tenant_id = me` — and never checked after a row is in
+   * hand. A thread id belonging to someone else answers 404, like a foreign
+   * listing id under /api/mine: a 403 would confirm the thread exists.
+   *
+   * Whether a lejemål can be written to at all is decided in ONE place,
+   * startConversation(); nothing here re-implements that gate.
+   */
+  if (url.pathname === "/api/beskeder" || url.pathname.startsWith("/api/beskeder/")) {
+    const listing = request.method === "GET" || request.method === "HEAD";
+    if (url.pathname === "/api/beskeder" && listing) {
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      return json({ conversations: await listConversations(auth.user.id) }, request, noStore);
+    }
+
+    // Start a thread, or write into the one that already exists.
+    if (url.pathname === "/api/beskeder") {
+      const guard = postGuard(request, origin, lang);
+      if (guard) return guard;
+      const auth = await requireUser(request, lang);
+      if (auth instanceof Response) return auth;
+      lang = auth.lang;
+
+      const body = await jsonBody(request);
+      const listingId = typeof body?.listingId === "string" ? body.listingId : "";
+      const text = typeof body?.body === "string" ? body.body : "";
+      if (!listingId) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
+
+      const started = await startConversation(listingId, auth.user.id, text, origin);
+      switch (started.kind) {
+        case "started":
+          return json({ id: started.id }, request, noStore, 201);
+        case "own":
+          return json({ error: t(lang, "msgOwnListing") }, request, noStore, 409);
+        case "cap":
+          return json({ error: t(lang, "msgThreadCap") }, request, noStore, 429);
+        case "empty":
+          return json({ error: t(lang, "msgEmpty") }, request, noStore, 422);
+        case "too_long":
+          return json({ error: t(lang, "msgTooLong", { n: String(BODY_MAX) }) }, request, noStore, 422);
+        default:
+          return json({ error: t(lang, "msgClosed") }, request, noStore, 409);
+      }
+    }
+
+    const id = decodeURIComponent(url.pathname.slice("/api/beskeder/".length));
+    if (!id || id.includes("/")) return json({ error: t(lang, "notFound") }, request, noStore, 404);
+
+    const auth = await requireUser(request, lang);
+    if (auth instanceof Response) return auth;
+    lang = auth.lang;
+
+    if (listing) {
+      // ?efter= is the poll: the same read with a tighter lower bound, so the
+      // usual answer is an empty array and a moved read stamp.
+      const after = url.searchParams.get("efter");
+      const thread = await readThread(id, auth.user.id, after && !Number.isNaN(Date.parse(after)) ? after : null);
+      if (!thread) return json({ error: t(lang, "notFound") }, request, noStore, 404);
+      return json(thread, request, noStore);
+    }
+
+    const guard = postGuard(request, origin, lang);
+    if (guard) return guard;
+    const body = await jsonBody(request);
+    const sent = await sendMessage(id, auth.user.id, typeof body?.body === "string" ? body.body : "", origin);
+    switch (sent.kind) {
+      case "sent":
+        return json({ message: sent.message }, request, noStore, 201);
+      case "empty":
+        return json({ error: t(lang, "msgEmpty") }, request, noStore, 422);
+      case "too_long":
+        return json({ error: t(lang, "msgTooLong", { n: String(BODY_MAX) }) }, request, noStore, 422);
+      default:
+        return json({ error: t(lang, "notFound") }, request, noStore, 404);
+    }
   }
 
   // Unsubscribe. Authenticated by the token alone and deliberately EXEMPT from
@@ -1985,7 +2093,11 @@ async function handle(request: Request): Promise<Response> {
 
   // Account and listing-creation shells. 404, not 500, while the pages are
   // still being built — the routes ship ahead of the HTML.
-  for (const page of ["konto", "opret", "privatliv", "grupper"]) {
+  // /beskeder is served to everyone, like /opret: the shell is public and the
+  // page itself bounces a logged-out visitor to /konto?login=1&next=. Gating
+  // the HTML would only move the same redirect one layer down and cost a
+  // session lookup on a static file.
+  for (const page of ["konto", "opret", "privatliv", "grupper", "beskeder"]) {
     if (url.pathname === `/${page}`) {
       const shell = await serveStatic(`/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;

@@ -215,6 +215,26 @@ const DA = {
   chipMoveIn: "indflytning senest {date}",
   chipQuality: "kun lejemål med pris, boligform og område",
 
+  // --- beskeder ---
+  // Svarene fra /api/beskeder. "Kan ikke skrives til" dækker fire ting med
+  // vilje: intet lejemål, ikke udgivet, skrabet fra Facebook, eller en udlejer
+  // der ikke har slået beskeder til. De er alle sammen "her kan du ikke skrive".
+  msgClosed: "Der kan ikke skrives til dette lejemål",
+  msgOwnListing: "Det er dit eget lejemål",
+  msgEmpty: "Skriv en besked først",
+  msgTooLong: "Beskeden må højst være på {n} tegn",
+  msgThreadCap: "Du har skrevet til mange nye lejemål i dag. Prøv igen i morgen",
+
+  // --- beskedmail ---
+  msgMailSubject: "Ny besked om {title}",
+  msgMailIntro: "{name} har skrevet til dig om {title}.",
+  msgMailCta: "Svar på boligher",
+  msgMailFooter:
+    "Du får denne mail, fordi nogen har skrevet til dig om et lejemål på boligher. Svar på siden — der sendes ikke en mail for hver besked, kun når en samtale har noget nyt, du ikke har set.",
+  /** Navnet mangler på en konto uden profilnavn; rollen er sandere end en tom streng. */
+  msgMailSomeone: "En bruger",
+  msgMailNoTitle: "dit lejemål",
+
 } as const;
 
 export type Key = keyof typeof DA;
@@ -375,6 +395,20 @@ const EN: Partial<Record<Key, string>> = {
   chipPeriodUnknown: "lease period not stated",
   chipMoveIn: "move in by {date}",
   chipQuality: "only listings with price, type of home and area",
+
+  msgClosed: "This listing cannot be messaged",
+  msgOwnListing: "That is your own listing",
+  msgEmpty: "Write a message first",
+  msgTooLong: "A message can be at most {n} characters",
+  msgThreadCap: "You have written to a lot of new listings today. Try again tomorrow",
+
+  msgMailSubject: "New message about {title}",
+  msgMailIntro: "{name} has written to you about {title}.",
+  msgMailCta: "Reply on boligher",
+  msgMailFooter:
+    "You are getting this email because someone wrote to you about a listing on boligher. Reply on the site — there is no email per message, only when a conversation has something new you have not seen.",
+  msgMailSomeone: "A user",
+  msgMailNoTitle: "your listing",
 
 };
 

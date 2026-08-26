@@ -33,7 +33,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen5">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
 <style>
   /* The gallery's chrome floats on a photograph, so it cannot take a palette
      colour: --glass is a surface that stays legible over whatever the landlord
@@ -597,6 +597,7 @@
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <div class="user-nav" id="userNav" popover>
     <a href="/opret">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto">Konto</a>
   </div>
 </header>
@@ -697,6 +698,8 @@ const T = {
     navPrices: "Prisudvikling",
     navCreate: "Opret lejemål",
     navAccount: "Konto",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
     navMenu: "Menu",
     skipToListing: "Spring til lejemålet",
     unitKr: "kr.",
@@ -849,6 +852,7 @@ const T = {
 
     /* --- vejen videre --- */
     ctaManualLede: "Udlejeren har lagt lejemålet op her på boligher.",
+    ctaMessageLandlord: "Skriv til udlejer",
     ctaEmailLandlord: "Skriv til udlejeren",
     ctaCallLandlord: "Ring til udlejeren",
     ctaNoContact: "Udlejeren har ikke oplyst en mail eller et telefonnummer.",
@@ -890,6 +894,8 @@ const T = {
     navPrices: "Price trend",
     navCreate: "Post a listing",
     navAccount: "Account",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
     navMenu: "Menu",
     skipToListing: "Skip to the listing",
     unitKr: "kr.",
@@ -1026,6 +1032,7 @@ const T = {
     shareFailed: "We could not copy the link",
 
     ctaManualLede: "The landlord posted this listing here on boligher.",
+    ctaMessageLandlord: "Message the landlord",
     ctaEmailLandlord: "Email the landlord",
     ctaCallLandlord: "Call the landlord",
     ctaNoContact: "The landlord gave no email or phone number.",
@@ -1090,6 +1097,7 @@ function paintChrome() {
   $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#navMessages [data-t]').textContent = t("navMessages");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
   $("#skip").textContent = t("skipToListing");
   $("#state").textContent = t("loadingListing");
@@ -1904,10 +1912,16 @@ function render(l) {
     cta.append(el("p", null, t("ctaManualLede")));
     const email = typeof l.contact_email === "string" && l.contact_email ? l.contact_email : null;
     const phone = typeof l.contact_phone === "string" && l.contact_phone ? l.contact_phone : null;
+    // First, so .cta a paints it filled and the other two fall to .cta a + a:
+    // one primary way in per card. It is a plain link — /beskeder owns the
+    // compose screen and the login wall, so this page stays a page that reads.
+    if (l.contactChat === true) {
+      action("chat", t("ctaMessageLandlord")).href = `/beskeder?nyt=${encodeURIComponent(l.id)}`;
+    }
     if (email) action("mail", t("ctaEmailLandlord")).href = `mailto:${email}`;
     // tel: wants digits and + only — spaces and dashes are for humans.
     if (phone) action("phone", t("ctaCallLandlord")).href = `tel:${phone.replace(/[^\d+]/g, "")}`;
-    if (!email && !phone) {
+    if (!email && !phone && l.contactChat !== true) {
       cta.append(el("p", null, t("ctaNoContact")));
     }
   } else {
