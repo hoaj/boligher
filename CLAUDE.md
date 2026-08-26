@@ -860,12 +860,36 @@ the old file lacks silently falls back to the body font.
 
 **The design system is drawn in `design/` and published as one canvas** —
 palette, type scale and radii, then buttons, fields, chips, cards and sheets,
-then the whole Opret lejemål flow down to tablet and mobil. It **documents**;
-it does not define. `tokens.css` and the component CSS in `public/index.html`
-stay the single source of truth, so a token that moves is copied INTO the
-boards, never read out of them — a board that has drifted is wrong by
-definition. `design/README.md` has the board table, the decisions the Opret
-flow fixed, and how to republish the canvas.
+then a page per feature designed so far. It **documents**; it does not define.
+`tokens.css` and the component CSS in `public/index.html` stay the single
+source of truth, so a token that moves is copied INTO the boards, never read
+out of them — a board that has drifted is wrong by definition.
+`design/README.md` has the board table, the decisions each flow fixed, and how
+to republish the canvas.
+
+**Design a screen before writing it, and design it in there.** Any request to
+design, redesign or mock up part of boligher is drawn as boards in `design/`
+and published to the ONE canvas at
+`https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071`, as a
+new PAGE in `canvas.json` — never as a new artifact, which is how the Opret
+flow ended up with two links to keep current. The repo folder is the source;
+the seeded `.html` is a build product and does not belong in git. Four things
+that cost an hour each to rediscover:
+
+- **Board stems are unique across the whole canvas**, not per page, and
+  `Main.dc.html` is taken by Fundament. Every page past the first prefixes its
+  boards with the feature (`Opret-`, `Gemte-`).
+- **`seed-canvas.mjs --extract` refuses the live page** — "no appifact-doc
+  state block" — although the block is right there. Read the artifact, parse
+  the JSON in `<script type="application/json" id="appifact-doc">` yourself,
+  and write `content.files` back out. Only needed when the canvas was edited in
+  the browser; otherwise `design/` already holds it.
+- **Republish to the same URL with `contract: "0.1.31"` and NO
+  `capabilities`** — the stored declaration is what keeps Save working, and
+  passing a fresh one can strip it for everyone.
+- **Draw the shipped screen beside the proposal.** `Gemte-idag` is there so the
+  argument for the redesign is visible rather than asserted; a proposal with
+  nothing to read it against is a mood board.
 
 ## Known and deliberately unfixed
 

@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .ic { flex: none; display: inline-flex; }
+    .crit { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
+    .iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: none; color: #666b64; cursor: pointer; }
+    .iconbtn.on { background: #eaf0eb; color: #2e6b4f; }
+    .row { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 12px 14px; border-top: 1px solid #e4e6e2; }
+    .row:first-child { border-top: 0; }
+    .rowtop { display: flex; align-items: center; gap: 6px; }
+    .name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; color: #1c1e1c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .now { padding: 0 7px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
+    .new { flex: none; align-self: center; padding: 2px 8px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
+
+  <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+
+    <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
+      <span class="ic" style="color: #2e6b4f;">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+      </span>
+      <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c;">Gemte s&#248;gninger</h2>
+      <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 40px; text-align: center;">
+      <span style="display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></span>
+      <p style="margin: 0; font-size: 15px; font-weight: 600; color: #1c1e1c;">Du har ingen gemte s&#248;gninger endnu.</p>
+      <p style="margin: 0; max-width: 330px; font-size: 13px; line-height: 1.45; color: #666b64;">Blokken nedenfor er den s&#248;gning du st&#229;r med lige nu. Gem den, s&#229; er den &#233;t klik v&#230;k n&#230;ste gang.</p>
+    </div>
+
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2;">
+      <div style="display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb;">
+        <div style="display: flex; align-items: baseline; gap: 8px;">
+          <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din s&#248;gning nu</span>
+          <span style="flex: none; font-size: 11px; font-weight: 600; color: #2e6b4f; font-variant-numeric: tabular-nums;">48 lejem&#229;l</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+          <span class="now">v&#230;relse</span>
+          <span class="now">N&#248;rrebro</span>
+          <span class="now">maks. 8.000 kr.</span>
+          <span class="now">6-12 mdr.</span>
+          <span class="now">M&#248;bleret</span>
+        </div>
+      </div>
+      <button style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><path d="M12 7v6"></path><path d="M9 10h6"></path></svg>
+        <span>Gem denne s&#248;gning</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
