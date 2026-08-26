@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHousingSwap, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isHousingSwap, isWantedAd, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -90,6 +90,32 @@ test("a housing swap is not a rental", () => {
   expect(isHousingSwap("", "Jeg tilbyder en 2 værelses lejlighed TIL BYTTE i KBH NV på 3.etage til 8000kr")).toBe(true);
   expect(isHousingSwap("", "🏡 BOLIGBYTTE – Kirke Såby 4060 → Roskilde")).toBe(true);
   expect(isHousingSwap("", "**ANDELSBOLIG I SKYDEBANEGADE (86 m²) – KUN BYTTE TIL 2 MINDRE**\nVi ønsker at bytte vores skønne andelslejlighed i Skydebanegade.")).toBe(true);
+});
+
+/**
+ * The wanted-ad gate, pinned on the post it was written for and on every false
+ * positive the corpus produced while it was being narrowed — each of the four
+ * below flipped a real listing off the site under an earlier draft.
+ */
+test("a request for a home is not an offer of one", () => {
+  const post =
+    "Vi er to piger, som er på udkig efter den helt rigtige lejlighed, hvor vi kan skabe et hyggeligt hjem sammen.";
+  expect(isWantedAd("2 piger søger vores kommende hjem", post)).toBe(true);
+  expect(isWantedAd("", "Jeg søger en lejlighed på Frederiksberg fra 1. oktober")).toBe(true);
+});
+
+test("an offer is not a request, however its first line reads", () => {
+  // The seeker is the READER, not the writer: word for word the shape of a
+  // request, and it is how an advert opens.
+  expect(isWantedAd("Værelse til leje på Østerbro", "Er du på udkig efter et centralt og hyggeligt værelse?")).toBe(false);
+  // A person stands between the verb and the dwelling — half the room offers
+  // in the corpus open this way.
+  expect(isWantedAd("2 roommates søges", "Vi søger to nye roommates til vores lejlighed i KBH K")).toBe(false);
+  expect(isWantedAd("Værelse på Nørrebro", "Jeg søger roomies til min lejlighed")).toBe(false);
+  // The dwelling is the writer's own, and the object is a person no list can
+  // enumerate. A home you have is one you are letting.
+  expect(isWantedAd("Værelse på 20 kvm", "Jeg søger en fremlejer til mit værelse")).toBe(false);
+  expect(isWantedAd("Værelse i Ørestad", "Da jeg flytter væk, søger jeg en, der kan overtage mit værelse")).toBe(false);
 });
 
 test("a clothes market in a kollektiv is not a swap", () => {

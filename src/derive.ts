@@ -175,6 +175,42 @@ export const isHousingSwap = (title: string, postText: string) =>
   SWAP_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
 
 /**
+ * A wanted-ad read as an offer. The model is told to classify on the subject of
+ * søger and not the verb — it is the prompt's first rule and the schema field's
+ * own description — and it still returns room_offer for a post whose every line
+ * is two people asking a stranger for a home. These posts carry an emoji facts
+ * block ("Husleje: op til 17.000", "Indflytning: 1. oktober", "Udlejes
+ * umøbleret") with the exact shape of an offer's, and the shape outvotes the
+ * prose. Two rewrites of the rule did not move it, so it is dropped at the scope
+ * gate for the same reason isHousingSwap is: the model will not be argued out.
+ *
+ * Three conditions, and each one is a false positive measured on the corpus
+ * rather than a guess. THE SEEKER MUST BE THE WRITER: position cannot decide it,
+ * because "er du på udkig efter et værelse?" is an advert addressing its reader
+ * and is word-for-word the same shape as a request. NO PERSON MAY STAND BETWEEN
+ * THE VERB AND THE DWELLING: "vi søger to nye roommates til vores lejlighed" is
+ * how half the room offers in the corpus open. AND THE DWELLING MUST NOT BE THE
+ * WRITER'S OWN: "jeg søger en fremlejer til mit værelse" and "søger jeg en, der
+ * kan overtage mit værelse" are offers whose seeker is first-person and whose
+ * object is a person the regex cannot name — but the room is already theirs, and
+ * a home you have is one you are letting, not looking for.
+ *
+ * Measured over 2525 posts: 304 match, 301 of them already classified wanted by
+ * the model, and the 3 in-scope flips are three copies of the one post this was
+ * written for. No listing that states a rent for a home it holds is touched.
+ *
+ * Subject region only, like the swap rule: a wanted-ad announces itself in its
+ * first breath, while an offer deep in an amenity list may well be looking for a
+ * sofa. The title alone would not do — this post's own title says "vores
+ * kommende hjem", which the possessive guard correctly declines to read.
+ */
+const WANTED_RE =
+  /\b(vi|jeg|vores|min|mit|mine)\b[^.!?\n]{0,40}?\b(søger|leder efter|på udkig efter)\b(?![^.!?\n]{0,30}\b(du|dig|pige|piger|dreng|drenge|fyr|fyre|roomie\w*|roommate\w*|lejer\w*|beboer\w*|bofælle\w*|person\w*|studerende|ven|veninde|kvinde|mand|folk|nogen)\b)[^.!?\n]{0,30}(?<!\b(mit|min|mine|vores|vort)\s)\b(lejlighed|bolig|værelse|hus|hjem|sted at bo)\b/;
+
+export const isWantedAd = (title: string, postText: string) =>
+  WANTED_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
+
+/**
  * Suburbs the model reads correctly into neighborhood_raw but does not map to
  * the closed list. Only towns whose kommune is unambiguous belong here.
  */
@@ -565,7 +601,8 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     listing.neighborhood !== null &&
     METRO.has(listing.neighborhood) &&
     !warnings.includes("home_not_yet_built") &&
-    !isHousingSwap(listing.title ?? "", postText)
+    !isHousingSwap(listing.title ?? "", postText) &&
+    !isWantedAd(listing.title ?? "", postText)
       ? 1
       : 0;
 
