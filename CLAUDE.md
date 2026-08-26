@@ -421,6 +421,68 @@ bump restarts the clock, and the card's "x dage siden", the newest sort and the
 prune all read the cluster's latest `posted_at` — see `isFresh()` and
 `last_posted_at` in `src/web/query.ts`.
 
+**A quarter of the corpus has been deleted on Facebook, and the check for it
+is one unauthenticated GET.** Measured 2026-08-26: 122 of the 494 lejemål the
+site was serving were gone — 12% within a day of posting, ~30% by the second
+week, spread evenly over all ten groups. `src/jobs/checklinks.ts` asks
+Facebook, and four things about it are load-bearing.
+
+**User-Agent is what Facebook sorts on, before anything else.** A Chrome string
+answers 400 and Wget answers 302 to the login wall, while `curl/8.7`, an empty
+UA and any unknown self-identifying bot are served the post rendered. We send
+`boligher.dk/1.0 (link checker; +https://boligher.dk)`. Deliberately NOT
+`facebookexternalhit`, which also works — that is Facebook's own crawler, and
+passing ourselves off as their infrastructure is untrue and the first UA worth
+blocking the day somebody looks.
+
+**The tell is `<title>`.** A live post's title is "<group name> | <excerpt>",
+or the group name alone when the post leads with a photo; a deleted one is the
+bare string "Facebook". Both answer 200, so the status code decides nothing.
+The body size corroborates (314 KB dead vs 338-342 KB live) but is not the
+test. Verified 122/122 against a second reading, a different UA and
+`web.facebook.com`, with 0 flips among 60 live re-checks.
+
+Two blind alleys, both tested: the `plugins/post.php` embed is blind to group
+posts and calls every one of them unavailable, and `Range:` is ignored — the
+title sits ~70 KB in, so an early-abort stream saves 3.5× and is not worth the
+code.
+
+**An unknown is never written down, and `deleted_at` is terminal.** 302, 429,
+5xx, a timeout and a bodyless 200 all read "unknown", the post keeps its place
+in the queue, and the next healthy cycle asks again — the same rule as
+`providerNeverAnswered()` in `runner.ts`. On top of that `shouldAbort()` throws
+away a whole run that saw no live post at all in 20+ readings: Facebook
+blocking the container looks *exactly* like every post having been deleted, and
+120 rows wrongly marked cannot be un-marked. A first "deleted" is also
+re-probed before it is believed.
+
+**A deleted copy must never take its live siblings down.** 41% of lejemål carry
+more than one post. `hasLiveCopy()` hides a listing only when EVERY copy is
+gone, and the LATERAL that picks the displayed copy orders
+`(deleted_at IS NOT NULL)` first, so the card links to the newest copy that
+still opens rather than the newest copy outright. Both are SQL, so no unit test
+reaches them: `scripts/copies.ts` builds the four clusters that matter in a
+local database and asserts what comes back out of `queryListings()`. Run it
+after touching `LISTING_SOURCE`.
+
+**Nothing is deleted, and the archive keeps counting.** `deleted_at` is a
+column on a row that keeps its text, its raw payload and its extraction.
+`hasLiveCopy()` sits inside `listingWhere`'s `currentOnly` branch beside
+`isFresh()`, so `priceSeries` — which deliberately reads none of the visibility
+gates — still counts the rent a since-deleted post asked. `last_posted_at`
+counts deleted copies too: a post that was taken down was still activity on the
+day it went up, and the card's "x dage siden", the newest sort and `isFresh()`
+must read one clock.
+
+The cadence is two bands, because deletion is front-loaded: posts under 3 days
+old are re-checked every 6 hours, the rest every 24, 120 per ingest cycle. That
+is ~1,490 probes a day against a capacity of 1,920 (16 cycles × 120) over ~875
+posts in visible clusters. Tune from the `[links]` line, which prints what each
+run found. It rides the ingest cron rather than taking its own — Railway's
+per-service cron config is the one thing here that has silently applied nothing
+— and it sits OUTSIDE the `dailyJobs` gate, or one batch a day would never
+drain the queue.
+
 **The rent and size readouts are `type="text"`, deliberately.** They print the
 grouped Danish figure ("8.500"), and `input[type=number]` refuses to hold a
 value with a separator in it — it blanks itself instead. `posOf()` reads them
@@ -743,6 +805,7 @@ bun run seed        # load data/posts-*.json into Postgres (no Apify call)
 bun run ingest      # the full cron job: fetch → dedupe → images → extract
 bun run extract     # extraction only, for pending rows
 bun run rederive    # recompute derived from stored extractions, no API calls
+bun run checklinks  # one batch: ask Facebook which linked posts still exist
 bun run notify      # agent digests + stale warnings — sends real mail via Resend
 bun run dev         # http://localhost:4173
 ```

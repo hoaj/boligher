@@ -5,6 +5,7 @@ import { assertBucketConfig, pruneStaleImages, purgeBlockedPosts, storePostImage
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
 import { collectUsage } from "../usage";
+import { checkLinks } from "./checklinks";
 import { runNotify } from "./notify";
 import {
   beginIngestRun,
@@ -374,6 +375,25 @@ async function main(runStarted: Date): Promise<void> {
     } catch (error) {
       console.error(`[prune] ${describe(error)}`);
     }
+  }
+
+  // Which of the posts we link to Facebook still serves. Deliberately OUTSIDE
+  // the daily gate: one batch of 120 a day would never drain a queue of ~875,
+  // and every cycle is what lets the young pool be re-checked every 6 hours.
+  // It rides the ingest cron rather than taking a schedule of its own, because
+  // Railway's per-service cron config is the one thing in this project that has
+  // silently applied nothing — and 16 cycles already spread the batches out
+  // better than a cron would. Isolated like the blocks above: a checker that
+  // cannot reach Facebook is no reason to fail a run that stored posts.
+  try {
+    const links = await checkLinks();
+    console.log(
+      `[links] ${links.probed} probed · ${links.deleted} deleted · ` +
+        `${links.live} live · ${links.unknown} unknown` +
+        (links.aborted ? " · ABORTED, nothing written" : ""),
+    );
+  } catch (error) {
+    console.error(`[links] ${describe(error)}`);
   }
 
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);

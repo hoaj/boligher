@@ -334,6 +334,26 @@ const isFresh = (alias: string) =>
        AND fp.posted_at >= current_date - ${FRESH_DAYS})`;
 
 /**
+ * A listing whose posts Facebook no longer serves. Deliberately the same shape
+ * as isFresh() and for the same reason: the question belongs to the cluster,
+ * not to the canonical post.
+ *
+ * "Any copy still live", never "the newest copy is live". 41% of listings carry
+ * more than one post, and an author who deletes one cross-post while leaving
+ * the other up still has a home to let — hiding the listing because its newest
+ * copy went would take a readable opslag off the site. The LATERAL that picks
+ * what the visitor reads prefers a live copy for the same reason, so the link
+ * on the card follows the copy that still opens.
+ *
+ * A landlord's own listing has no Facebook post to delete: nothing ever writes
+ * deleted_at on a manual row, so this passes it through untouched.
+ */
+const hasLiveCopy = (alias: string) =>
+  `EXISTS (SELECT 1 FROM posts dp
+     WHERE dp.listing_group = ${alias}.listing_group
+       AND dp.deleted_at IS NULL)`;
+
+/**
  * NULLS LAST rather than SQLite's `col IS NULL, col DESC` trick, and a
  * listing_group tiebreak so OFFSET paging can't repeat or skip a row when two
  * listings share a timestamp or a price.
@@ -374,17 +394,29 @@ const LISTING_SOURCE = `
     -- What the visitor reads is the *newest* copy: an edited repost overwrites
     -- what the older copies said, while the canonical id keeps naming the
     -- cluster so the URL and the extraction key stay stable.
+    --
+    -- Newest LIVE copy, though: the card's outbound link is the whole point of
+    -- the card, so a deleted newest copy steps aside for one that still opens
+    -- rather than sending the reader to "this content isn't available". It only
+    -- falls back to a deleted copy when every copy is deleted, and hasLiveCopy()
+    -- has already excluded that listing from the list.
     JOIN LATERAL (
       SELECT x.url, x.author_name, x.posted_at, x.listed_at, x.text
       FROM posts x WHERE x.listing_group = l.listing_group
-      ORDER BY x.posted_at DESC, x.legacy_id DESC LIMIT 1
+      ORDER BY (x.deleted_at IS NOT NULL), x.posted_at DESC, x.legacy_id DESC LIMIT 1
     ) p ON true
     LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
     LEFT JOIN LATERAL (
       -- The canonical post is one of the copies, so a zero here means its own
       -- listing_group has gone stale rather than that the listing has no post.
-      -- last_posted_at is the newest copy: the repost that restarted the clock.
-      SELECT GREATEST(count(*), 1)::int AS copies, max(x.posted_at) AS last_posted_at
+      -- last_posted_at is the newest copy: the repost that restarted the clock,
+      -- and it counts a since-deleted copy on purpose — a post that has been
+      -- taken down was still activity on the day it went up, and the card's
+      -- "x dage siden", the newest sort and isFresh() must all read one clock.
+      SELECT GREATEST(count(*), 1)::int AS copies, max(x.posted_at) AS last_posted_at,
+             -- Only the detail page reads this: the list has already dropped
+             -- every listing where it is zero.
+             count(*) FILTER (WHERE x.deleted_at IS NULL)::int AS live_copies
       FROM posts x WHERE x.listing_group = l.listing_group
     ) c ON true
     LEFT JOIN LATERAL (
@@ -415,6 +447,8 @@ interface ListingRow {
   last_posted_at: Date | string | null;
   text: string | null;
   copies: number | null;
+  /** Copies Facebook still serves. Zero means every copy has been deleted. */
+  live_copies: number | null;
   images: unknown;
 }
 
@@ -466,6 +500,12 @@ function listingWhere(
     // isFresh gets no toggle of its own: photos of a stale cluster are pruned
     // from the bucket after FRESH_DAYS, so there is nothing left to show.
     where.push(isFresh("l"));
+    // Third as-of-today gate, and it belongs here rather than beside in_scope
+    // for the same reason as the other two: a deleted opslag cannot be rented
+    // today, but the rent it asked is still what this home cost on the day it
+    // was posted. The price history is the archive of every post ever bought,
+    // and it keeps counting them.
+    where.push(hasLiveCopy("l"));
     if (!f.includeExpired) where.push(notExpired("l"));
   }
   if (options.excludeNotifiedFor) {
@@ -706,7 +746,8 @@ const NOT_HIDDEN =
  * split, and priceSeries deliberately reads none of this.
  */
 const VISIBLE_LISTING =
-  `l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")} AND ${NOT_HIDDEN}`;
+  `l.in_scope AND ${PUBLIC_GATE} AND ${notExpired("l")} AND ${isFresh("l")}` +
+  ` AND ${hasLiveCopy("l")} AND ${NOT_HIDDEN}`;
 
 export async function queryListings(
   f: Filters,
@@ -943,6 +984,11 @@ function shape(r: ListingRow) {
     // ages from, so a reposted room reads "2 dage siden", not its first outing.
     lastPostedAt: iso(r.last_posted_at) ?? iso(r.posted_at),
     copies: r.copies ?? 1,
+    // Every copy gone from Facebook. The list never carries a listing with
+    // this set — hasLiveCopy() drops it — so it exists for the detail page,
+    // which deliberately still opens on a bookmarked or mailed link and has to
+    // say what the reader would otherwise only discover by clicking through.
+    deleted: (r.live_copies ?? 1) === 0,
     // The card shows at most two lines; the detail page reads `text` in full.
     excerpt: String(r.text ?? "").replace(/\s+/g, " ").slice(0, 300),
     ...asObject(r.data),
@@ -1081,13 +1127,13 @@ export async function facets(): Promise<unknown> {
         (count(*) FILTER (WHERE l.in_scope))::int AS in_scope,
         -- in_scope still counts expired and stale rows, so it cannot be the
         -- denominator for the default view — that one hides both.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")}))::int AS visible,
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${hasLiveCopy("l")}))::int AS visible,
         -- Scoped to the same pool the visitor is looking at: unscoped these
         -- counted the whole table, and the sidebar said "106 opslag mangler
         -- størrelse" under a list of 77.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${hasLiveCopy("l")} AND l.rent_all_in IS NULL))::int AS unknown_rent,
         -- Matches what the size filter and the card actually read.
-        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
+        (count(*) FILTER (WHERE l.in_scope AND ${notExpired("l")} AND ${isFresh("l")} AND ${hasLiveCopy("l")} AND ${DISPLAYED_SQM} IS NULL))::int AS unknown_sqm
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${PUBLIC_GATE} AND ${NOT_HIDDEN}`),
