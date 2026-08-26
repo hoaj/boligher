@@ -1,7 +1,7 @@
 import { generateObject } from "ai";
 import { newId, type AuthUser } from "./auth";
 import { sql } from "./db/pg";
-import { METRO, derive, isShouted, normalizeTitle, repairNeighborhood, repairRestrictions, type Derived, type Dwelling } from "./derive";
+import { METRO, derive, normalizeTitle, repairNeighborhood, repairRestrictions, titleFor, type Derived, type Dwelling } from "./derive";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
 import { describe } from "./runner";
 import { SCHEMA_VERSION, listingSchema, type ExtractedListing, type Neighborhood } from "./schema";
@@ -71,7 +71,8 @@ export interface ManualListing {
   data: ExtractedListing;
   /** posts.text — the free-text description the detail page prints. */
   description: string;
-  dwelling: Dwelling;
+  /** null = the landlord did not say — the same silence as an unread post. */
+  dwelling: Dwelling | null;
 }
 
 export type ValidationResult =
@@ -92,28 +93,39 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
       : null;
   if (!recordType) errors.record_type = "Vælg, om du udlejer et værelse eller en hel bolig";
 
-  const dwelling =
-    typeof payload.dwelling === "string" && DWELLINGS.has(payload.dwelling as Dwelling)
-      ? (payload.dwelling as Dwelling)
-      : null;
-  if (!dwelling) errors.dwelling = "Vælg en boligtype";
+  // The two hard requirements are record_type and a contact; everything below
+  // is optional, and a missing value means "not stated" — the same null/unknown
+  // a scraped post the model could not read carries. A PRESENT value still has
+  // to make sense, so the bounds and enum checks stay.
+  let dwelling: Dwelling | null = null;
+  if (payload.dwelling != null && payload.dwelling !== "") {
+    if (typeof payload.dwelling === "string" && DWELLINGS.has(payload.dwelling as Dwelling)) {
+      dwelling = payload.dwelling as Dwelling;
+    } else {
+      errors.dwelling = "Vælg en boligtype";
+    }
+  }
 
-  // METRO only: a neighborhood off the metro list derives in_scope=0 and the
-  // listing would be invisible — better to refuse than to publish into a void.
-  const neighborhood =
-    typeof payload.neighborhood === "string" && METRO.has(payload.neighborhood as Neighborhood)
-      ? (payload.neighborhood as Neighborhood)
-      : null;
-  if (!neighborhood) errors.neighborhood = "Vælg et område — boligher dækker Storkøbenhavn";
+  // METRO only when stated: a neighborhood off the metro list derives
+  // in_scope=0 and the listing would be invisible — better to refuse than to
+  // publish into a void. An unstated one is fine: the listing is in the
+  // UNFILTERED list and the text search, but the place filter has no
+  // "Ikke oplyst" tick, so no neighborhood= selection can reach it. Its own
+  // tjekliste names the cost before publishing.
+  let neighborhood: Neighborhood | null = null;
+  if (payload.neighborhood != null && payload.neighborhood !== "") {
+    if (typeof payload.neighborhood === "string" && METRO.has(payload.neighborhood as Neighborhood)) {
+      neighborhood = payload.neighborhood as Neighborhood;
+    } else {
+      errors.neighborhood = "Vælg et område — boligher dækker Storkøbenhavn";
+    }
+  }
 
   const neighborhoodRaw = asString(payload.neighborhood_raw)?.slice(0, 120) ?? null;
 
-  const sqm = (key: "room_sqm" | "home_sqm", required: boolean, message: string): number | null => {
+  const sqm = (key: "room_sqm" | "home_sqm"): number | null => {
     const value = payload[key];
-    if (value == null || value === "") {
-      if (required) errors[key] = message;
-      return null;
-    }
+    if (value == null || value === "") return null;
     const n = asNumber(value);
     if (n === null || n <= 0 || n > SQM_MAX) {
       errors[key] = "Det ligner ikke en størrelse i kvm";
@@ -121,25 +133,17 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     }
     return n;
   };
-  const roomSqm = sqm("room_sqm", recordType === "room_offer", "Angiv værelsets størrelse i kvm");
-  const homeSqm = sqm("home_sqm", recordType === "home_offer", "Angiv boligens størrelse i kvm");
+  const roomSqm = sqm("room_sqm");
+  const homeSqm = sqm("home_sqm");
 
-  // The landlord states the count; whole integers only — the schema's halves
-  // ("3,5 værelses") are an extraction reading, not a form option. The form
-  // only asks for a whole home, so a room offer stays null ("not stated").
-  let rooms: number | null = null;
-  if (recordType === "home_offer") {
-    const n = asNumber(payload.rooms);
-    if (n === null || !Number.isInteger(n) || n < 1 || n > 50) {
-      errors.rooms = "Angiv antal værelser";
+  let rentDkk: number | null = null;
+  if (payload.rent_dkk != null && payload.rent_dkk !== "") {
+    const n = asNumber(payload.rent_dkk);
+    if (n === null || n < RENT_MIN || n > RENT_MAX) {
+      errors.rent_dkk = "Angiv en månedlig husleje mellem 500 og 150.000 kr.";
     } else {
-      rooms = n;
+      rentDkk = n;
     }
-  }
-
-  const rentDkk = asNumber(payload.rent_dkk);
-  if (rentDkk === null || rentDkk < RENT_MIN || rentDkk > RENT_MAX) {
-    errors.rent_dkk = "Angiv en månedlig husleje mellem 500 og 150.000 kr.";
   }
 
   const extras: ExtractedListing["monthly_extras"] = [];
@@ -182,9 +186,15 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     return n;
   };
 
+  // The landlord states the count; whole integers only — the schema's halves
+  // ("3,5 værelses") are an extraction reading, not a form option. The form
+  // only asks for a whole home, so a room offer stays null ("not stated").
+  const rooms = recordType === "home_offer" ? optionalInt("rooms", 1, 50, "Angiv antal værelser") : null;
+
   // Måneder XOR kroner, both for depositum and forudbetalt leje. The kroner
   // form carries lejeloven's cap of three months' rent; the måneder select
-  // cannot exceed it by construction.
+  // cannot exceed it by construction. The relative cap needs a stated rent;
+  // without one, only the sign check in optionalDkk applies.
   const depositMonths = optionalInt("deposit_months", 1, 3, "Depositum kan højst være tre måneders husleje");
   const depositDkk = optionalDkk("deposit_dkk");
   if (depositMonths !== null && depositDkk !== null) {
@@ -201,16 +211,19 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     errors.prepaid_dkk = "Forudbetalt leje må højst være tre måneders husleje";
   }
 
+  // Null is "not stated" and derive() reads it as available now — same as a
+  // scraped post that names no move-in.
   const availableFrom = asString(payload.available_from);
-  if (!availableFrom || !isIsoDate(availableFrom)) {
+  if (availableFrom && !isIsoDate(availableFrom)) {
     errors.available_from = "Angiv en gyldig dato for, hvornår boligen er ledig";
   }
 
+  // Unstated stays "unknown"; a fixed term without an end date is not a value,
+  // so the date remains required for that one choice.
   const term =
     payload.tenancy_term === "open_ended" || payload.tenancy_term === "fixed_term"
       ? payload.tenancy_term
       : null;
-  if (!term) errors.tenancy_term = "Vælg en lejeperiode";
   let endDate: string | null = null;
   if (term === "fixed_term") {
     endDate = asString(payload.tenancy_end_date);
@@ -279,14 +292,14 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     errors.restrictions = "Vælg enten reglen eller det modsatte — ikke begge dele";
   }
 
-  // titleFor()'s own normalisation, so a title that validates here is one
-  // titleFor() keeps verbatim — the repair must never fire on validated
-  // landlord input. The 12-char floor also rules out its "unknown" trigger.
+  // titleFor()'s own normalisation, so a stated title that survives here is one
+  // titleFor() keeps verbatim. A missing, too-short or shouted title is not
+  // refused — titleFor() composes one from the facts below, exactly as it does
+  // for a scraped post whose model title is unusable. Only over-length is an
+  // error: a 200-char paste is a statement, and truncating it would be a guess.
   const title = normalizeTitle(typeof payload.title === "string" ? payload.title : "");
-  if (title.length < 12 || title.length > 70) {
-    errors.title = "Overskriften skal være på 12-70 tegn";
-  } else if (isShouted(title)) {
-    errors.title = "Skriv overskriften med små og store bogstaver — ikke KUN store";
+  if (title.length > 70) {
+    errors.title = "Overskriften må højst være 70 tegn";
   }
 
   const description = typeof payload.description === "string" ? payload.description.trim() : "";
@@ -308,13 +321,13 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
   // so no consumer ever meets a manual-only shape.
   const data = listingSchema.parse({
     record_type: recordType!,
-    neighborhood: neighborhood!,
+    neighborhood,
     neighborhood_raw: neighborhoodRaw,
     room_sqm: roomSqm,
     home_sqm: homeSqm,
     rooms,
     rent: {
-      dkk: rentDkk!,
+      dkk: rentDkk,
       period_total_dkk: null,
       couple_dkk: null,
       covers: recordType === "room_offer" ? "room" : "whole_home",
@@ -323,11 +336,11 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     deposit: depositMonths !== null || depositDkk !== null ? { dkk: depositDkk, months: depositMonths } : null,
     prepaid_rent_months: prepaidMonths,
     prepaid_rent_dkk: prepaidDkk,
-    available_from: availableFrom!,
+    available_from: availableFrom,
     application_deadline: null,
     // The landlord form asks for a minimum stay and an end date, never an upper
     // bound on the length: a fixed term with an end date already has one.
-    tenancy: { term: term!, min_stay_months: minStay, max_stay_months: null, end_date: endDate },
+    tenancy: { term: term ?? "unknown", min_stay_months: minStay, max_stay_months: null, end_date: endDate },
     seeking_gender: gender,
     age_range: null,
     restrictions,
@@ -341,7 +354,12 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
     warnings: [],
   } satisfies ExtractedListing);
 
-  return { ok: true, value: { data, description, dwelling: dwelling! } };
+  // Settled once, here: the same composer that repairs a scraped title writes
+  // one from the facts when the landlord stated none (or shouted). Downstream —
+  // spam check, edit prefill, derived.title — then all see a real headline.
+  data.title = titleFor(data, dwelling ?? "unknown");
+
+  return { ok: true, value: { data, description, dwelling } };
 }
 
 /**
@@ -352,9 +370,25 @@ export function validateManualPayload(payload: Record<string, unknown>): Validat
  */
 export function deriveManual(value: ManualListing): Derived {
   // No listedAt: a manual post is not a reshare — posted_at is now(), listed_at null.
-  const derived = derive(value.data, value.description, null);
-  derived.dwelling = value.dwelling;
+  // Today as listedAt, not null: the anchor is what turns a stated slutdato
+  // into a duration when no move-in date was given — with null, a fixed-term
+  // sublet ending 1. dec derived stay_min_months null and answered only the
+  // periodefilter's "Ikke oplyst" tick. A manual listing is listed the moment
+  // it is validated (create), and on edit the anchor moves with the edit,
+  // which shrinks the remaining duration honestly.
+  const derived = derive(value.data, value.description, new Date().toISOString().slice(0, 10));
+  // A blank boligtype select is the same silence as a post that never names its
+  // dwelling, so the text reading stands (usually "unknown"); a picked radio
+  // still beats the regexes.
+  if (value.dwelling) derived.dwelling = value.dwelling;
   derived.title = value.data.title;
+  // derive()'s scope gate exists to catch model misreadings of scraped prose: a
+  // null neighborhood there means "somewhere unstated, likely off-metro", and
+  // the swap/wanted regexes overrule a model that cannot be argued with. A
+  // manual row has neither problem — validation already refused an off-METRO
+  // place and a non-offer record_type, and a blank select is "not stated", the
+  // silence includeUnknown shows. Moderation, not derive, is this pipeline's gate.
+  derived.in_scope = 1;
   // Same reason as the two lines above. derive() verifies an open_ended claim
   // against the post text — 8 of 23 scraped rows had no wording behind it — but
   // here that text is an OPTIONAL beskrivelse, not the answer. Unchecked, the

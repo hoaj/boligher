@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .node { flex: 1; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 16px 18px; }
+    .node h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+    .arrow { flex: none; display: flex; align-items: center; color: #878d85; }
+  </style>
+</helmet>
+<div style="width: 1160px; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 32px; background: #f5f5f2; box-sizing: border-box">
+
+  <div>
+    <h1 style="margin: 0 0 6px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Opret lejemål — workflowet</h1>
+    <p class="note" style="max-width: 760px">Ét gennemløb, to veje ind. Ingen felter blokerer: kravene er erstattet af en synlig tjekliste over hvad der er vigtigt at have med — udgivelsen er altid mulig. Intet gemmes før udlejeren selv trykker Udgiv.</p>
+  </div>
+
+  <div style="display: flex; align-items: stretch; gap: 12px">
+    <div class="node" style="border-color: #2e6b4f">
+      <p class="cap" style="color: #2e6b4f; margin-bottom: 6px">1 · Fortæl</p>
+      <h3>Chatten åbner: "Hvad skal du have udlejet?"</h3>
+      <p class="note">Svaret er fritekst, et quick-svar — eller en færdig annonce sat ind. Knappen "Udfyld felterne selv" er altid den anden vej ind og tager chattens felter med sig.</p>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+    <div class="node">
+      <p class="cap" style="margin-bottom: 6px">2 · Forslag</p>
+      <h3>Felterne udfyldes som forslag</h3>
+      <p class="note">Modellen læser teksten samme vej som Facebook-opslagene. Hvert aflæst felt er markeret og kan rettes; et tomt felt forbliver bare tomt — "det siger opslaget ikke" er en lovlig værdi.</p>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+    <div class="node">
+      <p class="cap" style="margin-bottom: 6px">3 · Gennemse</p>
+      <h3>Tjeklisten — ikke en dørmand</h3>
+      <p class="note">"Vigtigt at have med" viser hvad der mangler og hvad det koster i synlighed — i okker, for det er en tilstand, ikke en fejl. Den blokerer aldrig.</p>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></div>
+    <div class="node">
+      <p class="cap" style="margin-bottom: 6px">4 · Udgiv</p>
+      <h3>Altid muligt</h3>
+      <p class="note">Udgiv-knappen er aldrig deaktiveret. Moderation og fotos kører som i dag, efter udgivelsen — opslaget kan altid rettes bagefter fra Konto.</p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+    <div style="background: #fbf3dd; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+      <p class="cap" style="color: #7a5c12; margin-bottom: 6px">Vigtige oplysninger</p>
+      <p class="note" style="color: #7a5c12">Husleje · område · boligform · størrelse · indflytningsdato · fotos · kontakt. Mangler én, siger tjeklisten hvorfor den er vigtig — fx "Opslag uden husleje bliver oftere sprunget over i listen" — aldrig "feltet er påkrævet".</p>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+      <p class="cap" style="margin-bottom: 6px">Farverne holder deres roller</p>
+      <p class="note">Grøn er handling (Udfyld for mig, Udgiv). Okker er tilstanden "her mangler noget vigtigt". Rød findes ikke på denne side — intet her er destruktivt, og en mangel er ikke en fejl.</p>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px">
+      <p class="cap" style="margin-bottom: 6px">Chat først, formularen bag én knap</p>
+      <p class="note">Chatten er indgangen; "Udfyld felterne selv" åbner formularen med alt det, chatten allerede har udfyldt, og "Tilbage til chatten" er vejen den anden vej. Ingen tilstand går tabt i skiftet — samme felter, samme opslag.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

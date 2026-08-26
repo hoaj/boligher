@@ -225,11 +225,27 @@
   /* ---------- layout ---------- */
 
   main {
-    max-width: 720px; margin: 0 auto;
+    max-width: 1240px; margin: 0 auto;
     padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 112px;
   }
+  /* The gate, the loading line and the receipt keep the old narrow measure. */
+  #gate, #done, .state { max-width: 720px; margin-inline: auto; }
   h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
-  .lede { margin: 0 0 20px; max-width: 62ch; font-size: 14px; color: var(--muted); }
+  .lede { margin: 0; max-width: 62ch; font-size: 14px; color: var(--muted); }
+
+  /* Two columns: the chat or the form on the left, the rail on the right.
+     340px in chat mode (the preview needs the width), 300px in form mode —
+     the boards' own measures. */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  body[data-mode="form"] .cols { grid-template-columns: minmax(0, 1fr) 300px; }
+  .colmain { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .headrow { display: flex; align-items: flex-start; gap: 16px; }
+  .headrow > div { flex: 1 1 auto; min-width: 0; }
+  #modeBtn { flex: none; }
+  #rail {
+    position: sticky; top: calc(var(--header-h) + 16px);
+    display: flex; flex-direction: column; gap: 14px;
+  }
 
   form { display: grid; gap: 14px; }
 
@@ -243,11 +259,9 @@
 
   fieldset {
     margin: 0;
-    /* showErrors() scrolls the offending fieldset to block:"start", and two
-       sticky bars stand there — the header and the trinlinje. Without this the
-       first error line lands underneath them. 66px is the trinlinje's own
-       height; the header measures itself into --header-h. */
-    scroll-margin-top: calc(var(--header-h) + 66px);
+    /* showErrors() scrolls the offending fieldset to block:"start", and the
+       sticky header stands there; the header measures itself into --header-h. */
+    scroll-margin-top: calc(var(--header-h) + 16px);
     padding: 8px 14px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -437,56 +451,10 @@
 
   .state { padding: 48px 16px; text-align: center; color: var(--muted); }
 
-  /* ---------- trinlinjen ---------- */
-
   .sr-only {
     position: absolute;
     width: 1px; height: 1px; margin: -1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-
-  /* Sticky under the header, because which of the four steps you are standing
-     in is the one thing a long form hides from you. */
-  .stepbar {
-    position: sticky; top: var(--header-h); z-index: 10;
-    display: flex; flex-direction: column; gap: 8px;
-    padding: 12px 0 10px;
-    background: var(--bg);
-  }
-  .stepbar .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .stepbar h2 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
-  .stepbar .count { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .segs { display: flex; gap: 5px; }
-  /* The bar is 4px tall; the button around it is the page's own chrome and may
-     come down to 32, so the target is 32 and the negative block margins hand
-     the extra 28 back to the row rather than to the band's height. */
-  .segs button {
-    flex: 1;
-    display: flex; align-items: center;
-    height: 32px; margin-block: -14px;
-    padding: 0; border: 0; background: none; cursor: pointer;
-  }
-  .segs button > span {
-    display: block; width: 100%; height: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--line);
-  }
-  .segs button[data-on] > span { background: var(--accent); }
-  /* A step holding a field that still needs an answer. Only the current step is
-     in the layout — every other one is [hidden] — so a per-field mark on step 3
-     is invisible while the reader stands on step 1. The count in the banner is
-     per-FORM, so the readout has to be too, or it says "3 felter mangler" over
-     a screen with no marks on it. The dot is on the segment rather than a
-     colour swap, because the bar's colour already means "how far you are". */
-  .segs button[data-todo] { position: relative; }
-  .segs button[data-todo]::after {
-    content: "";
-    position: absolute;
-    top: -6px; left: 50%;
-    width: 6px; height: 6px;
-    margin-left: -3px;
-    border-radius: 50%;
-    background: var(--danger);
   }
 
   .step { display: grid; gap: 14px; }
@@ -595,24 +563,27 @@
   .countrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .count { flex: none; min-width: 11ch; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  /* ---------- bundbjaelken ---------- */
+  /* ---------- udgiv ---------- */
 
-  .formfoot {
-    /* --kb is what the on-screen keyboard covers; without it this bar, and the
-       button that submits the form, sit behind the keyboard on a phone. */
-    position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 15;
+  /* One button, three hosts: the rail (chat mode), the foot card (form mode),
+     the sheet's foot (narrow, open). Moved, never cloned — the busy flag and
+     the submit listener must stay one node's. */
+  #pubBox { display: flex; flex-direction: column; gap: 8px; }
+  #pubBox .btn { min-height: 48px; font-size: 15px; font-weight: 600; }
+  .misline { margin: 0; font-size: 12px; line-height: 1.5; color: var(--warn); }
+  .misline:empty { display: none; }
+  #formFootCard {
+    display: flex;
+    padding: 14px 16px;
     background: var(--panel);
-    border-top: 1px solid var(--line);
-    box-shadow: var(--shadow);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
   }
-  .formfoot .inner {
-    display: flex; align-items: center; gap: 10px;
-    max-width: 720px; margin: 0 auto;
-    padding: 10px clamp(16px, 3vw, 24px);
-  }
+  #formFootCard #pubBox { flex: 1; flex-direction: row; align-items: center; gap: 14px; }
+  #formFootCard .misline { font-size: 13px; }
+  #sheetFoot #pubBox { flex: 1; }
+  /* .btn.pill survives for the receipt's actions. */
   .btn.pill { padding: 12px 20px; border-radius: var(--radius-pill); font-size: 15px; font-weight: 600; }
-  .btn.pill.grow { flex: 1 1 auto; }
 
   /* ---------- kvitteringen ---------- */
 
@@ -656,6 +627,385 @@
   .ractions .btn { justify-content: center; gap: 8px; }
   .receipt .info { text-align: left; }
   .ractions svg { width: 18px; height: 18px; }
+
+  /* ---------- chatten ---------- */
+
+  #chatWrap { display: flex; flex-direction: column; gap: 14px; }
+  #chatPanel {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  #chatLog { display: flex; flex-direction: column; gap: 10px; }
+  .bubble-ai, .bubble-me {
+    max-width: 82%;
+    padding: 10px 14px;
+    font-size: 14px; line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: break-word;
+  }
+  .bubble-ai {
+    align-self: flex-start;
+    border: 1px solid var(--line);
+    border-radius: 12px 12px 12px 4px;
+    background: var(--panel);
+  }
+  .bubble-ai.paste { border-style: dashed; color: var(--muted); }
+  .bubble-me {
+    align-self: flex-end;
+    border-radius: 12px 12px 4px 12px;
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  .quickrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 4px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .quick:hover { border-color: var(--accent); color: var(--accent); }
+  /* Not `.skip`: tokens.css uses that name for the skip-to-content link and
+     parks it at -9999px. */
+  .quick.quiet { border-color: var(--line); color: var(--muted); }
+  .quick svg { width: 17px; height: 17px; }
+  .chatfoot { display: flex; flex-direction: column; gap: 10px; }
+  .inputrow {
+    display: flex; align-items: center; gap: 9px;
+    min-height: 48px; padding: 4px 6px 4px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 24px;
+    background: var(--panel);
+  }
+  #chatText {
+    flex: 1;
+    /* The page's own textarea rule says 190px min; this one is a pill. */
+    min-height: 32px;
+    border: 0; background: none; color: var(--ink);
+    font: inherit;
+    /* 16px — the iOS zoom rule, as on every typed-into control on the site. */
+    font-size: 16px; line-height: 1.4;
+    resize: none; max-height: 120px; padding: 8px 0;
+    outline: none;
+  }
+  #chatSend {
+    flex: none;
+    display: flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px;
+    border: 0; border-radius: var(--radius-pill);
+    background: none; color: var(--accent); cursor: pointer;
+  }
+  #chatSend svg { width: 20px; height: 20px; }
+  #chatSend:hover { background: var(--accent-soft); }
+  #modeBtnM { display: none; width: 100%; min-height: 44px; }
+  .chat-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+  /* ---------- "Dit opslag"-strimlen og sheeten ---------- */
+
+  .strip {
+    display: none;
+    align-items: center; gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    font: inherit; font-size: 13px;
+    text-align: left; cursor: pointer;
+  }
+  .strip .tag {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft); color: var(--accent);
+    font-weight: 600; font-size: 11px;
+  }
+  .strip .sum {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .strip .miss {
+    flex: none; margin-left: auto;
+    font-size: 12px; color: var(--warn); font-weight: 600; white-space: nowrap;
+  }
+  .strip svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+
+  #sheet { position: fixed; inset: 0; z-index: 40; }
+  #sheet .scrim {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: 0; padding: 0;
+    background: rgba(20, 24, 21, 0.42);
+    cursor: pointer;
+  }
+  #sheet .panel {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column;
+    max-height: 88%;
+    background: var(--panel);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -6px 24px rgba(20, 24, 21, 0.18);
+  }
+  .grab {
+    flex: none;
+    width: 36px; height: 4px;
+    margin: 8px auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+  }
+  .sheethead { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
+  .sheethead h2 { flex: 1; margin: 0; font-size: var(--fs-sheet); font-weight: 600; letter-spacing: -0.01em; }
+  #sheetClose {
+    flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px;
+    border: 0; border-radius: var(--radius-pill);
+    background: var(--bg); color: var(--ink); cursor: pointer;
+  }
+  #sheetClose svg { width: 16px; height: 16px; }
+  #sheetBody { flex: 1; padding: 0 14px 14px; overflow: auto; }
+  #sheetBody #railContent { display: flex; flex-direction: column; gap: 14px; }
+  /* The sheet's own header already says "Dit opslag"; the rail legend only
+     repeats it while the preview is still the empty placeholder. */
+  #sheetBody .pv-part:has(#pvEmpty:not([hidden])) .rail-legend { display: none; }
+  #sheetFoot {
+    flex: none; display: flex;
+    padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+  }
+
+  /* ---------- tjeklisten ---------- */
+
+  #railContent { display: flex; flex-direction: column; gap: 14px; }
+  .rail-legend {
+    margin: 0;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .checkcard {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .checkcard .rail-legend { margin-bottom: 4px; }
+  .checkcount { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .checkbar {
+    height: 6px; border-radius: var(--radius-pill);
+    background: var(--line);
+    margin-bottom: 14px; overflow: hidden;
+  }
+  .checkbar > i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+  .checkchips { display: none; flex-wrap: wrap; gap: 6px; }
+  .checkchips span {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: 12px; color: var(--muted);
+  }
+  .checkchips span svg { width: 12px; height: 12px; color: var(--accent); }
+  .checkchips span[data-on] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .checkrows { display: flex; flex-direction: column; }
+  .checkrow { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .checkrow:last-child { border-bottom: 0; }
+  .checkrow .line { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+  .checkrow.miss .line { color: var(--warn); font-weight: 600; }
+  .checkrow .ring {
+    flex: none; width: 15px; height: 15px;
+    border-radius: 50%; border: 2px solid var(--warn);
+    box-sizing: border-box;
+  }
+  .checkrow svg { flex: none; width: 15px; height: 15px; color: var(--accent); }
+  .checkrow .val {
+    margin-left: auto;
+    font-size: 12px; font-weight: 400; color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .checkrow .why { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.45; color: var(--warn); }
+  /* A missing row is a button (the board's "Tilføj" jumps to the field);
+     only the UA chrome is reset — the row look is the class's. */
+  button.checkrow { display: block; width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+  button.checkrow .line .val { color: var(--warn); font-weight: 600; }
+  .checknote { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  /* The Manuel board's green pill: what the chat (or the model's reading of a
+     paste) filled into this section. */
+  .ai-note {
+    display: inline-flex; align-items: center; gap: 5px;
+    margin: 0; padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 11px; font-weight: 600; line-height: 1.6;
+    align-self: flex-start;
+  }
+  .ai-note svg { width: 10px; height: 10px; }
+  .ai-note[hidden] { display: none; }
+  #quickHost:empty { display: none; }
+  /* Chat mode's rail shows the chips, the boards' start state; the rows with
+     their why-lines belong to form mode and to the sheet. */
+  body[data-mode="chat"] #rail .checkchips { display: flex; }
+  body[data-mode="chat"] #rail .checkrows,
+  body[data-mode="chat"] #rail .checkbar { display: none; }
+  /* Form mode's rail is the checklist alone — the preview lives in the sheet. */
+  body[data-mode="form"] #rail .pv-part { display: none; }
+
+  /* ---------- previewet ---------- */
+
+  .pv-part { display: flex; flex-direction: column; gap: 14px; }
+  .pv-empty {
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 28px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    text-align: center;
+  }
+  .pv-empty svg { width: 28px; height: 28px; opacity: 0.5; }
+  .pv-empty p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .pv-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .pv-thumb {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    background: var(--accent-soft);
+    background-size: cover; background-position: center;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pv-thumb > button {
+    font: inherit; font-size: 13px; color: var(--muted);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    background: var(--panel); cursor: pointer;
+  }
+  .pv-thumb > button:hover { border-color: var(--accent); color: var(--accent); }
+  .pv-mark { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  /* On top of an unknown photograph, so its ground is its own, not a token's. */
+  .pv-kind {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: rgba(0, 0, 0, 0.55); color: #fff;
+    font-size: 12px;
+  }
+  .pv-src {
+    display: flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .pv-src svg { width: 12px; height: 12px; }
+  .pv-body { display: grid; gap: 4px; padding: 10px 13px 12px; }
+  .pv-title {
+    margin: 0;
+    font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* A title the page composed itself, not one the landlord wrote: a forslag. */
+  .pv-title.suggested, .pv-h2.suggested { color: var(--muted); font-style: italic; font-weight: 500; }
+  .pv-figs { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+  .pv-rent { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .pv-sqm { font-size: 13px; color: var(--muted); }
+  .pv-meta {
+    display: flex; align-items: baseline;
+    font-size: 12px; color: var(--faint);
+    white-space: nowrap; overflow: hidden;
+  }
+  .pv-meta .dot { flex: 1 0 14px; text-align: center; color: var(--line-strong); font-size: 16px; line-height: 1; }
+  .pv-meta .place { color: var(--muted); }
+  .pv-page {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .pv-h2 { margin: 0 0 4px; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+  .pv-sub { margin: 0; font-size: 13px; color: var(--faint); }
+  .kf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kf > div {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .kf svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--accent); }
+  .kf > div > span { min-width: 0; }
+  .kf i { display: block; font-size: 11px; line-height: 1.4; color: var(--faint); font-style: normal; }
+  .kf b {
+    display: block;
+    font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .kf b.unk { font-weight: 500; color: var(--faint); }
+  .pv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pv-chips span {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    font-size: 13px; line-height: 1.5;
+  }
+  .pv-chips svg { width: 14px; height: 14px; flex: none; color: var(--accent); }
+  .pv-chips span.mut svg { color: var(--muted); }
+  .pv-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .pv-cta p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+  .pv-cta .writepill {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 46px; padding: 0 18px;
+    border-radius: var(--radius-pill);
+    background: var(--accent); color: var(--panel);
+    font-size: 15px; font-weight: 600;
+  }
+  .pv-cta .writepill svg { width: 17px; height: 17px; }
+
+  /* ---------- under 861px ---------- */
+
+  @media (max-width: 860px) {
+    .cols { display: block; }
+    /* The rail's content is reached through the strip and the sheet; only the
+       Udgiv box stays in the flow (chat mode keeps it there, form mode has it
+       in the foot card). */
+    #rail { position: static; }
+    #rail #railContent { display: none; }
+    /* In chat mode the pinned footer's #modeBtnM is the way into the form;
+       in form mode that footer is hidden with the chat, so the headrow button
+       must stay — without it a phone had no way back to the chat at all. */
+    body[data-mode="chat"] .headrow #modeBtn { display: none; }
+    #modeBtnM { display: block; }
+    .strip { display: flex; }
+    /* The Mobil board's pinned footer: strip, input pill, the way into the
+       form — above the keyboard, which is what --kb measures. Sticky, not
+       fixed: with a short conversation it sits in the flow right under the
+       last bubble (fixed left a viewport of dead air on a tablet), and once
+       the log outgrows the screen it pins to the bottom edge exactly as the
+       board draws it. The negative margins let it span the panel's padding
+       so the top hairline runs edge to edge. */
+    body[data-mode="chat"] .chatfoot {
+      position: sticky; bottom: var(--kb, 0px); z-index: 15;
+      margin: 0 -18px -18px;
+      padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    /* Udgiv lives in the sheet's foot below 861px; the rail's copy would
+       otherwise float mid-page above the strip. */
+    body[data-mode="chat"] #rail #pubBox { display: none; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -706,14 +1056,52 @@
 </header>
 
 <main>
-  <h1 id="pageTitle"></h1>
-  <!-- The rule the whole form leans on: marking the optional half is only
-       readable if the unmarked half is stated once, up top. -->
-  <p class="lede" id="lede"></p>
-
   <div id="gate" hidden></div>
   <p class="state" id="state" data-t="loadingForm"></p>
   <div id="done" hidden></div>
+
+  <div class="cols" id="cols" hidden>
+    <div class="colmain">
+      <div class="headrow">
+        <div>
+          <h1 id="pageTitle"></h1>
+          <p class="lede" id="lede"></p>
+        </div>
+        <!-- The second way in, and the way back: one page, two modes over the
+             same fields. Hidden entirely in edit mode. -->
+        <button type="button" class="btn" id="modeBtn"></button>
+      </div>
+
+      <div id="chatWrap" hidden>
+        <div id="chatPanel">
+          <div id="chatLog" role="log" aria-live="polite"></div>
+          <!-- Quick replies live OUTSIDE the live region: buttons announced
+               as flat log text read as prose, then again on focus. -->
+          <div id="quickHost"></div>
+          <div class="chatfoot" id="chatFoot">
+            <button type="button" class="strip" id="strip" aria-haspopup="dialog">
+              <span class="tag" data-t="stripTag"></span>
+              <span class="sum" id="stripSum"></span>
+              <span class="miss" id="stripMiss"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="m6 15 6-6 6 6"/>
+              </svg>
+            </button>
+            <div class="inputrow">
+              <textarea id="chatText" rows="1" maxlength="10000"></textarea>
+              <button type="button" id="chatSend">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M4 12h15m0 0-5-5m5 5-5 5"/>
+                </svg>
+              </button>
+            </div>
+            <button type="button" class="btn" id="modeBtnM"></button>
+          </div>
+        </div>
+        <p class="chat-note" data-t="chatNote"></p>
+      </div>
 
   <!-- Every fieldset ships disabled: the page decides who may write in it only
        after /api/me has answered, and a form that greys out beats one that
@@ -722,41 +1110,11 @@
   <form id="opret" novalidate hidden>
     <p class="notice slim" id="formNotice" role="status" hidden></p>
 
-    <!-- Where you are, and the way back. The segments are buttons rather than
-         bars: going back must not cost a walk through Videre four times. -->
-    <div class="stepbar">
-      <div class="row">
-        <h2 id="stepTitle"></h2>
-        <span class="count" id="stepCount"></span>
-      </div>
-      <div class="segs" id="segs">
-        <button type="button" data-goto="1"><span></span></button>
-        <button type="button" data-goto="2"><span></span></button>
-        <button type="button" data-goto="3"><span></span></button>
-        <button type="button" data-goto="4"><span></span></button>
-      </div>
-    </div>
-
-    <!-- Every step stays in the DOM and is only [hidden]: that is what makes
-         "nothing is lost between steps" a property of the markup rather than a
-         thing the script has to remember. buildPayload() reads all four. -->
+    <!-- The four step-sections are all in the layout at once now — four
+         stacked cards, no trinlinje. buildPayload() reads them all, as it
+         always did. The chat writes into these same controls: the form is the
+         one source of truth, and the two modes only show and hide. -->
     <section class="step" data-step="1">
-      <!-- Fritekst først: en udlejer har som regel annoncen skrevet i forvejen.
-           Modellen læser den samme vej som opslagene fra Facebook og udfylder
-           felterne som et FORSLAG — hvert felt kan rettes, intet trin er
-           skjult, og intet gemmes, før udlejeren selv trykker Udgiv. Skjult i
-           rettetilstand: der er allerede et lejemål at rette i. -->
-      <fieldset id="paste" disabled>
-        <legend data-t="legendPaste"></legend>
-        <p class="hint" data-t="pasteHint"></p>
-        <label class="field">
-          <span class="sr-only" data-t="fieldPaste"></span>
-          <textarea id="pasteText" maxlength="10000" data-t-placeholder="pastePlaceholder"></textarea>
-        </label>
-        <button type="button" class="btn" id="pasteBtn" data-t="pasteRun"></button>
-        <p class="err" data-err="paste"></p>
-      </fieldset>
-
       <fieldset disabled>
         <legend data-t="legendWhat"></legend>
         <div class="tiles">
@@ -850,7 +1208,7 @@
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>
             </svg>
-          <select id="neighborhood" required>
+          <select id="neighborhood">
             <option value="" data-t="chooseArea"></option>
             <option>Indre By</option>
             <option>Christianshavn</option>
@@ -932,12 +1290,12 @@
       </div>
     </section>
 
-    <section class="step" data-step="2" hidden>
+    <section class="step" data-step="2">
       <fieldset disabled>
         <legend data-t="legendRent"></legend>
         <label class="field">
           <span data-t="fieldRent"></span>
-          <input type="number" id="rent" min="500" max="150000" inputmode="numeric" required>
+          <input type="number" id="rent" min="500" max="150000" inputmode="numeric">
         </label>
         <p class="hint" data-t="rentHint"></p>
         <p class="err" data-err="rent_dkk"></p>
@@ -1006,7 +1364,7 @@
       </fieldset>
     </section>
 
-    <section class="step" data-step="3" hidden>
+    <section class="step" data-step="3">
       <fieldset disabled>
         <legend data-t="legendPeriod"></legend>
         <label class="field">
@@ -1016,7 +1374,7 @@
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/>
             </svg>
-            <input type="date" id="availableFrom" required>
+            <input type="date" id="availableFrom">
           </span>
         </label>
         <p class="err" data-err="available_from"></p>
@@ -1043,7 +1401,11 @@
              length, and derive() computes the minimum from the two dates and
              discards anything typed here. A field whose answer is thrown away
              is a field that lies. -->
-        <label class="field" id="minStayField">
+        <!-- hidden from birth, like #endDateField: renderTerm() only ever
+             runs on a change or a prefill, so a fresh form would otherwise
+             show a box whose value buildPayload discards until Ubegrænset is
+             picked. -->
+        <label class="field" id="minStayField" hidden>
           <span data-t="fieldMinStay"></span>
           <input type="number" id="minStay" min="1" max="120" inputmode="numeric">
         </label>
@@ -1115,7 +1477,7 @@
       </fieldset>
     </section>
 
-    <section class="step" data-step="4" hidden>
+    <section class="step" data-step="4">
       <fieldset disabled>
         <legend data-t="legendPhotos"></legend>
         <div id="currentPhotosWrap" hidden>
@@ -1143,7 +1505,7 @@
         <legend data-t="theListing"></legend>
         <label class="field">
           <span data-t="fieldHeadline"></span>
-          <input type="text" id="title" maxlength="70" required data-t-placeholder="headlinePlaceholder">
+          <input type="text" id="title" maxlength="70" data-t-placeholder="headlinePlaceholder">
         </label>
         <p class="hint" data-t="headlineHint"></p>
         <p class="err" data-err="title"></p>
@@ -1189,19 +1551,107 @@
       </fieldset>
     </section>
 
-    <!-- Fixed rather than in flow: the primary action of a four-step form is
-         never allowed to be below the fold. It lives inside the <form>, so
-         form.hidden takes it away with the rest on the kvittering. -->
-    <div class="formfoot">
-      <div class="inner">
-        <a class="btn pill" id="cancelBtn" href="/"></a>
-        <button type="button" class="btn pill" id="backBtn" hidden></button>
-        <button type="button" class="btn pill primary grow" id="nextBtn"></button>
-        <button type="submit" class="btn pill primary grow" id="submitBtn" disabled hidden></button>
-      </div>
-    </div>
+    <!-- Form mode's Udgiv host: #pubBox is moved in here by applyMode(). -->
+    <div id="formFootCard"></div>
   </form>
+    </div>
+
+    <aside id="rail">
+      <div id="railContent">
+        <div class="pv-part" id="pvPart">
+          <p class="rail-legend" id="pvLegendList"></p>
+          <div class="pv-empty" id="pvEmpty">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+              <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+                    stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>
+              <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
+            </svg>
+            <p data-t="previewEmpty"></p>
+          </div>
+          <div class="pv-card" id="pvCard" hidden>
+            <div class="pv-thumb" id="pvThumb">
+              <button type="button" id="pvAddPhotos" data-t="previewAddPhotos"></button>
+              <span class="pv-mark">
+                <span class="pv-kind" id="pvKind" hidden></span>
+                <span class="pv-src">
+                  <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+                          stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+                    <circle cx="16" cy="17.6" r="3.2" fill="#ffffff"/>
+                  </svg>
+                </span>
+              </span>
+            </div>
+            <div class="pv-body">
+              <!-- Not a heading: the aside's outline ran h1 → h3 → h2, and
+                   the card title only mimics the list card's look. -->
+              <p class="pv-title" id="pvTitle"></p>
+              <div class="pv-figs">
+                <span class="pv-rent" id="pvRent"></span>
+                <span class="pv-sqm" id="pvSqm"></span>
+              </div>
+              <div class="pv-meta" id="pvMeta"></div>
+            </div>
+          </div>
+          <p class="rail-legend" id="pvLegendPage" data-t="pvLegendPage" hidden></p>
+          <div class="pv-page" id="pvPage" hidden>
+            <div>
+              <h2 class="pv-h2" id="pvH2"></h2>
+              <p class="pv-sub" id="pvSub"></p>
+            </div>
+            <div class="kf" id="pvTiles"></div>
+            <div class="pv-chips" id="pvChips"></div>
+            <div class="pv-cta">
+              <p data-t="previewCta"></p>
+              <span class="writepill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>
+                </svg><span data-t="previewWrite"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="checkcard">
+          <p class="rail-legend" data-t="checklistTitle"></p>
+          <p class="checkcount" id="checkCount"></p>
+          <div class="checkbar"><i id="checkBarFill"></i></div>
+          <div class="checkchips" id="checkChips"></div>
+          <div class="checkrows" id="checkRows"></div>
+          <p class="checknote" data-t="checklistContact"></p>
+        </div>
+      </div>
+
+      <div id="pubBox">
+        <button type="submit" form="opret" class="btn primary" id="submitBtn"></button>
+        <p class="misline" id="misline" role="status"></p>
+      </div>
+    </aside>
+  </div>
 </main>
+
+<!-- "Dit opslag" as a bottom sheet, under 861px: the strip opens it, Escape
+     and the scrim close it, and the rail's content is MOVED in and back out —
+     never cloned, so the live preview and the checklist stay one set of
+     nodes. -->
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <button type="button" class="scrim" id="sheetScrim"></button>
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="sheethead">
+      <h2 id="sheetTitle" data-t="stripTag"></h2>
+      <button type="button" id="sheetClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div id="sheetBody"></div>
+    <div id="sheetFoot"></div>
+  </div>
+</div>
 
 <script type="module">
 /**
@@ -1270,12 +1720,12 @@ const MAX_DESCRIPTION = 10000;
 
 const editId = new URLSearchParams(location.search).get("id");
 
-/* The four steps in order. STEP_KEYS is the one list the trinlinje, the step
-   title and the per-step validation all read, and data-step in the markup is
-   its index — a fifth step is a fifth entry plus a fifth <section>. */
-const STEP_KEYS = ["stepHome", "stepPrice", "stepTerms", "stepListing"];
-const NEXT_KEYS = ["nextToPrice", "nextToTerms", "nextToListing"];
-let step = 1;
+/* The two ways in: 'chat' (the default for a new lejemål) and 'form'. Edit
+   mode is form-only. The mode decides what SHOWS — the form's controls hold
+   the state in both, so switching loses nothing. */
+let mode = editId ? "form" : "chat";
+/** Whether the visitor has sent anything yet — it decides the placeholder. */
+let chatStarted = false;
 /** Kept from the accepted payload, because the receipt names what was sent. */
 let sentTitle = "";
 
@@ -1324,8 +1774,9 @@ const T = {
 
     /* --- siden --- */
     editTitle: "Rediger lejemål",
-    createLede: "Udlejer du et værelse eller en hel bolig i Storkøbenhavn? Dit lejemål kommer på listen sammen med de andre. Felter uden (valgfrit) skal udfyldes.",
-    editLede: "Ret dit lejemål og gem ændringerne. Felter uden (valgfrit) skal udfyldes.",
+    createLede: "Svar med dine egne ord — opslaget bygger sig selv, mens du svarer. Du kan springe alt over, og intet gemmes før du trykker Udgiv.",
+    formLede: "Udfyld felterne selv — intet er påkrævet, og intet gemmes før du trykker Udgiv.",
+    editLede: "Ret dit lejemål og gem ændringerne.",
     loadingForm: "Henter formularen…",
     loadingListing: "Henter lejemålet…",
     listingLoadFailed: "Vi kunne ikke hente lejemålet. Prøv igen.",
@@ -1336,34 +1787,53 @@ const T = {
     gateBody: "Lejemålet hører til din konto, så du kan rette, forny og deaktivere det.",
     loginWithMail: "Log ind med mail",
     fixFieldsBelow: "Ret de markerede felter.",
-    legendPaste: "Har du allerede skrevet din annonce?",
-    pasteHint: "Indsæt teksten, så udfylder vi felterne for dig. Du kan rette alt bagefter, og intet bliver udgivet, før du selv trykker Udgiv.",
-    fieldPaste: "Annoncetekst",
-    pastePlaceholder: "Indsæt din annoncetekst her…",
-    pasteRun: "Udfyld formularen ud fra teksten",
     pasteWorking: "Læser teksten…",
-    pasteEmpty: "Indsæt din annoncetekst først",
-    pasteMissingOne: "Vi udfyldte det, teksten svarede på. Ét felt mangler stadig — trinnet er markeret herover.",
-    pasteMissing: "Vi udfyldte det, teksten svarede på. {n} felter mangler stadig — trinnene er markeret herover.",
-    pasteComplete: "Alle felter er udfyldt. Gå formularen igennem, og ret det, vi har læst forkert.",
+
+    /* --- de to tilstande --- */
+    modeToForm: "Udfyld felterne selv",
+    modeToChat: "Tilbage til chatten",
+    chatNote: "Chatten spørger kun til de vigtige oplysninger, én ad gangen, og \"Spring over\" er altid et svar. Den finder aldrig på en værdi — et sprunget spørgsmål er \"Ikke oplyst\" på opslaget. Knappen øverst skifter til formularen med alt det, chatten allerede har udfyldt.",
+
+    /* --- chatten --- */
+    chatOpening: "Hej! Hvad skal du have udlejet — et værelse eller en hel bolig?",
+    chatPasteInvite: "Har du allerede skrevet en annonce? Sæt den ind her — så læser jeg den og udfylder felterne på én gang.",
+    chatPlaceholderFirst: "Skriv et svar — eller sæt din annonce ind …",
+    chatPlaceholder: "Skriv et svar …",
+    chatSendLabel: "Send",
+    skip: "Spring over",
+    qDwelling: "Hvilken boligform er der tale om? Boligform er et af de filtre, flest lejere sætter først.",
+    qArea: "Hvor ligger boligen? Lejere søger på område — skriv fx Nørrebro eller Valby.",
+    qSizeRoom: "Hvor stort er værelset i kvm? Størrelse er et af de tal, lejere filtrerer på.",
+    qSizeHome: "Hvor stor er boligen i kvm? Størrelse er et af de tal, lejere filtrerer på.",
+    qRent: "Hvad er den månedlige husleje i kroner? Opslag uden husleje bliver oftere sprunget over i listen.",
+    qMoveIn: "Hvornår kan man flytte ind? Skriv en dato — eller \"hurtigst muligt\".",
+    qTerm: "Hvor lang er lejeperioden? Det er en af de oplysninger flest lejere filtrerer på.",
+    qTermEnd: "Hvornår slutter lejeperioden? Skriv slutdatoen — fx 1. maj 2027.",
+    qPhotos: "Har du fotos af boligen? Opslag med fotos åbnes langt oftere — uden foto vises din tekst som et brev.",
+    qContactHas: "Hvordan skal lejere kontakte dig? Vi har sat {email} på fra din konto — skriv et telefonnummer, hvis det også skal med.",
+    qContactNone: "Hvordan skal lejere kontakte dig? Skriv en mail eller et telefonnummer — det er det ene, opslaget ikke kan undvære.",
+    chatKeepMail: "Behold mailen",
+    chatAddPhotos: "Tilføj fotos",
+    chatPhotosCount: "{n} fotos",
+    chatSet: "Sat på opslaget: {list}",
+    chatSetLong: "Fint — jeg har sat {list} på opslaget. Se \"Dit opslag\" — alt kan rettes.",
+    chatDone: "Det var de vigtige oplysninger. Tjek \"Dit opslag\", ret hvad du vil — og udgiv, når du er klar.",
+    chatDidntCatch: "Det læste jeg ikke som et svar — prøv igen, eller tryk \"Spring over\".",
 
     /* --- hvad udlejer du --- */
     legendWhat: "Hvad udlejer du?",
     typeRoom: "Et værelse",
     typeWholeHome: "En hel bolig",
-    errRecordType: "Vælg, om du udlejer et værelse eller en hel bolig",
 
     /* --- boligtype --- */
     legendDwelling: "Boligtype",
     dwellingShared: "Kollektiv",
     dwellingHall: "Kollegium",
-    errDwelling: "Vælg en boligtype",
 
     /* --- område --- */
     legendArea: "Område",
     chooseArea: "Vælg område",
     areaHint: "boligher dækker Storkøbenhavn.",
-    errArea: "Vælg et område i Storkøbenhavn",
     fieldStreet: "Gade/kvarter (valgfrit)",
     streetPlaceholder: "fx Jagtvej eller Islands Brygge Syd",
 
@@ -1372,10 +1842,8 @@ const T = {
     fieldRoomSqm: "Værelsets størrelse",
     fieldHomeSqm: "Boligens størrelse",
     fieldRooms: "Antal værelser",
-    errRoomSqmMissing: "Angiv værelsets størrelse i kvm",
-    errHomeSqmMissing: "Angiv boligens størrelse i kvm",
     errSqm: "Det ligner ikke en størrelse i kvm",
-    errRooms: "Angiv antal værelser",
+    errRooms: "Det ligner ikke et antal værelser",
 
     /* --- husleje --- */
     legendRent: "Husleje",
@@ -1410,12 +1878,9 @@ const T = {
     /* --- lejeperiode --- */
     legendPeriod: "Lejeperiode",
     fieldAvailableFrom: "Ledig fra",
-    errAvailableFrom: "Angiv den dato, boligen er ledig fra",
     termOpenEnded: "Ubegrænset",
     termFixed: "Tidsbegrænset",
-    errTerm: "Vælg en lejeperiode",
     fieldEndDate: "Slutdato",
-    errEndDate: "Angiv slutdatoen for lejeperioden",
     fieldMinStay: "Mindste lejetid i måneder (valgfrit)",
     errMinStay: "Det ligner ikke et antal måneder",
     errRulesClash: "Vælg enten reglen eller det modsatte, ikke begge dele",
@@ -1471,7 +1936,6 @@ const T = {
     fieldEmail: "Mail",
     fieldPhone: "Telefon",
     errNotAPhone: "Det ligner ikke et telefonnummer",
-    errContactMissing: "Angiv en mail eller et telefonnummer",
 
     /* --- kvittering --- */
     saveChanges: "Gem ændringer",
@@ -1481,22 +1945,60 @@ const T = {
     photosFailedWithReason: "Ændringerne er gemt, men vi kunne ikke uploade billederne: {reason}",
     photosFailed: "Ændringerne er gemt, men vi kunne ikke uploade billederne. Prøv igen.",
 
-    /* --- trinnene --- */
     skipToForm: "Spring til formularen",
-    stepHome: "Boligen",
-    stepPrice: "Pris",
-    stepTerms: "Vilkår",
-    /* Trin 4 hedder lejemålet og ikke opslaget: et opslag er den
-       Facebook-post, et lejemål kan komme fra — det her er lejemålet selv. */
-    stepListing: "Lejemålet",
-    stepOf: "Trin {n} af {total}",
-    stepAria: "Trin {n}: {name}",
-    back: "Tilbage",
-    cancel: "Fortryd",
-    nextToPrice: "Videre til pris",
-    nextToTerms: "Videre til vilkår",
-    nextToListing: "Videre til lejemålet",
-    publish: "Udgiv lejemålet",
+    /* Det godkendte design kalder udlejerens annonce "opslaget" på hele denne
+       side ("Dit opslag", "Udgiv opslag") — designet er kilden her. */
+    publish: "Udgiv opslag",
+
+    /* --- tjeklisten, strimlen og previewet --- */
+    checklistTitle: "Vigtigt at have med",
+    checkCountOf: "{n} af {total} — intet er et krav",
+    checklistContact: "Kontakt (mail eller telefon) er det ene, opslaget ikke kan undvære — uden den kan ingen svare dig.",
+    ckDwelling: "Boligform",
+    ckRent: "Husleje",
+    ckArea: "Område",
+    ckSize: "Størrelse",
+    ckMoveIn: "Indflytning",
+    ckPhotos: "Fotos",
+    ckTerm: "Lejeperiode",
+    whyDwelling: "Boligform er et af de filtre, flest lejere sætter først.",
+    whyRent: "Opslag uden husleje bliver oftere sprunget over i listen.",
+    whyArea: "Lejere søger på område — uden det bliver opslaget ikke fundet i områdefiltret.",
+    whySize: "Uden størrelse falder opslaget ud, når lejere filtrerer på kvm.",
+    whyMoveIn: "Lejere med en flyttedato filtrerer på indflytning.",
+    whyPhotos: "Opslag med fotos åbnes langt oftere. Uden foto vises din tekst som et brev.",
+    whyTerm: "Uden periode står opslaget kun under \"Ikke oplyst\"-tick'et i filtret.",
+    missingOne: "1 vigtig oplysning mangler — du kan udgive alligevel.",
+    missingMany: "{n} vigtige oplysninger mangler — du kan udgive alligevel.",
+    missingOneForm: "1 vigtig oplysning mangler — du kan udgive nu og tilføje den senere fra Konto.",
+    missingManyForm: "{n} vigtige oplysninger mangler — du kan udgive nu og tilføje dem senere fra Konto.",
+    ckAdd: "Tilføj",
+    aiNoteOne: "1 felt udfyldt fra chatten — tjek det",
+    aiNoteMany: "{n} felter udfyldt fra chatten — tjek dem",
+    stripTag: "Dit opslag",
+    stripMissingOne: "1 vigtig mangler",
+    stripMissingMany: "{n} vigtige mangler",
+    sheetCloseLabel: "Luk",
+    pvLegendYour: "Dit opslag",
+    pvLegendList: "I listen",
+    pvLegendPage: "På opslagssiden",
+    previewEmpty: "Opslaget bygger sig selv her, mens du svarer — som kortet i listen og som opslagssiden.",
+    previewAddPhotos: "+ Tilføj fotos",
+    kindRoom: "Værelse",
+    kindHome: "Hel bolig",
+    notStated: "Ikke oplyst",
+    previewToday: "i dag",
+    previewReady: "klar {date}",
+    sqmRoom: "{n} kvm værelse",
+    sqmPlain: "{n} kvm",
+    roomIn: "Værelse i {dw}",
+    untilDate: "Til {date}",
+    tileRooms: "Værelser",
+    tileDeposit: "Depositum",
+    contactOn: "Kontakt på {v}",
+    chipCprOk: "CPR mulig",
+    previewCta: "Udlejeren har lagt lejemålet op her på boligher.",
+    previewWrite: "Skriv til udlejeren",
     fieldsAreFilters: "Felterne her er de samme, som listen filtrerer efter. Det, du vælger, bliver til filtre, folk kan søge på. Vi laver ingenting om bagefter.",
     streetHint: "Lejemålet viser kvarteret, ikke din adresse.",
     rentHint: "Det beløb, lejeren betaler hver måned. Depositum tæller ikke med.",
@@ -1558,8 +2060,9 @@ const T = {
     listingNotFound: "The listing does not exist",
 
     editTitle: "Edit listing",
-    createLede: "Are you renting out a room or a whole home in greater Copenhagen? Your listing goes into the list alongside the others. Fields without (optional) must be filled in.",
-    editLede: "Change your listing and save. Fields without (optional) must be filled in.",
+    createLede: "Answer in your own words — the listing builds itself as you go. You can skip everything, and nothing is saved until you press Publish.",
+    formLede: "Fill in the fields yourself — nothing is required, and nothing is saved until you press Publish.",
+    editLede: "Change your listing and save.",
     loadingForm: "Loading the form…",
     loadingListing: "Loading the listing…",
     listingLoadFailed: "We could not load the listing. Try again.",
@@ -1570,31 +2073,48 @@ const T = {
     gateBody: "The listing belongs to your account, so you can edit, renew and deactivate it.",
     loginWithMail: "Log in with mail",
     fixFieldsBelow: "Fix the marked fields.",
-    legendPaste: "Already written your ad?",
-    pasteHint: "Paste the text and we fill the fields in for you. You can change everything afterwards, and nothing is published until you press Publish yourself.",
-    fieldPaste: "Ad text",
-    pastePlaceholder: "Paste your ad text here…",
-    pasteRun: "Fill in the form from the text",
     pasteWorking: "Reading the text…",
-    pasteEmpty: "Paste your ad text first",
-    pasteMissingOne: "We filled in what the text answered. One field is still missing — its step is marked above.",
-    pasteMissing: "We filled in what the text answered. {n} fields are still missing — their steps are marked above.",
-    pasteComplete: "Every field is filled in. Read the form through and fix anything we read wrong.",
+
+    modeToForm: "Fill in the fields yourself",
+    modeToChat: "Back to the chat",
+    chatNote: "The chat only asks about the important details, one at a time, and \"Skip\" is always an answer. It never makes a value up — a skipped question reads \"Not stated\" on the listing. The button at the top switches to the form with everything the chat has already filled in.",
+
+    chatOpening: "Hi! What are you renting out — a room or a whole home?",
+    chatPasteInvite: "Already written an ad? Paste it here — I will read it and fill in the fields in one go.",
+    chatPlaceholderFirst: "Write an answer — or paste your ad …",
+    chatPlaceholder: "Write an answer …",
+    chatSendLabel: "Send",
+    skip: "Skip",
+    qDwelling: "What type of home is it? Type of home is one of the first filters most tenants set.",
+    qArea: "Where is it? Tenants search by area — write e.g. Nørrebro or Valby.",
+    qSizeRoom: "How big is the room in sqm? Size is one of the figures tenants filter on.",
+    qSizeHome: "How big is the home in sqm? Size is one of the figures tenants filter on.",
+    qRent: "What is the monthly rent in kroner? Listings without a rent are skipped more often in the list.",
+    qMoveIn: "When can someone move in? Write a date — or \"as soon as possible\".",
+    qTerm: "How long is the rental period? It is one of the details most tenants filter on.",
+    qTermEnd: "When does the rental period end? Write the end date — e.g. 1 May 2027.",
+    qPhotos: "Do you have photos of the home? Listings with photos are opened far more often — without one your text shows as a letter.",
+    qContactHas: "How should tenants contact you? We put {email} on from your account — write a phone number if that should be on too.",
+    qContactNone: "How should tenants contact you? Write an email or a phone number — it is the one thing the listing cannot do without.",
+    chatKeepMail: "Keep the email",
+    chatAddPhotos: "Add photos",
+    chatPhotosCount: "{n} photos",
+    chatSet: "Put on the listing: {list}",
+    chatSetLong: "Great — I put {list} on the listing. See \"Your listing\" — everything can be changed.",
+    chatDone: "That was the important details. Check \"Your listing\", change what you like — and publish when you are ready.",
+    chatDidntCatch: "I could not read that as an answer — try again, or press \"Skip\".",
 
     legendWhat: "What are you renting out?",
     typeRoom: "A room",
     typeWholeHome: "A whole home",
-    errRecordType: "Choose whether you are renting out a room or a whole home",
 
     legendDwelling: "Type of home",
     dwellingShared: "Shared flat",
     dwellingHall: "Hall of residence",
-    errDwelling: "Choose a type of home",
 
     legendArea: "Area",
     chooseArea: "Choose an area",
     areaHint: "boligher covers greater Copenhagen.",
-    errArea: "Choose an area in greater Copenhagen",
     fieldStreet: "Street/neighbourhood (optional)",
     streetPlaceholder: "e.g. Jagtvej or Islands Brygge Syd",
 
@@ -1602,10 +2122,8 @@ const T = {
     fieldRoomSqm: "Room size",
     fieldHomeSqm: "Home size",
     fieldRooms: "Number of rooms",
-    errRoomSqmMissing: "Enter the size of the room in sqm",
-    errHomeSqmMissing: "Enter the size of the home in sqm",
     errSqm: "That does not look like a size in sqm",
-    errRooms: "Enter the number of rooms",
+    errRooms: "That does not look like a number of rooms",
 
     legendRent: "Rent",
     fieldRent: "Monthly rent (kr.)",
@@ -1637,12 +2155,9 @@ const T = {
 
     legendPeriod: "Rental period",
     fieldAvailableFrom: "Available from",
-    errAvailableFrom: "Enter the date the home is available from",
     termOpenEnded: "Open-ended",
     termFixed: "Fixed term",
-    errTerm: "Choose a rental period",
     fieldEndDate: "End date",
-    errEndDate: "Enter the date the rental period ends",
     fieldMinStay: "Shortest stay in months (optional)",
     errMinStay: "That does not look like a number of months",
     errRulesClash: "Choose either the rule or its opposite, not both",
@@ -1691,7 +2206,6 @@ const T = {
     fieldEmail: "Email",
     fieldPhone: "Phone",
     errNotAPhone: "That does not look like a phone number",
-    errContactMissing: "Enter an email address or a phone number",
 
     saveChanges: "Save changes",
     doneLiveTitle: "Your listing is online.",
@@ -1701,18 +2215,56 @@ const T = {
     photosFailed: "The changes are saved, but we could not upload the photos. Try again.",
 
     skipToForm: "Skip to the form",
-    stepHome: "The home",
-    stepPrice: "Price",
-    stepTerms: "Terms",
-    stepListing: "The listing",
-    stepOf: "Step {n} of {total}",
-    stepAria: "Step {n}: {name}",
-    back: "Back",
-    cancel: "Cancel",
-    nextToPrice: "Continue to price",
-    nextToTerms: "Continue to terms",
-    nextToListing: "Continue to the listing",
     publish: "Publish the listing",
+
+    checklistTitle: "Important to include",
+    checkCountOf: "{n} of {total} — nothing is required",
+    checklistContact: "Contact (email or phone) is the one thing the listing cannot do without — without it nobody can answer you.",
+    ckDwelling: "Type of home",
+    ckRent: "Rent",
+    ckArea: "Area",
+    ckSize: "Size",
+    ckMoveIn: "Move-in",
+    ckPhotos: "Photos",
+    ckTerm: "Rental period",
+    whyDwelling: "Type of home is one of the first filters most tenants set.",
+    whyRent: "Listings without a rent are skipped more often in the list.",
+    whyArea: "Tenants search by area — without it the listing is not found in the area filter.",
+    whySize: "Without a size the listing drops out when tenants filter on sqm.",
+    whyMoveIn: "Tenants with a moving date filter on move-in.",
+    whyPhotos: "Listings with photos are opened far more often. Without one your text shows as a letter.",
+    whyTerm: "Without a period the listing only sits under the filter's \"Not stated\" tick.",
+    missingOne: "1 important detail is missing — you can publish anyway.",
+    missingMany: "{n} important details are missing — you can publish anyway.",
+    missingOneForm: "1 important detail is missing — you can publish now and add it later from Account.",
+    missingManyForm: "{n} important details are missing — you can publish now and add them later from Account.",
+    ckAdd: "Add",
+    aiNoteOne: "1 field filled from the chat — check it",
+    aiNoteMany: "{n} fields filled from the chat — check them",
+    stripTag: "Your listing",
+    stripMissingOne: "1 important missing",
+    stripMissingMany: "{n} important missing",
+    sheetCloseLabel: "Close",
+    pvLegendYour: "Your listing",
+    pvLegendList: "In the list",
+    pvLegendPage: "On the listing page",
+    previewEmpty: "The listing builds itself here while you answer — as the card in the list and as the listing page.",
+    previewAddPhotos: "+ Add photos",
+    kindRoom: "Room",
+    kindHome: "Whole home",
+    notStated: "Not stated",
+    previewToday: "today",
+    previewReady: "ready {date}",
+    sqmRoom: "{n} sqm room",
+    sqmPlain: "{n} sqm",
+    roomIn: "Room in {dw}",
+    untilDate: "Until {date}",
+    tileRooms: "Rooms",
+    tileDeposit: "Deposit",
+    contactOn: "Contact via {v}",
+    chipCprOk: "CPR possible",
+    previewCta: "The landlord posted this listing here on boligher.",
+    previewWrite: "Write to the landlord",
     fieldsAreFilters: "These fields are the ones the list filters by. What you choose becomes filters people can search on. We change nothing afterwards.",
     streetHint: "The listing shows the neighbourhood, not your address.",
     rentHint: "What the tenant pays every month. The deposit does not count.",
@@ -1792,18 +2344,23 @@ function paintChrome() {
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
   $("#pageTitle").textContent = t(editId ? "editTitle" : "navCreate");
-  $("#lede").textContent = t(editId ? "editLede" : "createLede");
+  $("#lede").textContent = t(editId ? "editLede" : mode === "chat" ? "createLede" : "formLede");
   $("#submitBtn").textContent = t(editId ? "saveChanges" : "publish");
-  $("#cancelBtn").href = editId ? "/konto" : "/";
-  $("#paste").hidden = Boolean(editId);
+  $("#modeBtn").textContent = t(mode === "chat" ? "modeToForm" : "modeToChat");
+  $("#modeBtnM").textContent = t("modeToForm");
+  $("#chatSend").setAttribute("aria-label", t("chatSendLabel"));
+  $("#sheetClose").setAttribute("aria-label", t("sheetCloseLabel"));
+  $("#sheetScrim").setAttribute("aria-label", t("sheetCloseLabel"));
+  $("#chatText").placeholder = t(chatStarted ? "chatPlaceholder" : "chatPlaceholderFirst");
+  $("#chatText").setAttribute("aria-label", t(chatStarted ? "chatPlaceholder" : "chatPlaceholderFirst"));
   $("#photosHint").textContent = t("photosHint", { n: MAX_PHOTOS });
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-cap]")) node.textContent = cap(t(node.dataset.tCap));
   for (const node of document.querySelectorAll("[data-t-placeholder]")) node.placeholder = t(node.dataset.tPlaceholder);
-  // Both are built rather than declared, so a language change has to repaint
-  // them too; hoisted declarations, so this call may stand above them.
-  renderStepChrome();
+  // Built rather than declared, so a language change has to repaint them too;
+  // hoisted declarations, so these calls may stand above them.
   renderDescCount();
+  renderAll();
 }
 
 /* Sproget ligger på KONTOEN, ikke i localStorage som temaet; localStorage er
@@ -1817,7 +2374,8 @@ function setLang(lang) {
   buildFormats();
   paintChrome();
 }
-paintChrome();
+// The first paint happens further down, once every helper the render pass
+// leans on has been declared — the module runs synchronously either way.
 
 const form = $("#opret");
 const stateEl = $("#state");
@@ -1861,8 +2419,6 @@ function setFormEnabled(on) {
 
 function clearErrors() {
   for (const slot of document.querySelectorAll(".err")) slot.textContent = "";
-  // The segment dots are painted from the same errors, so they go with them.
-  for (const seg of document.querySelectorAll("#segs button")) seg.removeAttribute("data-todo");
   const banner = $("#formNotice");
   banner.hidden = true;
   banner.textContent = "";
@@ -1882,86 +2438,10 @@ function topNotice(message) {
 /** The server's 422 map and the client's own checks share these slots. */
 function showErrors(errors) {
   const unplaced = placeErrors(errors);
-  const first = [...document.querySelectorAll(".err")].find((slot) => slot.textContent);
-  // A 422 can name a field two steps back, and a message under a field nobody
-  // can see is not an error message — it is a dead end. Jump first, scroll
-  // after, or the scroll would target a [hidden] section.
-  const target = Number(first?.closest(".step")?.dataset.step);
-  if (target && target !== step) goTo(target, false);
   topNotice(unplaced.length ? unplaced.join(" ") : t("fixFieldsBelow"));
+  const first = [...document.querySelectorAll(".err")].find((slot) => slot.textContent);
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   first?.closest("fieldset")?.scrollIntoView({ block: "start", behavior: smooth });
-}
-
-/* ---------- trinnene ---------- */
-
-/**
- * The fourteen fieldsets are grouped into four steps, and a step is the whole
- * unit of validation: Videre runs the same buildPayload() the submit runs and
- * keeps only the errors whose slot sits in the step on screen. Nothing is ever
- * removed from the DOM — a step is [hidden] and no more — so every value
- * survives a walk back and forth, and the payload is built from all four
- * whichever one the reader is standing in.
- */
-function goTo(n, scroll = true) {
-  step = Math.min(Math.max(1, n), STEP_KEYS.length);
-  for (const section of document.querySelectorAll(".step")) {
-    section.hidden = Number(section.dataset.step) !== step;
-  }
-  renderStepChrome();
-  if (scroll) {
-    window.scrollTo({
-      top: 0,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
-  }
-}
-
-function renderStepChrome() {
-  const total = STEP_KEYS.length;
-  const last = step === total;
-  $("#stepTitle").textContent = t(STEP_KEYS[step - 1]);
-  $("#stepCount").textContent = t("stepOf", { n: step, total });
-  for (const seg of document.querySelectorAll("#segs button")) {
-    const n = Number(seg.dataset.goto);
-    seg.toggleAttribute("data-on", n <= step);
-    // Rule 2: a bar is not a word, so the word is the accessible name.
-    seg.setAttribute("aria-label", t("stepAria", { n, name: t(STEP_KEYS[n - 1]) }));
-    if (n === step) seg.setAttribute("aria-current", "step");
-    else seg.removeAttribute("aria-current");
-  }
-  $("#cancelBtn").hidden = step !== 1;
-  $("#cancelBtn").textContent = t("cancel");
-  $("#backBtn").hidden = step === 1;
-  $("#backBtn").textContent = t("back");
-  $("#nextBtn").hidden = last;
-  $("#nextBtn").textContent = last ? "" : t(NEXT_KEYS[step - 1]);
-  $("#submitBtn").hidden = !last;
-}
-
-/** Only the errors the reader can currently see; the rest are not yet due. */
-function stepErrors(all, n) {
-  const out = {};
-  for (const [key, message] of Object.entries(all)) {
-    if (Number(fieldErr(key)?.closest(".step")?.dataset.step) === n) out[key] = message;
-  }
-  return out;
-}
-
-function tryGoTo(target) {
-  if (target === step) return;
-  // Backwards is always free; forwards has to clear every step it skips over,
-  // so a tap on segment four from segment one cannot smuggle an empty step two
-  // past the validation.
-  for (let n = step; n < target; n++) {
-    const errors = stepErrors(buildPayload().errors, n);
-    if (Object.keys(errors).length) {
-      showErrors(errors);
-      return;
-    }
-  }
-  clearErrors();
-  goTo(target);
 }
 
 /* ---------- conditional fields ---------- */
@@ -2107,6 +2587,9 @@ photoInput.addEventListener("change", () => {
   // and the same caps are enforced again server-side.
   const reject = (message) => {
     slot.textContent = message;
+    // The slot lives in the form, which chat mode hides — a rejected pick
+    // from the chat's "Tilføj fotos" must answer where the eye is.
+    if (mode === "chat") aiSay(message);
     photoInput.value = "";
   };
   if (files.length > MAX_PHOTOS) return reject(t("tooManyImages", { n: MAX_PHOTOS }));
@@ -2126,9 +2609,15 @@ $("#clearPhotos").addEventListener("click", () => {
   renderPreviews();
 });
 
+/** Edit mode's existing photos, and what the tjekliste and preview read of them. */
+let currentPhotoCount = 0;
+let currentPhotoThumb = "";
+
 function renderCurrentPhotos(images) {
   const list = (Array.isArray(images) ? images : []).filter((image) => image && image.hash);
   if (!list.length) return;
+  currentPhotoCount = list.length;
+  currentPhotoThumb = `/img/${encodeURIComponent(list[0].thumb || list[0].hash)}`;
   const box = $("#currentPhotos");
   box.replaceChildren();
   for (const image of list) {
@@ -2156,27 +2645,25 @@ function buildPayload() {
   const errors = {};
   const payload = {};
 
+  // Nothing here is required client-side any more: the server's own rule is
+  // record_type plus one contact, and a missing value is an ochre STATE on the
+  // tjekliste, never a red error. Only a value that is PRESENT and unreadable
+  // still earns a format message.
   const recordType = radioValue("record_type");
-  if (!recordType) errors.record_type = t("errRecordType");
-  else payload.record_type = recordType;
+  if (recordType) payload.record_type = recordType;
 
   const dwelling = radioValue("dwelling");
-  if (!dwelling) errors.dwelling = t("errDwelling");
-  else payload.dwelling = dwelling;
+  if (dwelling) payload.dwelling = dwelling;
 
   const neighborhood = $("#neighborhood").value;
-  if (!neighborhood) errors.neighborhood = t("errArea");
-  else payload.neighborhood = neighborhood;
+  if (neighborhood) payload.neighborhood = neighborhood;
 
   const neighborhoodRaw = $("#neighborhoodRaw").value.trim();
   if (neighborhoodRaw) payload.neighborhood_raw = neighborhoodRaw;
 
-  const sqm = (input, required, requiredMessage, key) => {
+  const sqm = (input, key) => {
     const n = numOf(input);
-    if (n === null) {
-      if (required) errors[key] = requiredMessage;
-      return null;
-    }
+    if (n === null) return null;
     if (Number.isNaN(n) || n <= 0 || n > 2000) {
       errors[key] = t("errSqm");
       return null;
@@ -2184,22 +2671,27 @@ function buildPayload() {
     return n;
   };
   if (recordType !== "home_offer") {
-    payload.room_sqm = sqm($("#roomSqm"), recordType === "room_offer", t("errRoomSqmMissing"), "room_sqm");
+    payload.room_sqm = sqm($("#roomSqm"), "room_sqm");
   }
-  payload.home_sqm = sqm($("#homeSqm"), recordType === "home_offer", t("errHomeSqmMissing"), "home_sqm");
+  payload.home_sqm = sqm($("#homeSqm"), "home_sqm");
   if (recordType === "home_offer") {
     const rooms = numOf($("#rooms"));
-    if (rooms === null || Number.isNaN(rooms) || !Number.isInteger(rooms) || rooms < 1 || rooms > 50) {
-      errors.rooms = t("errRooms");
-    } else {
-      payload.rooms = rooms;
+    if (rooms !== null) {
+      if (Number.isNaN(rooms) || !Number.isInteger(rooms) || rooms < 1 || rooms > 50) {
+        errors.rooms = t("errRooms");
+      } else {
+        payload.rooms = rooms;
+      }
     }
   }
 
   const rent = numOf($("#rent"));
   const rentOk = rent !== null && !Number.isNaN(rent) && rent >= MIN_RENT && rent <= MAX_RENT;
-  if (!rentOk) errors.rent_dkk = t("errRent", { min: nf.format(MIN_RENT), max: nf.format(MAX_RENT) });
-  else payload.rent_dkk = rent;
+  if (rent !== null && !rentOk) {
+    errors.rent_dkk = t("errRent", { min: nf.format(MIN_RENT), max: nf.format(MAX_RENT) });
+  } else if (rentOk) {
+    payload.rent_dkk = rent;
+  }
 
   const extras = [];
   for (const row of extraRows()) {
@@ -2240,16 +2732,13 @@ function buildPayload() {
   payload.prepaid_dkk = prepaid.dkk;
 
   const availableFrom = $("#availableFrom").value;
-  if (!availableFrom) errors.available_from = t("errAvailableFrom");
-  else payload.available_from = availableFrom;
+  if (availableFrom) payload.available_from = availableFrom;
 
   const term = radioValue("tenancy_term");
-  if (!term) errors.tenancy_term = t("errTerm");
-  else payload.tenancy_term = term;
+  if (term) payload.tenancy_term = term;
   if (term === "fixed_term") {
     const endDate = $("#tenancyEnd").value;
-    if (!endDate) errors.tenancy_end_date = t("errEndDate");
-    else payload.tenancy_end_date = endDate;
+    if (endDate) payload.tenancy_end_date = endDate;
   }
 
   const minStay = radioValue("tenancy_term") === "open_ended" ? numOf($("#minStay")) : null;
@@ -2278,15 +2767,18 @@ function buildPayload() {
   if (clash) errors.restrictions = t("errRulesClash");
 
   // The exact normalisation the server applies, so a title that passes here
-  // passes there — and titleFor()'s repair can never fire on it.
+  // passes there — and titleFor()'s repair can never fire on it. An EMPTY
+  // title is no longer an error; a typed one still has to hold its shape.
   const title = $("#title").value.replace(/\s+/g, " ").trim().replace(/^[^\p{Letter}\p{Number}]+/u, "");
   const titleLetters = title.replace(/[^\p{Letter}]/gu, "");
-  if (title.length < 12 || title.length > 70) {
-    errors.title = t("errTitleLength");
-  } else if (titleLetters.length > 6 && titleLetters === titleLetters.toUpperCase()) {
-    errors.title = t("errTitleCaps");
-  } else {
-    payload.title = title;
+  if (title !== "") {
+    if (title.length < 12 || title.length > 70) {
+      errors.title = t("errTitleLength");
+    } else if (titleLetters.length > 6 && titleLetters === titleLetters.toUpperCase()) {
+      errors.title = t("errTitleCaps");
+    } else {
+      payload.title = title;
+    }
   }
 
   const description = $("#description").value.trim();
@@ -2299,7 +2791,8 @@ function buildPayload() {
   else if (email) payload.contact_email = email;
   if (phone && !/^\+?[\d\s\-()]{6,24}$/.test(phone)) errors.contact_phone = t("errNotAPhone");
   else if (phone) payload.contact_phone = phone;
-  if (!email && !phone) errors.contact = t("errContactMissing");
+  // Missing contact is the server's call (its 422 lands in data-err="contact");
+  // in chat mode the submit handler turns it into the kontakt question instead.
 
   return { payload, errors };
 }
@@ -2376,7 +2869,9 @@ function receiptAction(label, href, primary, glyph) {
  * and leaving the rest to guesswork.
  */
 function renderSuccess(status, id) {
+  if (!$("#sheet").hidden) closeSheet();
   form.hidden = true;
+  $("#cols").hidden = true;
   $("#gate").hidden = true;
   stateEl.hidden = true;
   $("#pageTitle").hidden = true;
@@ -2421,6 +2916,16 @@ function renderSuccess(status, id) {
 
 /* ---------- submit ---------- */
 
+/* Every error a submit can produce must land somewhere the eye is: the .err
+   slots and #formNotice live inside the form, which chat mode hides, and on a
+   phone the press happens inside the sheet — so errors first close the sheet
+   and leave chat mode, then paint. */
+function surfaceFormErrors(errors) {
+  if (!$("#sheet").hidden) closeSheet();
+  if (mode === "chat") applyMode("form");
+  showErrors(errors);
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   // Not `disabled`: disabling the focused button blurs it to <body> — same
@@ -2429,7 +2934,7 @@ form.addEventListener("submit", async (event) => {
 
   const { payload, errors } = buildPayload();
   if (Object.keys(errors).length) {
-    showErrors(errors);
+    surfaceFormErrors(errors);
     return;
   }
   clearErrors();
@@ -2465,11 +2970,22 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     if (res.status === 422 && data?.errors && typeof data.errors === "object") {
-      showErrors(data.errors);
+      // In chat mode a missing contact is not a dead error under a hidden
+      // form — it is the kontakt question, asked again.
+      const keys = Object.keys(data.errors);
+      if (mode === "chat" && keys.length && keys.every((key) => key.startsWith("contact"))) {
+        if (!$("#sheet").hidden) closeSheet();
+        askContactAgain();
+        return;
+      }
+      surfaceFormErrors(data.errors);
       return;
     }
     if (!res.ok) {
-      topNotice(typeof data?.error === "string" ? data.error : t("genericError"));
+      const message = typeof data?.error === "string" ? data.error : t("genericError");
+      if (!$("#sheet").hidden) closeSheet();
+      if (mode === "chat") aiSay(message);
+      else topNotice(message);
       return;
     }
 
@@ -2498,7 +3014,9 @@ form.addEventListener("submit", async (event) => {
 
     renderSuccess(String(data?.status ?? "flagged"), String(data?.id ?? editId ?? ""));
   } catch {
-    topNotice(t("genericError"));
+    if (!$("#sheet").hidden) closeSheet();
+    if (mode === "chat") aiSay(t("genericError"));
+    else topNotice(t("genericError"));
   } finally {
     delete submitBtn.dataset.busy;
     submitBtn.textContent = label;
@@ -2515,21 +3033,17 @@ $("#addExtra").addEventListener("click", () => {
 form.addEventListener("change", (event) => {
   if (event.target.name === "record_type") renderRecordType();
   if (event.target.name === "tenancy_term") renderTerm();
+  renderAll();
 });
 
-// The three readouts must track every keystroke in rent, the extras and the
+// The readouts must track every keystroke in rent, the extras and the
 // description; recomputing all of them is cheaper than telling the events
 // apart, and none of them touches the network.
 form.addEventListener("input", () => {
   renderAllIn();
   renderMoveIn();
   renderDescCount();
-});
-
-$("#nextBtn").addEventListener("click", () => tryGoTo(step + 1));
-$("#backBtn").addEventListener("click", () => {
-  clearErrors();
-  goTo(step - 1);
+  renderAll();
 });
 /**
  * Put each message in its field's own slot, and hand back the ones that had no
@@ -2547,64 +3061,838 @@ function placeErrors(errors) {
     if (slot) slot.textContent = message;
     else unplaced.push(message);
   }
-  // Only the current step is in the layout, so a mark on any other one cannot
-  // be seen. The segment bar is the one readout that spans all four.
-  for (const seg of document.querySelectorAll("#segs button")) {
-    const n = Number(seg.dataset.goto);
-    seg.toggleAttribute("data-todo", Object.keys(stepErrors(errors, n)).length > 0);
-  }
   return unplaced;
 }
 
-$("#pasteBtn").addEventListener("click", async () => {
-  const btn = $("#pasteBtn");
-  const text = $("#pasteText").value.trim();
-  clearErrors();
-  if (!text) {
-    fieldErr("paste").textContent = t("pasteEmpty");
+/**
+ * The udkast plumbing the old paste fieldset used, kept for the chat: POST the
+ * text, prefill() the whole form from the answer. Rate limited 10/user/hour on
+ * the server, so the chat budgets its calls. Throws with the server's own
+ * sentence when it has one.
+ */
+async function runUdkast(text) {
+  const res = await fetch("/api/mine/udkast", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  const data = await readJson(res);
+  if (!res.ok || !data?.listing) {
+    throw new Error(typeof data?.error === "string" ? data.error : t("genericError"));
+  }
+  // A second run must not append a second set of faste udgifter. (Extras the
+  // user typed by hand are removed with them — the snapshot below cannot
+  // restore a detached row. Rare: the chat path never writes extras.)
+  for (const row of extraRows()) row.remove();
+  renderExtrasButton();
+  // The user's own answers outrank the model's reading: prefill() writes
+  // EVERY control from the draft and turns null into "", so without this a
+  // paste that states no rent would blank the rent the chat already asked
+  // for — and the account address boot() put in the mail box with it.
+  const snapshot = [];
+  for (const control of form.querySelectorAll("input, select, textarea")) {
+    if (control.type === "radio" || control.type === "checkbox") {
+      if (control.checked) snapshot.push({ control, checked: true });
+    } else if (control.type !== "file" && control.value !== "") {
+      snapshot.push({ control, value: control.value });
+    }
+  }
+  prefill(data.listing);
+  for (const kept of snapshot) {
+    if (kept.checked) kept.control.checked = true;
+    else kept.control.value = kept.value;
+  }
+}
+
+/* ---------- fælles opslag om felterne ---------- */
+
+const pad2 = (n) => String(n).padStart(2, "0");
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+};
+
+/** Chip-stavemåderne pr. værdi — samme nøgler som filterpanelet. */
+const DW_KEY = { lejlighed: "chipFlat", hus: "chipHouse", anneks: "chipAnnex", kollektiv: "dwellingShared", kollegium: "dwellingHall" };
+const FURN_KEY = { furnished: "chipFurnished", partly_furnished: "chipPartlyFurnished", unfurnished: "chipUnfurnished", tenant_choice: "chipTenantChoice" };
+
+/** The page's icon paths, shared by preview tiles, chips and quick replies. */
+const I_CIRCLE = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17";
+const I_SOFA = ["M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4", "M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"];
+const I_HOUSE = ["M4 21V8l8-5 8 5v13", "M9 21v-6h6v6"];
+const I_KR = [I_CIRCLE, "M12 7.5v9M9.5 15c.6.8 1.5 1.2 2.5 1.2 1.7 0 3-1 3-2.4 0-2.8-5.6-1.6-5.6-4.3 0-1.3 1.2-2.2 2.6-2.2.9 0 1.8.4 2.4 1"];
+const I_SIZE = ["M4 4h16v16H4Z", "m8 16 8-8M8 11V8h3M16 13v3h-3"];
+const I_CAL = ["M5.5 5h13a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z", "M3.5 10h17", "M8 3v4", "M16 3v4"];
+const I_CLOCK = [I_CIRCLE, "M12 7v5l3.5 2"];
+const I_PIN = ["M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z", "M12 7.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2"];
+const I_PLAN = ["M4 4h16v16H4Z", "M12 4v16", "M4 12h8"];
+const I_NOTE = ["M3 7h18v10H3Z", "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5"];
+const I_CHECK = ["m4.5 12.5 5 5 10-11"];
+const I_MAIL = ["M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z", "m4 7 8 6 8-6"];
+const I_PHONE = ["M6.5 3.5h4l2 5-2.5 1.5a12 12 0 0 0 4 4L15.5 11.5l5 2v4a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"];
+
+/**
+ * One read of the form, for everything that renders from it: the tjekliste,
+ * the preview, the strip and the chat's summaries. The form's controls are
+ * the single source of truth in both modes.
+ */
+function readState() {
+  const posOf = (sel) => {
+    const n = numOf($(sel));
+    return n !== null && !Number.isNaN(n) && n > 0 ? n : null;
+  };
+  const recordType = radioValue("record_type");
+  const roomSqm = posOf("#roomSqm");
+  const homeSqm = posOf("#homeSqm");
+  return {
+    recordType,
+    dwelling: radioValue("dwelling"),
+    neighborhood: $("#neighborhood").value,
+    // The same size the card would lead with: a room's own sqm, a whole
+    // home's total — and either, while what is let is still unanswered.
+    sqm: recordType === "room_offer" ? roomSqm : recordType === "home_offer" ? homeSqm : (roomSqm ?? homeSqm),
+    rooms: posOf("#rooms"),
+    rent: posOf("#rent"),
+    availableFrom: $("#availableFrom").value,
+    term: radioValue("tenancy_term"),
+    termEnd: $("#tenancyEnd").value,
+    furnishing: radioValue("furnishing") || "",
+    cpr: radioValue("cpr_registration") || "",
+    email: $("#contactEmail").value.trim(),
+    phone: $("#contactPhone").value.trim(),
+    title: $("#title").value.trim(),
+    photos: photoFiles.length || currentPhotoCount,
+    depositMonths: $("#depositMonths").value,
+    depositDkk: posOf("#depositDkk"),
+  };
+}
+
+function fmtDate(iso, style) {
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(
+    LANG === "en" ? "en-GB" : "da-DK",
+    style === "short" ? { day: "numeric", month: "short" } : { day: "numeric", month: "long", year: "numeric" },
+  );
+}
+
+function termLabel(s) {
+  if (s.term === "open_ended") return t("termOpenEnded");
+  if (s.term === "fixed_term") {
+    return s.termEnd ? t("untilDate", { date: fmtDate(s.termEnd, "long") }) : t("termFixed");
+  }
+  return null;
+}
+
+function depositLabel(s) {
+  if (s.depositMonths) return t(`months${s.depositMonths}`);
+  if (s.depositDkk !== null) return `${nf.format(s.depositDkk)} ${t("unitKr")}`;
+  return null;
+}
+
+function dwellingValue(s) {
+  if (s.recordType === "room_offer") {
+    return s.dwelling ? t("roomIn", { dw: t(DW_KEY[s.dwelling]) }) : t("kindRoom");
+  }
+  if (s.recordType === "home_offer") {
+    return s.dwelling ? cap(t(DW_KEY[s.dwelling])) : t("kindHome");
+  }
+  return s.dwelling ? cap(t(DW_KEY[s.dwelling])) : null;
+}
+
+/** A working title composed from the fields — always marked as a forslag. */
+function composedTitle(s) {
+  const base = dwellingValue(s) ?? "";
+  if (!base) return s.neighborhood || "";
+  return s.neighborhood ? `${base}, ${s.neighborhood}` : base;
+}
+
+/* ---------- tjeklisten ---------- */
+
+/** The seven "Vigtigt at have med". Kontakt is deliberately not among them —
+    it is the one hard requirement and is named under the list instead. */
+const CHECKS = [
+  { lab: "ckDwelling", why: "whyDwelling", done: (s) => Boolean(s.dwelling), val: (s) => cap(t(DW_KEY[s.dwelling])), sel: () => 'input[name="dwelling"]' },
+  { lab: "ckRent", why: "whyRent", done: (s) => s.rent !== null, val: (s) => `${nf.format(s.rent)} ${t("unitKr")}`, sel: () => "#rent" },
+  { lab: "ckArea", why: "whyArea", done: (s) => Boolean(s.neighborhood), val: (s) => s.neighborhood, sel: () => "#neighborhood" },
+  { lab: "ckSize", why: "whySize", done: (s) => s.sqm !== null, val: (s) => t("sqmPlain", { n: nf.format(s.sqm) }), sel: (s) => (s.recordType === "home_offer" ? "#homeSqm" : "#roomSqm") },
+  { lab: "ckMoveIn", why: "whyMoveIn", done: (s) => Boolean(s.availableFrom), val: (s) => fmtDate(s.availableFrom, "long"), sel: () => "#availableFrom" },
+  { lab: "ckPhotos", why: "whyPhotos", done: (s) => s.photos > 0, val: (s) => t("chatPhotosCount", { n: s.photos }), picker: true },
+  { lab: "ckTerm", why: "whyTerm", done: (s) => Boolean(s.term), val: (s) => termLabel(s), sel: () => 'input[name="tenancy_term"]' },
+];
+
+function renderChecklist(s) {
+  const doneCount = CHECKS.filter((c) => c.done(s)).length;
+  const miss = CHECKS.length - doneCount;
+  $("#checkCount").textContent = t("checkCountOf", { n: doneCount, total: CHECKS.length });
+  $("#checkBarFill").style.width = `${Math.round((doneCount / CHECKS.length) * 100)}%`;
+  $("#checkChips").replaceChildren(...CHECKS.map((c) => {
+    const chip = el("span");
+    if (c.done(s)) {
+      chip.toggleAttribute("data-on", true);
+      chip.append(icon(...I_CHECK));
+    }
+    chip.append(document.createTextNode(t(c.lab)));
+    return chip;
+  }));
+  $("#checkRows").replaceChildren(...CHECKS.map((c) => {
+    const done = c.done(s);
+    // A missing row is a BUTTON — the Mobil board's "Tilføj": pressing it
+    // lands the reader on the field itself (or opens the photo picker).
+    const row = el(done ? "div" : "button", done ? "checkrow" : "checkrow miss");
+    if (!done) {
+      row.type = "button";
+      row.addEventListener("click", () => {
+        if (c.picker) { photoInput.click(); return; }
+        if (!$("#sheet").hidden) closeSheet();
+        if (mode === "chat") applyMode("form");
+        const target = form.querySelector(c.sel(s));
+        target?.scrollIntoView({ block: "center", behavior: motion() });
+        target?.focus({ preventScroll: true });
+      });
+    }
+    const line = el("div", "line");
+    line.append(done ? icon(...I_CHECK) : el("span", "ring"));
+    line.append(el("span", null, t(c.lab)));
+    line.append(el("span", "val", done ? c.val(s) : t("ckAdd")));
+    row.append(line);
+    if (!done) row.append(el("p", "why", t(c.why)));
+    return row;
+  }));
+  // Okker er en TILSTAND, ikke en fejl: linjen under Udgiv og strimlen. Form
+  // mode carries the Manuel board's own sentence; a screen reader must not
+  // hear the status re-announced on every keystroke, so identical text is
+  // never re-assigned.
+  const misText =
+    miss === 0 ? "" :
+    mode === "form"
+      ? (miss === 1 ? t("missingOneForm") : t("missingManyForm", { n: miss }))
+      : (miss === 1 ? t("missingOne") : t("missingMany", { n: miss }));
+  if ($("#misline").textContent !== misText) $("#misline").textContent = misText;
+  $("#stripMiss").textContent = miss === 0 ? "" : miss === 1 ? t("stripMissingOne") : t("stripMissingMany", { n: miss });
+  const sum = [];
+  const title = s.title || composedTitle(s);
+  if (title) sum.push(title);
+  if (s.rent !== null) sum.push(`${nf.format(s.rent)} ${t("unitKr")}`);
+  if (s.sqm !== null) sum.push(t("sqmPlain", { n: nf.format(s.sqm) }));
+  if (s.availableFrom) sum.push(t("previewReady", { date: fmtDate(s.availableFrom, "short") }));
+  $("#stripSum").textContent = sum.join(" · ");
+}
+
+/* ---------- previewet ---------- */
+
+const chipEl = (paths, text, mut) => {
+  const chip = el("span", mut ? "mut" : null);
+  chip.append(icon(...paths), document.createTextNode(text));
+  return chip;
+};
+
+function renderPreview(s) {
+  const any = Boolean(s.recordType) || s.title !== "" || CHECKS.some((c) => c.done(s));
+  // The Mobil board opens with no strip: an empty "Dit opslag" bar with an
+  // empty summary is a control promising nothing.
+  $("#strip").hidden = !any;
+  $("#pvEmpty").hidden = any;
+  $("#pvCard").hidden = !any;
+  $("#pvPage").hidden = !any;
+  $("#pvLegendPage").hidden = !any;
+  $("#pvLegendList").textContent = t(any ? "pvLegendList" : "pvLegendYour");
+  if (!any) return;
+
+  const thumbSrc = previewUrls[0] || currentPhotoThumb;
+  $("#pvThumb").style.backgroundImage = thumbSrc ? `url("${thumbSrc}")` : "";
+  $("#pvAddPhotos").hidden = Boolean(thumbSrc);
+  const kind = $("#pvKind");
+  kind.hidden = !s.recordType;
+  if (s.recordType) kind.textContent = t(s.recordType === "room_offer" ? "kindRoom" : "kindHome");
+
+  const suggested = s.title === "";
+  const title = s.title || composedTitle(s);
+  const titleEl = $("#pvTitle");
+  titleEl.textContent = title;
+  titleEl.classList.toggle("suggested", suggested && title !== "");
+  $("#pvRent").textContent = s.rent !== null ? `${nf.format(s.rent)} ${t("unitKr")}` : "";
+  $("#pvSqm").textContent =
+    s.sqm === null ? "" :
+    s.recordType === "room_offer" ? t("sqmRoom", { n: nf.format(s.sqm) }) : t("sqmPlain", { n: nf.format(s.sqm) });
+  const meta = [];
+  if (s.neighborhood) meta.push(el("span", "place", s.neighborhood));
+  if (s.availableFrom) meta.push(el("span", null, t("previewReady", { date: fmtDate(s.availableFrom, "short") })));
+  meta.push(el("span", null, t("previewToday")));
+  $("#pvMeta").replaceChildren(...meta.flatMap((node, i) => (i ? [el("span", "dot", "·"), node] : [node])));
+
+  const h2 = $("#pvH2");
+  h2.textContent = title;
+  h2.classList.toggle("suggested", suggested && title !== "");
+  $("#pvSub").textContent = [s.neighborhood, t("previewToday")].filter(Boolean).join(" · ");
+
+  // De seks nøglefliser — otte for en hel bolig, som på opslagssiden.
+  const tiles = [
+    { lab: "ckDwelling", paths: I_SOFA, val: dwellingValue(s) },
+    { lab: "ckRent", paths: I_KR, val: s.rent !== null ? `${nf.format(s.rent)} ${t("unitKr")}` : null },
+    { lab: "ckSize", paths: I_SIZE, val: s.sqm !== null ? t("sqmPlain", { n: nf.format(s.sqm) }) : null },
+    { lab: "ckMoveIn", paths: I_CAL, val: s.availableFrom ? fmtDate(s.availableFrom, "long") : null },
+    { lab: "ckTerm", paths: I_CLOCK, val: termLabel(s) },
+    { lab: "ckArea", paths: I_PIN, val: s.neighborhood || null },
+  ];
+  if (s.recordType === "home_offer") {
+    tiles.push({ lab: "tileRooms", paths: I_PLAN, val: s.rooms !== null ? String(s.rooms) : null });
+    tiles.push({ lab: "tileDeposit", paths: I_NOTE, val: depositLabel(s) });
+  }
+  $("#pvTiles").replaceChildren(...tiles.map((tile) => {
+    const box = el("div");
+    box.append(icon(...tile.paths));
+    const span = el("span");
+    span.append(el("i", null, t(tile.lab)));
+    span.append(el("b", tile.val === null ? "unk" : null, tile.val ?? t("notStated")));
+    box.append(span);
+    return box;
+  }));
+
+  const chips = [];
+  if (s.furnishing && FURN_KEY[s.furnishing]) chips.push(chipEl(I_SOFA, t(FURN_KEY[s.furnishing])));
+  if (s.cpr === "allowed") chips.push(chipEl(I_CHECK, t("chipCprOk")));
+  if (s.email) chips.push(chipEl(I_MAIL, t("contactOn", { v: s.email }), true));
+  if (s.phone) chips.push(chipEl(I_PHONE, t("contactOn", { v: s.phone }), true));
+  $("#pvChips").replaceChildren(...chips);
+}
+
+function renderAll() {
+  const s = readState();
+  renderChecklist(s);
+  renderPreview(s);
+}
+
+/* ---------- de to tilstande ---------- */
+
+function applyMode(next) {
+  mode = next;
+  document.body.dataset.mode = next;
+  const chat = next === "chat";
+  $("#chatWrap").hidden = !chat;
+  form.hidden = chat;
+  $("#modeBtn").hidden = Boolean(editId);
+  // Moved, never cloned: one Udgiv button, one strip, whichever mode shows.
+  if (chat) {
+    $("#chatFoot").prepend($("#strip"));
+    $("#rail").append($("#pubBox"));
+  } else {
+    $("#formFootCard").before($("#strip"));
+    $("#formFootCard").append($("#pubBox"));
+    renderAiNotes();
+  }
+  paintChrome();
+}
+
+/* What the chat (or the model's reading of a paste) filled in, named in the
+   form — the Manuel board's green pill per section, so a prefilled box is
+   distinguishable from an untouched one. A field the user has since cleared
+   drops out of the count by the has() check, so the pill never overclaims. */
+const chatAnswered = new Set();
+const Q_FIELDS = {
+  record: 'input[name="record_type"]',
+  dwelling: 'input[name="dwelling"]',
+  area: "#neighborhood",
+  size: "#roomSqm, #homeSqm",
+  rent: "#rent",
+  movein: "#availableFrom",
+  term: 'input[name="tenancy_term"]',
+  termEnd: "#tenancyEnd",
+  contact: "#contactEmail, #contactPhone",
+};
+
+function renderAiNotes() {
+  const holds = (sel) => [...form.querySelectorAll(sel)].some((c) =>
+    c.type === "radio" || c.type === "checkbox" ? c.checked : c.value !== "");
+  const counts = new Map();
+  for (const qid of chatAnswered) {
+    const sel = Q_FIELDS[qid];
+    if (!sel || !holds(sel)) continue;
+    const section = form.querySelector(sel)?.closest("section.step");
+    if (section) counts.set(section, (counts.get(section) ?? 0) + 1);
+  }
+  for (const section of form.querySelectorAll("section.step")) {
+    let note = section.querySelector(".ai-note");
+    const n = counts.get(section) ?? 0;
+    if (!n) { if (note) note.hidden = true; continue; }
+    if (!note) { note = el("p", "ai-note"); note.append(icon(...I_CHECK), el("span")); section.prepend(note); }
+    note.hidden = false;
+    note.querySelector("span").textContent = n === 1 ? t("aiNoteOne") : t("aiNoteMany", { n });
+  }
+}
+
+/* ---------- sheeten ---------- */
+
+let sheetReturn = null;
+
+function onSheetKey(event) {
+  if (event.key === "Escape") { closeSheet(); return; }
+  // aria-modal promises the page behind the scrim does not exist; without
+  // this wrap, Tab walked straight out into it — focus ring under the
+  // overlay, screen reader standing in a room it was told is not there.
+  if (event.key !== "Tab") return;
+  const focusables = $("#sheet").querySelectorAll(
+    "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])",
+  );
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+}
+
+function openSheet() {
+  $("#sheetBody").append($("#railContent"));
+  $("#sheetFoot").append($("#pubBox"));
+  $("#sheet").hidden = false;
+  // Safari never focuses a pressed <button>, so activeElement is <body> —
+  // which IS an HTMLElement, so closeSheet's fallback never fired and focus
+  // restarted at the top of the document.
+  sheetReturn = document.activeElement !== document.body ? document.activeElement : $("#strip");
+  $("#sheetClose").focus();
+  document.addEventListener("keydown", onSheetKey);
+}
+
+function closeSheet() {
+  $("#sheet").hidden = true;
+  document.removeEventListener("keydown", onSheetKey);
+  $("#rail").prepend($("#railContent"));
+  if (mode === "form") $("#formFootCard").append($("#pubBox"));
+  else $("#rail").append($("#pubBox"));
+  (sheetReturn instanceof HTMLElement ? sheetReturn : $("#strip"))?.focus();
+  sheetReturn = null;
+}
+
+/* ---------- chatten ---------- */
+
+const chatLog = $("#chatLog");
+const chatText = $("#chatText");
+let quickBox = null;
+let currentQ = null;
+let udkastCalls = 0;
+let pastedNow = false;
+let firstSend = true;
+
+const motion = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+function aiSay(text, cls) {
+  const bubble = el("div", cls ? `bubble-ai ${cls}` : "bubble-ai", text);
+  chatLog.append(bubble);
+  bubble.scrollIntoView({ block: "nearest", behavior: motion() });
+  return bubble;
+}
+
+function meSay(text) {
+  chatLog.append(el("div", "bubble-me", text));
+}
+
+function clearQuicks() {
+  quickBox?.remove();
+  quickBox = null;
+}
+
+function showQuicks(items) {
+  clearQuicks();
+  quickBox = el("div", "quickrow");
+  for (const item of items) {
+    const button = el("button", item.skip ? "quick quiet" : "quick");
+    button.type = "button";
+    if (item.paths) button.append(icon(...item.paths));
+    button.append(document.createTextNode(item.label));
+    button.addEventListener("click", item.pick);
+    quickBox.append(button);
+  }
+  $("#quickHost").append(quickBox);
+  quickBox.scrollIntoView({ block: "nearest", behavior: motion() });
+}
+
+/* Fritekst-parserne: bogstavelig aflæsning, aldrig et gæt. */
+
+function numFrom(text) {
+  const m = text.replace(/\./g, "").match(/\d+/);
+  return m ? Number(m[0]) : null;
+}
+
+const MONTH_NAMES = {
+  januar: 1, jan: 1, january: 1, februar: 2, feb: 2, february: 2, marts: 3, mar: 3, march: 3,
+  april: 4, apr: 4, maj: 5, may: 5, juni: 6, jun: 6, june: 6, juli: 7, jul: 7, july: 7,
+  august: 8, aug: 8, september: 9, sep: 9, sept: 9, oktober: 10, okt: 10, october: 10,
+  november: 11, nov: 11, december: 12, dec: 12,
+};
+
+function isoOf(y, m, d) {
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  // "31. februar" must not come back as a confirmed date the date input then
+  // silently refuses to hold.
+  if (d > new Date(y, m, 0).getDate()) return null;
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+/** A day and month with no year mean the NEXT such day, never a past one. */
+function nextOccurrence(m, d) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const year = new Date(now.getFullYear(), m - 1, d) < today ? now.getFullYear() + 1 : now.getFullYear();
+  return isoOf(year, m, d);
+}
+
+function parseDateText(text) {
+  const s = text.toLowerCase();
+  if (/hurtigst|snarest|asap|med det samme|as soon as/.test(s) || /^nu\b/.test(s)) return todayIso();
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return isoOf(Number(m[1]), Number(m[2]), Number(m[3]));
+  m = s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+  if (m) return isoOf(Number(m[3]), Number(m[2]), Number(m[1]));
+  m = s.match(/(\d{1,2})\.?\s*([a-zæøå]+)\.?\s*(\d{4})?/);
+  if (m && MONTH_NAMES[m[2]]) {
+    return m[3] ? isoOf(Number(m[3]), MONTH_NAMES[m[2]], Number(m[1])) : nextOccurrence(MONTH_NAMES[m[2]], Number(m[1]));
+  }
+  m = s.match(/(\d{1,2})[\/.](\d{1,2})(?!\d)/);
+  if (m) return nextOccurrence(Number(m[2]), Number(m[1]));
+  return null;
+}
+
+/** The 32 METRO options the select already carries ARE the validation. */
+const AREAS = [...document.querySelectorAll("#neighborhood option")].map((o) => o.value).filter(Boolean);
+
+function matchArea(text) {
+  const s = text.toLowerCase();
+  for (const area of AREAS) {
+    for (const part of area.toLowerCase().split(" / ")) {
+      if (s.includes(part) || (s.length >= 4 && part.includes(s))) return area;
+    }
+  }
+  return null;
+}
+
+/**
+ * The scripted queue: one question per missing VIGTIG value, each with its
+ * why, quick replies where the answers enumerate, and "Spring over" always.
+ * A question writes into the FORM's own controls and never invents a value.
+ */
+const QUESTIONS = [
+  {
+    id: "record",
+    noSkip: true,
+    done: () => Boolean(radioValue("record_type")),
+    text: () => t("chatOpening"),
+    quicks: () => [
+      { label: t("typeRoom"), paths: I_SOFA, write: () => { setRadio("record_type", "room_offer"); renderRecordType(); return t("typeRoom"); } },
+      { label: t("typeWholeHome"), paths: I_HOUSE, write: () => { setRadio("record_type", "home_offer"); renderRecordType(); return t("typeWholeHome"); } },
+    ],
+    parse(text) {
+      const s = text.toLowerCase();
+      if (/værelse|\broom\b/.test(s)) { setRadio("record_type", "room_offer"); renderRecordType(); return t("typeRoom"); }
+      if (/hel|hele|bolig|lejlighed|hus|apartment|flat|house|home/.test(s)) { setRadio("record_type", "home_offer"); renderRecordType(); return t("typeWholeHome"); }
+      return null;
+    },
+  },
+  {
+    id: "dwelling",
+    done: () => Boolean(radioValue("dwelling")),
+    text: () => t("qDwelling"),
+    quicks: () => Object.keys(DW_KEY).map((value) => ({
+      label: cap(t(DW_KEY[value])),
+      write: () => { setRadio("dwelling", value); return cap(t(DW_KEY[value])); },
+    })),
+    parse(text) {
+      const s = text.toLowerCase();
+      const hit =
+        /lejlighed|apartment|flat/.test(s) ? "lejlighed" :
+        /kollegi|dorm/.test(s) ? "kollegium" :
+        /kollektiv|bofæl|shared/.test(s) ? "kollektiv" :
+        /anneks|annex/.test(s) ? "anneks" :
+        /hus|house|villa/.test(s) ? "hus" : null;
+      if (!hit) return null;
+      setRadio("dwelling", hit);
+      return cap(t(DW_KEY[hit]));
+    },
+  },
+  {
+    id: "area",
+    done: () => $("#neighborhood").value !== "",
+    text: () => t("qArea"),
+    quicks: () => ["Nørrebro", "Vesterbro", "Østerbro", "Amager", "Frederiksberg"].map((area) => ({
+      label: area,
+      write: () => { $("#neighborhood").value = area; return area; },
+    })),
+    parse(text) {
+      const area = matchArea(text);
+      if (!area) return null;
+      $("#neighborhood").value = area;
+      return area;
+    },
+  },
+  {
+    id: "size",
+    done: () => readState().sqm !== null,
+    text: () => t(radioValue("record_type") === "home_offer" ? "qSizeHome" : "qSizeRoom"),
+    parse(text) {
+      const n = numFrom(text);
+      if (n === null || n <= 0 || n > 2000) return null;
+      $(radioValue("record_type") === "home_offer" ? "#homeSqm" : "#roomSqm").value = String(n);
+      return t("sqmPlain", { n: nf.format(n) });
+    },
+  },
+  {
+    id: "rent",
+    done: () => $("#rent").value !== "",
+    text: () => t("qRent"),
+    parse(text) {
+      const n = numFrom(text);
+      if (n === null || n < MIN_RENT || n > MAX_RENT) return null;
+      $("#rent").value = String(n);
+      renderAllIn();
+      renderMoveIn();
+      return `${nf.format(n)} ${t("unitKr")}`;
+    },
+  },
+  {
+    id: "movein",
+    done: () => $("#availableFrom").value !== "",
+    text: () => t("qMoveIn"),
+    parse(text) {
+      const date = parseDateText(text);
+      if (!date) return null;
+      const input = $("#availableFrom");
+      input.value = date;
+      return fmtDate(date, "long");
+    },
+  },
+  {
+    id: "term",
+    done: () => Boolean(radioValue("tenancy_term")),
+    text: () => t("qTerm"),
+    quicks: () => [
+      { label: t("termOpenEnded"), write: () => { setRadio("tenancy_term", "open_ended"); renderTerm(); return t("termOpenEnded"); } },
+      { label: t("termFixed"), write: () => { setRadio("tenancy_term", "fixed_term"); renderTerm(); return t("termFixed"); } },
+    ],
+    parse(text) {
+      const s = text.toLowerCase();
+      if (/ubegrænset|unlimited|open/.test(s)) { setRadio("tenancy_term", "open_ended"); renderTerm(); return t("termOpenEnded"); }
+      if (/tidsbegrænset|midlertidig|fixed|temporary/.test(s)) { setRadio("tenancy_term", "fixed_term"); renderTerm(); return t("termFixed"); }
+      return null;
+    },
+  },
+  {
+    // Only reached when Tidsbegrænset was chosen and no slutdato exists yet.
+    id: "termEnd",
+    done: () => radioValue("tenancy_term") !== "fixed_term" || $("#tenancyEnd").value !== "",
+    text: () => t("qTermEnd"),
+    // Skipping the slutdato un-picks Tidsbegrænset: the server rightly
+    // refuses a fixed term without an end date, so a skip here means the
+    // whole period is unstated — and the tjekliste says so.
+    onSkip() {
+      for (const radio of form.querySelectorAll('input[name="tenancy_term"]')) radio.checked = false;
+      renderTerm();
+    },
+    parse(text) {
+      const date = parseDateText(text);
+      if (!date) return null;
+      $("#tenancyEnd").value = date;
+      return t("untilDate", { date: fmtDate(date, "long") });
+    },
+  },
+  {
+    id: "photos",
+    done: () => photoFiles.length > 0 || currentPhotoCount > 0,
+    text: () => t("qPhotos"),
+    // The affordance opens the EXISTING picker; its change-listener advances.
+    quicks: () => [{ label: t("chatAddPhotos"), noAdvance: true, run: () => photoInput.click() }],
+  },
+  {
+    id: "contact",
+    answered: false,
+    done() { return this.answered; },
+    text() {
+      const email = $("#contactEmail").value.trim();
+      return email ? t("qContactHas", { email }) : t("qContactNone");
+    },
+    quicks() {
+      const email = $("#contactEmail").value.trim();
+      if (!email) return [];
+      return [{ label: t("chatKeepMail"), write: () => { this.answered = true; return email; } }];
+    },
+    parse(text) {
+      const email = text.match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+      if (email) {
+        // "skriv til jens@mail.dk." — the sentence's own full stop is not
+        // part of the address, and both validations would accept it.
+        const address = email[0].replace(/[.,;:]+$/, "");
+        $("#contactEmail").value = address;
+        this.answered = true;
+        return address;
+      }
+      const phone = text.match(/\+?\d[\d\s\-()]{5,}/);
+      if (phone) { $("#contactPhone").value = phone[0].trim(); this.answered = true; return phone[0].trim(); }
+      return null;
+    },
+  },
+];
+
+/* clearQuicks() removes the row the pressed button lived in, which dropped
+   keyboard focus to <body> — every answer cost a Tab walk from the top of the
+   document. The next question's first quick (or the text pill) takes it. */
+function focusChat() {
+  (quickBox?.querySelector("button") ?? chatText)?.focus();
+}
+
+function buildQuickItems(q) {
+  const items = (q.quicks?.() ?? []).map((item) => ({
+    label: item.label,
+    paths: item.paths,
+    pick: () => {
+      if (item.noAdvance) { item.run(); return; }
+      meSay(item.label);
+      clearQuicks();
+      const summary = item.write();
+      chatAnswered.add(q.id);
+      renderAll();
+      askNext(summary ? t("chatSet", { list: summary }) : undefined);
+      focusChat();
+    },
+  }));
+  // The opening question is the one the chat cannot skip: without
+  // record_type nothing downstream can render and the server refuses.
+  if (!q.noSkip) {
+    items.push({
+      label: t("skip"),
+      skip: true,
+      pick: () => { meSay(t("skip")); clearQuicks(); q.skipped = true; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
+    });
+  }
+  return items;
+}
+
+function askNext(prefix) {
+  const q = QUESTIONS.find((question) => !question.skipped && !question.done());
+  currentQ = q ?? null;
+  if (!q) {
+    aiSay(prefix ? `${prefix}\n\n${t("chatDone")}` : t("chatDone"));
     return;
   }
-  btn.disabled = true;
-  btn.textContent = t("pasteWorking");
+  aiSay(prefix ? `${prefix}\n\n${q.text()}` : q.text());
+  showQuicks(buildQuickItems(q));
+}
+
+/** What the udkast filled in, named back to the writer — board copy's list. */
+function draftSummary() {
+  const s = readState();
+  const parts = [];
+  const dwelling = dwellingValue(s);
+  if (dwelling) parts.push(dwelling.toLowerCase());
+  if (s.neighborhood) parts.push(s.neighborhood);
+  if (s.sqm !== null) parts.push(t("sqmPlain", { n: nf.format(s.sqm) }));
+  if (s.rent !== null) parts.push(`${nf.format(s.rent)} ${t("unitKr")}`);
+  if (s.furnishing && FURN_KEY[s.furnishing]) parts.push(t(FURN_KEY[s.furnishing]));
+  if (s.cpr === "allowed") parts.push(t("chipCprOk"));
+  if (s.availableFrom) parts.push(fmtDate(s.availableFrom, "long"));
+  return parts.join(", ");
+}
+
+async function chatUdkast(text) {
+  udkastCalls++;
+  const thinking = aiSay(t("pasteWorking"));
+  const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
   try {
-    const res = await fetch("/api/mine/udkast", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    const data = await readJson(res);
-    if (!res.ok || !data?.listing) {
-      // The server's own sentence when it has one — it is already in the
-      // reader's language.
-      fieldErr("paste").textContent = typeof data?.error === "string" ? data.error : t("genericError");
-      return;
-    }
-    // A second press must not append a second set of faste udgifter — and an ad
-    // rarely names a contact, so prefill() would write null over the account
-    // address boot() put in.
-    for (const row of extraRows()) row.remove();
-    renderExtrasButton();
-    const keepEmail = $("#contactEmail").value;
-    const keepPhone = $("#contactPhone").value;
-    prefill(data.listing);
-    if (!$("#contactEmail").value) $("#contactEmail").value = keepEmail;
-    if (!$("#contactPhone").value) $("#contactPhone").value = keepPhone;
-    const { errors } = buildPayload();
-    const n = Object.keys(errors).length;
-    placeErrors(errors);
-    topNotice(n === 0 ? t("pasteComplete") : n === 1 ? t("pasteMissingOne") : t("pasteMissing", { n }));
-  } catch {
-    fieldErr("paste").textContent = t("genericError");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = t("pasteRun");
+    await runUdkast(text);
+    // What the model filled in counts as chat-written too — the form marks it.
+    for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
+    thinking.remove();
+    renderAll();
+    const list = draftSummary();
+    askNext(list ? t("chatSetLong", { list }) : undefined);
+  } catch (error) {
+    // The server's own sentence when it has one (the 429 included) — then the
+    // scripted questions carry on without the model.
+    thinking.textContent = error instanceof Error && error.message ? error.message : t("genericError");
+    if (currentQ) showQuicks(buildQuickItems(currentQ));
+  }
+}
+
+async function onChatSend() {
+  const text = chatText.value.trim();
+  if (!text) return;
+  const wasPasted = pastedNow;
+  pastedNow = false;
+  firstSend = false;
+  chatStarted = true;
+  chatText.value = "";
+  chatText.style.height = "auto";
+  chatText.placeholder = t("chatPlaceholder");
+  meSay(text);
+  clearQuicks();
+  // Budget: the udkast endpoint is rate limited, so the model only reads
+  // LONG text — an annonce, not an answer. A pasted område name must not
+  // burn a model call, and a stray short first message must not become the
+  // beskrivelse; 80 characters is the floor everywhere. At most two calls
+  // per session unless the writer pastes again.
+  if (text.length >= 80 && (udkastCalls < 2 || wasPasted)) {
+    await chatUdkast(text);
+    return;
+  }
+  const summary = currentQ?.parse ? currentQ.parse(text) : null;
+  if (summary !== null && summary !== undefined) {
+    if (currentQ) chatAnswered.add(currentQ.id);
+    renderAll();
+    askNext(t("chatSet", { list: summary }));
+    return;
+  }
+  aiSay(t("chatDidntCatch"));
+  if (currentQ) showQuicks(buildQuickItems(currentQ));
+}
+
+/** The submit's 422 on contact, answered as the kontakt question — not as a
+    dead error under a hidden form. */
+function askContactAgain() {
+  const q = QUESTIONS.find((question) => question.id === "contact");
+  q.answered = false;
+  q.skipped = false;
+  currentQ = q;
+  aiSay(q.text());
+  showQuicks(buildQuickItems(q));
+}
+
+function startChat() {
+  aiSay(t("chatOpening"));
+  currentQ = QUESTIONS[0];
+  showQuicks(buildQuickItems(QUESTIONS[0]));
+  chatLog.append(el("div", "bubble-ai paste", t("chatPasteInvite")));
+}
+
+$("#chatSend").addEventListener("click", onChatSend);
+chatText.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    onChatSend();
   }
 });
-
-$("#segs").addEventListener("click", (event) => {
-  const seg = event.target.closest("button[data-goto]");
-  if (seg) tryGoTo(Number(seg.dataset.goto));
+chatText.addEventListener("paste", () => { pastedNow = true; });
+chatText.addEventListener("input", () => {
+  chatText.style.height = "auto";
+  chatText.style.height = `${Math.min(chatText.scrollHeight, 120)}px`;
 });
+
+$("#modeBtn").addEventListener("click", () => applyMode(mode === "chat" ? "form" : "chat"));
+$("#modeBtnM").addEventListener("click", () => applyMode("form"));
+$("#pvAddPhotos").addEventListener("click", () => photoInput.click());
+$("#strip").addEventListener("click", openSheet);
+$("#sheetScrim").addEventListener("click", closeSheet);
+$("#sheetClose").addEventListener("click", closeSheet);
+
+// The photo pick feeds the tjekliste and the preview — and answers the chat's
+// fotos question when it is the one standing.
+photoInput.addEventListener("change", () => {
+  renderAll();
+  if (mode === "chat" && currentQ?.id === "photos" && photoFiles.length) {
+    clearQuicks();
+    askNext(t("chatSet", { list: t("chatPhotosCount", { n: photoFiles.length }) }));
+  }
+});
+$("#clearPhotos").addEventListener("click", renderAll);
+
+// First paint, now that everything the render pass reads exists.
+paintChrome();
 
 /* ---------- prefill (edit mode) ---------- */
 
@@ -2655,6 +3943,7 @@ function prefill(listing) {
   renderAllIn();
   renderMoveIn();
   renderDescCount();
+  renderAll();
 }
 
 /* ---------- boot ---------- */
@@ -2677,7 +3966,8 @@ async function loadForEdit() {
     if (!res.ok) throw new Error(String(res.status));
     prefill(await res.json());
     stateEl.hidden = true;
-    form.hidden = false;
+    $("#cols").hidden = false;
+    applyMode("form");
     setFormEnabled(true);
   } catch {
     stateEl.textContent = t("listingLoadFailed");
@@ -2718,11 +4008,13 @@ async function boot() {
     return;
   }
 
-  // Fresh form: the account's mail is the likely contact address.
+  // Fresh listing: the account's mail is the likely contact address.
   if (user.email && !$("#contactEmail").value) $("#contactEmail").value = user.email;
   stateEl.hidden = true;
-  form.hidden = false;
+  $("#cols").hidden = false;
+  applyMode("chat");
   setFormEnabled(true);
+  startChat();
 }
 
 await boot();
@@ -2744,11 +4036,11 @@ await boot();
     if (height) document.documentElement.style.setProperty("--header-h", height + "px");
   }).observe(siteHeader);
 
-  /* What the on-screen keyboard covers, for .formfoot. A phone keyboard is
-     drawn over the layout viewport without shrinking it, so a bar at bottom: 0
-     hides behind it — on this page that is the button that submits the form,
-     under a field the reader is typing in. index.html carries the same
-     listener; the pages are self-contained by design.
+  /* What the on-screen keyboard covers, for the chat's pinned footer. A phone
+     keyboard is drawn over the layout viewport without shrinking it, so a bar
+     at bottom: 0 hides behind it — on this page that is the chat input the
+     reader is typing in. index.html carries the same listener; the pages are
+     self-contained by design.
 
      120px floor: a keyboard is 250-350, the collapsing URL bar about 56. */
   const kbViewport = window.visualViewport;

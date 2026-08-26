@@ -92,3 +92,62 @@ test("anneks is a boligtype a landlord may pick", () => {
   const v = validateManualPayload({ ...base, record_type: "home_offer", dwelling: "anneks", home_sqm: 42, rooms: 2 });
   expect(v.ok).toBe(true);
 });
+
+/**
+ * "Ingen krav, kun kontakt": record_type and one contact are the whole
+ * contract. Everything unstated is the same silence a scraped post the model
+ * could not read carries — and such a post is in scope and on the list.
+ */
+test("record_type plus a contact is a complete payload", () => {
+  const v = validateManualPayload({ record_type: "room_offer", contact_email: "a@b.dk" });
+  expect(v.ok).toBe(true);
+  if (!v.ok) return;
+  // No stated title: composed from what exists, which here is only the kind.
+  expect(v.value.data.title).toBe("Værelse");
+  const d = deriveManual(v.value);
+  expect(d.in_scope).toBe(1);
+  expect(d.dwelling).toBe("unknown");
+  expect(d.kommune).toBe(null);
+  expect(d.rent_all_in_dkk).toBe(null);
+});
+
+test("no contact is the one refusal that stays", () => {
+  const v = validateManualPayload({ record_type: "room_offer" });
+  expect(v.ok).toBe(false);
+  if (v.ok) return;
+  expect(v.errors.contact).toBeDefined();
+});
+
+test("a stated rent still has to be plausible", () => {
+  const v = validateManualPayload({ record_type: "room_offer", contact_email: "a@b.dk", rent_dkk: 200 });
+  expect(v.ok).toBe(false);
+  if (v.ok) return;
+  expect(v.errors.rent_dkk).toBeDefined();
+});
+
+test("a fixed term without an end date is not a value", () => {
+  const v = validateManualPayload({ record_type: "room_offer", contact_email: "a@b.dk", tenancy_term: "fixed_term" });
+  expect(v.ok).toBe(false);
+  if (v.ok) return;
+  expect(v.errors.tenancy_end_date).toBeDefined();
+});
+
+test("a shouted title is repaired from the facts, not refused", () => {
+  const v = validateManualPayload({
+    record_type: "room_offer",
+    contact_email: "a@b.dk",
+    title: "KÆMPE VÆRELSE LIGE NU",
+    neighborhood: "Valby",
+    room_sqm: 14,
+  });
+  expect(v.ok).toBe(true);
+  if (!v.ok) return;
+  expect(v.value.data.title).toBe("Værelse på 14 kvm i Valby");
+});
+
+test("a stated neighborhood must still be on the metro list", () => {
+  const v = validateManualPayload({ record_type: "room_offer", contact_email: "a@b.dk", neighborhood: "Aarhus" });
+  expect(v.ok).toBe(false);
+  if (v.ok) return;
+  expect(v.errors.neighborhood).toBeDefined();
+});
