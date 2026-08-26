@@ -547,8 +547,10 @@ export interface PruneStats {
 }
 
 /**
- * Delete the photos of listings the default view no longer shows: clusters
- * with no post in FRESH_DAYS. The predicate mirrors the web's isFresh() — the
+ * Delete the photos of SCRAPED listings the default view no longer shows:
+ * clusters with no post in FRESH_DAYS. A landlord's own listing is exempt here
+ * exactly as it is in isFresh(), and the two must stay in step — see the
+ * source gate in the statement below. The predicate mirrors the web's — the
  * cluster's newest copy, never the owning post's own age — because a bump
  * restarts the visibility clock and must keep the older copies' photos with
  * it. Photo-only posts that never joined a cluster gate on their own age; no
@@ -587,8 +589,13 @@ export async function pruneStaleImages(): Promise<PruneStats> {
 /**
  * Objects no row points at. Every delete path writes the row first, so a crash
  * between the two statements strands the object — permanently, and the leak
- * only grows. Retention promises the photo is gone from the bucket after
- * FRESH_DAYS, and an object nothing references is exactly what that means.
+ * only grows. An object nothing references is litter whoever wrote it.
+ *
+ * This is also what collects a landlord's photos: their listing is exempt from
+ * the prune, so nothing deletes those objects on a clock — but deleting the
+ * listing cascades the `images` rows away, and the sweep takes the objects the
+ * next night. Retention promises a scraped photo is gone from the bucket after
+ * FRESH_DAYS; a landlord's is theirs until they delete the listing.
  *
  * The age gate is what makes deleting an unreferenced object safe: putImage
  * writes the object before its row, so a fresh key may simply be a write in

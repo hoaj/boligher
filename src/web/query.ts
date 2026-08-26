@@ -507,8 +507,11 @@ function listingWhere(
 ): string[] {
   const where: string[] = ["l.in_scope", PUBLIC_GATE];
   if (options.currentOnly !== false) {
-    // isFresh gets no toggle of its own: photos of a stale cluster are pruned
-    // from the bucket after FRESH_DAYS, so there is nothing left to show.
+    // isFresh gets no toggle of its own: photos of a stale SCRAPED cluster are
+    // pruned from the bucket after FRESH_DAYS, so there is nothing left to
+    // show. The argument does not carry to manual rows — their photos are
+    // never pruned — but they do not need it: they are exempt from the gate
+    // itself rather than kept behind a toggle.
     where.push(isFresh("l"));
     // Third as-of-today gate, and it belongs here rather than beside in_scope
     // for the same reason as the other two: a deleted opslag cannot be rented
