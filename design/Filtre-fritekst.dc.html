@@ -1,0 +1,188 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .ic { flex: none; display: inline-flex; }
+
+    /* --- head --- */
+    .head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2; }
+    .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c; }
+    .back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 4px; border: 0; border-radius: 999px; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer; }
+
+    /* --- body --- */
+    .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 14px 14px; }
+
+    /* --- foot --- */
+    .foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2; }
+    .reset { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .apply { flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* --- the tick row (decision 1) --- */
+    .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
+    .tick .box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; color: #ffffff; }
+    .tick .box svg { display: none; width: 13px; height: 13px; }
+    .tick.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tick.on .box { border-color: #2e6b4f; background: #2e6b4f; }
+    .tick.on .box svg { display: block; }
+    .tick.hover { background: #eaf0eb; }
+    .tick.focus { outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .tick .lbl { flex: 0 1 auto; min-width: 0; }
+    /* the count belongs to its label (decision 2) */
+    .cnt { flex: none; min-width: 3ch; color: #70746e; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .tick.on .cnt { color: #2e6b4f; }
+
+    /* --- section captions; an axis break is a 1px #878d85 rule, not a caption --- */
+    .cap { grid-column: 1 / -1; margin: 10px 0 2px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+
+    /* --- two columns declare their rhythm (decision 4) --- */
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; row-gap: 4px; align-content: start; }
+    .cols .full { grid-column: 1 / -1; }
+    .one { display: grid; row-gap: 4px; }
+
+    /* --- fritekst: the typed field --- */
+    .qfield { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #2e6b4f; border-radius: 8px; background: #ffffff; cursor: text; }
+    .qfield > svg { flex: none; width: 17px; height: 17px; color: #666b64; }
+    .qtext { flex: none; min-width: 0; font-size: 16px; color: #1c1e1c; }
+    .caret { flex: none; width: 2px; height: 20px; border-radius: 1px; background: #2e6b4f; }
+
+    /* --- fritekst: a s&#248;geforslag row (44px floor, one line of air) --- */
+    .sbox { display: flex; flex-direction: column; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    /* 44px, not the 62px the live list draws: the two lines carry their own leading, the row adds none */
+    .srow { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-top: 1px solid #e4e6e2; color: #1c1e1c; cursor: pointer; }
+    .srow:first-child { border-top: 0; }
+    .srow > svg { flex: none; width: 19px; height: 19px; color: #666b64; }
+    .stext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+    .sname { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 15px; line-height: 20px; }
+    .sname strong { font-weight: 600; }
+    .ssub { font-size: 12px; line-height: 16px; color: #666b64; }
+    .srow.hover { background: #eaf0eb; color: #2e6b4f; }
+    .srow.hover > svg, .srow.hover .cnt { color: #2e6b4f; }
+
+    /* --- fritekst: dine seneste --- */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rchip { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 14px; cursor: pointer; }
+    .rchip > svg { flex: none; width: 14px; height: 14px; color: #70746e; }
+
+    /* --- fritekst: what a pick does --- */
+    .hint { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .hint > svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: #70746e; }
+    .hint span { font-size: 12px; line-height: 1.5; color: #666b64; }
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
+
+  <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+
+    <div class="head">
+      <button class="back" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg>
+        <span>Filtre</span>
+      </button>
+      <span class="ic" style="color: #2e6b4f;">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+      </span>
+      <h2>S&#248;g</h2>
+      <button class="x" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="body">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+
+        <label class="qfield">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <span class="qtext">havn</span>
+          <span class="caret"></span>
+          <span style="flex: 1 1 auto;"></span>
+        </label>
+
+        <div>
+          <div class="cap">Omr&#229;der i Stork&#248;benhavn</div>
+          <div class="sbox">
+
+            <div class="srow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="2.6"></circle></svg>
+              <span class="stext">
+                <span class="sname"><span>K&#248;ben<strong>havn</strong></span><span class="cnt">212</span></span>
+                <span class="ssub">Kommune</span>
+              </span>
+            </div>
+
+            <div class="srow hover">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="2.6"></circle></svg>
+              <span class="stext">
+                <span class="sname"><span>Syd<strong>havn</strong></span><span class="cnt">11</span></span>
+                <span class="ssub">Omr&#229;de &#183; K&#248;benhavn</span>
+              </span>
+            </div>
+
+            <div class="srow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="2.6"></circle></svg>
+              <span class="stext">
+                <span class="sname"><span>Nord<strong>havn</strong></span><span class="cnt">5</span></span>
+                <span class="ssub">Omr&#229;de &#183; K&#248;benhavn</span>
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <div>
+          <div class="cap">I opslagenes tekst</div>
+          <div class="sbox">
+            <div class="srow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+              <span class="stext">
+                <span class="sname"><span>S&#248;g efter "<strong>havn</strong>" i teksten</span></span>
+                <span class="ssub">S&#248;ger i opslagets tekst, titel og omr&#229;de</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="cap">Dine seneste</div>
+          <div class="chips">
+            <button class="rchip" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+              <span>&#8220;kollektiv&#8221;</span>
+            </button>
+            <button class="rchip" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+              <span>&#8220;altan&#8221;</span>
+            </button>
+            <button class="rchip" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+              <span>&#8220;2200&#8221;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11.2v4.6"></path><path d="M12 8.3h.01"></path></svg>
+          <span>Et omr&#229;de s&#230;tter Omr&#229;de-filtret. Teksten s&#230;tter Fritekst.</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="apply" type="button">Vis 246 lejem&#229;l</button>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

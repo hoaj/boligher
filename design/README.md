@@ -11,7 +11,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Gemte søgninger. One canvas because every page is drawn out of the
+lejemål, Gemte søgninger, Filtre. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -19,7 +19,7 @@ layout and the notes; a board joins a page with its `page` key, and a board
 with no `page` falls onto the first one.
 
 Board STEMS are unique across the whole canvas, not per page, so every page
-past the first carries its feature as a prefix (`Opret-`, `Gemte-`).
+past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 `Main.dc.html` is the entry file and belongs to Fundament.
 
 | File | Shows |
@@ -43,6 +43,22 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`).
 | `Gemte-filtre.dc.html` | Where "Ret filtrene" lands: the Filtre modal with the søgning applied |
 | `Gemte-tom.dc.html` | No saved søgninger yet |
 | `Gemte-loggetud.dc.html` | Logged out |
+| `Filtre-idag.dc.html` | The Filtre menu as it ships, scrolled to the bottom so the Visning row's 56-character value is readable |
+| `Filtre-menu.dc.html` | The proposal: Søg on top, eleven groups under three captions, chips instead of a truncated sentence |
+| `Filtre-mobil.dc.html` | 390px — the same menu as a bottom sheet |
+| `Filtre-raekke.dc.html` | Specimen: the tick row's four states, the count's reserved width, the axis rule against the old hairline |
+| `Filtre-fritekst.dc.html` | Søg — the free-text sheet with its suggestions and recent searches |
+| `Filtre-boligform.dc.html` | Boligform — one control language instead of tiles plus checkboxes |
+| `Filtre-omraade.dc.html` | Område — pinned search, kommuner collapsed to one row each, an "Område ukendt" tick |
+| `Filtre-pris.dc.html` | Pris — the dual slider, the overflow bucket past a visible break |
+| `Filtre-stoerrelse.dc.html` | Størrelse — the same control, told apart by axis and unit |
+| `Filtre-vaerelser.dc.html` | Antal værelser |
+| `Filtre-indflytning.dc.html` | Indflytning |
+| `Filtre-lejeperiode.dc.html` | Lejeperiode |
+| `Filtre-moeblering.dc.html` | Møblering |
+| `Filtre-cpr.dc.html` | CPR-registrering |
+| `Filtre-koen.dc.html` | Køn |
+| `Filtre-visning.dc.html` | Visning |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
@@ -72,6 +88,49 @@ control itself instead of a line of text plus a menu item, which is the one
 real behaviour change beside "Ret filtrene" opening the Filtre modal with the
 søgning applied rather than only closing the sheet. `Gemte-idag` is the shipped
 modal, kept beside the proposal so the two can be read against each other.
+
+What the Filtre design proposes (drawn 2026-08-26, NOT built). Seven decisions, and they
+hold on every one of the sixteen boards:
+
+1. **The tick row is a real control** — 44px, the whole row hovers and the whole row carries
+   its checked state. Today `.check` declares nothing but `cursor: pointer`, measures 39.7px
+   against the file's own 44px floor, and puts the focus ring on a 16px box at the far left
+   of a 245px row.
+2. **The count belongs to its label**, not pinned to the far right with a hand's width of
+   nothing between them, and it reserves its width with an en dash so nothing reflows when
+   `/api/facets` lands.
+3. **An axis break is a 1px `--line-strong` rule**, spelled identically in all six groups
+   that have one. The shipped `--line` hairline sits at roughly 1.1:1 against the panel and
+   says nothing; in Boligform the group's own CSS deletes it outright.
+4. **Two columns declare their row rhythm.** `row-gap` is never declared today, so ticks
+   pack at 0 under a break carrying 18px of air.
+5. **Back names where it goes.** Today it is a circle identical to the ✕ at the other end,
+   both `--bg` on `--panel` — the two most important controls in the modal drawn as the
+   faintest things in it.
+6. **The foot only shows what does something.** A virgin sheet today offers an underlined
+   "Nulstil" that clears nothing beside a filled button that only closes.
+7. **A group must be recognisable with its title covered.** Pris and Størrelse are pixel
+   twins today.
+
+**Søg is new in the modal.** Fritekst is deliberately absent from `ALL_ORDER` because `#q`
+is a field in the filter bar — but on a phone the modal is the only way into the groups, so
+a searched term can neither be seen nor cleared from it, and a gemt søgning carrying `q=`
+shows the reader nothing. It is now the first row.
+
+**Strings the design invents, which need a dictionary key before any of it is built**: the
+menu's three captions (Boligen, Lejeaftalen, Listen); the step legend under the two sliders
+(250 kr. / 500 kr. / 1.000 kr., 1 kvm / 5 kvm / 10 kvm); and `Område ukendt` as a FILTER
+label — the string exists as `areaUnknown` but only as a card string with one caller, and as
+a tick it also needs a wire value that `parseFilters`, `serializeFilters` and
+`AGENT_QUERY_KEYS` do not carry. Visning's `Ryd 1` likewise assumes its two inputs gain a
+`name`, or `sheetClearCount()` will not see them.
+
+**Three boards scroll on purpose.** The menu has always overrun its own body — eleven rows
+never fit 502px — and with Søg and the captions it is 661px, about one row worse than today.
+That is the price of a list that can be skimmed instead of read, and the fold is placed to
+bisect a row so "more below" is visible. Område could never fit at any size: 908px at twenty
+kommuner, 1591px at thirty-six, which is why the kommuner collapse to one row each.
+
 
 ## Editing
 

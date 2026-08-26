@@ -1,0 +1,202 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .ic { flex: none; display: inline-flex; }
+
+    /* --- head --- */
+    .head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2; }
+    .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c; }
+    .back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 4px; border: 0; border-radius: 999px; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer; }
+
+    /* --- body --- */
+    .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 14px 14px; }
+
+    /* --- foot --- */
+    .foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2; }
+    .reset { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .apply { flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* --- the tick row (decision 1) --- */
+    .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
+    .tick .box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; color: #ffffff; }
+    .tick .box svg { display: none; width: 13px; height: 13px; }
+    .tick.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tick.on .box { border-color: #2e6b4f; background: #2e6b4f; }
+    .tick.on .box svg { display: block; }
+    .tick.hover { background: #eaf0eb; }
+    .tick.focus { outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .tick .lbl { flex: 0 1 auto; min-width: 0; }
+    /* the count belongs to its label (decision 2) */
+    .cnt { flex: none; min-width: 3ch; color: #70746e; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .tick.on .cnt { color: #2e6b4f; }
+
+    /* --- section captions; an axis break is a 1px #878d85 rule, not a caption --- */
+    .cap { grid-column: 1 / -1; margin: 10px 0 2px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+
+    /* --- two columns declare their rhythm (decision 4) --- */
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; row-gap: 4px; align-content: start; }
+    .cols .full { grid-column: 1 / -1; }
+    .one { display: grid; row-gap: 4px; }
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
+
+  <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+
+    <div class="head">
+      <button class="back" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg>
+        <span>Filtre</span>
+      </button>
+      <span class="ic" style="color: #2e6b4f;">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"></path><path d="M4 12v8h8"></path><path d="M12 4h8v8"></path></svg>
+      </span>
+      <h2>St&#248;rrelse</h2>
+      <button class="x" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="body">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+
+        <span style="font-size: 13px; line-height: 20px; color: #666b64;">St&#248;rrelse (kvm)</span>
+
+        <!-- the precise path: two 48px boxes, each carrying its unit -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="flex: 1 1 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff;">
+            <span style="flex: none; font-size: 13px; color: #666b64;">Fra</span>
+            <input type="text" inputmode="numeric" autocomplete="off" value="25" aria-label="Mindste st&#248;rrelse i kvm" style="flex: 1 1 auto; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: #1c1e1c; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right;">
+            <span style="flex: none; font-size: 13px; font-weight: 600; color: #666b64;">kvm</span>
+          </div>
+          <span aria-hidden="true" style="flex: none; color: #70746e;">&#8211;</span>
+          <div style="flex: 1 1 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff;">
+            <span style="flex: none; font-size: 13px; color: #666b64;">Til</span>
+            <input type="text" inputmode="numeric" autocomplete="off" value="60" aria-label="St&#248;rste st&#248;rrelse i kvm" style="flex: 1 1 auto; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: #1c1e1c; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right;">
+            <span style="flex: none; font-size: 13px; font-weight: 600; color: #666b64;">kvm</span>
+          </div>
+        </div>
+
+        <!-- the plot: 448px main zone + 20px break gutter + 62px overflow plate -->
+        <div style="position: relative; width: 530px; height: 234px;">
+
+          <!-- the overflow bucket is its own compartment, not the last slot of the ladder -->
+          <div style="position: absolute; top: 0; left: 468px; width: 62px; height: 206px; border-radius: 8px; background: #f5f5f2;"></div>
+
+          <!-- count lane: the overflow bar states its own number, because nothing else can -->
+          <div style="position: absolute; top: 0; left: 468px; width: 62px; height: 18px; text-align: center; font-size: 12px; line-height: 18px; color: #666b64; font-variant-numeric: tabular-nums;">2</div>
+
+          <!-- histogram, main zone -->
+          <div style="position: absolute; top: 18px; left: 0; width: 448px; height: 108px;">
+            <span style="position: absolute; bottom: 0; left: 0px; width: 45.7px; height: 6.9px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 45.7px; width: 45.7px; height: 55.1px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 91.4px; width: 45.7px; height: 108px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 137.1px; width: 45.7px; height: 87.3px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 182.8px; width: 45.7px; height: 66.6px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 228.5px; width: 9.14px; height: 48.3px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 237.6px; width: 9.14px; height: 32.2px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 246.8px; width: 9.14px; height: 25.3px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 255.9px; width: 9.14px; height: 20.7px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 265.1px; width: 9.14px; height: 16.1px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 274.2px; width: 9.14px; height: 13.8px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 283.4px; width: 9.14px; height: 11.5px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
+            <span style="position: absolute; bottom: 0; left: 292.5px; width: 9.14px; height: 9.2px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 301.6px; width: 9.14px; height: 9.2px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 310.8px; width: 9.14px; height: 6.9px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 319.9px; width: 9.14px; height: 6.9px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 329.1px; width: 9.14px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 338.2px; width: 9.14px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 347.4px; width: 9.14px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 356.5px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 361.1px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 365.7px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 370.2px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 374.8px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 379.4px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 388.5px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 402.2px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+            <span style="position: absolute; bottom: 0; left: 443.3px; width: 4.57px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+          </div>
+
+          <!-- histogram, overflow bar: its own slot, past the break -->
+          <div style="position: absolute; top: 18px; left: 468px; width: 62px; height: 108px;">
+            <span style="position: absolute; bottom: 0; left: 11px; width: 40px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+          </div>
+
+          <!-- rail, main zone -->
+          <div style="position: absolute; top: 132px; left: 0; width: 448px; height: 44px;">
+            <span style="position: absolute; left: 0; width: 448px; top: 20px; height: 4px; border-radius: 999px; background: #e4e6e2;"></span>
+            <span style="position: absolute; left: 182.9px; width: 100.5px; top: 20px; height: 4px; background: #2e6b4f;"></span>
+            <span style="position: absolute; top: 10px; left: 170.9px; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #2e6b4f; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);"></span>
+            <span style="position: absolute; top: 10px; left: 271.4px; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #2e6b4f; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);"></span>
+          </div>
+
+          <!-- the break itself, on the axis line where it belongs -->
+          <div style="position: absolute; top: 132px; left: 448px; width: 20px; height: 44px;">
+            <svg viewBox="0 0 20 18" width="20" height="18" fill="none" stroke="#878d85" stroke-width="1.9" stroke-linecap="round" style="position: absolute; top: 13px; left: 0;"><path d="M4 15 10 3"></path><path d="M10 15 16 3"></path></svg>
+          </div>
+
+          <!-- rail, overflow slot: the max thumb can still travel here, so the track continues -->
+          <div style="position: absolute; top: 132px; left: 468px; width: 62px; height: 44px;">
+            <span style="position: absolute; left: 8px; width: 46px; top: 20px; height: 4px; border-radius: 999px; background: #e4e6e2;"></span>
+          </div>
+
+          <!-- scale: a mark carries its label or it is not drawn. 150 kvm would sit
+               45.7px from 100 kvm and the two labels are 48px wide, so the mark goes
+               rather than the label -- today's renderScale() keeps the tick and drops
+               the label, which leaves a bare mark the reader reads as a midpoint -->
+          <div style="position: absolute; top: 180px; left: 0; width: 448px; height: 26px;">
+            <span style="position: absolute; top: 0; left: 0; width: 1px; height: 5px; background: #878d85;"></span>
+            <span style="position: absolute; top: 0; left: 265.1px; width: 1px; height: 5px; background: #878d85;"></span>
+            <span style="position: absolute; top: 0; left: 356.6px; width: 1px; height: 5px; background: #878d85;"></span>
+            <span style="position: absolute; top: 8px; left: 0; font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">0 kvm</span>
+            <span style="position: absolute; top: 8px; left: 265.1px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">50 kvm</span>
+            <span style="position: absolute; top: 8px; left: 356.6px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">100 kvm</span>
+          </div>
+
+          <div style="position: absolute; top: 188px; left: 468px; width: 62px; text-align: center; font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums;">200+ kvm</div>
+
+          <!-- the break in the scale, named: one step of the rail is always this wide,
+               and it buys 1 kvm down here and 10 kvm up there -->
+          <span style="position: absolute; top: 218px; left: 228.5px; width: 1px; height: 12px; background: #878d85;"></span>
+          <span style="position: absolute; top: 218px; left: 356.5px; width: 1px; height: 12px; background: #878d85;"></span>
+
+          <div style="position: absolute; top: 216px; left: 114.3px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
+            <span style="box-sizing: border-box; width: 9px; height: 6px; border: 1px solid #878d85; border-top: 0;"></span>
+            <span style="font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; white-space: nowrap;">1 kvm</span>
+          </div>
+          <div style="position: absolute; top: 216px; left: 292.5px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
+            <span style="box-sizing: border-box; width: 9px; height: 6px; border: 1px solid #878d85; border-top: 0;"></span>
+            <span style="font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; white-space: nowrap;">5 kvm</span>
+          </div>
+          <div style="position: absolute; top: 216px; left: 408px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
+            <span style="box-sizing: border-box; width: 9px; height: 6px; border: 1px solid #878d85; border-top: 0;"></span>
+            <span style="font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; white-space: nowrap;">10 kvm</span>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="reset" type="button">Ryd 1</button>
+      <button class="apply" type="button">Vis 102 lejem&#229;l</button>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
