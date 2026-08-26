@@ -167,7 +167,6 @@
          the first 1fr column and push the grid past the viewport; the wrapping
          flex row it had before still only wraps. */
       .site-header { display: flex; }
-
     }
     /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
        the header is sticky at top 0, so this is always 6px under its bottom
@@ -194,6 +193,8 @@
     }
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
 
+  }
+
   /* The same small-screen tier index.html carries, and it is what pays for the
      words being back in the switch: 2px off each of the link's side paddings,
      2px off the gap between glyph and word, and the header's own column gap
@@ -201,8 +202,6 @@
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
     .view-nav a { padding: 0 8px; gap: 5px; }
-  }
-
   }
 
   /* ---------- siden ---------- */

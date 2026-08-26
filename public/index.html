@@ -5755,16 +5755,13 @@ function renderMore(label) {
    is the second signal for the engines that do not. Capture, like the file's
    other two global press listeners — and capture is also what lets one scroll
    listener see a scroll inside any element, since scroll does not bubble. */
-let pressedCard = null;
-const clearPress = () => {
-  pressedCard?.classList.remove("is-pressed");
-  pressedCard = null;
-};
+const clearPress = () => $(".card.is-pressed")?.classList.remove("is-pressed");
 addEventListener("pointerdown", (event) => {
   clearPress();
-  // A skeleton is not a target, so it gets no press.
-  pressedCard = event.target.closest?.(".card:not(.skel)") ?? null;
-  pressedCard?.classList.add("is-pressed");
+  // A skeleton is not a target, so it gets no press. The class is the only
+  // record: a module variable would still point at a detached node after
+  // render() replaces the grid under a held finger.
+  event.target.closest?.(".card:not(.skel)")?.classList.add("is-pressed");
 }, true);
 for (const type of ["pointerup", "pointercancel", "scroll"]) {
   addEventListener(type, clearPress, true);
@@ -6248,14 +6245,6 @@ function suggestRow(icon, name, sub, count, term, pick) {
   if (sub) text.append(el("span", "suggest-sub", sub));
   row.append(text);
   if (count != null) row.append(el("span", "suggest-n", nf.format(count)));
-  // Two listeners, and the split is what stops the press reaching the card
-  // underneath. Picking on `pointerdown` removed the row from the DOM before
-  // the browser had synthesised the tap's `click` from touchend — so that click
-  // landed on whatever the closed list uncovered, and a phone opened a lejemål
-  // it was never pressed on. Acting on `click` keeps the row on screen until
-  // the press has been delivered TO it, so nothing behind it can see it.
-  // mousedown only prevents the default: that is what keeps the field focused
-  // on a pointer, and it never fires early enough on touch to matter.
   // Two listeners, and the split is what stops the press reaching the card
   // underneath. Picking on `pointerdown` took the row out of the DOM before the
   // browser had synthesised the tap's `click` from touchend — and iOS does not

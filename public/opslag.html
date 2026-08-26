@@ -194,7 +194,6 @@
          the first 1fr column and push the grid past the viewport; the wrapping
          flex row it had before still only wraps. */
       .site-header { display: flex; }
-
     }
     /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
        the header is sticky at top 0, so this is always 6px under its bottom
@@ -226,6 +225,8 @@
     }
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
 
+  }
+
   /* The same small-screen tier index.html carries, and it is what pays for the
      words being back in the switch: 2px off each of the link's side paddings,
      2px off the gap between glyph and word, and the header's own column gap
@@ -233,8 +234,6 @@
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
     .view-nav a { padding: 0 8px; gap: 5px; }
-  }
-
   }
 
   /* One column with one gap, so a block that is dropped (no chips, no gallery)
@@ -1110,10 +1109,8 @@ const kr = (n) => (n == null ? null : `${nf.format(Math.round(n))} ${t("unitKr")
     forsvinde sammen med parenteserne, når cifrene trækkes ud. */
 function phoneText(raw) {
   const s = String(raw).trim();
-  if (!/^\+?[\d\s()-]+$/.test(s)) return s;
-  const digits = s.replace(/\D/g, "");
-  const local = digits.length === 8 ? digits : /^(?:00)?45(\d{8})$/.exec(digits)?.[1];
-  return local ? local.replace(/(\d\d)(?=\d)/g, "$1 ") : s;
+  const match = /^(?:(?:\+|00)?45[\s-]?)?(\d\d)[\s-]?(\d\d)[\s-]?(\d\d)[\s-]?(\d\d)$/.exec(s);
+  return match ? match.slice(1).join(" ") : s;
 }
 
 /** Date-only strings are parsed by hand so a negative UTC offset cannot shift the day.
@@ -1357,6 +1354,15 @@ function gallery(images) {
     img.addEventListener("error", spin);
   });
   // The scroll position is the one source of truth for which copy is on
+  /** The marked thumb, centred in the strip's own scroller. Reads three boxes,
+   *  so it is only ever called when the strip is on screen. */
+  const centreMark = (i) => {
+    const mark = marks[i];
+    if (!mark) return;
+    const strip = mark.parentElement;
+    strip.scrollTo({ left: mark.offsetLeft - (strip.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
+  };
+
   // screen — a swipe, an arrow and a thumb all funnel through here.
   const setCurrent = (i) => {
     if (i === cur) return;
@@ -1366,8 +1372,10 @@ function gallery(images) {
     // scrolls, so a screen reader and the badge never disagree.
     if (box.open) box.setAttribute("aria-label", t("photoNofM", { n: i + 1, total: images.length }));
     marks.forEach((b, j) => (j === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
-    const mark = marks[i];
-    if (mark) mark.parentElement.scrollTo({ left: mark.offsetLeft - (mark.parentElement.clientWidth - mark.offsetWidth) / 2, behavior: smooth });
+    // Not while enlarged: the strip stays behind on the page under the backdrop,
+    // so centring it there is three layout reads and a 300ms animation on
+    // something nobody can see. The close handler re-centres it once instead.
+    if (!box.open) centreMark(i);
     syncNav();
     spin();
   };
@@ -1470,8 +1478,15 @@ function gallery(images) {
     const at = cur;
     // prepend restores the card's own child order: lead, box, strip.
     wrap.prepend(lead);
-    track.scrollLeft = at * track.clientWidth;
+    // Both invalidations before the one forced read, or the frame lays out
+    // twice — and on a desktop with classic scrollbars the read would measure a
+    // viewport whose 15px gutter has not come back yet, landing scrollLeft a
+    // few px off and leaving the snap to correct it.
     document.documentElement.style.overflow = "";
+    track.scrollLeft = at * track.clientWidth;
+    // The one centring the enlarged view skipped, now that the strip is visible
+    // again — and once, not once per photo the reader passed through.
+    centreMark(at);
   });
   return wrap;
 }
@@ -1626,13 +1641,15 @@ function tags(l) {
 
   // Last, and deliberately: it is the one chip that is true of nearly every
   // opslag, so it rules nothing out and must not lead a row that is read for
-  // what does. It names the CHANNEL, not the address — the address is a row in
-  // the facts table, and a chip is a glance. The Messenger fallback is not read
+  // what does. It prints what the opslag actually gave — the address or the
+  // number, one chip each, because an opslag offering both offers them to two
+  // different readers. The Messenger fallback is not read
   // from contact_method: that field claims a channel with no wording behind it
   // in 16% of rows, nearly always "facebook", whereas a Facebook opslag with no
   // stated channel really is answered in Messenger — the fallback is true by
   // where the opslag lives rather than by what the model read. A manual listing
-  // has no such fallback, so it gets no chip and the CTA says why.
+  // is not on Facebook and never gets that fallback; it cannot need one either,
+  // since the server refuses a manual listing with neither mail nor telefon.
   if (l.contact_email) add("mail", t("tagContact", { contact: l.contact_email }));
   if (l.contact_phone) add("phone", t("tagContact", { contact: phoneText(l.contact_phone) }));
   if (!l.contact_email && !l.contact_phone && l.source !== "manual") add("chat", t("tagContactMessenger"));
@@ -1714,7 +1731,7 @@ function aiFacts(l, d) {
   // Both, never "??": an opslag that states a mail AND a number states two ways
   // in, and the older ?? printed the mail and swallowed the number. Same join
   // as the monthly_extras row above.
-  row(t("labelContact"), [l.contact_email, l.contact_phone].filter(Boolean).join(" · "));
+  row(t("labelContact"), [l.contact_email, l.contact_phone && phoneText(l.contact_phone)].filter(Boolean).join(" · "));
   return dl;
 }
 

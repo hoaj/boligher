@@ -180,7 +180,6 @@
          the first 1fr column and push the grid past the viewport; the wrapping
          flex row it had before still only wraps. */
       .site-header { display: flex; }
-
     }
     /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
        the header is sticky at top 0, so this is always 6px under its bottom
@@ -212,6 +211,8 @@
     }
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
 
+  }
+
   /* The same small-screen tier index.html carries, and it is what pays for the
      words being back in the switch: 2px off each of the link's side paddings,
      2px off the gap between glyph and word, and the header's own column gap
@@ -219,8 +220,6 @@
   @media (max-width: 374px) {
     .site-header { gap: 10px 6px; padding-inline: 12px; }
     .view-nav a { padding: 0 8px; gap: 5px; }
-  }
-
   }
 
   /* ---------- layout ---------- */
@@ -473,6 +472,22 @@
     background: var(--line);
   }
   .segs button[data-on] > span { background: var(--accent); }
+  /* A step holding a field that still needs an answer. Only the current step is
+     in the layout — every other one is [hidden] — so a per-field mark on step 3
+     is invisible while the reader stands on step 1. The count in the banner is
+     per-FORM, so the readout has to be too, or it says "3 felter mangler" over
+     a screen with no marks on it. The dot is on the segment rather than a
+     colour swap, because the bar's colour already means "how far you are". */
+  .segs button[data-todo] { position: relative; }
+  .segs button[data-todo]::after {
+    content: "";
+    position: absolute;
+    top: -6px; left: 50%;
+    width: 6px; height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
 
   .step { display: grid; gap: 14px; }
 
@@ -1328,8 +1343,8 @@ const T = {
     pasteRun: "Udfyld formularen ud fra teksten",
     pasteWorking: "Læser teksten…",
     pasteEmpty: "Indsæt din annoncetekst først",
-    pasteMissingOne: "Vi udfyldte det, teksten svarede på. Ét felt mangler stadig — det er markeret.",
-    pasteMissing: "Vi udfyldte det, teksten svarede på. {n} felter mangler stadig — de er markeret.",
+    pasteMissingOne: "Vi udfyldte det, teksten svarede på. Ét felt mangler stadig — trinnet er markeret herover.",
+    pasteMissing: "Vi udfyldte det, teksten svarede på. {n} felter mangler stadig — trinnene er markeret herover.",
     pasteComplete: "Alle felter er udfyldt. Gå formularen igennem, og ret det, vi har læst forkert.",
 
     /* --- hvad udlejer du --- */
@@ -1562,8 +1577,8 @@ const T = {
     pasteRun: "Fill in the form from the text",
     pasteWorking: "Reading the text…",
     pasteEmpty: "Paste your ad text first",
-    pasteMissingOne: "We filled in what the text answered. One field is still missing — it is marked.",
-    pasteMissing: "We filled in what the text answered. {n} fields are still missing — they are marked.",
+    pasteMissingOne: "We filled in what the text answered. One field is still missing — its step is marked above.",
+    pasteMissing: "We filled in what the text answered. {n} fields are still missing — their steps are marked above.",
     pasteComplete: "Every field is filled in. Read the form through and fix anything we read wrong.",
 
     legendWhat: "What are you renting out?",
@@ -1846,6 +1861,8 @@ function setFormEnabled(on) {
 
 function clearErrors() {
   for (const slot of document.querySelectorAll(".err")) slot.textContent = "";
+  // The segment dots are painted from the same errors, so they go with them.
+  for (const seg of document.querySelectorAll("#segs button")) seg.removeAttribute("data-todo");
   const banner = $("#formNotice");
   banner.hidden = true;
   banner.textContent = "";
@@ -1864,13 +1881,7 @@ function topNotice(message) {
 
 /** The server's 422 map and the client's own checks share these slots. */
 function showErrors(errors) {
-  clearErrors();
-  const unplaced = [];
-  for (const [key, message] of Object.entries(errors)) {
-    const slot = fieldErr(key);
-    if (slot && typeof message === "string") slot.textContent = message;
-    else if (typeof message === "string") unplaced.push(message);
-  }
+  const unplaced = placeErrors(errors);
   const first = [...document.querySelectorAll(".err")].find((slot) => slot.textContent);
   // A 422 can name a field two steps back, and a message under a field nobody
   // can see is not an error message — it is a dead end. Jump first, scroll
@@ -2521,17 +2532,28 @@ $("#backBtn").addEventListener("click", () => {
   goTo(step - 1);
 });
 /**
- * showErrors() minus its jump and its banner: after a paste the reader stays
- * where the textarea is, and the marks cover all four steps at once — every
- * step is in the DOM, so that IS the "what is missing" list. Same slots and the
- * same messages Videre paints; nothing new to keep in step.
+ * Put each message in its field's own slot, and hand back the ones that had no
+ * slot to put them in. showErrors() adds the jump and the banner on top; the
+ * paste handler adds its own banner. One loop, so the two cannot drift into
+ * different answers for a message with nowhere to go — which is how a server
+ * 422 naming a key this page does not render would have been swallowed.
  */
-function markMissing(errors) {
+function placeErrors(errors) {
   clearErrors();
+  const unplaced = [];
   for (const [key, message] of Object.entries(errors)) {
+    if (typeof message !== "string") continue;
     const slot = fieldErr(key);
     if (slot) slot.textContent = message;
+    else unplaced.push(message);
   }
+  // Only the current step is in the layout, so a mark on any other one cannot
+  // be seen. The segment bar is the one readout that spans all four.
+  for (const seg of document.querySelectorAll("#segs button")) {
+    const n = Number(seg.dataset.goto);
+    seg.toggleAttribute("data-todo", Object.keys(stepErrors(errors, n)).length > 0);
+  }
+  return unplaced;
 }
 
 $("#pasteBtn").addEventListener("click", async () => {
@@ -2569,7 +2591,7 @@ $("#pasteBtn").addEventListener("click", async () => {
     if (!$("#contactPhone").value) $("#contactPhone").value = keepPhone;
     const { errors } = buildPayload();
     const n = Object.keys(errors).length;
-    markMissing(errors);
+    placeErrors(errors);
     topNotice(n === 0 ? t("pasteComplete") : n === 1 ? t("pasteMissingOne") : t("pasteMissing", { n }));
   } catch {
     fieldErr("paste").textContent = t("genericError");
