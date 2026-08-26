@@ -1519,11 +1519,17 @@ async function handle(request: Request): Promise<Response> {
       if (felter) {
         const turn = await extractTurn(messages, fields);
         if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
-        return json({ listing: turn.listing, updated: turn.updated }, request, noStore);
+        return json({ listing: turn.listing, updated: turn.updated, read: turn.read }, request, noStore);
       }
-      const reply = await replyTurn(messages, fields);
-      if (!reply) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
-      return json({ reply }, request, noStore);
+      // The page names the next question whenever it could read the answer
+      // itself; otherwise it sends none and the model judges from the
+      // transcript. What it read out of this message travels with it, so the
+      // confirmation names the right value.
+      const ask = typeof body?.ask === "string" && body.ask.length <= 20 ? body.ask : null;
+      const justAnswered = typeof body?.justAnswered === "string" ? body.justAnswered.slice(0, 200) : "";
+      const turn = await replyTurn(messages, fields, ask, justAnswered);
+      if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
+      return json({ reply: turn.reply, asked: turn.asked }, request, noStore);
     }
 
     const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);
