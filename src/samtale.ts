@@ -230,19 +230,26 @@ export async function replyTurn(messages: ChatMessage[], fields: string): Promis
     const today = new Date().toISOString().slice(0, 10);
     const fieldsNow = parseFields(fields);
     const missing = MISSING.filter((item) => !item.has(null, fieldsNow));
-    const lastMessage = messages[messages.length - 1]?.text ?? "";
     const result = await generateText({
       model,
       system: REPLY_SYSTEM_PROMPT,
       prompt: [
         `I dag er ${today}.`,
-        `Udlejerens seneste besked: "${lastMessage.slice(0, 600)}"`,
-        `Boligoplysningerne i beskeden bliver sat på opslaget — bekræft dem med deres værdier; indeholder beskeden ingen, så sig det ærligt.`,
+        // The whole conversation, not just the newest message: the field list
+        // below is the FORM's stand, and it lags a turn behind because the
+        // extraction runs beside this call. Judging from the fields alone
+        // asked the landlord for the område they had just given, and re-asked
+        // the size right after confirming it. The transcript is the truth.
+        `SAMTALEN INDTIL NU:`,
+        transcript(messages.slice(-16)),
+        ``,
+        `Boligoplysningerne i udlejerens seneste besked bliver sat på opslaget — bekræft dem med deres værdier; indeholder beskeden ingen, så sig det ærligt.`,
         missing.length
-          ? `Opslaget mangler stadig: ${missing.map((m) => m.label).join(", ")}.`
-          : "Opslaget mangler ikke flere vigtige oplysninger.",
+          ? `Formularen mangler stadig (kan halte ét svar bagefter): ${missing.map((m) => m.label).join(", ")}.`
+          : "Formularen mangler ikke flere vigtige oplysninger.",
+        `SPØRG ALDRIG om noget, udlejeren allerede har oplyst i samtalen ovenfor — heller ikke selvom feltlisten stadig nævner det. Den seneste besked besvarer normalt dit forrige spørgsmål.`,
         missing.length
-          ? "Stil dit ene spørgsmål om det vigtigste af de manglende felter, som den seneste besked IKKE selv besvarer."
+          ? "Stil ét spørgsmål om det vigtigste felt, som samtalen endnu IKKE har oplyst. Er alle de manglende felter allerede oplyst i samtalen, så sig i stedet at opslaget ser klart ud, og at der kan trykkes Udgiv."
           : "Sig at opslaget ser klart ud, og at der kan trykkes Udgiv.",
         "Skriv kun selve svarbeskeden.",
       ].join("\n"),
