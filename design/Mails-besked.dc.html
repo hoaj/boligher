@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .lead { margin: 0; font-size: 14px; line-height: 1.55; color: #666b64; }
+    .mail { width: 600px; background: #ffffff; border: 1px solid #e4e6e2; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    .mark { padding: 22px 28px 18px; border-bottom: 1px solid #e4e6e2; }
+    .wm { font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: #1c1e1c; }
+    .wm i { font-style: normal; color: #2e6b4f; }
+    .body { padding: 26px 28px 8px; }
+    .led { font-size: 17px; font-weight: 600; line-height: 1.4; color: #1c1e1c; }
+    /* Their words, not ours — the site's own serif rule, spelled out because a
+       mail cannot read --serif. */
+    .quote { margin: 14px 0 0; padding: 2px 0 2px 16px; border-left: 2px solid #2e6b4f; font-family: ui-serif, "New York", Georgia, "Times New Roman", serif; font-size: 17px; line-height: 1.5; color: #1c1e1c; }
+    .cta { padding: 22px 28px 26px; }
+    .btn { display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; }
+    .foot { padding: 20px 28px 24px; border-top: 1px solid #e4e6e2; background: #f5f5f2; font-size: 12px; line-height: 1.55; color: #70746e; }
+    .subj { margin: 0 0 8px; font-size: 13px; color: #70746e; }
+    .subj b { color: #1c1e1c; font-weight: 600; }
+    .note { padding: 12px 14px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; }
+    .note h4 { margin: 0 0 3px; font-size: 13px; font-weight: 700; color: #1c1e1c; }
+    .note p { margin: 0; font-size: 13px; line-height: 1.5; color: #666b64; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</helmet>
+<div style="width: 1300px; height: 800px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
+
+  <div>
+    <p class="cap">Beskedmailen, og den interne</p>
+    <p class="lead">Den ene med et citat i, og den ene der kun går til én adresse. Begge gennem samme skal.</p>
+  </div>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: 60px;">
+
+    <div style="flex: none;">
+      <p class="subj">Emnefelt: <b>Ny besked om 2-værelses på Amagerbrogade</b></p>
+      <div class="mail">
+        <div class="mark"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="body">
+          <div class="led">Sofie Lindqvist har skrevet til dig om 2-værelses på Amagerbrogade.</div>
+          <p class="quote">Hej! Er værelset stadig ledigt? Jeg er sygeplejerske og starter på Rigshospitalet 1. oktober. Kan jeg komme og se det på lørdag?</p>
+        </div>
+        <div class="cta">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="#2e6b4f" style="border-radius: 999px;"><span class="btn">Svar på boligher</span></td>
+          </tr></table>
+        </div>
+        <div class="foot">Du får denne mail, fordi nogen har skrevet til dig om et lejemål på boligher. Svar på siden — der sendes ikke en mail for hver besked, kun når en samtale har noget nyt, du ikke har set.</div>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+
+      <div class="note">
+        <h4>Citatet er serif, og det er sidens egen regel</h4>
+        <p><code>--serif</code> i <code>tokens.css</code> står der med begrundelsen &bdquo;vores flade er sans, deres ord er serif&ldquo;. Mailen kan ikke læse en custom property, så stakken skrives ud. Kursiven falder væk — skiftet i skrift gør allerede arbejdet, og kursiv over fire linjer er tungt at læse.</p>
+      </div>
+
+      <div class="note">
+        <h4>Stregen er accent, ikke hårlinje</h4>
+        <p>I dag er den <code>#e4e6e2</code> og teksten grå, så det citerede står svagere end sætningen over det. Det er bagvendt: citatet er det eneste i mailen, modtageren ikke selv kender. Ord i <code>#1c1e1c</code>, streg i accent.</p>
+      </div>
+
+      <div class="note">
+        <h4>Der klippes ved 400 tegn</h4>
+        <p><code>QUOTE_MAX</code> er uændret. Mailen er en anledning til at åbne tråden, ikke tråden — en lang besked ender med ellipse og knappen under.</p>
+      </div>
+
+      <p class="subj" style="margin: 10px 0 0;">Emnefelt: <b>Et opslag afventer kontrol på boligher</b> — til <code>ADMIN_EMAIL</code></p>
+      <div class="mail" style="width: 520px;">
+        <div class="mark"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="body" style="padding-bottom: 0;">
+          <div class="led">Et opslag afventer kontrol.</div>
+        </div>
+        <div class="cta">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="#2e6b4f" style="border-radius: 999px;"><span class="btn">Åbn moderationskøen</span></td>
+          </tr></table>
+        </div>
+      </div>
+      <div class="note">
+        <h4>Den interne bliver dansk-kun og uden fod</h4>
+        <p>Teksten bliver stående som literals i <code>moderate.ts</code> frem for i ordbogen — samme regel som de fire admin-sider, der heller ikke oversættes: én operatør, ingen læser oversættelsen. Foden udelades, fordi den ville forklare modtageren noget, modtageren selv har bygget.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

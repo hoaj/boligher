@@ -39,6 +39,10 @@
     {
       "id": "page-straks",
       "name": "Mail med det samme"
+    },
+    {
+      "id": "page-mails",
+      "name": "Mails"
     }
   ],
   "artboards": [
@@ -605,6 +609,51 @@
       "y": 1900,
       "w": 1160,
       "h": 660
+    },
+    {
+      "file": "Mails-oversigt.dc.html",
+      "title": "Mails · Hver mail boligher sender",
+      "page": "page-mails",
+      "x": 0,
+      "y": 0,
+      "w": 1240,
+      "h": 800
+    },
+    {
+      "file": "Mails-idag.dc.html",
+      "title": "Mails · Som de sendes i dag",
+      "page": "page-mails",
+      "x": 1360,
+      "y": 0,
+      "w": 1240,
+      "h": 840
+    },
+    {
+      "file": "Mails-skal.dc.html",
+      "title": "Mails · Skallen",
+      "page": "page-mails",
+      "x": 0,
+      "y": 960,
+      "w": 1240,
+      "h": 880
+    },
+    {
+      "file": "Mails-konto.dc.html",
+      "title": "Mails · De tre kontomails",
+      "page": "page-mails",
+      "x": 1360,
+      "y": 960,
+      "w": 1960,
+      "h": 660
+    },
+    {
+      "file": "Mails-besked.dc.html",
+      "title": "Mails · Besked og intern",
+      "page": "page-mails",
+      "x": 0,
+      "y": 1960,
+      "w": 1300,
+      "h": 800
     }
   ],
   "annotations": [
@@ -847,10 +896,26 @@
       "y": 1560,
       "w": 340,
       "text": "Handlingen i ⋯-menuen hedder allerede „Slå mail til“ / „Slå mail fra“ og skal blive. Den beskriver hvad knappen gør; foden beskriver hvad rækken er.\n\nDansk er kildesproget: en engelsk streng må mangle, en dansk må ikke."
+    },
+    {
+      "id": "mails-hvorfor",
+      "page": "page-mails",
+      "x": 2720,
+      "y": 0,
+      "w": 340,
+      "text": "Agentmailen er den eneste af seks, der er bygget som en rigtig mail: 600px kolonne, mærke, knap, fod, farver som literal hex fra tokens.css.\n\nDe fem andre deler ét <div style=\"font-family: system-ui\"> med et par <p> i. Linket i dem tegnes med klientens standardblå — det eneste sted på boligher, hvor et link ikke er københavnergrønt.\n\nSkallen løftes ud i src/mail.ts, og alle seks går igennem den."
+    },
+    {
+      "id": "mails-regel",
+      "page": "page-mails",
+      "x": 3400,
+      "y": 960,
+      "w": 340,
+      "text": "Leden siger hvad der er sket; knappen siger hvad man gør.\n\nDerfor gentager ingen af mailene sit eget emnefelt, og derfor skal signupMailAsk, resetMailAsk og verifyMailAsk skrives om: alle tre siger „tryk på linket“, og der er ingen link at trykke på længere.\n\nIngen nye nøgler i ordbogen — de tre eksisterende får ny ordlyd, begge sprog."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-indsaet"
+    "page": "page-mails"
   }
 }

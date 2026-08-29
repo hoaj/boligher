@@ -12,7 +12,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme. One canvas because every page is drawn out of the
+Opslag, Mail med det samme, Mails. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -89,6 +89,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
 | `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
 | `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
+| `Mails-oversigt.dc.html` | Every mail boligher sends: trigger, recipient, subject, and which of them had a design |
+| `Mails-idag.dc.html` | The five plain ones as they go out today — one bare `<div>`, a client-blue link, no mark, no width |
+| `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
+| `Mails-konto.dc.html` | Bekræft konto, nulstil adgangskode, bekræft mailadresse — one shape, three ledes |
+| `Mails-besked.dc.html` | The new-message mail with its serif quote, and the internal moderation alert |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 What the Opret · indsæt design fixed (drawn and BUILT 2026-08-29): the chat
@@ -379,6 +384,35 @@ in both halves of the page's dictionary.
 The boards start under the photo carousel, which does not change, and their
 facts table is abridged — a real opslag rarely fills all 25 rows. The order is
 the same on a phone, so no mobile board was drawn.
+
+**Mails** (drawn 2026-08-29). boligher sends six mails and exactly one of them
+was designed. The agent digest is a real mail — 600px column, wordmark, accent
+button, footer band, colours as literal hex copied from `tokens.css`. The other
+five share one `mailShell()`: a `<div>` with `font-family: system-ui` and a few
+`<p>`, so the link renders in the client's default blue, the one place on
+boligher where a link is not Københavnergrøn.
+
+The digest's shell moves into `src/mail.ts` and all six go through it. Three
+decisions the boards fix:
+
+- **The lede says what happened; the button says what to do.** That is why none
+  of them repeats its own subject line, and why `signupMailAsk`, `resetMailAsk`
+  and `verifyMailAsk` are reworded — all three say "tryk på linket", and there
+  is no link to press any more. No new dictionary keys, both languages.
+- **No visible URL under the button.** The `text/plain` part already carries the
+  raw address and is exactly what a client that cannot draw the button falls
+  back to. A URL printed in the body would only make the mail look more like the
+  thing it has to be told apart from.
+- **The message mail's quote is serif**, per `tokens.css`'s own rule ("our
+  surface is sans, their words are serif"), with the rule in accent and the
+  words in `--ink`. Today it is grey behind a hairline, which puts the one thing
+  the reader does not already know *behind* the sentence introducing it.
+
+The moderation alert to `ADMIN_EMAIL` gets the shell too — one call, and "every
+mail goes through the shell" is a rule with no exception to remember — but keeps
+its Danish literals rather than moving into the dictionary, the same call the
+four admin pages make. None of the five carries `List-Unsubscribe`: only the
+digest is something you asked to keep receiving.
 
 ## Editing
 

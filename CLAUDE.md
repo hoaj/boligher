@@ -1100,6 +1100,35 @@ Re-extract the named post afterwards and check the fix landed on it. If the
 correction is purely presentational, say so — an invented prompt tweak costs
 money and makes the prompt worse.
 
+**Every mail is `mailPage()` in `src/mail.ts`, and every field it takes is
+PLAIN TEXT.** Six mails go out from here — the agent digest, three account
+mails (bekræft konto, nulstil adgangskode, bekræft mailadresse), the new-message
+notification, and the moderation alert to `ADMIN_EMAIL`. Until 2026-08-29 only
+the digest was built as a mail; the other five shared a `mailShell()` that was
+one `<div style="font-family: system-ui">`, so their link rendered in the
+client's default blue — the one place on boligher where a link was not
+Københavnergrøn, on the mails that ask for a password.
+
+The shell escapes every field itself, which is the whole reason it takes text
+and not markup: a listing title, a sender's name and a stranger's message all
+pass through it, and a mail client renders HTML as happily as a browser. **Do
+not `escapeHtml()` at a call site** — the entities would print. That is a real
+trap, because the old call sites did exactly that and two of them had to stop.
+
+Three more things it settles. **The lede says what happened; the button says
+what to do**, so no mail repeats its own subject line — that is why
+`signupMailAsk`, `resetMailAsk` and `verifyMailAsk` no longer say "tryk på
+linket". **There is no visible URL under the button**: the `text/plain` part
+already carries the raw address and is exactly what a client that cannot draw
+the button falls back to, and a URL in the body only makes the mail look more
+like the thing it must be told apart from. And **only the digest carries
+`List-Unsubscribe`** — the rest are answers to something the reader just did.
+
+The palette lives there too (`MAIL_HEX`, `MAIL_FONT`), and `notify.ts` reads it
+rather than keeping the second copy it used to have. It is still literal hex
+kept in step with `tokens.css` by hand; a mail cannot read a custom property.
+`src/mail.test.ts` holds the escaping down.
+
 ## Style
 
 Comments explain **why**, never what. No emoji. Match the surrounding code.
@@ -1115,7 +1144,8 @@ key — never to "undefined"), a Danish one may not.
   `src/web/server.ts`, because `src/jobs/notify.ts` needs the mail strings and
   runs in the worker container — importing the server there would start
   `Bun.serve` inside a cron job and the run would never exit. `src/mail.ts`
-  itself stays free of user-facing text.
+  itself stays free of user-facing text — it holds the transport and the SHELL,
+  which carries no words of its own.
 - **The server picks the language** from the session user's `users.lang`, and
   from `Accept-Language` when there is none. `handle()` starts on the header and
   re-assigns after `currentUser()`. The signup and reset mails deliberately use
