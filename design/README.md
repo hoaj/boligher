@@ -85,7 +85,6 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Straks-panel.dc.html` | The same panel corrected: the bell's state, and a badge that counts the last day |
 | `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states, and the hub row's summed badge |
 | `Straks-ord.dc.html` | Three wordings for the on-state, each in situ with its case and its cost |
-| `Straks-tael.dc.html` | What "N nye" counts: one basis, three wrong answers, and the one predicate that fixes all three |
 | `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
 | `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
 | `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
@@ -182,19 +181,29 @@ opens the Filtre modal with the søgning applied rather than only closing the
 sheet. `Gemte-idag` is the modal as it was before, kept beside it so the two can
 be read against each other.
 
-Three things moved after it shipped, 2026-08-29, and the first is the one worth
+Five things moved after it shipped, 2026-08-29, and the first is the one worth
 not re-deriving:
 
-- **A row IS its criteria.** `defaultAgentName()` in `src/web/server.ts` joins
-  the criteria with ", " — the same list `criteriaChips()` draws as chips — so a
-  row that printed both said the same thing twice, with the copy on top the one
-  ellipsised to a single line. The name is drawn only for a søgning somebody
-  renamed; `/api/agents` answers `custom` for exactly that question, computed
-  from the row it already carries rather than stored, because a stored flag goes
-  stale the moment "Ret filtrene" changes the query under an auto name. One
-  rider: the applied row is tinted `--accent-soft`, which is the chips' own
-  fill, so on that row alone they take the panel's ground or the pills dissolve
-  into the tint.
+- **The row is a NAME and the chips it does not already say.** The old
+  generator joined all eleven filter groups with ", ", so the name was a line
+  no row could print unellipsised and the chips beneath repeated it word for
+  word. `src/agent-name.ts` now writes "Værelse i Nørrebro" — what, and where.
+  Uniqueness is what let it shrink: `AGENT_CAP` is 5, so a name never has to be
+  unique in the world, only among one person's five, and the collision rule
+  adds the first criterion the twin does not have ("…, maks. 8.000 kr.") before
+  falling back to a number. The extras are spelled as their chips on purpose —
+  the row drops any chip its name already contains, one substring test, so a
+  name somebody typed matches nothing and that row keeps its criteria in full.
+  "i {sted}" and never "på": `titleInHood` already spells it that way, and the
+  alternative is a table of every område's idiom that goes wrong silently.
+  Nothing is backfilled — a row still carrying the long name is re-derived at
+  read time, not rewritten.
+- **"N nye" is gone**, from the row, from /konto's pill and total, and from the
+  server: it was `?counts=1`, one extra listings scan per saved søgning every
+  time either surface opened.
+- One rider on the name: the applied row is tinted `--accent-soft`, which is
+  the chips' own fill, so on that row alone they take the panel's ground or the
+  pills dissolve into the tint.
 - **Nothing filtered is not a refusal.** The Gem button used to disable itself
   and say why — a dead end whose one remedy was a press away. It is that press
   now: "Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene"
@@ -340,21 +349,16 @@ two things on Gemte søgninger did not survive it.
   like an office memo, and a bare "Mail" is shortest but drops the promise the
   change just bought. The ⋯-menu keeps "Slå mail til" / "Slå mail fra" — that is
   the ACTION, and the foot is the STATE.
-- **The "N nye" badge became dead UI.** It counted matches an agent had not been
-  mailed about, and the digest now marks everything sent within the hour. One
-  basis, three wrong answers, all drawn on `Straks-tael`: nothing for a søgning
-  that mails, a hardcoded nothing for one that does not (`agent_notified` never
-  advances, so it would climb forever), and an unbounded count for a søgning
-  whose account is not `email_verified` — the digest skips it, so nothing is
-  ever marked. The badge now counts what was **posted in the last 24 hours**:
-  one predicate in `/api/agents?counts=1`, no new column, no new write path, and
-  it means what a reader already assumed it meant. It runs for a paused søgning
-  too, which is where it is worth most — no mail is telling you.
-
-Rejected: deleting the badge (smallest diff, but it is still the answer to
-"which of my five søgninger do I open"), and "new since you last looked", which
-needs a `last_seen_at` per søgning and a write every time the panel opens — new
-state for a badge.
+- **The "N nye" badge became dead UI, was rebuilt, and then removed the same
+  day on request.** It counted matches an agent had not been mailed about, and
+  the digest now marks everything sent within the hour — one basis, three wrong
+  answers: nothing for a søgning that mails, a hardcoded nothing for one that
+  does not (`agent_notified` never advances, so it would climb forever), and an
+  unbounded count for a søgning whose account is not `email_verified`. It was
+  rebuilt on the listing's own age (posted within 24 hours) and then dropped
+  altogether: the row, /konto's pill and total, `?counts=1` and `recentOnly` are
+  all gone, so a saved søgning costs no extra listings scan at all. `Straks-idag`
+  is the only board here that still draws it, and draws it as the before.
 What the Opslag design changes (drawn and built 2026-08-29). Two moves on the
 detail page; nothing else on it is touched.
 
