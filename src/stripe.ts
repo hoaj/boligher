@@ -35,8 +35,27 @@ const API = "https://api.stripe.com/v1";
  *  failed attempt would punish a customer whose card merely expired. */
 const DUNNING_GRACE_DAYS = 3;
 
+/**
+ * Whether this container can take money — and, deliberately, whether it should.
+ *
+ * The second half is the interesting one: **a deployed container never runs on
+ * a test key.** A sandbox key on the real site takes no money and hands out a
+ * month to anyone who types 4242 4242 4242 4242, and it does it quietly, which
+ * is the worst way for a payment page to be wrong. Refusing is the safer
+ * failure: the upgrade row disappears and the routes answer "ikke sat op
+ * endnu", exactly as they did before any key existed.
+ *
+ * RAILWAY_ENVIRONMENT_NAME is the signal, because it is set on every deployed
+ * container and on no laptop. PUBLIC_ORIGIN would look like the obvious choice
+ * and is the wrong one: it is unset on the web service and defaults to
+ * https://boligher.dk in src/mail.ts, so keying on it would block local
+ * development with test keys — the one place test keys belong.
+ */
 export function stripeConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_MONTHLY);
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key || !process.env.STRIPE_PRICE_MONTHLY) return false;
+  if (key.startsWith("sk_test_") && process.env.RAILWAY_ENVIRONMENT_NAME) return false;
+  return true;
 }
 
 function key(): string {

@@ -1023,6 +1023,71 @@ five wiring points), `public/opslag.html`, `public/opret.html`,
 `public/konto.html`. Miss `AGENT_QUERY_KEYS` and every agent carrying the new
 filter is refused with "Ukendt filter".
 
+## Stripe: test i sandbox, aldrig i live
+
+**Standing order from the user, 2026-08-29: you test in Stripe's SANDBOX only.**
+Never run `stripe trigger`, never create a product, price, customer,
+subscription or webhook endpoint, and never send a probe with a `sk_live_` key.
+Live objects are real money, real invoices and real customers, and there is no
+undo for a charge. If a task seems to need a live-mode write, stop and ask.
+
+Two traps make this easy to get wrong.
+
+**The Stripe CLI defaults to the LIVE context.** `stripe trigger
+checkout.session.completed` answered "Running in boligher · live … You're in
+live mode" and refused, which was luck rather than design. Pass the test key
+through the environment instead of switching the CLI's context, so nothing is
+left pointing at live for the next command:
+
+```sh
+bun -e 'Bun.spawnSync(["stripe","trigger","checkout.session.completed"],
+  {env:{...process.env, STRIPE_API_KEY: process.env.STRIPE_SECRET_KEY}, stdout:"inherit"})'
+```
+
+**A deployed container refuses to run on a test key**, so live can never sell
+through a sandbox. `stripeConfigured()` in `src/stripe.ts` returns false when
+the key starts with `sk_test_` and `RAILWAY_ENVIRONMENT_NAME` is set: the
+upgrade row disappears and the routes answer "ikke sat op endnu", which is the
+loud failure. A sandbox key on the real domain would take no money and hand a
+month to anyone typing 4242 4242 4242 4242, silently. The signal is
+deliberately NOT `PUBLIC_ORIGIN`: it is unset on the web service and defaults
+to `https://boligher.dk` in `src/mail.ts`, so keying on it would block local
+development, which is the one place test keys belong.
+
+### What is set up, and where
+
+Test mode, on `acct_1U9jEnKCE6mVsuk9` (DK, DKK). The account is **not activated
+for live charges** (`charges_enabled: false`), so going live needs CVR, bank
+account and ID in the dashboard first, then a live product, price and webhook,
+then the three variables swapped.
+
+| | |
+|---|---|
+| Produkt | `prod_VA3SFgkEDAk4Pb` — "Mail om nye lejemål" |
+| Pris | `price_1U9jLXKCE6mVsuk9mtNmla6u` — 5000 øre DKK, månedlig, `tax_behavior: inclusive` |
+| Kundeportal | `bpc_1U9jLxKCE6mVsuk9BSbkMEFB` — kortskift og kvitteringer, opsigelse SLÅET FRA |
+| Webhook | `we_1U9jtIKCE6mVsuk9TanxyPaB` → `https://boligher.dk/api/stripe/webhook` |
+
+The portal has cancelling switched off on purpose: opsigelsen lives on
+`/konto?abonnement=1`, where the question is asked in Danish, and it is the
+route MobilePay will need too — Vipps has no portal to send anyone to.
+
+**`MAIL_PAYWALL=1` on the worker is the switch that starts charging.** Without
+it the clock does not start, the digest does not gate and the lapse mail does
+not send. It is deliberately its own flag and not a Stripe key: the worker
+never calls Stripe. Set it only when `/konto?opgrader=1` can actually take
+money — with it on and payment unavailable, every account loses its mail
+fourteen days later with nothing to buy it back with.
+
+**Two things that were measured, not guessed.** A missing customer is `404` on
+a retrieve and **`400` on a list filtered by it**, and both answer
+`error.code: "resource_missing"` — so the webhook keys on the code, never the
+status, and answers 200 rather than letting Stripe retry an event nobody can
+act on for days. And a subscription usually has **no `default_payment_method`
+of its own**: Checkout stores the card on the CUSTOMER, so naming the card
+means expanding `data.customer.invoice_settings.default_payment_method` as
+well, or the account page says nothing about the card for almost everyone.
+
 ## Cost discipline
 
 Every model call is real money, and so is every Apify run.
