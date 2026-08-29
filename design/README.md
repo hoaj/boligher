@@ -75,6 +75,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Forside-desktop.dc.html` | The proposal: the two views are menu items, marked with the site's own `aria-current` underline |
 | `Forside-tablet.dc.html` | 834px — the burger tier, wordmark restored, three columns, bar on the bottom edge |
 | `Forside-mobil.dc.html` | 390px — today, the proposal, and the burger menu open |
+| `Forside-taelling.dc.html` | The count moves up into the toolbar on desktop: today beside the proposal, the 861px squeeze, and why Prisudvikling keeps its own row |
 | `Indsaet-flow.dc.html` | The proposal's workflow: one paste field over the form that already exists, plus what it deletes, what it costs and the two open decisions |
 | `Indsaet-start.dc.html` | The page as it opens: the paste field, the "eller"-rule, the form beginning under it |
 | `Indsaet-udfyldt.dc.html` | After the read — every fieldset prefilled, one "Læst af AI" strip instead of a chip per fieldset, photos the only ochre field, the preview populated |
