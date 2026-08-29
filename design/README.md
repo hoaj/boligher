@@ -11,7 +11,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Gemte søgninger, Filtre, Beskeder. One canvas because every page is drawn out of the
+lejemål, Gemte søgninger, Filtre, Beskeder, Forside. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -65,6 +65,10 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Beskeder-mobil.dc.html` | 390px — list and thread as two screens |
 | `Beskeder-moerk.dc.html` | The same in the dark palette |
 | `Beskeder-tilstande.dc.html` | States, the row menu and the notification mail |
+| `Forside-idag.dc.html` | The front page as it ships, desktop: the segmented pair beside the account cluster |
+| `Forside-desktop.dc.html` | The proposal: the two views are menu items, marked with the site's own `aria-current` underline |
+| `Forside-tablet.dc.html` | 834px — the burger tier, wordmark restored, three columns, bar on the bottom edge |
+| `Forside-mobil.dc.html` | 390px — today, the proposal, and the burger menu open |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
@@ -152,6 +156,42 @@ That is the price of a list that can be skimmed instead of read, and the fold is
 bisect a row so "more below" is visible. Område could never fit at any size: 908px at twenty
 kommuner, 1591px at thirty-six, which is why the kommuner collapse to one row each.
 
+
+What the Forside design proposes (drawn 2026-08-29, NOT built). The segmented
+pair goes, and Lejemål and Prisudvikling become two ordinary items in the menu
+the rest of the navigation already lives in — the views first, then the
+hairline, then Opret lejemål, Beskeder and Konto. Same order at every width;
+below 861px the cluster is the burger's popover, so the two become menu rows.
+
+Four things hold it up, and none of them is new vocabulary:
+
+- **The marking already exists.** `.site-header [aria-current="page"]` — ink
+  plus a 2px accent underline — is in `konto.html`, `opret.html`,
+  `beskeder.html` and `opslag.html`, where it marks the page you are on. The
+  front page takes the same rule to mark the view you are in, so all seven
+  pages get ONE marking rule instead of a pill that means something on exactly
+  one of them. The pill only ever existed because the pair went icon-only in a
+  shared track; as words in a menu the underline is available again.
+- **In the popover the mark is a check, not the underline.** An inset underline
+  across a 44px row reads as a divider, and `--accent-soft` already belongs to
+  hover — a state and a hover that look alike cannot be read with a finger on
+  the screen.
+- **It is a deletion.** Out go `.view-nav`, `.view-nav::before` with
+  `--pill-w`/`--pill-x`, `syncViewPill()` and the `[data-pill]` transition, the
+  three-column `.site-header` grid below 861px — and with that grid, the
+  `.wm-text` sr-only rule, so the name comes back on the phone. Seven pages
+  carry `.view-nav` today (index, opret, konto, beskeder, opslag, privatliv,
+  grupper), so the same deletion happens seven times. No new string:
+  `navListings` and `navPrices` are already in both halves of the dictionary.
+- **The cost is named.** Prisudvikling goes from one click on every screen to
+  two behind a burger on a phone. Accepted: the curve is sought out, not
+  toggled — and the way back from it is unchanged, because the mark in the top
+  left is the link to forsiden on every page. The breakpoint stays at 861px:
+  the row would fit down to ~700px with the track gone, but 32px rows are not a
+  thumb's control.
+
+Everything below the header is untouched — the bar, the count, the sorting and
+the grid stand as they stand.
 
 ## Editing
 
