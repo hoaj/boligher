@@ -5,6 +5,8 @@ import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
 import { AREA_UNKNOWN, parseFilters, queryListings, type Filters } from "../web/query";
+// Not from the server, for the reason i18n is not: this runs in the worker.
+import { displayAgentName } from "../agent-name";
 
 /**
  * The mail step: agent digests. Runs inside ingest on EVERY cycle (between
@@ -429,7 +431,8 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
 
   let sent = 0;
   let failed = 0;
-  for (const agent of agents) {
+  for (const row of agents) {
+    const agent = { ...row, name: displayAgentName(row.name, row.query) };
     try {
       // The stored query was canonicalised at creation, but is parsed with the
       // exact rules the site uses. The view toggles are forced: an agent's

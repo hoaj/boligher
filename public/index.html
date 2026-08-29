@@ -870,9 +870,9 @@
     text-align: left;
     cursor: pointer;
   }
-  /* Only a søgning somebody NAMED has one: the server's own name is the
-     criteria joined with ", ", so printing it above the chips said the same
-     thing twice — and the copy on top was the one truncated to a line. */
+  /* A handle, not an inventory: "Værelse i Nørrebro" — two of the eleven
+     filter groups, with the rest as chips beneath. It fits a line, so the
+     ellipsis is a guard against a name somebody typed, not the normal case. */
   .saved-name {
     font-size: 15px;
     font-weight: 600;
@@ -909,16 +909,6 @@
      that one row they must take the panel's ground instead, or the pills
      dissolve into it and the criteria read as a run of loose words. */
   .saved-item:has([aria-current]) .saved-chip { background: var(--panel); }
-  .saved-new {
-    flex: none;
-    align-self: center;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--panel);
-    font-size: 11px;
-    font-weight: 700;
-  }
   /* 44px where the row is pressed with a thumb; the ≥861px block takes them
      down to 36. position, so they stand above the stretched name. */
   .saved-bell,
@@ -3499,7 +3489,9 @@
  *       counts: { agents, listings } } } — the header cluster and the
  *       gem-søgning row key on it.
  *   GET  /api/agents  ->  { agents: [{ id, name, query, active, … }] } — the
- *     list behind the header's bookmark. ?counts=1 adds newCount per row.
+ *     list behind the header's bookmark. `name` is what the row is CALLED: the
+ *     stored one, or the short one re-derived from the query for a søgning
+ *     saved before names got short (displayAgentName in src/agent-name.ts).
  *   POST /api/agents/:id/update { name?, query?, notify? } -> { agent } — rename
  *     and re-filter. A changed query re-seeds agent_notified server-side, so a
  *     widened search does not mail its whole backlog that night.
@@ -3616,7 +3608,6 @@ const T = {
     continueWithGoogle: "Fortsæt med Google",
     savedSearches: "Gemte søgninger",
     savedNone: "Du har ingen gemte søgninger endnu.",
-    savedNew: "{n} nye",
     savedLoginLede: "En gemt søgning hører til din konto. Søgningen nedenfor følger med tilbage, når du er logget ind.",
     moreForSearch: "Flere handlinger for {name}",
     renameSearch: "Omdøb",
@@ -4012,7 +4003,6 @@ const T = {
     continueWithGoogle: "Continue with Google",
     savedSearches: "Saved searches",
     savedNone: "You have no saved searches yet.",
-    savedNew: "{n} new",
     savedLoginLede: "A saved search belongs to your account. The search below comes back with you once you are logged in.",
     moreForSearch: "More actions for {name}",
     renameSearch: "Rename",
@@ -8287,10 +8277,7 @@ const savedSearches = [];
 /** Fetched once. Everything that changes it afterwards happens on this page. */
 async function loadSavedSearches() {
   try {
-    // counts=1, because the rows print "N nye": without it the server omits
-    // newCount and the badge can never appear. One extra scan per søgning,
-    // capped at five by AGENT_CAP.
-    const res = await fetch("/api/agents?counts=1", { headers: { accept: "application/json" } });
+    const res = await fetch("/api/agents", { headers: { accept: "application/json" } });
     if (!res.ok) return;
     for (const agent of (await res.json()).agents ?? []) addSavedSearch(agent);
   } catch {
@@ -8352,6 +8339,11 @@ function criteriaChips(query) {
   for (const value of p.getAll("type")) chips.push(chipOf(AGENT_TYPE_LABEL, value));
   if (p.get("shared") === "1") chips.push(t("chipShared"));
   for (const value of p.getAll("dwelling")) chips.push(value);
+  // Kommuner first, the panel's own order and the one konto.html already reads
+  // them in. Without this key a søgning saved on a whole kommune drew the
+  // "Alle lejemål" fallback and said nothing about where it was looking — the
+  // one spelling of the place axis that never reached the chips.
+  for (const value of p.getAll("kommune")) chips.push(value);
   // A place is its own chip; the one value on this key that names no place gets
   // the label the tick carries, the way every other group's token is mapped.
   for (const value of p.getAll("neighborhood")) {
@@ -8387,12 +8379,7 @@ function renderSavedSearches() {
 
     const pick = el("button", "saved-pick");
     pick.type = "button";
-    // The name only when somebody wrote one. The server's own is
-    // defaultAgentName() — the criteria joined with ", " — so a row that
-    // printed it above the chips said the same thing twice, and the copy on
-    // top was the one cut to a single line. `custom` is the server's answer to
-    // "was this named", asked against the query it carries.
-    if (agent.custom) pick.append(el("span", "saved-name", agent.name));
+    pick.append(el("span", "saved-name", agent.name));
     pick.addEventListener("click", () => {
       closeSheet();
       applySavedSearch(agent.query, agent);
@@ -8422,14 +8409,23 @@ function renderSavedSearches() {
       event.stopPropagation();
       toggleSavedMenu(row, agent, more);
     });
+    // The chips the NAME does not already say. "Værelse i Nørrebro" is built
+    // from two of these very labels, so printing all of them under it would
+    // repeat two — and a name somebody wrote themselves matches none, so that
+    // row keeps its criteria in full. One substring test does both, and it is
+    // the reason uniqueAgentName() spells its extra criterion as the chip.
+    // A reader on English sees the Danish name beside translated chips, so only
+    // the proper nouns drop out; that is the same trade agents.name already
+    // makes by staying Danish.
     const chips = el("div", "saved-crit");
-    // First, because it is the one thing on the line that is news rather than a
-    // restatement of what the søgning asks for.
-    if (agent.newCount > 0) chips.append(el("span", "saved-new", t("savedNew", { n: agent.newCount })));
-    for (const chip of criteriaChips(agent.query)) chips.append(el("span", "saved-chip", chip));
-    // Inside the button, not beside it: the chips are what the row IS now, so
-    // they are its accessible name as well as its face.
-    pick.append(chips);
+    const said = agent.name.toLowerCase();
+    for (const chip of criteriaChips(agent.query)) {
+      if (said.includes(chip.toLowerCase())) continue;
+      chips.append(el("span", "saved-chip", chip));
+    }
+    // Inside the button, not beside it: the name and its criteria are one
+    // label, and the whole row is one press.
+    if (chips.children.length) pick.append(chips);
 
     row.append(pick, bell, more);
     return row;
