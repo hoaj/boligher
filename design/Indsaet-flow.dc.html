@@ -33,7 +33,7 @@
 
   <div>
     <h1 style="margin: 0 0 6px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Indsæt annoncen — workflowet</h1>
-    <p class="t" style="max-width: 900px">Én side, én formular, ét felt øverst. Der er ingen tilstand at vælge og ingen knap der skifter tilstand: sætter du en færdig annonce ind, fyldes felterne; gør du ikke, udfylder du dem selv. Det er hele forskellen fra chatten.</p>
+    <p class="t" style="max-width: 900px">Én side, én formular, ét felt øverst. Der er ingen tilstand at vælge og ingen knap, der skifter tilstand. Sætter du en færdig annonce ind, fyldes felterne. Gør du ikke, udfylder du dem selv. Det er hele forskellen fra chatten.</p>
   </div>
 
   <div style="display: flex; gap: 12px; align-items: stretch">
@@ -46,19 +46,19 @@
     <div class="step">
       <span class="num">2</span>
       <p class="h">Teksten sættes ind</p>
-      <p class="t">Læsningen går i gang af sig selv. Ét kald til <span class="k">/api/mine/udkast</span>, som ruten allerede findes til i dag.</p>
+      <p class="t">Læsningen går i gang af sig selv, så længe du ikke selv har rørt formularen. Ét kald til <span class="k">/api/mine/udkast</span>, en rute der allerede fandtes.</p>
     </div>
     <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg>
     <div class="step">
       <span class="num">3</span>
       <p class="h">10 til 20 sekunder</p>
-      <p class="t">Felterne fyldes, og strimlen siger hvad der blev læst. Rørte du selv et felt imens, rører læsningen det ikke.</p>
+      <p class="t">Felterne fyldes, og strimlen siger, hvad der blev læst. Rørte du selv et felt imens, rører læsningen det ikke.</p>
     </div>
     <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg>
     <div class="step">
       <span class="num">4</span>
       <p class="h">Du retter og udgiver</p>
-      <p class="t">Fotos er det eneste en tekst aldrig kan give. Udgiv er mulig hele vejen — kun kontakt er et krav.</p>
+      <p class="t">Fotos er det eneste, en tekst aldrig kan give. Udgiv er mulig hele vejen, og beskeder er slået til fra begyndelsen, så der er altid en vej til dig.</p>
     </div>
   </div>
 
@@ -68,10 +68,10 @@
       <p class="cap">Mekanikken</p>
       <p class="li"><strong>Ét modelkald pr. læsning.</strong> Chatten brugte to pr. tur.</p>
       <p class="li"><strong>Kaldet er <span class="k">draftFromText</span> ordret</strong> — samme prompt og samme skema som skraberen bruger på et Facebook-opslag. Enhver variation af det par hang forbi 90 s hos udbyderen, så der bygges ikke et nyt.</p>
-      <p class="li"><strong>45 sekunders låg</strong> (<span class="k">DRAFT_TIMEOUT_MS</span>). Uden svar: ochre besked, felterne står klar.</p>
+      <p class="li"><strong>45 sekunders låg</strong> (<span class="k">DRAFT_TIMEOUT_MS</span>). Uden svar står der en okker linje, og felterne er klar.</p>
       <p class="li"><strong>Ti læsninger pr. konto i timen</strong>, 200 på tværs af alle. Begge grænser findes allerede på ruten.</p>
       <p class="li"><strong>Under 80 tegn ringes der ikke.</strong> Over 10.000 heller ikke — det er beskrivelsens egen grænse.</p>
-      <p class="li"><strong>Teksten bliver beskrivelsen</strong> uanset om læsningen lykkes. Derfor er en mislykket læsning ikke spildt arbejde.</p>
+      <p class="li"><strong>Teksten bliver beskrivelsen før kaldet</strong>, ikke efter. Derfor koster en mislykket læsning ingenting.</p>
     </div>
 
     <div class="card">
@@ -80,29 +80,30 @@
       <p class="li"><strong>Det scriptede spørgsmålsflow.</strong> Det var chattens fallback for en død model; formularen er nu selve siden, og den har aldrig brug for en model.</p>
       <p class="li"><strong>Skiftet mellem chat og formular</strong> — og den tilstandsoverførsel skiftet krævede, hvor en håndrettet værdi skulle overleve begge veje.</p>
       <p class="li"><strong>To knapper:</strong> "Udfyld felterne selv" og "Tilbage til chatten". Der er ikke længere noget at skifte til.</p>
-      <p class="li" style="color: #666b64">Preview, tjekliste, Udgiv-reglen og hele formularen er uændret. Det er kun indgangen der skiftes ud.</p>
+      <p class="li"><strong>Kun det, du har rørt, lægges tilbage</strong> oven på læsningen. Fem radiogrupper står tikket på "vil ikke oplyse" fra start, så en regel om "hvert felt der har en værdi" lagde dem tilbage oven på det, modellen lige havde læst.</p>
+      <p class="li" style="color: #666b64">Preview, tjekliste, Udgiv-reglen og hele formularen er uændret. Det er kun indgangen, der er skiftet ud.</p>
     </div>
 
     <div class="card">
       <p class="cap">Hvad det koster</p>
-      <p class="li"><strong>Ingen spørger længere.</strong> Chatten kunne bede om det der manglede, med sin grund. Nu står tjeklisten alene om det arbejde.</p>
-      <p class="li"><strong>Har du ikke skrevet noget, får du en formular</strong> — ikke hjælp til at formulere dig. Det er den bevidste pris: de fleste udlejere har allerede skrevet teksten til en Facebook-gruppe, og det er den tekst siden nu tager imod.</p>
-      <p class="li"><strong>Beskrivelsen bliver rå annoncetekst</strong> frem for noget en samtale havde destilleret. Til gengæld er den udlejerens egne ord, ordret, hvilket er husreglen alle andre steder.</p>
-      <p class="li"><strong>Ventetiden er synlig nu.</strong> I chatten lå de 10-20 sekunder bag skrivende prikker og føltes som en samtale. Her er det én blok, og den skal sige sin egen længde.</p>
+      <p class="li"><strong>Ingen spørger længere.</strong> Chatten kunne bede om det, der manglede, og sige hvorfor. Nu står tjeklisten alene om det arbejde.</p>
+      <p class="li"><strong>Har du ikke skrevet noget, får du en formular</strong>, ikke hjælp til at formulere dig. Det er den bevidste pris. De fleste udlejere har allerede skrevet teksten til en Facebook-gruppe, og det er den tekst, siden nu tager imod.</p>
+      <p class="li"><strong>Beskrivelsen bliver rå annoncetekst</strong> frem for noget, en samtale havde skrevet sammen. Til gengæld er den udlejerens egne ord, ordret, og det er husreglen alle andre steder.</p>
+      <p class="li"><strong>Ventetiden er synlig nu.</strong> I chatten lå de 10 til 20 sekunder bag skrivende prikker og føltes som en samtale. Her er det én blok, så den siger sin egen længde højt.</p>
     </div>
 
   </div>
 
-  <div style="padding: 16px 18px; border: 1px solid #7a5c12; border-radius: 12px; background: #fbf3dd">
-    <p class="cap" style="color: #7a5c12">To beslutninger, før noget bygges</p>
+  <div style="padding: 16px 18px; border: 1px solid #2e6b4f; border-radius: 12px; background: #eaf0eb">
+    <p class="cap" style="color: #2e6b4f">Bygget 2026-08-29</p>
     <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
       <div>
-        <p class="h" style="margin-top: 0">1 · Skal chatten helt væk?</p>
-        <p class="t" style="color: #1c1e1c">Forslag: ja. En vej ind er lettere at forklare end to, og chatten koster to modelkald, et dagligt turloft, et fallback-flow og et tilstandsskifte for at gøre det formularen gør gratis. Beholdes den, skal den være en knap under stregen — aldrig sidens startbillede igen.</p>
+        <p class="h" style="margin-top: 0">1 · Chatten er helt væk</p>
+        <p class="t" style="color: #1c1e1c">Én vej ind er lettere at forklare end to, og chatten kostede to modelkald, et dagligt turloft, et fallback-flow og et tilstandsskifte for at gøre det, formularen gør gratis. <span class="k">src/samtale.ts</span> og <span class="k">/api/mine/samtale</span> er slettet sammen med det scriptede spørgsmålsflow.</p>
       </div>
       <div>
-        <p class="h" style="margin-top: 0">2 · Skal indsæt starte læsningen af sig selv?</p>
-        <p class="t" style="color: #1c1e1c">Forslag: ja, men kun når formularen er urørt. Har du allerede rettet i felterne, kræver det knappen — ellers kan en indsætning midt i arbejdet overskrive noget du selv har skrevet. Reglen findes i forvejen i koden: en håndskrevet værdi annullerer en ventende læsning.</p>
+        <p class="h" style="margin-top: 0">2 · Indsæt starter læsningen selv</p>
+        <p class="t" style="color: #1c1e1c">Men kun mens formularen er urørt. Har du skrevet i et felt, kræver det knappen, så en indsætning midt i arbejdet ikke kan overskrive noget, du selv har skrevet.</p>
       </div>
     </div>
   </div>

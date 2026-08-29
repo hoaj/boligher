@@ -31,6 +31,14 @@
     {
       "id": "page-mail",
       "name": "Agentmail"
+    },
+    {
+      "id": "page-opslag",
+      "name": "Opslag"
+    },
+    {
+      "id": "page-straks",
+      "name": "Mail med det samme"
     }
   ],
   "artboards": [
@@ -528,12 +536,75 @@
     },
     {
       "file": "Mail-forslag.dc.html",
-      "title": "Agentmail · Forslag — linjen under emnefeltet",
+      "title": "Agentmail · Linjen under emnefeltet",
       "page": "page-mail",
       "x": 0,
       "y": 2560,
       "w": 1160,
       "h": 860
+    },
+    {
+      "file": "Opslag-idag.dc.html",
+      "title": "Opslag · i dag",
+      "page": "page-opslag",
+      "x": 0,
+      "y": 0,
+      "w": 940,
+      "h": 1820
+    },
+    {
+      "file": "Opslag-forslag.dc.html",
+      "title": "Opslag · forslag",
+      "page": "page-opslag",
+      "x": 1020,
+      "y": 0,
+      "w": 940,
+      "h": 1820
+    },
+    {
+      "file": "Straks-idag.dc.html",
+      "title": "Mail med det samme · I dag",
+      "page": "page-straks",
+      "x": 0,
+      "y": 0,
+      "w": 1080,
+      "h": 760
+    },
+    {
+      "file": "Straks-panel.dc.html",
+      "title": "Mail med det samme · Panelet, rettet",
+      "page": "page-straks",
+      "x": 1160,
+      "y": 0,
+      "w": 1080,
+      "h": 760
+    },
+    {
+      "file": "Straks-konto.dc.html",
+      "title": "Mail med det samme · Min konto",
+      "page": "page-straks",
+      "x": 0,
+      "y": 880,
+      "w": 700,
+      "h": 900
+    },
+    {
+      "file": "Straks-ord.dc.html",
+      "title": "Mail med det samme · Ordlyden",
+      "page": "page-straks",
+      "x": 780,
+      "y": 880,
+      "w": 1160,
+      "h": 620
+    },
+    {
+      "file": "Straks-tael.dc.html",
+      "title": "Mail med det samme · Hvad badgen tæller",
+      "page": "page-straks",
+      "x": 0,
+      "y": 1900,
+      "w": 1160,
+      "h": 660
     }
   ],
   "annotations": [
@@ -679,7 +750,7 @@
       "x": 1360,
       "y": -300,
       "w": 1240,
-      "text": "NYT\nSkinnen forsvinder. Lejemål og Prisudvikling bliver to almindelige punkter i den menu resten af navigationen allerede bor i — først de to visninger, så hårlinjen, så Opret lejemål, Beskeder og Konto. Samme rækkefølge på alle bredder; under 861px er klyngen burgerens popover, og de to bliver menurækker.\nMarkeringen er ikke ny. .site-header [aria-current=\"page\"] — ink plus 2px accent-understregning — står allerede i konto.html, opret.html, beskeder.html og opslag.html og markerer den side man er på. Forsiden får samme regel til at markere den visning man er i, så alle syv sider har ÉN markeringsregel i stedet for en pille der kun betyder noget ét sted.\nI popoveren er markeringen et flueben i accent yderst i rækken, ikke understregningen: en inset-understregning over en 44px række læses som en skillelinje, og den bløde baggrund ejer hover i forvejen. En tilstand og en hover der ser ens ud, kan ikke læses mens fingeren står på skærmen."
+      "text": "BYGGET 2026-08-29.\nSkinnen forsvinder. Lejemål og Prisudvikling bliver to almindelige punkter i den menu resten af navigationen allerede bor i — først de to visninger, så hårlinjen, så Opret lejemål, Beskeder og Konto. Samme rækkefølge på alle bredder; under 861px er klyngen burgerens popover, og de to bliver menurækker.\nMarkeringen er ikke ny. .site-header [aria-current=\"page\"] — ink plus 2px accent-understregning — står allerede i konto.html, opret.html, beskeder.html og opslag.html og markerer den side man er på. Forsiden får samme regel til at markere den visning man er i, så alle syv sider har ÉN markeringsregel i stedet for en pille der kun betyder noget ét sted.\nI popoveren er markeringen et flueben i accent yderst i rækken, ikke understregningen: en inset-understregning over en 44px række læses som en skillelinje, og den bløde baggrund ejer hover i forvejen. En tilstand og en hover der ser ens ud, kan ikke læses mens fingeren står på skærmen."
     },
     {
       "id": "forside-sletning",
@@ -703,7 +774,7 @@
       "x": 2640,
       "y": 0,
       "w": 340,
-      "text": "FORSLAG — intet er bygget endnu.\nChatten på siden \"Opret lejemål\" byttes ud med ét indsæt-felt over den formular, der allerede findes.\n\nDen afgørende iagttagelse: udlejeren har som regel skrevet annoncen i forvejen — den skulle i en Facebook-gruppe. Chatten bad dem sige det hele én gang til, en sætning ad gangen. Feltet her tager teksten som den er.\n\nDet er også den billigste version: ét modelkald pr. opslag mod to pr. tur, og formularen under feltet er sin egen fallback. Der er ingen tilstand at falde tilbage til, fordi der ikke er nogen tilstand.\n\nSammenlign med siden \"Opret lejemål\", som er det der ligger på boligher.dk i dag."
+      "text": "BYGGET 2026-08-29.\nChatten på \"Opret lejemål\" er skiftet ud med ét indsæt-felt over den formular, der allerede fandtes.\n\nDen afgørende iagttagelse: udlejeren har som regel skrevet annoncen i forvejen, fordi den skulle i en Facebook-gruppe. Chatten bad dem sige det hele én gang til, en sætning ad gangen. Feltet her tager teksten, som den er.\n\nDet er også den billigste version. Ét modelkald pr. opslag mod to pr. tur, og formularen under feltet er sin egen fallback. Der er ingen tilstand at falde tilbage til, fordi der ikke er nogen tilstand.\n\nSiden \"Opret lejemål\" er stadig her og viser, hvad det erstattede."
     },
     {
       "id": "indsaet-strenge",
@@ -711,7 +782,7 @@
       "x": 2760,
       "y": 1320,
       "w": 360,
-      "text": "NY TEKST DER MANGLER EN NØGLE\nHuset kræver at brugertekst kommer fra ordbogen. Disse strenge findes ikke i produktet endnu og skal have en nøgle i public/opret.html's egen T (og i src/i18n.ts hvis serveren skal sige dem):\n· \"Har du allerede skrevet annoncen?\" med sin underrubrik\n· \"Læs teksten\" og \"Læser teksten\"\n· \"eller udfyld felterne selv\" — stregens etiket\n· \"Læst af AI — tjek felterne herunder\"\n· \"Skriv lidt mere — der skal være noget at læse\"\n· \"Du har prøvet mange gange\"\n· \"Billeder er det ene, en tekst aldrig kan give os\"\n\ndraftFailed, draftTooLong og tooManyAttempts findes allerede i src/i18n.ts og bruges som de er.\n\nEnglish er valgfri og falder tilbage til dansk; dansk er kildesproget og må ikke mangle."
+      "text": "STRENGENE ER LAGT I ORDBOGEN\nTretten nye nøgler i public/opret.html's egen T, dansk og engelsk: pasteLegend, pasteLede, pasteLabel, pastePlaceholder, pasteHint, pasteRead, pasteReading, pasteWait, pasteAuto, pasteTooShort, orFillYourself, readTitle, readNothing.\n\ndraftFailed, draftTooLong og tooManyAttempts kommer fra src/i18n.ts og bruges, som de er.\n\nTreogtredive chat-nøgler er slettet i begge halvdele, og samtaleFailed og samtaleLimit er væk fra src/i18n.ts. Begge halvdele står på 223 nøgler, så ingen engelsk streng mangler sin danske kilde."
     },
     {
       "id": "indsaet-fotos",
@@ -719,7 +790,7 @@
       "x": 0,
       "y": 4100,
       "w": 1240,
-      "text": "FOTOS ER DET ENESTE FELT DER SKIFTER FARVE\nEfter en læsning er alt andet fyldt eller ærligt tomt. Billeder er den ene ting en tekst aldrig kan give — og den ting, der åbner flest opslag. Derfor er feltet ochre og ikke hvidt: det er en tilstand, ikke en fejl, præcis som resten af sitet bruger ochre.\n\nTjeklisten siger det samme tal ét sted mere (6 af 7), og Udgiv er stadig mulig. Ingen af delene er nye — det er den samme regel som i dag: intet felt spærrer for at udgive undtagen kontakt."
+      "text": "FOTOS ER DET ENESTE FELT DER SKIFTER FARVE\nEfter en læsning er alt andet fyldt eller ærligt tomt. Billeder er den ene ting, en tekst aldrig kan give, og den ting der åbner flest opslag. Derfor er feltet okker og ikke hvidt. Det er en tilstand, ikke en fejl, præcis som resten af sitet bruger okker.\n\nTjeklisten siger det samme tal ét sted mere (6 af 7), og Udgiv er stadig mulig. Ingen af delene er nye. Det er den samme regel som før: intet felt spærrer for at udgive."
     },
     {
       "id": "forside-sortering",
@@ -727,7 +798,7 @@
       "x": 2440,
       "y": 2020,
       "w": 420,
-      "text": "SORTERINGEN BLIVER I HØJRE SIDE\nPå desktop flytter seatSortGroup() rækkefølgen ind i baren, hvor .filterbar .sort-group { margin-left: auto } stiller den i højre ende. Under 861px bliver den i .listhead — og står i venstre side under tællingen, fordi .summary får flex-basis: 100% og skubber den ned på en linje for sig.\nHer står den i højre ende på alle bredder: .summary mister sin 100%-basis, og .listhead .sort-group får den samme margin-left: auto som baren allerede bruger — én regel, stavet ens de to steder rækken kan stå.\nMålt ved 390px fylder tællingen 198px og sorteringen 88px, så de deler én linje med 62px til overs. flex-wrap: wrap bliver stående, så de stadig deler sig under ~332px — og der lander sorteringen i højre ende af sin egen linje i stedet for i venstre.\nTelefonen yderst til venstre viser i dag: to linjer, sorteringen til venstre."
+      "text": "SORTERINGEN STÅR I HØJRE ENDE — RETTELSE TIL FØRSTE UDGAVE AF DETTE BOARD\nFørste tegning viste sorteringen falde ned til venstre under tællingen på tablet og telefon. Det var forkert: .summary er flex: 1 1 auto og vokser, så den skubber .sort-group ud til højre kant allerede i dag ved både 834px og 390px. Den eneste bredde hvor den faldt til venstre er under 375px, hvor .summary får flex-basis: 100% og lægger beslag på sin egen linje.\nÆndringen er derfor ét sted: den automatiske venstremargin flytter fra .filterbar .sort-group til .sort-group selv. Svaret er det samme i begge sæder — rækkefølgen holder højre ende af den række, den står på — så det er én regel i stedet for en pr. sæde. I baren samler den slækket foran sig; i .listhead over 374px giver den nul, fordi tællingen ved siden af allerede har taget pladsen; under 374px er den det, der holder rækkefølgen på samme kant én linje længere nede i stedet for at slippe den til venstre.\nTelefonerne på boardet er derfor ens under headeren. Det er kun headeren, der skiller i dag og nyt."
     },
     {
       "id": "mail-ramme",
@@ -743,11 +814,43 @@
       "x": 1280,
       "y": 2560,
       "w": 420,
-      "text": "FORSLAGET — én ændring, ikke en omtegning\nEn skjult preheader som mailens første element, så indbakkens uddrag bærer det øverste lejemål og dets pris i stedet for at gentage emnefeltet ord for ord.\n\nIngen ny nøgle i ordbogen: titel, pris og «…og N mere» findes allerede og bruges allerede i tekstdelen af den samme mail. Ingen ny beslutning om, hvad der er øverst. Intet ændrer sig i det, mailen viser, når den åbnes.\n\nDen skal ses i en rigtig indbakke, før den sendes til nogen: den ene fejltilstand er en klient, der ignorerer display: none og viser linjen som en dublet øverst.\n\nAlt andet står. Kriterielinjen er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon — men det er en anden beslutning."
+      "text": "PREHEADEREN (bygget 2026-08-29)\nEn skjult preheader som mailens første element, så indbakkens uddrag bærer det øverste lejemål og dets pris i stedet for at gentage emnefeltet ord for ord.\n\nIngen ny nøgle i ordbogen: titel, pris og «…og N mere» findes allerede og bruges allerede i tekstdelen af den samme mail. Ingen ny beslutning om, hvad der er øverst. Intet ændrer sig i det, mailen viser, når den åbnes.\n\nTo ting er lette at tabe. Den usynlige udfyldning bagefter bærer sin vægt: uden den læser klienten videre og trækker mærket og overskriften med ind bag linjen — altså netop den gentagelse, linjen skal afløse. Og tekstdelen skal IKKE have den; dér ville den være en dublet af første linje, og der er intet uddrag at fylde ud.\n\nTilbage står én fejltilstand: en klient, der ignorerer display: none og viser linjen to gange. Gmail, Apple Mail og Outlooks Word-motor gør ikke. Det er den, man ser efter i den første rigtige mail.\n\nKriterielinjen er stadig urørt og er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon."
+    },
+    {
+      "id": "opslag-flytninger",
+      "page": "page-opslag",
+      "x": 2040,
+      "y": 0,
+      "w": 340,
+      "text": "OPSLAGSSIDEN: ÉN FLYTNING OG ÉN SLETNING (tegnet 2026-08-29)\n\n1) »Er der noget galt med lejemålet?« flytter ned under Opslaget. I dag står den mellem den grønne knap og opslagets tekst og afbryder vejen fra nøgletal til udgang. Efter teksten står den der, hvor læseren netop har læst det, der kan være galt — og knappen står tilbage som sidens ene udgang.\n\n2) Overskriften »Læst af AI · tjek altid mod opslaget« udgår. Tabellen hedder Detaljer, præcis som den allerede gør på et opslag udlejeren selv har skrevet. Forbeholdet forsvinder ikke med den: kildeafsnittet nederst siger det i fuld længde — »Modellen kan tage fejl. Tallene ovenfor er modellens læsning af teksten, ikke udlejerens ord.« Ét løfte, ét sted.\n\nBoardene begynder under billedkarrusellen; den er uændret. Faktatabellen er forkortet — et rigtigt opslag udfylder sjældent alle 25 rækker. Rækkefølgen er den samme på telefonen, så der er ikke tegnet et mobil-board."
+    },
+    {
+      "id": "straks-hvorfor",
+      "page": "page-straks",
+      "x": 2320,
+      "y": 0,
+      "w": 340,
+      "text": "Mailen gik fra én gang i døgnet (07 UTC) til hver ingest-cyklus, altså inden for en time efter at opslaget er hentet.\n\nTo ting på Gemte søgninger overlevede ikke skiftet: klokkens tilstand hed „Daglig mail“, og „N nye“-badgen tæller matchende lejemål, der endnu ikke er mailet om — hvilket nu er ingen.\n\nBoardene til venstre: som den står nu, og forslaget ved siden af."
+    },
+    {
+      "id": "straks-badge",
+      "page": "page-straks",
+      "x": 2020,
+      "y": 880,
+      "w": 340,
+      "text": "Badgen tegnes tre steder, og de skifter grundlag samtidig: rækken i panelet, foden på hvert gemt kort under /konto, og summen på kontoens hub-række.\n\nKun serveren regner tallet — de tre flader læser samme newCount, så rettelsen sidder ét sted."
+    },
+    {
+      "id": "straks-ord-note",
+      "page": "page-straks",
+      "x": 2020,
+      "y": 1560,
+      "w": 340,
+      "text": "Handlingen i ⋯-menuen hedder allerede „Slå mail til“ / „Slå mail fra“ og skal blive. Den beskriver hvad knappen gør; foden beskriver hvad rækken er.\n\nDansk er kildesproget: en engelsk streng må mangle, en dansk må ikke."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-mail"
+    "page": "page-indsaet"
   }
 }

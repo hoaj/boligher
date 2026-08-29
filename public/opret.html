@@ -68,22 +68,18 @@
      a thing moved to. A page-local copy rather than a shared token — moving it
      into tokens.css would cost a ?v= bump on all nine pages for a rule that
      four of them share. */
-  .user-nav { display: flex; gap: 8px; }
-  /* The same segmented pair index.html carries, so the chrome does not change
-     shape when the visitor leaves the list. NOTHING is lit: both are links back
-     to the front page, and the white pill there says "this is the view on
-     screen", which is a thing no other page can be. The auto margin sits here
-     rather than on #userNav, so the two clusters land together at the right end
-     with the hairline between them, as on the front page. */
-  .view-nav {
-    flex: none;
-    display: flex;
-    gap: 2px;
-    margin-left: auto;
-    padding: 2px;
-    border-radius: 999px;
-    background: var(--bg);
-  }
+  /* ONE cluster: what the site shows (Lejemål, Prisudvikling), then .nav-sep,
+     then what the visitor owns. The auto margin gathers the row's slack ahead
+     of it, so it lands at the right end; below 861px the whole cluster is the
+     burger's popover and the same order becomes the same rows. It used to be
+     two devices, and the first was a segmented pair whose lit half only ever
+     meant anything on the front page — here both halves stood unlit, a control
+     drawn as a state it could not be. */
+  .user-nav { display: flex; align-items: center; gap: 8px; }
+  /* The hairline between what the site shows and what the visitor owns. Its own
+     node rather than a border on the first account item, because it has to lie
+     down when the cluster becomes the popover — one node, two shapes. */
+  .nav-sep { flex: none; width: 1px; height: 20px; background: var(--line); }
   /* The cluster carries the popover attribute at every width, because the
      attribute is markup and cannot be media-queried — but above 860px it is
      just a box in the header, so every one of the UA's [popover] declarations
@@ -99,29 +95,22 @@
     inset: auto;
     width: auto;
     height: auto;
-    margin: 0;
-    padding: 0 0 0 12px;
+    /* The auto margin gathers the row's slack ahead of the cluster, so it
+       lands at the right end. It has to be in THIS rule and not on
+       .user-nav: the `margin: 0` it replaces is what undoes the UA popover
+       sheet, and an id shorthand beats a class longhand wherever it stands. */
+    margin: 0 0 0 auto;
+    padding: 0;
     border: 0;
-    border-left: 1px solid var(--line);
     background: none;
     color: inherit;
     overflow: visible;
   }
-  .view-nav a,
   .user-nav a {
     display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    white-space: nowrap;
     font-size: 13px; color: var(--muted); text-decoration: none;
   }
-  .view-nav a {
-    justify-content: center;
-    gap: 7px;
-    min-width: 38px;
-    padding: 0 12px;
-    border-radius: 999px;
-  }
-  .view-nav a svg { width: 17px; height: 17px; }
-  .view-nav .view-word { white-space: nowrap; }
-  .view-nav a:hover,
   .user-nav a:hover { color: var(--ink); }
   /* The one glyph in a chrome made of words, because below 860px no word fits
      beside the mark and the view switch. 44 wide against the row's 32 tall: the
@@ -144,30 +133,12 @@
        popover, not a hand-rolled menu — the platform brings Escape,
        light-dismiss and focus-return, and the top layer keeps the open panel
        out of the header's own box. */
-    /* Three columns rather than one auto margin: the mark, the switch, the
-       burger. Only the middle column is content-sized, so the track sits on the
-       header's own centre line whatever the other two measure — an auto margin
-       centres it only when the mark and the burger are the same width, and they
-       are 28 against 44. justify-items keeps the wordmark's link at its own
-       width: stretched to its column it would make the left third of the row a
-       tap target for /. The burger's own auto margin is resolved before
-       alignment, so it beats justify-items and holds the far edge. At 320 the
-       fr columns are down to their content minimums and the track sits a few px
-       left of centre — the row that fits, rather than an overlap. */
-    .site-header { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: start; }
     .burger { display: inline-flex; margin-left: auto; }
-    /* Same as index.html: below 861px the letters go .sr-only rather than
-       display:none, so the link keeps its accessible name while the mark, the
-       switch with both its words and the burger fit on ONE row. */
-    .wordmark .wm-text {
-      position: absolute;
-      width: 1px; height: 1px;
-      margin: -1px; padding: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .view-nav a { padding: 0 10px; }
+    /* The letters used to go sr-only here and the middle of the row was the
+       view switch — the site's name was missing on the screen most people read
+       it on. With the switch inside the menu the row is the mark, the name and
+       the burger, so the name comes back and the three-column grid that centred
+       the switch goes with it. */
     /* .user-nav's own display:flex is an author rule and beats the UA's
        [popover] hide by origin, so the hide is restated here. */
     #userNav:not(:popover-open) { display: none; }
@@ -176,16 +147,13 @@
        nothing behind it. */
     @supports not selector(:popover-open) {
       .burger { display: none; }
-      /* #userNav:not(:popover-open) is invalid here, so the whole hide drops
-         and the cluster renders in the row. Its 176px min-width would land in
-         the first 1fr column and push the grid past the viewport; the wrapping
-         flex row it had before still only wraps. */
-      .site-header { display: flex; }
     }
     /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
        the header is sticky at top 0, so this is always 6px under its bottom
        edge. Every declaration also overrides the UA's own :popover-open block,
        which would otherwise centre it in the viewport behind a system border. */
+    /* The hairline lies down: same node, same token, one axis over. */
+    .nav-sep { width: auto; height: 1px; margin: 5px 8px; }
     #userNav:popover-open {
       display: grid;
       position: fixed;
@@ -211,16 +179,21 @@
       font-size: 14px; color: var(--ink);
     }
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
+    /* A check, not the underline the same attribute draws above 861px: a 2px
+       line under a 44px row reads as a divider between rows, and the soft
+       background is what hover already means in here. The glyph is text in the
+       page's own font, the same material as the burger. */
+    .site-header #userNav [aria-current="page"] {
+      box-shadow: none;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .site-header #userNav [aria-current="page"]::after {
+      content: "\2713";
+      margin-left: auto;
+      padding-left: 10px;
+    }
 
-  }
-
-  /* The same small-screen tier index.html carries, and it is what pays for the
-     words being back in the switch: 2px off each of the link's side paddings,
-     2px off the gap between glyph and word, and the header's own column gap
-     down to 6 is what holds mark, switch and burger on ONE row at 320. */
-  @media (max-width: 374px) {
-    .site-header { gap: 10px 6px; padding-inline: 12px; }
-    .view-nav a { padding: 0 8px; gap: 5px; }
   }
 
   /* ---------- layout ---------- */
@@ -234,15 +207,12 @@
   h1 { margin: 0 0 6px; font-size: clamp(21px, 3.4vw, 27px); line-height: 1.25; letter-spacing: -0.015em; }
   .lede { margin: 0; max-width: 62ch; font-size: 14px; color: var(--muted); }
 
-  /* Two columns: the chat or the form on the left, the rail on the right.
-     340px in chat mode (the preview needs the width), 300px in form mode —
-     the boards' own measures. */
+  /* Two columns: the form on the left, the rail on the right. 340px is the
+     boards' measure, and the preview needs it. */
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-  body[data-mode="form"] .cols { grid-template-columns: minmax(0, 1fr) 300px; }
   .colmain { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
   .headrow { display: flex; align-items: flex-start; gap: 16px; }
   .headrow > div { flex: 1 1 auto; min-width: 0; }
-  #modeBtn { flex: none; }
   #rail {
     position: sticky; top: calc(var(--header-h) + 16px);
     display: flex; flex-direction: column; gap: 14px;
@@ -566,22 +536,13 @@
 
   /* ---------- udgiv ---------- */
 
-  /* One button, three hosts: the rail (chat mode), the foot card (form mode),
-     the sheet's foot (narrow, open). Moved, never cloned — the busy flag and
-     the submit listener must stay one node's. */
+  /* One button, two hosts: the rail, and the sheet's foot while it is open.
+     Moved, never cloned — the busy flag and the submit listener must stay one
+     node's. */
   #pubBox { display: flex; flex-direction: column; gap: 8px; }
   #pubBox .btn { min-height: 48px; font-size: 15px; font-weight: 600; }
   .misline { margin: 0; font-size: 12px; line-height: 1.5; color: var(--warn); }
   .misline:empty { display: none; }
-  #formFootCard {
-    display: flex;
-    padding: 14px 16px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-  #formFootCard #pubBox { flex: 1; flex-direction: row; align-items: center; gap: 14px; }
-  #formFootCard .misline { font-size: 13px; }
   #sheetFoot #pubBox { flex: 1; }
   /* .btn.pill survives for the receipt's actions. */
   .btn.pill { padding: 12px 20px; border-radius: var(--radius-pill); font-size: 15px; font-weight: 600; }
@@ -629,100 +590,46 @@
   .receipt .info { text-align: left; }
   .ractions svg { width: 18px; height: 18px; }
 
-  /* ---------- chatten ---------- */
+  /* ---------- indsaet annoncen ---------- */
 
-  #chatWrap { display: flex; flex-direction: column; gap: 14px; }
-  #chatPanel {
-    display: flex; flex-direction: column; gap: 12px;
-    padding: 18px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-  #chatLog { display: flex; flex-direction: column; gap: 10px; }
-  .bubble-ai, .bubble-me {
-    max-width: 82%;
-    padding: 10px 14px;
-    font-size: 14px; line-height: 1.5;
-    white-space: pre-line;
-    overflow-wrap: break-word;
-  }
-  .bubble-ai {
-    align-self: flex-start;
-    border: 1px solid var(--line);
-    border-radius: 12px 12px 12px 4px;
-    background: var(--panel);
-  }
-  .bubble-ai.paste { border-style: dashed; color: var(--muted); }
-  /* An outage is a state the writer stands in, not an error they made. */
-  .bubble-ai.warn { background: var(--warn-bg); border-color: var(--warn-bg); color: var(--warn); }
-  /* The model reading: three dots, visible latency told honestly. The global
-     reduced-motion rule at the sheet's foot flattens the pulse. */
-  .bubble-ai.typing { display: inline-flex; gap: 4px; align-items: center; padding: 12px 16px; }
-  .bubble-ai.typing span {
+  /* The front door: one field over the form that already exists. Its border is
+     --line-strong where every other fieldset uses --line, so it reads as the
+     thing to do first without putting a second filled button on screen beside
+     Udgiv. */
+  #paste { border-color: var(--line-strong); }
+  .pastelede { margin: 0 0 10px; font-size: 14px; }
+  /* The landlord's own words, in the stack this site renders their words in
+     everywhere else: the card's letter tiles and the opslag page. */
+  #pasteText { min-height: 168px; font-family: var(--serif); }
+  .pasterow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .pasterow .hint { margin: 0; }
+  #pasteBtn { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  #pasteBtn svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+  /* The read takes 10 to 20 seconds and can hang, so the wait is shown rather
+     than hidden. The reduced-motion rule at the foot of this sheet flattens
+     the pulse. */
+  .dots { display: inline-flex; gap: 4px; align-items: center; }
+  .dots span {
     width: 6px; height: 6px; border-radius: 50%;
     background: var(--line-strong);
     animation: typing-pulse 1.2s ease-in-out infinite;
   }
-  .bubble-ai.typing span:nth-child(2) { animation-delay: 0.2s; }
-  .bubble-ai.typing span:nth-child(3) { animation-delay: 0.4s; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
   @keyframes typing-pulse { 50% { opacity: 0.35; } }
-  .bubble-me {
-    align-self: flex-end;
-    border-radius: 12px 12px 4px 12px;
-    background: var(--accent-soft);
-    color: var(--ink);
-  }
-  .quickrow { display: flex; gap: 8px; flex-wrap: wrap; }
-  .quick {
-    display: inline-flex; align-items: center; gap: 6px;
-    min-height: 44px; padding: 4px 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-pill);
-    background: var(--panel); color: var(--ink);
-    font: inherit; font-size: 14px; cursor: pointer;
-  }
-  .quick:hover { border-color: var(--accent); color: var(--accent); }
-  /* Not `.skip`: tokens.css uses that name for the skip-to-content link and
-     parks it at -9999px. */
-  .quick.quiet { border-color: var(--line); color: var(--muted); }
-  .quick svg { width: 17px; height: 17px; }
-  .chatfoot { display: flex; flex-direction: column; gap: 10px; }
-  .inputrow {
-    display: flex; align-items: center; gap: 9px;
-    min-height: 48px; padding: 4px 6px 4px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 24px;
-    background: var(--panel);
-  }
-  #chatText {
-    flex: 1;
-    /* The page's own textarea rule says 190px min; this one is a pill. */
-    min-height: 32px;
-    border: 0; background: none; color: var(--ink);
-    font: inherit;
-    /* 16px — the iOS zoom rule, as on every typed-into control on the site. */
-    font-size: 16px; line-height: 1.4;
-    resize: none; max-height: 120px; padding: 8px 0;
-    outline: none;
-  }
-  #chatSend {
-    flex: none;
-    display: flex; align-items: center; justify-content: center;
-    width: 40px; height: 40px;
-    border: 0; border-radius: var(--radius-pill);
-    background: none; color: var(--accent); cursor: pointer;
-  }
-  #chatSend svg { width: 20px; height: 20px; }
-  #chatSend:hover { background: var(--accent-soft); }
-  #modeBtnM { display: none; width: 100%; min-height: 44px; }
+  /* The other way in is the form itself, so the rule between them carries the
+     whole signpost. There is no button to press and no mode to pick. */
+  .orrule { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 13px; color: var(--muted); }
+  .orrule::before, .orrule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
   /* ---------- "Dit opslag"-strimlen og sheeten ---------- */
 
   .strip {
     display: none;
     align-items: center; gap: 12px;
-    width: 100%;
+    /* A grid item of the form, and min-width: auto would let the summary's
+       nowrap line push the whole page wider than the phone. */
+    width: 100%; min-width: 0;
     padding: 10px 14px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -738,6 +645,7 @@
     font-weight: 600; font-size: 11px;
   }
   .strip .sum {
+    flex: 1 1 0;
     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: var(--muted); font-variant-numeric: tabular-nums;
   }
@@ -846,26 +754,22 @@
   button.checkrow { display: block; width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
   button.checkrow .line .val { color: var(--warn); font-weight: 600; }
   .checknote { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-  /* The Manuel board's green pill: what the chat (or the model's reading of a
-     paste) filled into this section. */
-  .ai-note {
-    display: inline-flex; align-items: center; gap: 5px;
-    margin: 0; padding: 1px 8px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-soft); color: var(--accent);
-    font-size: 11px; font-weight: 600; line-height: 1.6;
-    align-self: flex-start;
+  /* Said ONCE, over the form, instead of a pill on each of the fourteen
+     fieldsets. After a paste every field is the model's reading, so fourteen
+     chips saying so is one sentence written fourteen times. */
+  .read-strip {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--accent); border-radius: var(--radius);
+    background: var(--accent-soft);
   }
-  .ai-note svg { width: 10px; height: 10px; }
-  .ai-note[hidden] { display: none; }
-  #quickHost:empty { display: none; }
-  /* Chat mode's rail shows the chips, the boards' start state; the rows with
-     their why-lines belong to form mode and to the sheet. */
-  body[data-mode="chat"] #rail .checkchips { display: flex; }
-  body[data-mode="chat"] #rail .checkrows,
-  body[data-mode="chat"] #rail .checkbar { display: none; }
-  /* Form mode's rail is the checklist alone — the preview lives in the sheet. */
-  body[data-mode="form"] #rail .pv-part { display: none; }
+  .read-strip > svg { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--accent); }
+  .read-strip b { display: block; font-size: 14px; color: var(--accent); }
+  .read-strip p { margin: 2px 0 0; font-size: 13px; line-height: 1.5; }
+  /* The rail is the preview over the checklist's chips. The rows with their
+     why-lines belong to the sheet, which is where they are actually read. */
+  #rail .checkchips { display: flex; }
+  #rail .checkrows, #rail .checkbar { display: none; }
 
   /* ---------- previewet ---------- */
 
@@ -990,34 +894,16 @@
   @media (max-width: 860px) {
     .cols { display: block; }
     /* The rail's content is reached through the strip and the sheet; only the
-       Udgiv box stays in the flow (chat mode keeps it there, form mode has it
-       in the foot card). */
+       Udgiv box stays in the flow, in the form's foot card. */
     #rail { position: static; }
     #rail #railContent { display: none; }
-    /* In chat mode the pinned footer's #modeBtnM is the way into the form;
-       in form mode that footer is hidden with the chat, so the headrow button
-       must stay — without it a phone had no way back to the chat at all. */
-    body[data-mode="chat"] .headrow #modeBtn { display: none; }
-    #modeBtnM { display: block; }
-    .strip { display: flex; }
-    /* The Mobil board's pinned footer: strip, input pill, the way into the
-       form — above the keyboard, which is what --kb measures. Sticky, not
-       fixed: with a short conversation it sits in the flow right under the
-       last bubble (fixed left a viewport of dead air on a tablet), and once
-       the log outgrows the screen it pins to the bottom edge exactly as the
-       board draws it. The negative margins let it span the panel's padding
-       so the top hairline runs edge to edge. */
-    body[data-mode="chat"] .chatfoot {
-      position: sticky; bottom: var(--kb, 0px); z-index: 15;
-      margin: 0 -18px -18px;
-      padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-      background: var(--panel);
-      border-top: 1px solid var(--line);
-      border-radius: 0 0 var(--radius) var(--radius);
+    /* The Mobil board's pinned strip: on a fourteen-fieldset form the
+       preview has to be reachable from wherever the thumb is, and --kb is
+       what the on-screen keyboard covers. */
+    .strip {
+      display: flex;
+      position: sticky; bottom: calc(var(--kb, 0px) + 8px); z-index: 15;
     }
-    /* Udgiv lives in the sheet's foot below 861px; the rail's copy would
-       otherwise float mid-page above the strip. */
-    body[data-mode="chat"] #rail #pubBox { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1044,29 +930,20 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
-  <nav class="view-nav" aria-label="Visning">
-    <a href="/">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>
-        </svg>
-      <span class="view-word">Lejemål</span>
-    </a>
-    <a href="/?view=priser">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M3 17.5 9 11l4 4 7.5-8.5"/>
-        </svg>
-      <span class="view-word">Prisudvikling</span>
-    </a>
-  </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
-  <div class="user-nav" id="userNav" popover>
+  <!-- ONE cluster: the two views, then the hairline, then what the visitor
+       owns. Below 861px it is the burger's popover and the same order becomes
+       the same rows; the current destination carries aria-current, the one
+       spelling all seven pages use for "you are here". -->
+  <nav class="user-nav" id="userNav" popover aria-label="Menu">
+    <a href="/">Lejemål</a>
+    <a href="/?view=priser">Prisudvikling</a>
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="/opret" aria-current="page">Opret lejemål</a>
     <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto">Konto</a>
-  </div>
+  </nav>
 </header>
 
 <main>
@@ -1081,39 +958,6 @@
           <h1 id="pageTitle"></h1>
           <p class="lede" id="lede"></p>
         </div>
-        <!-- The second way in, and the way back: one page, two modes over the
-             same fields. Hidden entirely in edit mode. -->
-        <button type="button" class="btn" id="modeBtn"></button>
-      </div>
-
-      <div id="chatWrap" hidden>
-        <div id="chatPanel">
-          <div id="chatLog" role="log" aria-live="polite"></div>
-          <!-- Quick replies live OUTSIDE the live region: buttons announced
-               as flat log text read as prose, then again on focus. -->
-          <div id="quickHost"></div>
-          <div class="chatfoot" id="chatFoot">
-            <button type="button" class="strip" id="strip" aria-haspopup="dialog">
-              <span class="tag" data-t="stripTag"></span>
-              <span class="sum" id="stripSum"></span>
-              <span class="miss" id="stripMiss"></span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="m6 15 6-6 6 6"/>
-              </svg>
-            </button>
-            <div class="inputrow">
-              <textarea id="chatText" rows="1" maxlength="10000"></textarea>
-              <button type="button" id="chatSend">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M4 12h15m0 0-5-5m5 5-5 5"/>
-                </svg>
-              </button>
-            </div>
-            <button type="button" class="btn" id="modeBtnM"></button>
-          </div>
-        </div>
       </div>
 
   <!-- Every fieldset ships disabled: the page decides who may write in it only
@@ -1122,6 +966,51 @@
        the server's Danish messages, and the browser's bubbles would fight them. -->
   <form id="opret" novalidate hidden>
     <p class="notice slim" id="formNotice" role="status" hidden></p>
+
+    <!-- The front door, and a fieldset like every other one so setFormEnabled()
+         and the login gate reach it with no special case. Hidden in edit mode:
+         re-reading an ad over a listing that is already written would overwrite
+         the landlord's own corrections with the model's reading of them. -->
+    <fieldset id="paste" disabled>
+      <legend data-t="pasteLegend"></legend>
+      <p class="pastelede" data-t="pasteLede"></p>
+      <label class="field">
+        <span class="sr-only" data-t="pasteLabel"></span>
+        <textarea id="pasteText" maxlength="10000" data-t-placeholder="pastePlaceholder"></textarea>
+      </label>
+      <div class="countrow">
+        <p class="hint" data-t="pasteHint"></p>
+        <span class="count" id="pasteCount"></span>
+      </div>
+      <div class="pasterow">
+        <button type="button" class="btn" id="pasteBtn">
+          <svg id="pasteIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 4v9m0 0 3.5-3.5M12 13 8.5 9.5"/>
+            <path d="M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/>
+          </svg>
+          <span class="dots" id="pasteDots" hidden><span></span><span></span><span></span></span>
+          <span id="pasteBtnText"></span>
+        </button>
+        <p class="hint" id="pasteNote"></p>
+      </div>
+      <!-- role=status, so a reader who cannot see the field learns the answer
+           landed 15 seconds after pressing. -->
+      <p class="err" id="pasteErr" role="status"></p>
+    </fieldset>
+
+    <p class="orrule"><span data-t="orFillYourself"></span></p>
+
+    <div class="read-strip" id="readStrip" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="m4.5 12.5 5 5 10-11"/>
+      </svg>
+      <div>
+        <b data-t="readTitle"></b>
+        <p id="readList"></p>
+      </div>
+    </div>
 
     <!-- The four step-sections are all in the layout at once now — four
          stacked cards, no trinlinje. buildPayload() reads them all, as it
@@ -1572,8 +1461,18 @@
       </fieldset>
     </section>
 
-    <!-- Form mode's Udgiv host: #pubBox is moved in here by applyMode(). -->
-    <div id="formFootCard"></div>
+    <!-- The way to the preview and the checklist under 861px, where the rail
+         is collapsed. Above it, .strip is display: none and the rail carries
+         both. -->
+    <button type="button" class="strip" id="strip" aria-haspopup="dialog">
+      <span class="tag" data-t="stripTag"></span>
+      <span class="sum" id="stripSum"></span>
+      <span class="miss" id="stripMiss"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="m6 15 6-6 6 6"/>
+      </svg>
+    </button>
   </form>
     </div>
 
@@ -1741,14 +1640,10 @@ const MAX_DESCRIPTION = 10000;
 
 const editId = new URLSearchParams(location.search).get("id");
 
-/* The two ways in: 'chat' (the default for a new lejemål) and 'form'. Edit
-   mode is form-only. The mode decides what SHOWS — the form's controls hold
-   the state in both, so switching loses nothing. */
-let mode = editId ? "form" : "chat";
-/** Whether the visitor has sent anything yet — it decides the placeholder. */
-let chatStarted = false;
 /** Kept from the accepted payload, because the receipt names what was sent. */
 let sentTitle = "";
+/** The account's own mail address, which boot() offers as the contact. */
+let accountEmail = "";
 
 /**
  * Sidens ordbog, samme form som public/konto.html (referencesiden) og
@@ -1800,8 +1695,20 @@ const T = {
     /* "en AI" is the page's only disclosure that the chat is a machine, and it
        has to stay somewhere: the opening question reads like a form wizard, so
        nothing else in the view says it. */
-    createLede: "Svar med dine egne ord til en AI — intet gemmes, før du trykker Udgiv.",
-    formLede: "Udfyld felterne selv — intet er påkrævet, og intet gemmes før du trykker Udgiv.",
+    createLede: "Intet er et krav, og intet gemmes før du trykker Udgiv.",
+    pasteLegend: "Har du allerede skrevet annoncen?",
+    pasteLede: "Sæt teksten ind, så udfylder vi felterne herunder. Bagefter retter du det, der er galt.",
+    pasteLabel: "Din annoncetekst",
+    pastePlaceholder: "Sæt annoncen ind her …",
+    pasteHint: "Teksten bliver også opslagets beskrivelse.",
+    pasteRead: "Læs teksten",
+    pasteReading: "Læser teksten",
+    pasteWait: "Det tager typisk 10 til 20 sekunder. Du kan godt gå i gang med felterne imens.",
+    pasteAuto: "Sætter du teksten ind, går læsningen i gang af sig selv.",
+    pasteTooShort: "Skriv lidt mere. Der skal være noget at læse.",
+    orFillYourself: "eller udfyld felterne selv",
+    readTitle: "Læst af AI. Tjek felterne herunder.",
+    readNothing: "Vi fandt ikke noget at udfylde. Teksten står som beskrivelse.",
     editLede: "Ret dit lejemål og gem ændringerne.",
     loadingForm: "Henter formularen…",
     loadingListing: "Henter lejemålet…",
@@ -1813,40 +1720,12 @@ const T = {
     gateBody: "Lejemålet hører til din konto, så du kan rette, rykke op og skjule det.",
     loginWithMail: "Log ind med mail",
     fixFieldsBelow: "Ret de markerede felter.",
-    pasteWorking: "Læser teksten…",
 
     /* --- de to tilstande --- */
-    modeToForm: "Udfyld felterne selv",
-    modeToChat: "Tilbage til chatten",
-    chatModelDown: "Jeg kunne ikke læse svaret lige nu. Vi fortsætter med faste spørgsmål — eller du kan udfylde felterne selv.",
-    chatFieldsDown: "Felterne kunne ikke opdateres ud fra svaret — ret dem selv i formularen, eller skriv det igen.",
 
     /* --- chatten --- */
-    chatOpening: "Hej! Hvad skal du have udlejet — et værelse eller en hel bolig?",
-    chatPasteInvite: "Sæt en færdig annonce ind, så udfylder jeg felterne.",
-    chatPlaceholderFirst: "Skriv et svar — eller sæt din annonce ind …",
-    chatPlaceholder: "Skriv et svar …",
-    chatSendLabel: "Send",
     skip: "Spring over",
-    qDwelling: "Hvilken boligform er der tale om? Boligform er et af de filtre, flest lejere sætter først.",
-    qArea: "Hvor ligger boligen? Lejere søger på område — skriv fx Nørrebro eller Valby.",
-    qSizeRoom: "Hvor stort er værelset i kvm? Størrelse er et af de tal, lejere filtrerer på.",
-    qSizeHome: "Hvor stor er boligen i kvm? Størrelse er et af de tal, lejere filtrerer på.",
-    qRent: "Hvad er den månedlige husleje i kroner? Opslag uden husleje bliver oftere sprunget over i listen.",
-    qMoveIn: "Hvornår kan man flytte ind? Skriv en dato — eller \"hurtigst muligt\".",
-    qTerm: "Hvor lang er lejeperioden? Det er en af de oplysninger flest lejere filtrerer på.",
-    qTermEnd: "Hvornår slutter lejeperioden? Skriv slutdatoen — fx 1. maj 2027.",
-    qPhotos: "Har du fotos af boligen? Opslag med fotos åbnes langt oftere — uden foto vises din tekst som et brev.",
-    qContactHas: "Hvordan skal lejere kontakte dig? Vi har sat {email} på fra din konto — skriv et telefonnummer, hvis det også skal med.",
-    qContactNone: "Hvordan skal lejere kontakte dig? Lejere kan altid skrive til dig under Beskeder — skriv en mail eller et telefonnummer, hvis du hellere vil kontaktes der.",
-    chatKeepMail: "Behold mailen",
-    chatUseMessages: "Brug beskeder her på siden",
-    chatAddPhotos: "Tilføj fotos",
-    chatPhotosCount: "{n} fotos",
-    chatSet: "Sat på opslaget: {list}",
-    chatSetLong: "Fint — jeg har sat {list} på opslaget. Se \"Dit opslag\" — alt kan rettes.",
-    chatDone: "Det var de vigtige oplysninger. Tjek \"Dit opslag\", ret hvad du vil — og udgiv, når du er klar.",
-    chatDidntCatch: "Det læste jeg ikke som et svar — prøv igen, eller tryk \"Spring over\".",
+    photosCount: "{n} fotos",
 
     /* --- hvad udlejer du --- */
     legendWhat: "Hvad udlejer du?",
@@ -1960,7 +1839,7 @@ const T = {
 
     /* --- kontakt --- */
     legendContact: "Kontakt",
-    contactHint: "Vælg mindst én måde at blive kontaktet på. Mail og telefon vises på lejemålet; beskeder gør ikke.",
+    contactHint: "Beskeder er slået til. Vil du også kunne nås direkte, så skriv mail eller telefon. De to vises på lejemålet.",
     fieldChat: "Beskeder her på boligher",
     chatHint: "Lejere skriver til dig fra lejemålet, og du svarer under Beskeder. Din mailadresse er ikke synlig — du får en mail, når en samtale har noget nyt.",
     fieldEmail: "Mail",
@@ -1983,7 +1862,7 @@ const T = {
     /* --- tjeklisten, strimlen og previewet --- */
     checklistTitle: "Vigtigt at have med",
     checkCountOf: "{n} af {total} — intet er et krav",
-    checklistContact: "Kontakt (mail eller telefon) er det ene, opslaget ikke kan undvære — uden den kan ingen svare dig.",
+    checklistContact: "Lejere kan skrive til dig gennem boligher fra begyndelsen. Vil du også nås på mail eller telefon, står felterne nederst.",
     ckDwelling: "Boligform",
     ckRent: "Husleje",
     ckArea: "Område",
@@ -1998,13 +1877,9 @@ const T = {
     whyMoveIn: "Lejere med en flyttedato filtrerer på indflytning.",
     whyPhotos: "Opslag med fotos åbnes langt oftere. Uden foto vises din tekst som et brev.",
     whyTerm: "Uden periode står opslaget kun under \"Ikke oplyst\"-tick'et i filtret.",
-    missingOne: "1 vigtig oplysning mangler — du kan udgive alligevel.",
-    missingMany: "{n} vigtige oplysninger mangler — du kan udgive alligevel.",
     missingOneForm: "1 vigtig oplysning mangler — du kan udgive nu og tilføje den senere fra Konto.",
     missingManyForm: "{n} vigtige oplysninger mangler — du kan udgive nu og tilføje dem senere fra Konto.",
     ckAdd: "Tilføj",
-    aiNoteOne: "1 felt udfyldt fra chatten — tjek det",
-    aiNoteMany: "{n} felter udfyldt fra chatten — tjek dem",
     stripTag: "Dit opslag",
     stripMissingOne: "1 vigtig mangler",
     stripMissingMany: "{n} vigtige mangler",
@@ -2012,7 +1887,7 @@ const T = {
     pvLegendYour: "Dit opslag",
     pvLegendList: "I listen",
     pvLegendPage: "På opslagssiden",
-    previewEmpty: "Opslaget bygger sig selv her, mens du svarer — som kortet i listen og som opslagssiden.",
+    previewEmpty: "Opslaget bygger sig selv her, mens felterne fyldes. Sådan ser det ud i listen og på opslagssiden.",
     previewAddPhotos: "+ Tilføj fotos",
     kindRoom: "Værelse",
     kindHome: "Hel bolig",
@@ -2092,8 +1967,20 @@ const T = {
     listingNotFound: "The listing does not exist",
 
     editTitle: "Edit listing",
-    createLede: "Answer in your own words to an AI — nothing is saved until you press Publish.",
-    formLede: "Fill in the fields yourself — nothing is required, and nothing is saved until you press Publish.",
+    createLede: "Nothing is required, and nothing is saved until you press Publish.",
+    pasteLegend: "Already written the ad?",
+    pasteLede: "Paste the text and we fill in the fields below. Then you correct whatever is wrong.",
+    pasteLabel: "Your ad text",
+    pastePlaceholder: "Paste the ad here …",
+    pasteHint: "The text also becomes the listing's description.",
+    pasteRead: "Read the text",
+    pasteReading: "Reading the text",
+    pasteWait: "This usually takes 10 to 20 seconds. You can start on the fields meanwhile.",
+    pasteAuto: "Paste the text and the reading starts on its own.",
+    pasteTooShort: "Write a bit more. There has to be something to read.",
+    orFillYourself: "or fill the fields in yourself",
+    readTitle: "Read by AI. Check the fields below.",
+    readNothing: "We found nothing to fill in. The text is kept as the description.",
     editLede: "Change your listing and save.",
     loadingForm: "Loading the form…",
     loadingListing: "Loading the listing…",
@@ -2105,38 +1992,10 @@ const T = {
     gateBody: "The listing belongs to your account, so you can edit, bump and hide it.",
     loginWithMail: "Log in with mail",
     fixFieldsBelow: "Fix the marked fields.",
-    pasteWorking: "Reading the text…",
 
-    modeToForm: "Fill in the fields yourself",
-    modeToChat: "Back to the chat",
-    chatModelDown: "I could not read that right now. We continue with fixed questions — or you can fill in the fields yourself.",
-    chatFieldsDown: "The fields could not be updated from that answer — edit them in the form, or write it again.",
 
-    chatOpening: "Hi! What are you renting out — a room or a whole home?",
-    chatPasteInvite: "Paste a finished ad and I will fill in the fields.",
-    chatPlaceholderFirst: "Write an answer — or paste your ad …",
-    chatPlaceholder: "Write an answer …",
-    chatSendLabel: "Send",
     skip: "Skip",
-    qDwelling: "What type of home is it? Type of home is one of the first filters most tenants set.",
-    qArea: "Where is it? Tenants search by area — write e.g. Nørrebro or Valby.",
-    qSizeRoom: "How big is the room in sqm? Size is one of the figures tenants filter on.",
-    qSizeHome: "How big is the home in sqm? Size is one of the figures tenants filter on.",
-    qRent: "What is the monthly rent in kroner? Listings without a rent are skipped more often in the list.",
-    qMoveIn: "When can someone move in? Write a date — or \"as soon as possible\".",
-    qTerm: "How long is the rental period? It is one of the details most tenants filter on.",
-    qTermEnd: "When does the rental period end? Write the end date — e.g. 1 May 2027.",
-    qPhotos: "Do you have photos of the home? Listings with photos are opened far more often — without one your text shows as a letter.",
-    qContactHas: "How should tenants contact you? We put {email} on from your account — write a phone number if that should be on too.",
-    qContactNone: "How should tenants contact you? Renters can always write to you under Messages — give an email or a phone number if you would rather be reached there.",
-    chatKeepMail: "Keep the email",
-    chatUseMessages: "Use messages here on the site",
-    chatAddPhotos: "Add photos",
-    chatPhotosCount: "{n} photos",
-    chatSet: "Put on the listing: {list}",
-    chatSetLong: "Great — I put {list} on the listing. See \"Your listing\" — everything can be changed.",
-    chatDone: "That was the important details. Check \"Your listing\", change what you like — and publish when you are ready.",
-    chatDidntCatch: "I could not read that as an answer — try again, or press \"Skip\".",
+    photosCount: "{n} photos",
 
     legendWhat: "What are you renting out?",
     typeRoom: "A room",
@@ -2236,7 +2095,7 @@ const T = {
     errPhotoType: "Use photos in JPEG, PNG or WebP",
 
     legendContact: "Contact",
-    contactHint: "Pick at least one way to be reached. Email and phone are shown on the listing; messages are not.",
+    contactHint: "Messages is on. To be reached directly as well, add an email address or a phone number. Both are shown on the listing.",
     fieldChat: "Messages here on boligher",
     chatHint: "Renters write to you from the listing and you reply under Messages. Your email address stays hidden — you get an email when a conversation has something new.",
     fieldEmail: "Email",
@@ -2255,7 +2114,7 @@ const T = {
 
     checklistTitle: "Important to include",
     checkCountOf: "{n} of {total} — nothing is required",
-    checklistContact: "Contact (email or phone) is the one thing the listing cannot do without — without it nobody can answer you.",
+    checklistContact: "Renters can write to you through boligher from the start. To also be reached by email or phone, the fields are at the bottom.",
     ckDwelling: "Type of home",
     ckRent: "Rent",
     ckArea: "Area",
@@ -2270,13 +2129,9 @@ const T = {
     whyMoveIn: "Tenants with a moving date filter on move-in.",
     whyPhotos: "Listings with photos are opened far more often. Without one your text shows as a letter.",
     whyTerm: "Without a period the listing only sits under the filter's \"Not stated\" tick.",
-    missingOne: "1 important detail is missing — you can publish anyway.",
-    missingMany: "{n} important details are missing — you can publish anyway.",
     missingOneForm: "1 important detail is missing — you can publish now and add it later from Account.",
     missingManyForm: "{n} important details are missing — you can publish now and add them later from Account.",
     ckAdd: "Add",
-    aiNoteOne: "1 field filled from the chat — check it",
-    aiNoteMany: "{n} fields filled from the chat — check them",
     stripTag: "Your listing",
     stripMissingOne: "1 important missing",
     stripMissingMany: "{n} important missing",
@@ -2284,7 +2139,7 @@ const T = {
     pvLegendYour: "Your listing",
     pvLegendList: "In the list",
     pvLegendPage: "On the listing page",
-    previewEmpty: "The listing builds itself here while you answer — as the card in the list and as the listing page.",
+    previewEmpty: "The listing builds itself here as the fields fill in. This is how it looks in the list and on the listing page.",
     previewAddPhotos: "+ Add photos",
     kindRoom: "Room",
     kindHome: "Whole home",
@@ -2386,24 +2241,19 @@ function setUnread(n) {
 
 function paintChrome() {
   document.title = `${t(editId ? "editTitle" : "navCreate")} · boligher`;
-  $(".view-nav").setAttribute("aria-label", t("navView"));
-  $('.view-nav a[href="/"] .view-word').textContent = t("navListings");
-  $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
+  $('#userNav a[href="/"]').textContent = t("navListings");
+  $('#userNav a[href="/?view=priser"]').textContent = t("navPrices");
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
   $('#navMessages [data-t]').textContent = t("navMessages");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
   $("#pageTitle").textContent = t(editId ? "editTitle" : "navCreate");
-  $("#lede").textContent = t(editId ? "editLede" : mode === "chat" ? "createLede" : "formLede");
+  $("#lede").textContent = t(editId ? "editLede" : "createLede");
   $("#submitBtn").textContent = t(editId ? "saveChanges" : "publish");
-  $("#modeBtn").textContent = t(mode === "chat" ? "modeToForm" : "modeToChat");
-  $("#modeBtnM").textContent = t("modeToForm");
-  $("#chatSend").setAttribute("aria-label", t("chatSendLabel"));
   $("#sheetClose").setAttribute("aria-label", t("sheetCloseLabel"));
   $("#sheetScrim").setAttribute("aria-label", t("sheetCloseLabel"));
-  $("#chatText").placeholder = t(chatStarted ? "chatPlaceholder" : "chatPlaceholderFirst");
-  $("#chatText").setAttribute("aria-label", t(chatStarted ? "chatPlaceholder" : "chatPlaceholderFirst"));
   $("#photosHint").textContent = t("photosHint", { n: MAX_PHOTOS });
+  renderPaste();
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-cap]")) node.textContent = cap(t(node.dataset.tCap));
   for (const node of document.querySelectorAll("[data-t-placeholder]")) node.placeholder = t(node.dataset.tPlaceholder);
@@ -2465,6 +2315,10 @@ async function readJson(res) {
 
 function setFormEnabled(on) {
   for (const node of form.querySelectorAll("fieldset, button")) node.disabled = !on;
+  // The paste button carries a second condition the loop above has just wiped:
+  // an empty field is nothing to read, so it stays off until there is text.
+  // Off is off, though — a disabled form must not hand this one button back.
+  if (on) renderPaste();
 }
 
 function clearErrors() {
@@ -2637,9 +2491,6 @@ photoInput.addEventListener("change", () => {
   // and the same caps are enforced again server-side.
   const reject = (message) => {
     slot.textContent = message;
-    // The slot lives in the form, which chat mode hides — a rejected pick
-    // from the chat's "Tilføj fotos" must answer where the eye is.
-    if (mode === "chat") aiSay(message);
     photoInput.value = "";
   };
   if (files.length > MAX_PHOTOS) return reject(t("tooManyImages", { n: MAX_PHOTOS }));
@@ -2969,13 +2820,11 @@ function renderSuccess(status, id) {
 
 /* ---------- submit ---------- */
 
-/* Every error a submit can produce must land somewhere the eye is: the .err
-   slots and #formNotice live inside the form, which chat mode hides, and on a
-   phone the press happens inside the sheet — so errors first close the sheet
-   and leave chat mode, then paint. */
+/* Every error a submit can produce must land where the eye is. On a phone the
+   press happens inside the sheet, over a form the reader cannot see, so the
+   sheet closes before anything is painted under it. */
 function surfaceFormErrors(errors) {
   if (!$("#sheet").hidden) closeSheet();
-  if (mode === "chat") applyMode("form");
   showErrors(errors);
 }
 
@@ -3023,22 +2872,13 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     if (res.status === 422 && data?.errors && typeof data.errors === "object") {
-      // In chat mode a missing contact is not a dead error under a hidden
-      // form — it is the kontakt question, asked again.
-      const keys = Object.keys(data.errors);
-      if (mode === "chat" && keys.length && keys.every((key) => key.startsWith("contact"))) {
-        if (!$("#sheet").hidden) closeSheet();
-        askContactAgain();
-        return;
-      }
       surfaceFormErrors(data.errors);
       return;
     }
     if (!res.ok) {
       const message = typeof data?.error === "string" ? data.error : t("genericError");
       if (!$("#sheet").hidden) closeSheet();
-      if (mode === "chat") aiSay(message);
-      else topNotice(message);
+      topNotice(message);
       return;
     }
 
@@ -3068,8 +2908,7 @@ form.addEventListener("submit", async (event) => {
     renderSuccess(String(data?.status ?? "flagged"), String(data?.id ?? editId ?? ""));
   } catch {
     if (!$("#sheet").hidden) closeSheet();
-    if (mode === "chat") aiSay(t("genericError"));
-    else topNotice(t("genericError"));
+    topNotice(t("genericError"));
   } finally {
     delete submitBtn.dataset.busy;
     submitBtn.textContent = label;
@@ -3133,28 +2972,34 @@ async function runUdkast(text) {
   if (!res.ok || !data?.listing) {
     throw new Error(typeof data?.error === "string" ? data.error : t("genericError"));
   }
-  // A second run must not append a second set of faste udgifter. (Extras the
-  // user typed by hand are removed with them — the snapshot below cannot
-  // restore a detached row. Rare: the chat path never writes extras.)
+  // A second read must not append a second set of faste udgifter. (Extras the
+  // landlord typed by hand go with them: a detached row cannot be put back.)
   for (const row of extraRows()) row.remove();
   renderExtrasButton();
-  // The user's own answers outrank the model's reading: prefill() writes
-  // EVERY control from the draft and turns null into "", so without this a
-  // paste that states no rent would blank the rent the chat already asked
-  // for — and the account address boot() put in the mail box with it.
-  const snapshot = [];
-  for (const control of form.querySelectorAll("input, select, textarea")) {
-    if (control.type === "radio" || control.type === "checkbox") {
-      if (control.checked) snapshot.push({ control, checked: true });
-    } else if (control.type !== "file" && control.value !== "") {
-      snapshot.push({ control, value: control.value });
-    }
-  }
+  // The landlord's own writing outranks the model's reading, so prefill() —
+  // which writes EVERY control from the draft — is bracketed by what they
+  // have touched.
+  //
+  // Touched, and not "every control that holds a value": five radio groups
+  // ship with "vil ikke oplyse" already ticked, so a value-based snapshot put
+  // every one of them straight back over the enum the model had just read.
+  // Møblering and CPR came back blank from a paste that stated both.
+  const kept = [...touched].filter((control) => control.isConnected).map((control) =>
+    control.type === "radio" || control.type === "checkbox"
+      ? { control, checked: control.checked }
+      : { control, value: control.value });
+  // Two defaults nobody has touched, and a draft can speak to neither. The
+  // account's address is written by boot(); beskeder is a preference of the
+  // account rather than anything an ad text can state, so only the landlord
+  // may untick it.
+  const keptChat = $("#contactChat").checked;
   prefill(data.listing);
-  for (const kept of snapshot) {
-    if (kept.checked) kept.control.checked = true;
-    else kept.control.value = kept.value;
+  for (const one of kept) {
+    if ("checked" in one) one.control.checked = one.checked;
+    else one.control.value = one.value;
   }
+  $("#contactChat").checked = keptChat;
+  if (!$("#contactEmail").value && accountEmail) $("#contactEmail").value = accountEmail;
 }
 
 /* ---------- fælles opslag om felterne ---------- */
@@ -3270,7 +3115,7 @@ const CHECKS = [
   { lab: "ckArea", why: "whyArea", done: (s) => Boolean(s.neighborhood), val: (s) => s.neighborhood, sel: () => "#neighborhood" },
   { lab: "ckSize", why: "whySize", done: (s) => s.sqm !== null, val: (s) => t("sqmPlain", { n: nf.format(s.sqm) }), sel: (s) => (s.recordType === "home_offer" ? "#homeSqm" : "#roomSqm") },
   { lab: "ckMoveIn", why: "whyMoveIn", done: (s) => Boolean(s.availableFrom), val: (s) => fmtDate(s.availableFrom, "long"), sel: () => "#availableFrom" },
-  { lab: "ckPhotos", why: "whyPhotos", done: (s) => s.photos > 0, val: (s) => t("chatPhotosCount", { n: s.photos }), picker: true },
+  { lab: "ckPhotos", why: "whyPhotos", done: (s) => s.photos > 0, val: (s) => t("photosCount", { n: s.photos }), picker: true },
   { lab: "ckTerm", why: "whyTerm", done: (s) => Boolean(s.term), val: (s) => termLabel(s), sel: () => 'input[name="tenancy_term"]' },
 ];
 
@@ -3298,7 +3143,6 @@ function renderChecklist(s) {
       row.addEventListener("click", () => {
         if (c.picker) { photoInput.click(); return; }
         if (!$("#sheet").hidden) closeSheet();
-        if (mode === "chat") applyMode("form");
         const target = form.querySelector(c.sel(s));
         target?.scrollIntoView({ block: "center", behavior: motion() });
         target?.focus({ preventScroll: true });
@@ -3312,15 +3156,11 @@ function renderChecklist(s) {
     if (!done) row.append(el("p", "why", t(c.why)));
     return row;
   }));
-  // Okker er en TILSTAND, ikke en fejl: linjen under Udgiv og strimlen. Form
-  // mode carries the Manuel board's own sentence; a screen reader must not
-  // hear the status re-announced on every keystroke, so identical text is
-  // never re-assigned.
+  // Okker er en TILSTAND, ikke en fejl: linjen under Udgiv og strimlen. A
+  // screen reader must not hear the status re-announced on every keystroke,
+  // so identical text is never re-assigned.
   const misText =
-    miss === 0 ? "" :
-    mode === "form"
-      ? (miss === 1 ? t("missingOneForm") : t("missingManyForm", { n: miss }))
-      : (miss === 1 ? t("missingOne") : t("missingMany", { n: miss }));
+    miss === 0 ? "" : miss === 1 ? t("missingOneForm") : t("missingManyForm", { n: miss });
   if ($("#misline").textContent !== misText) $("#misline").textContent = misText;
   $("#stripMiss").textContent = miss === 0 ? "" : miss === 1 ? t("stripMissingOne") : t("stripMissingMany", { n: miss });
   const sum = [];
@@ -3416,64 +3256,6 @@ function renderAll() {
   renderPreview(s);
 }
 
-/* ---------- de to tilstande ---------- */
-
-function applyMode(next) {
-  mode = next;
-  document.body.dataset.mode = next;
-  const chat = next === "chat";
-  $("#chatWrap").hidden = !chat;
-  form.hidden = chat;
-  $("#modeBtn").hidden = Boolean(editId);
-  // Moved, never cloned: one Udgiv button, one strip, whichever mode shows.
-  if (chat) {
-    $("#chatFoot").prepend($("#strip"));
-    $("#rail").append($("#pubBox"));
-  } else {
-    $("#formFootCard").before($("#strip"));
-    $("#formFootCard").append($("#pubBox"));
-    renderAiNotes();
-  }
-  paintChrome();
-}
-
-/* What the chat (or the model's reading of a paste) filled in, named in the
-   form — the Manuel board's green pill per section, so a prefilled box is
-   distinguishable from an untouched one. A field the user has since cleared
-   drops out of the count by the has() check, so the pill never overclaims. */
-const chatAnswered = new Set();
-const Q_FIELDS = {
-  record: 'input[name="record_type"]',
-  dwelling: 'input[name="dwelling"]',
-  area: "#neighborhood",
-  size: "#roomSqm, #homeSqm",
-  rent: "#rent",
-  movein: "#availableFrom",
-  term: 'input[name="tenancy_term"]',
-  termEnd: "#tenancyEnd",
-  contact: "#contactEmail, #contactPhone",
-};
-
-function renderAiNotes() {
-  const holds = (sel) => [...form.querySelectorAll(sel)].some((c) =>
-    c.type === "radio" || c.type === "checkbox" ? c.checked : c.value !== "");
-  const counts = new Map();
-  for (const qid of chatAnswered) {
-    const sel = Q_FIELDS[qid];
-    if (!sel || !holds(sel)) continue;
-    const section = form.querySelector(sel)?.closest("section.step");
-    if (section) counts.set(section, (counts.get(section) ?? 0) + 1);
-  }
-  for (const section of form.querySelectorAll("section.step")) {
-    let note = section.querySelector(".ai-note");
-    const n = counts.get(section) ?? 0;
-    if (!n) { if (note) note.hidden = true; continue; }
-    if (!note) { note = el("p", "ai-note"); note.append(icon(...I_CHECK), el("span")); section.prepend(note); }
-    note.hidden = false;
-    note.querySelector("span").textContent = n === 1 ? t("aiNoteOne") : t("aiNoteMany", { n });
-  }
-}
-
 /* ---------- sheeten ---------- */
 
 let sheetReturn = null;
@@ -3510,376 +3292,37 @@ function closeSheet() {
   $("#sheet").hidden = true;
   document.removeEventListener("keydown", onSheetKey);
   $("#rail").prepend($("#railContent"));
-  if (mode === "form") $("#formFootCard").append($("#pubBox"));
-  else $("#rail").append($("#pubBox"));
+  $("#rail").append($("#pubBox"));
   (sheetReturn instanceof HTMLElement ? sheetReturn : $("#strip"))?.focus();
   sheetReturn = null;
 }
 
-/* ---------- chatten ---------- */
-
-const chatLog = $("#chatLog");
-const chatText = $("#chatText");
-let quickBox = null;
-let currentQ = null;
-let udkastCalls = 0;
-let pastedNow = false;
-let firstSend = true;
-// The model is the engine until the daily turn limit parks it; transient
-// failures fall back one message at a time and try again on the next.
-let modelDown = false;
-let chatBusy = false;
-const chatHistory = [];
-/* The field the last question was about — the scripted queue's own id — and
-   the message being handled. See readAnswerLocally(). */
-let askedId = null;
-let lastUserText = "";
-// The server's contract caps a message at 2000 chars and the whole payload at
-// 12000; one over-long entry would 400 EVERY later turn until it scrolled out
-// of the window, so nothing enters the history untrimmed.
-const CHAT_MSG_MAX = 2000;
-function pushHistory(role, text) {
-  chatHistory.push({ role, text: text.slice(0, CHAT_MSG_MAX) });
-}
-function boundedHistory() {
-  const bounded = [];
-  let total = 0;
-  for (let i = chatHistory.length - 1; i >= 0 && bounded.length < 30; i--) {
-    const message = chatHistory[i];
-    if (total + message.text.length > 11000) break;
-    total += message.text.length;
-    bounded.unshift(message);
-  }
-  return bounded;
-}
-// Controls the user edited by hand in FORM mode: a chat turn never writes
-// over those — the person's own typing outranks the model's reading.
-const formTouched = new Set();
+/* ---------- indsaet annoncen ---------- */
 
 const motion = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
-function aiSay(text, cls) {
-  const bubble = el("div", cls ? `bubble-ai ${cls}` : "bubble-ai", text);
-  chatLog.append(bubble);
-  bubble.scrollIntoView({ block: "nearest", behavior: motion() });
-  return bubble;
-}
+const pasteBox = $("#pasteText");
+const pasteBtn = $("#pasteBtn");
+/* Under 80 characters there is nothing to read, so the button stays off and no
+   call is made. The upper bound is beskrivelsens own and is enforced by
+   maxlength here and again by the server. */
+const PASTE_MIN = 80;
+let pasteBusy = false;
+/* Set by a real paste event, read and cleared by the input that follows it.
+   The two events are ordered, so this is how the handler tells a paste from
+   someone typing. */
+let pastedNow = false;
+/* The text beskrivelsen was last filled from. A second read replaces it; one
+   the landlord has written themselves is left alone. */
+let readFrom = "";
+/* Whether anything in the form carries something the landlord put there, and
+   which controls those are. boot() writes the account's mail address before
+   this listener exists, so that does not count, and the paste field is not
+   part of the form's state. */
+let formDirty = false;
+const touched = new Set();
 
-function meSay(text) {
-  chatLog.append(el("div", "bubble-me", text));
-}
-
-function clearQuicks() {
-  quickBox?.remove();
-  quickBox = null;
-}
-
-function showQuicks(items) {
-  clearQuicks();
-  quickBox = el("div", "quickrow");
-  for (const item of items) {
-    const button = el("button", item.skip ? "quick quiet" : "quick");
-    button.type = "button";
-    if (item.paths) button.append(icon(...item.paths));
-    button.append(document.createTextNode(item.label));
-    button.addEventListener("click", item.pick);
-    quickBox.append(button);
-  }
-  $("#quickHost").append(quickBox);
-  quickBox.scrollIntoView({ block: "nearest", behavior: motion() });
-}
-
-/* Fritekst-parserne: bogstavelig aflæsning, aldrig et gæt. */
-
-function numFrom(text) {
-  const m = text.replace(/\./g, "").match(/\d+/);
-  return m ? Number(m[0]) : null;
-}
-
-const MONTH_NAMES = {
-  januar: 1, jan: 1, january: 1, februar: 2, feb: 2, february: 2, marts: 3, mar: 3, march: 3,
-  april: 4, apr: 4, maj: 5, may: 5, juni: 6, jun: 6, june: 6, juli: 7, jul: 7, july: 7,
-  august: 8, aug: 8, september: 9, sep: 9, sept: 9, oktober: 10, okt: 10, october: 10,
-  november: 11, nov: 11, december: 12, dec: 12,
-};
-
-function isoOf(y, m, d) {
-  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
-  // "31. februar" must not come back as a confirmed date the date input then
-  // silently refuses to hold.
-  if (d > new Date(y, m, 0).getDate()) return null;
-  return `${y}-${pad2(m)}-${pad2(d)}`;
-}
-
-/** A day and month with no year mean the NEXT such day, never a past one. */
-function nextOccurrence(m, d) {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const year = new Date(now.getFullYear(), m - 1, d) < today ? now.getFullYear() + 1 : now.getFullYear();
-  return isoOf(year, m, d);
-}
-
-function parseDateText(text) {
-  const s = text.toLowerCase();
-  if (/hurtigst|snarest|asap|med det samme|as soon as/.test(s) || /^nu\b/.test(s)) return todayIso();
-  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return isoOf(Number(m[1]), Number(m[2]), Number(m[3]));
-  m = s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
-  if (m) return isoOf(Number(m[3]), Number(m[2]), Number(m[1]));
-  m = s.match(/(\d{1,2})\.?\s*([a-zæøå]+)\.?\s*(\d{4})?/);
-  if (m && MONTH_NAMES[m[2]]) {
-    return m[3] ? isoOf(Number(m[3]), MONTH_NAMES[m[2]], Number(m[1])) : nextOccurrence(MONTH_NAMES[m[2]], Number(m[1]));
-  }
-  m = s.match(/(\d{1,2})[\/.](\d{1,2})(?!\d)/);
-  if (m) return nextOccurrence(Number(m[2]), Number(m[1]));
-  return null;
-}
-
-/** The 32 METRO options the select already carries ARE the validation. */
-const AREAS = [...document.querySelectorAll("#neighborhood option")].map((o) => o.value).filter(Boolean);
-
-function matchArea(text) {
-  const s = text.toLowerCase();
-  for (const area of AREAS) {
-    for (const part of area.toLowerCase().split(" / ")) {
-      if (s.includes(part) || (s.length >= 4 && part.includes(s))) return area;
-    }
-  }
-  return null;
-}
-
-/**
- * The scripted queue: one question per missing VIGTIG value, each with its
- * why, quick replies where the answers enumerate, and "Spring over" always.
- * A question writes into the FORM's own controls and never invents a value.
- */
-const QUESTIONS = [
-  {
-    id: "record",
-    noSkip: true,
-    done: () => Boolean(radioValue("record_type")),
-    text: () => t("chatOpening"),
-    quicks: () => [
-      { label: t("typeRoom"), paths: I_SOFA, write: () => { setRadio("record_type", "room_offer"); renderRecordType(); return t("typeRoom"); } },
-      { label: t("typeWholeHome"), paths: I_HOUSE, write: () => { setRadio("record_type", "home_offer"); renderRecordType(); return t("typeWholeHome"); } },
-    ],
-    parse(text) {
-      const s = text.toLowerCase();
-      if (/værelse|\broom\b/.test(s)) { setRadio("record_type", "room_offer"); renderRecordType(); return t("typeRoom"); }
-      if (/hel|hele|bolig|lejlighed|hus|apartment|flat|house|home/.test(s)) { setRadio("record_type", "home_offer"); renderRecordType(); return t("typeWholeHome"); }
-      return null;
-    },
-  },
-  {
-    id: "dwelling",
-    done: () => Boolean(radioValue("dwelling")),
-    text: () => t("qDwelling"),
-    quicks: () => Object.keys(DW_KEY).map((value) => ({
-      label: cap(t(DW_KEY[value])),
-      write: () => { setRadio("dwelling", value); return cap(t(DW_KEY[value])); },
-    })),
-    parse(text) {
-      const s = text.toLowerCase();
-      const hit =
-        /lejlighed|apartment|flat/.test(s) ? "lejlighed" :
-        /kollegi|dorm/.test(s) ? "kollegium" :
-        /kollektiv|bofæl|shared/.test(s) ? "kollektiv" :
-        /anneks|annex/.test(s) ? "anneks" :
-        /hus|house|villa/.test(s) ? "hus" : null;
-      if (!hit) return null;
-      setRadio("dwelling", hit);
-      return cap(t(DW_KEY[hit]));
-    },
-  },
-  {
-    id: "area",
-    done: () => $("#neighborhood").value !== "",
-    text: () => t("qArea"),
-    quicks: () => ["Nørrebro", "Vesterbro", "Østerbro", "Amager", "Frederiksberg"].map((area) => ({
-      label: area,
-      write: () => { $("#neighborhood").value = area; return area; },
-    })),
-    parse(text) {
-      const area = matchArea(text);
-      if (!area) return null;
-      $("#neighborhood").value = area;
-      return area;
-    },
-  },
-  {
-    id: "size",
-    done: () => readState().sqm !== null,
-    text: () => t(radioValue("record_type") === "home_offer" ? "qSizeHome" : "qSizeRoom"),
-    parse(text) {
-      const n = numFrom(text);
-      if (n === null || n <= 0 || n > 2000) return null;
-      $(radioValue("record_type") === "home_offer" ? "#homeSqm" : "#roomSqm").value = String(n);
-      return t("sqmPlain", { n: nf.format(n) });
-    },
-  },
-  {
-    id: "rent",
-    done: () => $("#rent").value !== "",
-    text: () => t("qRent"),
-    parse(text) {
-      const n = numFrom(text);
-      if (n === null || n < MIN_RENT || n > MAX_RENT) return null;
-      $("#rent").value = String(n);
-      renderAllIn();
-      renderMoveIn();
-      return `${nf.format(n)} ${t("unitKr")}`;
-    },
-  },
-  {
-    id: "movein",
-    done: () => $("#availableFrom").value !== "",
-    text: () => t("qMoveIn"),
-    parse(text) {
-      const date = parseDateText(text);
-      if (!date) return null;
-      const input = $("#availableFrom");
-      input.value = date;
-      return fmtDate(date, "long");
-    },
-  },
-  {
-    id: "term",
-    done: () => Boolean(radioValue("tenancy_term")),
-    text: () => t("qTerm"),
-    quicks: () => [
-      { label: t("termOpenEnded"), write: () => { setRadio("tenancy_term", "open_ended"); renderTerm(); return t("termOpenEnded"); } },
-      { label: t("termFixed"), write: () => { setRadio("tenancy_term", "fixed_term"); renderTerm(); return t("termFixed"); } },
-    ],
-    parse(text) {
-      const s = text.toLowerCase();
-      if (/ubegrænset|unlimited|open/.test(s)) { setRadio("tenancy_term", "open_ended"); renderTerm(); return t("termOpenEnded"); }
-      if (/tidsbegrænset|midlertidig|fixed|temporary/.test(s)) { setRadio("tenancy_term", "fixed_term"); renderTerm(); return t("termFixed"); }
-      return null;
-    },
-  },
-  {
-    // Only reached when Tidsbegrænset was chosen and no slutdato exists yet.
-    id: "termEnd",
-    done: () => radioValue("tenancy_term") !== "fixed_term" || $("#tenancyEnd").value !== "",
-    text: () => t("qTermEnd"),
-    // Skipping the slutdato un-picks Tidsbegrænset: the server rightly
-    // refuses a fixed term without an end date, so a skip here means the
-    // whole period is unstated — and the tjekliste says so.
-    onSkip() {
-      for (const radio of form.querySelectorAll('input[name="tenancy_term"]')) radio.checked = false;
-      renderTerm();
-    },
-    parse(text) {
-      const date = parseDateText(text);
-      if (!date) return null;
-      $("#tenancyEnd").value = date;
-      return t("untilDate", { date: fmtDate(date, "long") });
-    },
-  },
-  {
-    id: "photos",
-    done: () => photoFiles.length > 0 || currentPhotoCount > 0,
-    text: () => t("qPhotos"),
-    // The affordance opens the EXISTING picker; its change-listener advances.
-    quicks: () => [{ label: t("chatAddPhotos"), noAdvance: true, run: () => photoInput.click() }],
-  },
-  {
-    id: "contact",
-    answered: false,
-    done() { return this.answered; },
-    text() {
-      const email = $("#contactEmail").value.trim();
-      return email ? t("qContactHas", { email }) : t("qContactNone");
-    },
-    quicks() {
-      const email = $("#contactEmail").value.trim();
-      const out = [];
-      if (email) out.push({ label: t("chatKeepMail"), write: () => { this.answered = true; return email; } });
-      // Without this the question is a dead end for a landlord who wants only
-      // beskeder: the parser takes an address or a number and nothing else, and
-      // there would be no way to say "that is what the box is for".
-      out.push({
-        label: t("chatUseMessages"),
-        write: () => {
-          $("#contactChat").checked = true;
-          this.answered = true;
-          return t("chatUseMessages");
-        },
-      });
-      return out;
-    },
-    parse(text) {
-      const email = text.match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
-      if (email) {
-        // "skriv til jens@mail.dk." — the sentence's own full stop is not
-        // part of the address, and both validations would accept it.
-        const address = email[0].replace(/[.,;:]+$/, "");
-        $("#contactEmail").value = address;
-        this.answered = true;
-        return address;
-      }
-      const phone = text.match(/\+?\d[\d\s\-()]{5,}/);
-      if (phone) { $("#contactPhone").value = phone[0].trim(); this.answered = true; return phone[0].trim(); }
-      return null;
-    },
-  },
-];
-
-/* clearQuicks() removes the row the pressed button lived in, which dropped
-   keyboard focus to <body> — every answer cost a Tab walk from the top of the
-   document. The next question's first quick (or the text pill) takes it. */
-function focusChat() {
-  (quickBox?.querySelector("button") ?? chatText)?.focus();
-}
-
-function buildQuickItems(q) {
-  const items = (q.quicks?.() ?? []).map((item) => ({
-    label: item.label,
-    paths: item.paths,
-    pick: () => {
-      if (item.noAdvance) { item.run(); return; }
-      meSay(item.label);
-      pushHistory("user", item.label);
-      clearQuicks();
-      // The press writes the field itself; a felter still in flight from an
-      // earlier turn must not land on top and uncheck it.
-      manualTurn = ++turnSeq;
-      const summary = item.write();
-      chatAnswered.add(q.id);
-      renderAll();
-      askNext(summary ? t("chatSet", { list: summary }) : undefined);
-      focusChat();
-    },
-  }));
-  // The opening question is the one the chat cannot skip: without
-  // record_type nothing downstream can render and the server refuses.
-  if (!q.noSkip) {
-    items.push({
-      label: t("skip"),
-      skip: true,
-      pick: () => { meSay(t("skip")); pushHistory("user", t("skip")); clearQuicks(); q.skipped = true; manualTurn = ++turnSeq; q.onSkip?.(); renderAll(); askNext(); focusChat(); },
-    });
-  }
-  return items;
-}
-
-function askNext(prefix) {
-  const q = QUESTIONS.find((question) => !question.skipped && !question.done());
-  currentQ = q ?? null;
-  // A scripted question names its field too, so the next short answer is read
-  // straight into it — that is how the opening question's answer lands.
-  askedId = q?.id ?? null;
-  // Scripted turns join the history too, so a model that comes back after an
-  // outage reads the whole conversation, not a hole.
-  const spoken = !q
-    ? (prefix ? `${prefix}\n\n${t("chatDone")}` : t("chatDone"))
-    : (prefix ? `${prefix}\n\n${q.text()}` : q.text());
-  aiSay(spoken);
-  pushHistory("assistant", spoken);
-  if (q) showQuicks(buildQuickItems(q));
-}
-
-/** What the udkast filled in, named back to the writer — board copy's list. */
+/** What the read filled in, named back to the writer. */
 function draftSummary() {
   const s = readState();
   const parts = [];
@@ -3894,419 +3337,83 @@ function draftSummary() {
   return parts.join(", ");
 }
 
-async function chatUdkast(text) {
-  udkastCalls++;
-  // Any field write that does not come from the pending extraction must
-  // invalidate it — a felter still in flight would otherwise prefill the
-  // PRE-paste reading over the paste's.
-  manualTurn = ++turnSeq;
-  const thinking = aiSay(t("pasteWorking"));
-  const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
+function renderPaste() {
+  const len = pasteBox.value.trim().length;
+  $("#pasteCount").textContent = `${nf.format(pasteBox.value.length)} / ${nf.format(MAX_DESCRIPTION)}`;
+  $("#pasteBtnText").textContent = t(pasteBusy ? "pasteReading" : "pasteRead");
+  // toggleAttribute, not .hidden: `hidden` is an HTMLElement property and an
+  // <svg> is not one, so the assignment lands on a JS property nothing reads.
+  $("#pasteIcon").toggleAttribute("hidden", pasteBusy);
+  $("#pasteDots").toggleAttribute("hidden", !pasteBusy);
+  pasteBtn.disabled = pasteBusy || len < PASTE_MIN;
+  $("#pasteNote").textContent =
+    pasteBusy ? t("pasteWait") :
+    len === 0 ? t("pasteAuto") :
+    len < PASTE_MIN ? t("pasteTooShort") : "";
+}
+
+async function readPaste() {
+  const text = pasteBox.value.trim();
+  if (pasteBusy || text.length < PASTE_MIN) return;
+  pasteBusy = true;
+  $("#pasteErr").textContent = "";
+  renderPaste();
+  // The landlord's own words are the listing's beskrivelse whether or not we
+  // can read them, and writing them before the call is what makes a failed
+  // read cost nothing. A beskrivelse they have written themselves is left
+  // alone; one an earlier read put there is replaced by the newer text.
+  const before = $("#description").value;
+  if (before === "" || before === readFrom) {
+    $("#description").value = text;
+    readFrom = text;
+    renderDescCount();
+    renderAll();
+  }
   try {
     await runUdkast(text);
-    // What the model filled in counts as chat-written too — the form marks it.
-    for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
-    thinking.remove();
+    renderDescCount();
     renderAll();
     const list = draftSummary();
-    askNext(list ? t("chatSetLong", { list }) : undefined);
+    $("#readList").textContent = list || t("readNothing");
+    $("#readStrip").hidden = false;
   } catch (error) {
-    // The server's own sentence when it has one (the 429 included) — then the
-    // scripted questions carry on without the model.
-    thinking.textContent = error instanceof Error && error.message ? error.message : t("genericError");
-    if (currentQ) showQuicks(buildQuickItems(currentQ));
-  }
-}
-
-async function onChatSend() {
-  const text = chatText.value.trim();
-  if (!text || chatBusy) return;
-  const wasPasted = pastedNow;
-  pastedNow = false;
-  firstSend = false;
-  chatStarted = true;
-  chatText.value = "";
-  chatText.style.height = "auto";
-  chatText.placeholder = t("chatPlaceholder");
-  await handleUserText(text, wasPasted);
-}
-
-/* The one funnel every user message takes — typed, quick-reply or pasted.
-   The model is the primary engine; the scripted queue below is the fallback
-   the Fallback board draws: one failed call is enough, the okker bubble says
-   it, and the NEXT message tries the model again. Only the daily 50-turn
-   limit parks the model for the rest of the session. */
-async function handleUserText(text, wasPasted) {
-  if (chatBusy) return;
-  meSay(text);
-  pushHistory("user", text);
-  lastUserText = text;
-  clearQuicks();
-  if (!modelDown) {
-    // A text past the per-message cap IS an annonce, not an answer — it goes
-    // whole down the udkast path (its lid is 10.000), and only its head
-    // joined the history above.
-    if (text.length > CHAT_MSG_MAX) {
-      await chatUdkast(text);
-      return;
-    }
-    const outcome = await modelTurn();
-    if (outcome === "ok") return;
-    // The okker bubble is already on screen. A long text is still worth a
-    // read: udkast is a separate endpoint and may be alive when the chat
-    // call was not — and it is what the message most likely is.
-    if (text.length >= 80 && (udkastCalls < 2 || wasPasted)) {
-      await chatUdkast(text);
-      return;
-    }
-    // Before re-asking, give the failed message to the scripted parser for
-    // the first missing question — "Et værelse" said to the model is still
-    // "Et værelse" said to the queue.
-    const firstMissing = QUESTIONS.find((question) => !question.skipped && !question.done());
-    const caught = firstMissing?.parse ? firstMissing.parse(text) : null;
-    if (caught !== null && caught !== undefined) {
-      chatAnswered.add(firstMissing.id);
-      renderAll();
-      askNext(t("chatSet", { list: caught }));
-      return;
-    }
-    askNext();
-    return;
-  }
-  // Scripted engine: literal parsing, quick replies, no model.
-  if (text.length >= 80 && (udkastCalls < 2 || wasPasted)) {
-    await chatUdkast(text);
-    return;
-  }
-  const summary = currentQ?.parse ? currentQ.parse(text) : null;
-  if (summary !== null && summary !== undefined) {
-    if (currentQ) chatAnswered.add(currentQ.id);
-    renderAll();
-    askNext(t("chatSet", { list: summary }));
-    return;
-  }
-  aiSay(t("chatDidntCatch"));
-  if (currentQ) showQuicks(buildQuickItems(currentQ));
-}
-
-/** One model turn over the whole conversation. "ok" painted a reply; "fail"
-    painted the okker bubble and the caller picks the fallback. */
-/* The turn's two halves run in PARALLEL — sequential they were 16 s of
-   typing dots (measured). The reply lands in 2-4 s and is the bubble; the
-   extraction updates the preview when it finishes. turnSeq keeps a slow
-   extraction from writing over a newer turn's form. */
-let turnSeq = 0;
-// Every extraction reads the WHOLE transcript, so a result is cumulative: one
-// from an earlier turn still carries everything said up to that turn and is
-// strictly better than nothing. So a result is applied when it is NEWER than
-// the last applied one — not only when it belongs to the current turn. That
-// distinction is the whole bug this pair of counters fixes: the reply lands in
-// 3 s and the extraction in 13-45 s, so a writer answering promptly had every
-// extraction discarded as stale and only the first one ever reached the form.
-let appliedTurn = 0;
-// The turn number at the last field write that did NOT come from an
-// extraction — a quick press, a skip, a paste. An extraction started before
-// that write knows nothing about it and must not land on top.
-let manualTurn = 0;
-
-function turnBody(justAnswered, ask) {
-  const { payload } = buildPayload();
-  // No description in the field state: after a paste it holds the whole ad
-  // and the 4000-char lid would cut the JSON mid-string — and the server
-  // never reads it.
-  const { description, ...fieldsPayload } = payload;
-  return JSON.stringify({
-    messages: boundedHistory(),
-    fields: JSON.stringify({ ...fieldsPayload, photos: photoFiles.length + currentPhotoCount }).slice(0, 4000),
-    // The next question, chosen HERE from the form the page can read this
-    // instant — and what this very message gave, so the confirmation names
-    // the right value. ask null hands the choice to the model, which then
-    // judges from the transcript instead of the lagging form.
-    ask: ask ?? null,
-    justAnswered: justAnswered ?? "",
-  });
-}
-
-const postJson = (path, body) =>
-  fetch(path, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body });
-
-async function modelTurn() {
-  const typing = el("div", "bubble-ai typing");
-  typing.append(el("span"), el("span"), el("span"));
-  chatLog.append(typing);
-  typing.scrollIntoView({ block: "nearest", behavior: motion() });
-  chatBusy = true;
-  // TWO shapes of turn, because only one of them can be both fast and right.
-  //
-  // A SHORT answer to a question the chat just asked is read into that field
-  // here, exactly and instantly, by the scripted parser that owns it — no
-  // extraction at all, and the reply lands in ~3 s. (The extraction prompt is
-  // built for whole posts: given a transcript whose newest line is "12", it
-  // read the 12 as the rent.)
-  //
-  // PROSE the parser cannot place waits for the extraction BEFORE the reply.
-  // Running them in parallel there is what put the conversation out of step:
-  // the reply judged from a form that was a turn behind, so it re-asked what
-  // had just been given and confirmed values nobody had said. A slower turn
-  // on the rare prose message is the cheaper mistake.
-  const parsedLocally = readAnswerLocally();
-  const turn = ++turnSeq;
-  let readAloud = parsedLocally;
-  if (!parsedLocally) {
-    const outcome = await runFelter(turnBody("", null), turn);
-    if (outcome === null) { typing.remove(); chatBusy = false; return "fail"; }
-    readAloud = outcome;
-  }
-  // Chosen from the form as it stands NOW — after the answer landed, whether
-  // the parser or the extraction put it there.
-  const nextQ = QUESTIONS.find((question) => !question.skipped && !question.done());
-  askedId = nextQ?.id ?? null;
-  try {
-    const res = await postJson("/api/mine/samtale", turnBody(readAloud, askedId));
-    const data = await readJson(res);
-    typing.remove();
-    if (res.status === 401) {
-      setFormEnabled(false);
-      renderGate();
-      return "ok";
-    }
-    if (!res.ok || typeof data?.reply !== "string" || data.reply === "") {
-      // The daily 50-turn lid answers with its own sentence and limit: true —
-      // that one parks the model for the session; anything else is transient.
-      if (res.status === 429 && data?.limit) modelDown = true;
-      aiSay(typeof data?.error === "string" ? data.error : t("chatModelDown"), "warn");
-      return "fail";
-    }
-    aiSay(data.reply);
-    pushHistory("assistant", data.reply);
-    // The question the reply just asked is the page's own, so its enumerable
-    // answers are the scripted queue's quick buttons — a press writes the
-    // field directly and costs no model call at all.
-    if (nextQ && nextQ.quicks) {
-      currentQ = nextQ;
-      showQuicks(buildQuickItems(nextQ));
-    }
-    return "ok";
-  } catch {
-    typing.remove();
-    aiSay(t("chatModelDown"), "warn");
-    return "fail";
+    // The server's own sentence when it has one. A dead provider, a hung one
+    // and the hourly cap all land here, and none of them is a mistake the
+    // landlord made: okker, never red.
+    $("#pasteErr").textContent = error instanceof Error && error.message ? error.message : t("genericError");
   } finally {
-    chatBusy = false;
+    pasteBusy = false;
+    renderPaste();
   }
 }
 
-/* The field the chat's last question was about, named by the server — the
-   scripted queue's own id. Cleared as soon as it is used or the reader
-   changes the subject. Declared with the rest of the chat's state above —
-   askNext() assigns it and runs before this point in the file. */
-
-/**
- * A short answer to the question just asked, read into that one field by the
- * scripted parser that owns it. Returns true when it landed, and then the
- * turn needs no extraction at all: instant, exact, free — and immune to the
- * misreading a post-shaped extraction makes of a bare "12".
- *
- * Long or compound messages fall through to the model: "12 kvm, og forresten
- * er den møbleret" is more than the one field's parser can carry.
- */
-function readAnswerLocally() {
-  const text = lastUserText;
-  if (!askedId || !text || text.length > 40) return "";
-  const q = QUESTIONS.find((question) => question.id === askedId);
-  askedId = null;
-  if (!q?.parse || q.done()) return "";
-  const summary = q.parse(text);
-  if (summary === null || summary === undefined) return "";
-  manualTurn = ++turnSeq;
-  chatAnswered.add(q.id);
-  renderAll();
-  // The Danish value string travels to the reply call, so the confirmation
-  // names what was actually read — "12 kvm", never "husleje 12 kr".
-  return String(summary);
-}
-
-/* The extraction landing, whenever it lands. quiet = the reply half already
-   failed and painted its own notice — the fields still apply silently, but
-   no second bubble and no quicks on top of the fallback's. */
-/**
- * The extraction, awaited: prose the scripted parsers cannot place is read by
- * the model before the reply is written, so the question and the confirmation
- * are both about the form as it actually stands. Returns the Danish list of
- * what it read (possibly ""), or null when it could not read at all — then
- * the caller falls back to the scripted questions.
- */
-async function runFelter(body, turn) {
-  let result = null;
-  try {
-    const res = await postJson("/api/mine/samtale/felter", body);
-    result = { status: res.status, data: await readJson(res) };
-  } catch {
-    result = null;
-  }
-  if (result?.status === 401) {
-    setFormEnabled(false);
-    renderGate();
-    return null;
-  }
-  const data = result?.data;
-  if (data?.limit) modelDown = true;
-  if (!data?.listing) {
-    aiSay(typeof data?.error === "string" ? data.error : t("chatFieldsDown"), "warn");
-    return null;
-  }
-  // A hand write that happened while this was in flight outranks it.
-  if (turn <= manualTurn) return typeof data.read === "string" ? data.read : "";
-  appliedTurn = turn;
-  const doneBefore = new Set(QUESTIONS.filter((q) => q.done()).map((q) => q.id));
-  applyChatListing(data.listing, data.updated);
-  for (const q of QUESTIONS) if (!doneBefore.has(q.id) && q.done()) chatAnswered.add(q.id);
-  renderAll();
-  return typeof data.read === "string" ? data.read : "";
-}
-
-/**
- * The model's listing applied to the form. Three guards, in the user's
- * favour: fields edited BY HAND in form mode always win (formTouched); the
- * beskrivelse and the overskrift are never chat-written — draftShape fills
- * them from its own composition, and a box the landlord left empty must stay
- * a forslag, not become typed text; the account contact survives a turn the
- * conversation never mentioned it in.
- */
-const UPDATED_SEL = {
-  record_type: 'input[name="record_type"]',
-  dwelling: 'input[name="dwelling"]',
-  neighborhood: "#neighborhood",
-  room_sqm: "#roomSqm",
-  home_sqm: "#homeSqm",
-  rent_dkk: "#rent",
-  available_from: "#availableFrom",
-  tenancy_term: 'input[name="tenancy_term"]',
-  furnishing: 'input[name="furnishing"]',
-};
-
-function applyChatListing(listing, updated) {
-  // A field the conversation just spoke about sheds its hand-edit guard: the
-  // chat correction is the newer intent, and the reply is about to confirm
-  // the new value — a form that silently kept the old one would make the
-  // assistant lie.
-  if (Array.isArray(updated)) {
-    for (const key of updated) {
-      const sel = UPDATED_SEL[key];
-      if (!sel) continue;
-      for (const control of form.querySelectorAll(sel)) formTouched.delete(control);
-    }
-  }
-  const keepDesc = $("#description").value;
-  const keepTitle = $("#title").value;
-  const keepEmail = $("#contactEmail").value;
-  const keepPhone = $("#contactPhone").value;
-  const touched = [...formTouched].filter((control) => control.isConnected).map((control) =>
-    control.type === "radio" || control.type === "checkbox"
-      ? { control, checked: control.checked }
-      : { control, value: control.value });
-  // The model's extras replace the previous turn's — prefill appends. But a
-  // row the landlord typed BY HAND must survive the turn: the snapshot
-  // cannot restore a detached input, so touched extras keep their rows and
-  // the model's own extras stand aside.
-  if (touched.some((kept) => kept.control.closest(".extra-row"))) {
-    listing = { ...listing, monthly_extras: [] };
-  } else {
-    for (const row of extraRows()) row.remove();
-    renderExtrasButton();
-  }
-  prefill(listing);
-  $("#description").value = keepDesc;
-  $("#title").value = keepTitle;
-  if (!$("#contactEmail").value) $("#contactEmail").value = keepEmail;
-  if (!$("#contactPhone").value) $("#contactPhone").value = keepPhone;
-  for (const kept of touched) {
-    if ("checked" in kept) kept.control.checked = kept.checked;
-    else kept.control.value = kept.value;
-  }
-}
-
-/** The submit's 422 on contact, answered as the kontakt question — not as a
-    dead error under a hidden form. */
-function askContactAgain() {
-  const q = QUESTIONS.find((question) => question.id === "contact");
-  q.answered = false;
-  q.skipped = false;
-  currentQ = q;
-  aiSay(q.text());
-  showQuicks(buildQuickItems(q));
-}
-
-/* The opening starters set record_type THEMSELVES: a button press between two
-   enum values needs no model to interpret it — and the extraction prompt,
-   built for posts, misfiled a bare "En hel bolig" answer live. The model
-   takes the conversation from there. */
-function pickOpening(label, value) {
-  if (chatBusy) return;
-  meSay(label);
-  pushHistory("user", label);
-  clearQuicks();
-  manualTurn = ++turnSeq;
-  setRadio("record_type", value);
-  renderRecordType();
-  chatAnswered.add("record");
-  renderAll();
-  // A button press between two enum values carries no prose for the model to
-  // read — the scripted queue answers instantly and for free; the model
-  // enters with the first typed message.
-  askNext(t("chatSet", { list: label }));
-}
-
-function startChat() {
-  aiSay(t("chatOpening"));
-  pushHistory("assistant", t("chatOpening"));
-  chatLog.append(el("div", "bubble-ai paste", t("chatPasteInvite")));
-  // The opening is static — no model call before the user has said anything.
-  showQuicks([
-    { label: t("typeRoom"), paths: I_SOFA, pick: () => pickOpening(t("typeRoom"), "room_offer") },
-    { label: t("typeWholeHome"), paths: I_HOUSE, pick: () => pickOpening(t("typeWholeHome"), "home_offer") },
-  ]);
-}
-
-$("#chatSend").addEventListener("click", onChatSend);
-chatText.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    onChatSend();
-  }
+pasteBtn.addEventListener("click", readPaste);
+/* A paste into an untouched form starts the read by itself. The landlord came
+   here holding the text, and pressing a button to say so is a step for
+   nothing. The moment any other field carries their own writing the button is
+   the only way in, because a paste mid-edit must not overwrite it. */
+pasteBox.addEventListener("paste", () => { pastedNow = true; });
+pasteBox.addEventListener("input", () => {
+  renderPaste();
+  const auto = pastedNow && !formDirty;
+  pastedNow = false;
+  if (auto) readPaste();
 });
-chatText.addEventListener("paste", () => { pastedNow = true; });
-chatText.addEventListener("input", () => {
-  chatText.style.height = "auto";
-  chatText.style.height = `${Math.min(chatText.scrollHeight, 120)}px`;
-});
-
-// What the landlord types by hand in FORM mode outranks any later model
-// reading — applyChatListing() restores these on every turn.
 for (const type of ["input", "change"]) {
   form.addEventListener(type, (event) => {
-    if (mode === "form" && event.target instanceof Element && event.target.matches("input, select, textarea")) {
-      formTouched.add(event.target);
+    if (event.target !== pasteBox && event.target instanceof Element
+        && event.target.matches("input, select, textarea")) {
+      formDirty = true;
+      touched.add(event.target);
     }
   });
 }
 
-$("#modeBtn").addEventListener("click", () => applyMode(mode === "chat" ? "form" : "chat"));
-$("#modeBtnM").addEventListener("click", () => applyMode("form"));
 $("#pvAddPhotos").addEventListener("click", () => photoInput.click());
 $("#strip").addEventListener("click", openSheet);
 $("#sheetScrim").addEventListener("click", closeSheet);
 $("#sheetClose").addEventListener("click", closeSheet);
-
-// The photo pick feeds the tjekliste and the preview — and answers the chat's
-// fotos question when it is the one standing.
-photoInput.addEventListener("change", () => {
-  renderAll();
-  if (mode === "chat" && currentQ?.id === "photos" && photoFiles.length) {
-    clearQuicks();
-    askNext(t("chatSet", { list: t("chatPhotosCount", { n: photoFiles.length }) }));
-  }
-});
+photoInput.addEventListener("change", renderAll);
 $("#clearPhotos").addEventListener("click", renderAll);
 
 // First paint, now that everything the render pass reads exists.
@@ -4388,7 +3495,11 @@ async function loadForEdit() {
     prefill(await res.json());
     stateEl.hidden = true;
     $("#cols").hidden = false;
-    applyMode("form");
+    // Re-reading an ad over a listing that is already written would overwrite
+    // the landlord's own corrections with the model's reading of them.
+    $("#paste").hidden = true;
+    $(".orrule").hidden = true;
+    form.hidden = false;
     setFormEnabled(true);
   } catch {
     stateEl.textContent = t("listingLoadFailed");
@@ -4431,12 +3542,13 @@ async function boot() {
   }
 
   // Fresh listing: the account's mail is the likely contact address.
-  if (user.email && !$("#contactEmail").value) $("#contactEmail").value = user.email;
+  accountEmail = user.email ?? "";
+  if (accountEmail && !$("#contactEmail").value) $("#contactEmail").value = accountEmail;
   stateEl.hidden = true;
   $("#cols").hidden = false;
-  applyMode("chat");
+  form.hidden = false;
   setFormEnabled(true);
-  startChat();
+  pasteBox.focus();
 }
 
 await boot();
@@ -4479,6 +3591,6 @@ await boot();
 <!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
-<script type="module" src="/cookies.js?v=ck2"></script>
+<script type="module" src="/cookies.js?v=ck3"></script>
 </body>
 </html>

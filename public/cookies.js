@@ -7,7 +7,7 @@
  * login-forløbet. Begge er nødvendige for noget brugeren selv har bedt om, og
  * det er præcis den undtagelse cookiebekendtgørelsen har. Besøgstallene
  * kommer fra Cloudflare Web Analytics, som hverken sætter cookies eller læser
- * noget på enheden — og det er derfor beskeden stadig er en besked. Et
+ * noget på enheden. Det er derfor beskeden stadig er en besked. Et
  * analyseværktøj der gemte noget hos brugeren ville flytte hele denne dialog
  * over i samtykke, med en afvis-knap der så skal virke.
  *
@@ -24,8 +24,10 @@
  * Escape, fokusfælde og top-laget gratis.
  */
 // Nøglen bumpes når teksten siger noget materielt nyt om hvad vi gemmer eller
-// måler: ellers ville de der allerede har klikket OK aldrig få det at vide,
-// og en besked kun nye besøgende ser er ikke en besked. ck2: besøgsstatistik.
+// måler. Ellers ville de der allerede har klikket OK aldrig få det at vide,
+// og en besked kun nye besøgende ser er ikke en besked. ck2 er besøgsstatistik.
+// Den følger ikke ?v= i sidernes script-tag. Nøglen bumper ved ny substans,
+// ?v= ved enhver ændring, så en omskrivning ikke viser beskeden igen.
 const STORE = "boligher-cookies-ck2";
 
 // En browser i privat tilstand kaster på localStorage. Så vises beskeden igen
@@ -46,8 +48,8 @@ if (!seen) {
         "Du kan bruge hele siden uden at logge ind, og så sætter vi ingen cookies. " +
         "Logger du ind, sætter vi to: én der holder dig logget ind, og én der beskytter selve login-forløbet. " +
         "Din browser husker desuden dit tema, dit sprog og de filtre du sidst brugte. " +
-        "Det bliver i din browser og sendes aldrig til os. Vi tæller besøg med et værktøj uden cookies, " +
-        "der ikke kan genkende dig fra gang til gang. Der er ingen annoncer.",
+        "Det bliver i din browser og sendes aldrig til os. Vi tæller besøg med Cloudflare Web Analytics, " +
+        "som ikke sætter cookies og ikke kan genkende dig fra gang til gang. Der er ingen annoncer.",
       ok: "OK",
       more: "Læs privatlivspolitikken",
     },
@@ -57,8 +59,8 @@ if (!seen) {
         "You can use the whole site without signing in, and then we set no cookies. " +
         "If you sign in we set two: one that keeps you signed in, and one that protects the sign-in itself. " +
         "Your browser also remembers your theme, your language and the filters you last used. " +
-        "That stays in your browser and is never sent to us. We count visits with a cookieless tool " +
-        "that cannot recognise you from one time to the next. There are no ads.",
+        "That stays in your browser and is never sent to us. We count visits with Cloudflare Web Analytics, " +
+        "which sets no cookies and cannot recognise you from one time to the next. There are no ads.",
       ok: "OK",
       more: "Read the privacy policy",
     },

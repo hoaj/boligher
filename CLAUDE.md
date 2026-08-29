@@ -176,20 +176,43 @@ vary either half.** Measured 2026-08-26 on gemma-3-27b: `SYSTEM_PROMPT` +
 `buildUserPrompt` + the exact `listingSchema` answers in 11-19 s, while a
 wrapper object around the schema, a flat `.extend()` with one string field,
 and the same schema behind a rewritten system prompt each hang past 90 s —
-constrained json_schema decoding stalls off the trained pattern. This is why
-the opret chat (`src/samtale.ts`) is TWO calls: extraction rides
-`draftFromText` verbatim with the transcript as the "post text", and the reply
-is a plain `generateText`. A new structured need should reuse the proven pair
-or be probed with a timed script before it ships.
+constrained json_schema decoding stalls off the trained pattern. A new
+structured need should reuse the proven pair or be probed with a timed script
+before it ships. `/opret` is what this rule bought: the paste field calls
+`draftFromText` VERBATIM, prompt and schema untouched, because the ad text a
+landlord pastes is the same shape the scraper feeds it.
 
-Even the proven pair is BIMODAL on transcript-shaped text: the same
-extraction call ran 10.7 s and then hung past 120 s back to back (measured
-2026-08-26). A hung attempt never finishes, so a long timeout buys nothing —
-the chat's extraction uses a 20 s lid plus ONE 25 s retry instead
-(`extractTurn`), which converts hangs into ~30 s successes. The two chat
-calls also run in PARALLEL from the page: sequential they were 16 s of
-typing dots; parallel the reply lands in 2.7-3.9 s and the extraction
-updates the preview when it arrives.
+The pair was also measured BIMODAL on transcript-shaped text — the same call
+ran 10.7 s and then hung past 120 s back to back (2026-08-26). On real ad
+text, which is what `/opret` now sends, it behaves: `DRAFT_TIMEOUT_MS` is 45 s
+and the page says "10 til 20 sekunder" because that is what it takes. A hung
+attempt never finishes, so if hangs ever return here the answer is a short lid
+plus one retry, not a longer wait.
+
+**The opret chat is gone (2026-08-29), and it is not to be rebuilt by
+accident.** `src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and
+the scripted question queue were all deleted. `/opret` is now one paste field
+above the form that already existed: paste and the fields fill in, do not and
+you fill them in yourself. There is no mode, no toggle and no fallback flow —
+the form IS the fallback, and it has never needed a model. That is one model
+call per listing against the chat's two per turn. The design lives on the
+canvas page "Opret · indsæt" (`design/Indsaet-*.dc.html`).
+
+Three rules in `public/opret.html` hold that page together, and each was a
+real break:
+
+- **`runUdkast()` restores the controls the landlord TOUCHED, never "every
+  control that holds a value".** Five radio groups ship with "vil ikke oplyse"
+  already ticked, so a value-based snapshot put every one of them straight
+  back over the enum the model had just read: møblering and CPR came back
+  blank from a paste that stated both.
+- **Beskeder and the account's mail address survive a read by name.** A draft
+  can speak to neither — `contact_chat` is a preference of the account, not
+  something an ad text can state — and `prefill()` writes every control from
+  the draft, so both are read before and written after.
+- **The pasted text becomes the beskrivelse BEFORE the call, not after.** That
+  is what makes a failed read cost the landlord nothing, and it is why a dead
+  provider is an okker line rather than lost work.
 
 **Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
 is a hex unix expiry). Hotlinking is not an option; images are downloaded during
@@ -346,6 +369,27 @@ on every path. Five strings promised the old cadence and moved with it:
 `digestWhy` and `unsubOnLead` in `src/i18n.ts`, `saveMailNote` in
 `public/index.html`, `agentMailOn`/`agentMailOff` in `public/konto.html`, and
 `agentDd` in `public/privatliv.html` — both halves of each.
+
+**"N nye" counts the last 24 hours, NOT what has yet to be mailed.**
+`recentOnly` in `src/web/query.ts`, read by `/api/agents?counts=1` alone. The
+badge asked `excludeNotifiedFor` — the digest's own question — until the digest
+started running every cycle, and that basis then gave three wrong answers at
+once: **nothing** for a søgning that mails (everything is marked sent within the
+hour), a **hardcoded nothing** for one that does not (the `!row.active` early
+return existed because `agent_notified` never advances for a paused søgning, so
+the count would climb forever), and an **unbounded count** for a søgning whose
+account is not `email_verified` — the digest's WHERE skips it, so nothing is
+ever marked, and that is the state `/konto` labels "Sender, når du har bekræftet
+din mail". Reading the listing's own age answers all three with one predicate,
+no new column and no new write path, and the `!row.active` carve-out could go
+with it — a paused søgning is exactly the row where the badge is the only news
+there is. Two things it deliberately is NOT: "nyt siden du sidst kiggede", which
+needs a `last_seen_at` per søgning and a write on every panel open; and gone,
+which was the smaller diff but takes away the answer to "which of my five
+søgninger do I open". `excludeNotifiedFor` stays — the digest still needs it and
+is now its only caller. Note the predicate does NOT carry `isFresh()`'s manual
+exemption: a landlord's listing never expires, but one that has been up a month
+is not news either, so it reads `posted_at` for scraped and manual alike.
 
 **A kommune is stored as ONE `kommune=` value and expanded at query time.**
 `kommuneFor()` in `src/derive.ts` is the one map; `listingWhere()` turns
@@ -1101,6 +1145,18 @@ The frontend is one self-contained `public/index.html` — inline CSS and an
 inline ES module, no build step and no external requests. Keep it that way.
 Post text goes in via `textContent`, never `innerHTML`.
 
+**The header is copied into all SEVEN pages, and a change to it is seven
+edits.** `index`, `opret`, `konto`, `beskeder`, `opslag`, `privatliv` and
+`grupper` each carry their own markup and their own CSS for the same chrome —
+same trade-off as the page-local `const T`, and the same cost. Grep the
+selector before you think you are done; the pages differ in small ways (only
+`index` has the two views as buttons, because there the switch is client-side;
+`opslag` keeps `#allListings` on the first of them; `grupper` translates its
+nav with `data-t` while the others assign `textContent` by hand). The one
+non-obvious rule inside it: the cluster's auto margin lives in the `#userNav`
+rule, not on `.user-nav`, because the `margin: 0` there is what undoes the UA's
+popover sheet — and an id shorthand beats a class longhand wherever it stands.
+
 **Changing `tokens.css` requires bumping the `?v=` string in both HTML files.**
 Cloudflare's proxy edge-caches CSS for hours regardless of origin cache
 headers, so a deploy that edits the stylesheet without renaming its URL serves
@@ -1159,8 +1215,7 @@ that cost an hour each to rediscover:
   it, nearly always "facebook". A manual listing never gets the fallback and
   never needs it: the server refuses one with neither mail nor telefon. The
   facts table keeps its "Kontakt" row and prints both values joined — the way
-  møblering and CPR each have a chip AND a row — and it is the one place a
-  scraped contact still sits under "Læst af AI · tjek altid mod opslaget".
+  møblering and CPR each have a chip AND a row.
 - **Photos never pass the spam check, and nothing else looks at them either.**
   The moderation LLM sees title and text only, at create and at photo replace
   alike — an approved listing can swap in any image without re-review.

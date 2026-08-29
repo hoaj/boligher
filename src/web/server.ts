@@ -35,7 +35,6 @@ import {
   setOwnStatus,
   updateManualListing,
 } from "../manual-listings";
-import { SAMTALE_DAILY_CAP, extractTurn, replyTurn, validateChatMessages } from "../samtale";
 import {
   BODY_MAX,
   listConversations,
@@ -116,12 +115,12 @@ const noStore = { "cache-control": "no-store" };
 const SECURITY_HEADERS: Record<string, string> = {
   "content-security-policy":
     "default-src 'self'; " +
-    // Nothing in this repo loads beacon.min.js. Cloudflare Web Analytics is
-    // enabled in the dashboard on "Automatic setup", so the beacon is injected
-    // at the edge -- but the CSP is served by the origin, which has to allow
-    // what the edge adds. Drop either entry and the statistics die silently,
-    // leaving one console error as the only trace. The beacon POSTs its
-    // measurements to cloudflareinsights.com/cdn-cgi/rum, hence connect-src.
+    // Nothing in this repo loads beacon.min.js. Web Analytics runs on
+    // Cloudflare's "Automatic setup", so Cloudflare injects the beacon at the
+    // edge. The origin still serves the CSP, so it has to allow what the edge
+    // adds. Drop either entry and the statistics die silently, leaving one
+    // console error as the only trace. The beacon POSTs its measurements to
+    // cloudflareinsights.com/cdn-cgi/rum, hence connect-src.
     "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; " +
     "style-src 'self' 'unsafe-inline'; " +
     "img-src 'self' data: blob:; " +
@@ -1279,13 +1278,17 @@ async function handle(request: Request): Promise<Response> {
         // asks for the numbers when it opens.
         if (url.searchParams.get("counts") === "1") {
           const withCounts = await Promise.all(rows.map(async (row) => {
-            // Only for a search that mails: newCount means "not yet mailed", and a
-            // paused search never mails, so its badge would climb forever.
-            if (!row.active) return { ...agentPayload(row), newCount: 0 };
+            // "Lagt op det seneste døgn", not "endnu ikke mailet" — see
+            // recentOnly in query.ts for why that basis stopped working the day
+            // the digest started running on every cycle.
+            //
+            // It runs for a PAUSED søgning too, and that is the point: the old
+            // basis had to force those to zero, and a søgning with the mail off
+            // is exactly the one where the badge is the only news there is.
             const filters = parseFilters(new URL(`http://x/?${row.query}`));
             const { matchCount } = await queryListings(
               { ...filters, includeExpired: false, sort: "newest", offset: 0, limit: 1 },
-              { excludeNotifiedFor: row.id },
+              { recentOnly: true },
             );
             return { ...agentPayload(row), newCount: matchCount };
           }));
@@ -1531,56 +1534,6 @@ async function handle(request: Request): Promise<Response> {
       // A provider timeout and an unreadable text get the same answer.
       if (!draft) return json({ error: t(lang, "draftFailed") }, request, noStore, 503);
       return json({ listing: draft }, request, noStore);
-    }
-
-    // The opret chat: one model call per turn, conversation held by the
-    // client, nothing written server-side. The 50-turn daily lid is the
-    // product requirement and the cost control in one; like every other
-    // brake it is in-process and keyed on the account, never the IP — and a
-    // deploy resetting it costs at worst one user a second helping, not money
-    // at scale. limitHit answers 429 with its own sentence so the page can
-    // fall back to the scripted questions for the rest of the day.
-    // The chat's two halves are two endpoints the page fires in PARALLEL —
-    // run in sequence a turn was 16 s of typing dots. Each carries its own
-    // 50/day per-user counter; both fire once per turn, so they reach the
-    // lid in step and one turn still counts as one.
-    const samtale = url.pathname === "/api/mine/samtale" || url.pathname === "/api/mine/samtale/felter";
-    if (samtale) {
-      const felter = url.pathname.endsWith("/felter");
-      const guard = postGuard(request, origin, lang);
-      if (guard) return guard;
-      const auth = await requireUser(request, lang);
-      if (auth instanceof Response) return auth;
-      lang = auth.lang;
-      const body = await jsonBody(request);
-      const messages = validateChatMessages(body?.messages);
-      if (!messages) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
-      const fields = typeof body?.fields === "string" && body.fields.length <= 4_000 ? body.fields : "{}";
-      // Per-user first, and only a user under their own cap feeds the shared
-      // flood counter — otherwise a client already parked at 50 could keep
-      // hammering and mute the assistant for everyone for a day.
-      const key = felter ? "samtale-felter" : "samtale";
-      const limitHit = tooManyAttempts(`${key}:${auth.user.id}`, SAMTALE_DAILY_CAP, 24 * 60 * 60_000);
-      if (limitHit) {
-        return json({ error: t(lang, "samtaleLimit", { n: SAMTALE_DAILY_CAP }), limit: true }, request, noStore, 429);
-      }
-      if (tooManyAttempts(key, 2_000, 24 * 60 * 60_000)) {
-        return json({ error: t(lang, "tooManyAttempts") }, request, noStore, 429);
-      }
-      if (felter) {
-        const turn = await extractTurn(messages, fields);
-        if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
-        return json({ listing: turn.listing, updated: turn.updated, read: turn.read }, request, noStore);
-      }
-      // The page names the next question whenever it could read the answer
-      // itself; otherwise it sends none and the model judges from the
-      // transcript. What it read out of this message travels with it, so the
-      // confirmation names the right value.
-      const ask = typeof body?.ask === "string" && body.ask.length <= 20 ? body.ask : null;
-      const justAnswered = typeof body?.justAnswered === "string" ? body.justAnswered.slice(0, 200) : "";
-      const turn = await replyTurn(messages, fields, ask, justAnswered);
-      if (!turn) return json({ error: t(lang, "samtaleFailed") }, request, noStore, 503);
-      return json({ reply: turn.reply, asked: turn.asked }, request, noStore);
     }
 
     const mine = /^\/api\/mine\/([^/]+)(?:\/(update|images|status|renew|delete))?$/.exec(url.pathname);

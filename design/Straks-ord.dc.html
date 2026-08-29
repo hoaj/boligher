@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .opt { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .opt.pick { border-color: #2e6b4f; box-shadow: 0 0 0 3px #eaf0eb; }
+    .opth { display: flex; align-items: center; gap: 8px; }
+    .opth h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c; }
+    .badge { padding: 1px 8px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+    .spec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: #f5f5f2; }
+    .slab { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #70746e; }
+    .foot { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; font-size: 13px; line-height: 1.45; color: #2e6b4f; }
+    .foot .ft { flex: 1 1 auto; min-width: 0; }
+    .pill { padding: 2px 9px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .bellrow { display: flex; align-items: center; gap: 10px; }
+    .iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; }
+    .tip { padding: 4px 9px; border-radius: 6px; background: #1c1e1c; color: #ffffff; font-size: 12px; line-height: 1.4; }
+    .en { font-size: 13px; color: #666b64; }
+    .en code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #1c1e1c; }
+    .args { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+    .arg { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .arg .m { flex: none; width: 14px; font-weight: 700; }
+    .arg.for .m { color: #2e6b4f; }
+    .arg.mod .m { color: #7a5c12; }
+    .arg span:last-child { color: #666b64; }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 620px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
+
+  <div>
+    <p class="cap">Tilstandens ordlyd</p>
+    <p style="margin: 0; max-width: 780px; font-size: 14px; line-height: 1.55; color: #666b64;">&bdquo;Daglig mail&ldquo; gjorde to ting på én gang: den navngav kanalen og satte forventningen til hvornår. Kadencen er væk, så spørgsmålet er, om erstatningen skal bære det nye løfte eller bare nævne kanalen.</p>
+  </div>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;">
+
+    <div class="opt pick">
+      <div class="opth">
+        <h3>Mail med det samme</h3>
+        <span class="badge">Anbefalet</span>
+      </div>
+      <div class="spec">
+        <p class="slab">Foden på /konto</p>
+        <div class="foot">
+          <span style="flex: none; display: inline-flex;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <span class="ft">Mail med det samme</span>
+          <span class="pill">3 nye</span>
+        </div>
+        <p class="slab">Klokkens tilgængelige navn</p>
+        <div class="bellrow">
+          <span class="iconbtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <span class="tip">Mail med det samme</span>
+        </div>
+      </div>
+      <p class="en">EN: <code>Mail right away</code></p>
+      <div class="args">
+        <div class="arg for"><span class="m">+</span><span>Bærer det, ændringen købte. Almindeligt talt dansk.</span></div>
+        <div class="arg mod"><span class="m">−</span><span>Fire ord mod &bdquo;Ingen mail&ldquo;s to — parret er ikke symmetrisk.</span></div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="opth">
+        <h3>Mail straks</h3>
+      </div>
+      <div class="spec">
+        <p class="slab">Foden på /konto</p>
+        <div class="foot">
+          <span style="flex: none; display: inline-flex;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <span class="ft">Mail straks</span>
+          <span class="pill">3 nye</span>
+        </div>
+        <p class="slab">Klokkens tilgængelige navn</p>
+        <div class="bellrow">
+          <span class="iconbtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <span class="tip">Mail straks</span>
+        </div>
+      </div>
+      <p class="en">EN: <code>Instant mail</code></p>
+      <div class="args">
+        <div class="arg for"><span class="m">+</span><span>To ord mod to. Parallelt med &bdquo;Ingen mail&ldquo;, som &bdquo;Daglig mail&ldquo; var.</span></div>
+        <div class="arg mod"><span class="m">−</span><span>&bdquo;Straks&ldquo; er kontorsprog. Resten af siden taler ikke sådan.</span></div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="opth">
+        <h3>Mail</h3>
+      </div>
+      <div class="spec">
+        <p class="slab">Foden på /konto</p>
+        <div class="foot">
+          <span style="flex: none; display: inline-flex;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <span class="ft">Mail</span>
+          <span class="pill">3 nye</span>
+        </div>
+        <p class="slab">Klokkens tilgængelige navn</p>
+        <div class="bellrow">
+          <span class="iconbtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <span class="tip">Mail</span>
+        </div>
+      </div>
+      <p class="en">EN: <code>Mail</code></p>
+      <div class="args">
+        <div class="arg for"><span class="m">+</span><span>Kortest, og umuligt at forældes af næste kadenceskift.</span></div>
+        <div class="arg mod"><span class="m">−</span><span>Siger kun at mailen er tændt. Løftet, der lige er blevet bedre, står så ingen steder på rækken.</span></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -11,7 +11,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail. One canvas because every page is drawn out of the
+lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
+Opslag, Mail med det samme. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -80,10 +81,18 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-tilstande.dc.html` | One listing, more than twenty, a search with no criteria, English |
 | `Mail-mobil.dc.html` | 390px — what a 188px text column does to the row |
 | `Mail-forslag.dc.html` | The proposal: a hidden preheader, so the inbox snippet carries the top listing instead of repeating the subject |
+| `Straks-idag.dc.html` | The panel as it stood the day the mail became immediate, with the two things that stopped being true marked |
+| `Straks-panel.dc.html` | The same panel corrected: the bell's state, and a badge that counts the last day |
+| `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states, and the hub row's summed badge |
+| `Straks-ord.dc.html` | Three wordings for the on-state, each in situ with its case and its cost |
+| `Straks-tael.dc.html` | What "N nye" counts: one basis, three wrong answers, and the one predicate that fixes all three |
+| `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
+| `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
+| `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
-What the Opret · indsæt design proposes (drawn 2026-08-29, NOT built): the chat
-comes out and the landlord's own ad text goes in. One field above the form that
+What the Opret · indsæt design fixed (drawn and BUILT 2026-08-29): the chat
+came out and the landlord's own ad text goes in. One field above the form that
 already exists — paste, and the fields below fill in; do not paste, and you fill
 them in yourself. There is no mode, no toggle, and no scripted question queue,
 because the form IS the fallback and it has never needed a model.
@@ -114,13 +123,21 @@ Five things the boards fix, each of them a rule this repo already holds:
 - **Under 80 characters there is no call at all**, and the 10/hour and 200/hour
   brakes on `/api/mine/udkast` get their own state instead of a silent failure.
 
-Two decisions to settle before any of it is built, both drawn on
-`Indsaet-flow`: whether the chat goes entirely (proposal: yes — one way in is
-easier to explain than two, and the chat costs two calls, a daily turn lid, a
-fallback flow and a mode switch to do what the form does for free), and whether
-pasting starts the read by itself (proposal: yes, but only while the form is
-untouched). `Opret-*` stays on its own page as the shipped screen to read the
-proposal against.
+Both open decisions were settled by building it. The chat is gone entirely:
+`src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and the scripted
+question queue are deleted, and so are the two mode-switch buttons. Pasting
+starts the read by itself, but only while the form is untouched; after that the
+button is the only way in, so a paste mid-edit cannot overwrite the landlord's
+own writing.
+
+Two things the build changed in the drawing, both worth keeping straight.
+Kontakt is no longer "the one thing the listing cannot do without": beskeder
+ships ticked, so there is always a way to reach the landlord, and mail and
+telephone are the additions that also appear on the listing. And the "Ret
+teksten" button on `Indsaet-udfyldt` was never built — the paste field stays
+open with the text still in it, so there is nothing to go back to.
+
+`Opret-*` stays on its own page as the screen this replaced.
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
 publishing except contact (mail or phone — the server's existing rule); missing
@@ -230,7 +247,7 @@ bisect a row so "more below" is visible. Område could never fit at any size: 90
 kommuner, 1591px at thirty-six, which is why the kommuner collapse to one row each.
 
 
-What the Forside design proposes (drawn 2026-08-29, NOT built). The segmented
+What the Forside design fixed (drawn and BUILT 2026-08-29). The segmented
 pair goes, and Lejemål and Prisudvikling become two ordinary items in the menu
 the rest of the navigation already lives in — the views first, then the
 hairline, then Opret lejemål, Beskeder and Konto. Same order at every width;
@@ -263,17 +280,20 @@ Four things hold it up, and none of them is new vocabulary:
   the three clusters measure 558px on the board, so the row would fit from about
   630px with the track gone — but 32px rows are not a thumb's control.
 
-One thing below the header does move: **the order sits at the right end of its
-row at every width.** On desktop it already does — `seatSortGroup()` puts it in
-the bar, where `.filterbar .sort-group { margin-left: auto }` holds the right
-edge — but below 861px it stays in `.listhead`, where `.summary`'s
-`flex-basis: 100%` drops it onto a line of its own at the left. The proposal
-drops that basis and spells the same `margin-left: auto` for `.listhead`, so
-one rule covers both seats. Measured at 390px the count is 198px and the order
-88px, so they share one line with 62px to spare; `flex-wrap: wrap` stays, so
-under ~332px they still split — and the order then holds the right end of its
-own line. `Forside-mobil`'s leftmost phone is today's two-line, left-aligned
-version, for comparison. Nothing else below the header changes.
+One thing below the header moves, and the first version of this board got it
+wrong: **the order sits at the right end of its row at every width.** The board
+first showed it dropping to the left under the count on tablet and phone. It
+does not — `.summary` is `flex: 1 1 auto` and grows, so it has already pushed
+`.sort-group` to the right edge at 834px and at 390px. The one width where it
+fell left is **under 375px**, where `.summary` takes `flex-basis: 100%` and
+claims a line of its own. So the change is a single move: the auto margin goes
+from `.filterbar .sort-group` onto `.sort-group` itself. The answer is the same
+in both seats — the order holds the right end of whatever row it is on — so it
+is one rule instead of one per seat. In the bar it gathers the slack ahead of
+it; in `.listhead` above 374px it resolves to nothing, because the count beside
+it has already taken the free space; below 374px it is what keeps the order on
+the same edge one line down. The three phones on `Forside-mobil` are therefore
+identical below the header: the header is the whole difference.
 
 The Agentmail page is mostly the OTHER kind (drawn 2026-08-29). Four of its
 five boards document what `sendDigest()` in `src/jobs/notify.ts` already sends
@@ -289,19 +309,76 @@ extraction, and `agent_notified` is excluded inside the query, so a cycle with
 nothing new for a søgning sends that søgning nothing. Its cost is named on the
 board: a broad søgning can get several mails in a day, and there is no cap.
 
-**The one proposal is a preheader** (`Mail-forslag`, NOT built). A mail client
-builds its inbox snippet from the first text in the body, and the first text
-here is the wordmark and then the heading — which repeats the subject line word
-for word, so on a phone the whole snippet is spent before anything new is said.
-A hidden `<div>` ahead of everything else, carrying the top listing's title and
+**The preheader** (`Mail-forslag`, drawn and BUILT 2026-08-29). A mail client
+builds its inbox snippet from the first text in the body, and that was the
+wordmark and then the heading — which repeats the subject line word for word,
+so on a phone the whole snippet was spent before anything new was said. A
+hidden `<div>` ahead of everything else, carrying the top listing's title and
 rent plus the existing `digestMore` string, spends it on the one thing the
-subject cannot say. It needs **no new dictionary key** — title, rent and "…og N
-mere" are already composed for the text part of the same mail — and it changes
-nothing about what the mail shows once opened. The one failure mode is a client
-that ignores `display: none` and shows the line twice, which is why it wants a
-look in a real inbox before it goes out. Deliberately NOT proposed: the
-criteria line, which runs to four lines on a phone at five criteria and is a
-separate decision.
+subject cannot say. It needed **no new dictionary key** — title, rent and "…og
+N mere" are already composed for the text part of the same mail — and it
+changes nothing about what the mail shows once opened. Two riders that are
+easy to get wrong. The invisible padding after the line is load-bearing:
+without it the client keeps reading and pulls the wordmark and the heading in
+behind it, which is the repetition the line exists to replace. And the **text
+part deliberately does not carry it** — there it would be a duplicated first
+line with no snippet to fill. The one failure mode left is a client that
+ignores `display: none` and shows the line twice; Gmail, Apple Mail and
+Outlook's Word engine do not, and it is what to look at in the first real mail
+that lands. Deliberately still untouched: the criteria line, which runs to four
+lines on a phone at five criteria and is a separate decision.
+
+**Mail med det samme** (drawn 2026-08-29, after the digest moved out of the
+`dailyJobs` gate). The mail went from once a night to every ingest cycle, and
+two things on Gemte søgninger did not survive it.
+
+- **The bell's state said "Daglig mail".** The icon carries no visible text, so
+  that string IS the row's state to a screen reader, and it promised a cadence
+  that no longer exists. It becomes **"Mail med det samme"** / "Mail right
+  away"; the off state stays "Ingen mail". `Straks-ord` draws the two rejected
+  alternatives beside it: "Mail straks" is parallel with "Ingen mail" but reads
+  like an office memo, and a bare "Mail" is shortest but drops the promise the
+  change just bought. The ⋯-menu keeps "Slå mail til" / "Slå mail fra" — that is
+  the ACTION, and the foot is the STATE.
+- **The "N nye" badge became dead UI.** It counted matches an agent had not been
+  mailed about, and the digest now marks everything sent within the hour. One
+  basis, three wrong answers, all drawn on `Straks-tael`: nothing for a søgning
+  that mails, a hardcoded nothing for one that does not (`agent_notified` never
+  advances, so it would climb forever), and an unbounded count for a søgning
+  whose account is not `email_verified` — the digest skips it, so nothing is
+  ever marked. The badge now counts what was **posted in the last 24 hours**:
+  one predicate in `/api/agents?counts=1`, no new column, no new write path, and
+  it means what a reader already assumed it meant. It runs for a paused søgning
+  too, which is where it is worth most — no mail is telling you.
+
+Rejected: deleting the badge (smallest diff, but it is still the answer to
+"which of my five søgninger do I open"), and "new since you last looked", which
+needs a `last_seen_at` per søgning and a write every time the panel opens — new
+state for a badge.
+What the Opslag design changes (drawn and built 2026-08-29). Two moves on the
+detail page; nothing else on it is touched.
+
+**"Er der noget galt med lejemålet?" moves under Opslaget.** It sat directly
+under the green button, on the argument that a reader who has just found the
+lejemål gone is looking at the way out. That reader is looking at the *post*:
+the line now follows the post text, which is what they compared against when
+they decided something was wrong — and the button is left standing alone as the
+page's one outward door. The `<details>`, its two reasons and its textarea are
+unchanged.
+
+**"Læst af AI · tjek altid mod opslaget" goes away.** The facts table keeps its
+place and is headed **Detaljer**, which is what it is already called on a
+listing the landlord wrote themselves — one heading for one table instead of two
+that depend on the source. The caveat is not lost with it: the provenance
+paragraph at the foot already carries it in full ("Modellen kan tage fejl.
+Tallene ovenfor er modellens læsning af teksten, ikke udlejerens ord."), so the
+page was saying it twice. Same rule as the Opret · indsæt text cut — every
+promise is made in one place. `sectionAiRead` and `sectionAiCheck` go with it,
+in both halves of the page's dictionary.
+
+The boards start under the photo carousel, which does not change, and their
+facts table is abridged — a real opslag rarely fills all 25 rows. The order is
+the same on a phone, so no mobile board was drawn.
 
 ## Editing
 
