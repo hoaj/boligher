@@ -3114,7 +3114,8 @@
     </fieldset>
 
     <!-- Antal værelser i hele boligen — kun et spørgsmål om en hel bolig, så
-         gruppen dukker først op, når Lejlighed er valgt (se roomsVisible()).
+         gruppen står som ethvert andet filter og forsvinder alene under
+         Værelse (se roomsVisible()); et hak her returnerer aldrig et værelse.
          Seks hak, der partitionerer korpusset som Lejeperiode og Møblering:
          "Ikke oplyst i opslaget" er et hak med sit eget tal og ikke en usynlig
          undtagelse — og det er også hver eneste række hentet, før feltet fandtes.
@@ -5707,14 +5708,18 @@ const ALL_SECTIONS = [
 ];
 
 /**
- * Antal værelser only asks a question of a HEL bolig, so the group appears with
- * the Lejlighed tick — and stays as long as it is set, so a gemt søgning
- * carrying rooms= can still be seen and dropped rather than filtering
- * invisibly. The same rule renderCounts() applies to a data-optional row, one
- * level up: a whole group instead of a row.
+ * Antal værelser is an ordinary group: it stands in the menu from the first
+ * open, like every other. It drops out for the one tick that contradicts it —
+ * Værelse, where the count is the host flat's and the filter answers no room
+ * offer at all (listingWhere gates rooms= on home_offer).
+ *
+ * The rooms= escape outlives that: a gemt søgning carrying it must stay
+ * visible even under Værelse, or it filters invisibly and the reader has no
+ * control to drop. The same rule renderCounts() applies to a data-optional
+ * row, one level up: a whole group instead of a row.
  */
 const roomsVisible = () =>
-  $('input[name="form"][value="lejlighed"]').checked || checked("rooms").length > 0;
+  !$('input[name="form"][value="vaerelse"]').checked || checked("rooms").length > 0;
 
 /* Two values named and the rest counted — but a value whose label is a whole
    sentence takes the room of two: Visning's "kun lejemål med pris, boligform og
