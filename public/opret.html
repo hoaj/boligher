@@ -1704,7 +1704,6 @@ const T = {
     pasteRead: "Læs teksten",
     pasteReading: "Læser teksten",
     pasteWait: "Det tager typisk 10 til 20 sekunder. Du kan godt gå i gang med felterne imens.",
-    pasteAuto: "Sætter du teksten ind, går læsningen i gang af sig selv.",
     pasteTooShort: "Skriv lidt mere. Der skal være noget at læse.",
     orFillYourself: "eller udfyld felterne selv",
     readTitle: "Læst af AI. Tjek felterne herunder.",
@@ -1976,7 +1975,6 @@ const T = {
     pasteRead: "Read the text",
     pasteReading: "Reading the text",
     pasteWait: "This usually takes 10 to 20 seconds. You can start on the fields meanwhile.",
-    pasteAuto: "Paste the text and the reading starts on its own.",
     pasteTooShort: "Write a bit more. There has to be something to read.",
     orFillYourself: "or fill the fields in yourself",
     readTitle: "Read by AI. Check the fields below.",
@@ -3308,18 +3306,13 @@ const pasteBtn = $("#pasteBtn");
    maxlength here and again by the server. */
 const PASTE_MIN = 80;
 let pasteBusy = false;
-/* Set by a real paste event, read and cleared by the input that follows it.
-   The two events are ordered, so this is how the handler tells a paste from
-   someone typing. */
-let pastedNow = false;
 /* The text beskrivelsen was last filled from. A second read replaces it; one
    the landlord has written themselves is left alone. */
 let readFrom = "";
-/* Whether anything in the form carries something the landlord put there, and
-   which controls those are. boot() writes the account's mail address before
-   this listener exists, so that does not count, and the paste field is not
-   part of the form's state. */
-let formDirty = false;
+/* The controls the landlord has written in themselves. A read puts these back
+   afterwards, so the model never overwrites their own words. boot() writes the
+   account's mail address before this listener exists, so that does not count,
+   and the paste field is not part of the form's state. */
 const touched = new Set();
 
 /** What the read filled in, named back to the writer. */
@@ -3348,8 +3341,7 @@ function renderPaste() {
   pasteBtn.disabled = pasteBusy || len < PASTE_MIN;
   $("#pasteNote").textContent =
     pasteBusy ? t("pasteWait") :
-    len === 0 ? t("pasteAuto") :
-    len < PASTE_MIN ? t("pasteTooShort") : "";
+    len > 0 && len < PASTE_MIN ? t("pasteTooShort") : "";
 }
 
 async function readPaste() {
@@ -3387,25 +3379,16 @@ async function readPaste() {
   }
 }
 
+/* The button is the ONLY thing that spends a model call. Pasting, typing and
+   editing the field do nothing but repaint the counter — a landlord who pastes
+   to look at their own text, or pastes the wrong thing first, has not asked us
+   to read anything yet. */
 pasteBtn.addEventListener("click", readPaste);
-/* A paste into an untouched form starts the read by itself. The landlord came
-   here holding the text, and pressing a button to say so is a step for
-   nothing. The moment any other field carries their own writing the button is
-   the only way in, because a paste mid-edit must not overwrite it. */
-pasteBox.addEventListener("paste", () => { pastedNow = true; });
-pasteBox.addEventListener("input", () => {
-  renderPaste();
-  const auto = pastedNow && !formDirty;
-  pastedNow = false;
-  if (auto) readPaste();
-});
+pasteBox.addEventListener("input", renderPaste);
 for (const type of ["input", "change"]) {
   form.addEventListener(type, (event) => {
     if (event.target !== pasteBox && event.target instanceof Element
-        && event.target.matches("input, select, textarea")) {
-      formDirty = true;
-      touched.add(event.target);
-    }
+        && event.target.matches("input, select, textarea")) touched.add(event.target);
   });
 }
 

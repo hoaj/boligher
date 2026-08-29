@@ -160,10 +160,12 @@ Five things the boards fix, each of them a rule this repo already holds:
 
 Both open decisions were settled by building it. The chat is gone entirely:
 `src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and the scripted
-question queue are deleted, and so are the two mode-switch buttons. Pasting
-starts the read by itself, but only while the form is untouched; after that the
-button is the only way in, so a paste mid-edit cannot overwrite the landlord's
-own writing.
+question queue are deleted, and so are the two mode-switch buttons. **Only the
+button reads.** Pasting, typing and editing the field cost nothing but a
+character count; a landlord who pastes to look at their own text, or pastes the
+wrong thing first, has not asked for a reading yet. An auto-start on paste was
+built and then removed on request — the model call is the landlord's to
+spend.
 
 Two things the build changed in the drawing, both worth keeping straight.
 Kontakt is no longer "the one thing the listing cannot do without": beskeder

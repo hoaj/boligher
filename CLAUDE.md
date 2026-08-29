@@ -192,10 +192,16 @@ plus one retry, not a longer wait.
 **The opret chat is gone (2026-08-29), and it is not to be rebuilt by
 accident.** `src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and
 the scripted question queue were all deleted. `/opret` is now one paste field
-above the form that already existed: paste and the fields fill in, do not and
-you fill them in yourself. There is no mode, no toggle and no fallback flow —
-the form IS the fallback, and it has never needed a model. That is one model
-call per listing against the chat's two per turn. The design lives on the
+above the form that already existed: paste, press **Læs teksten**, and the
+fields fill in; do not, and you fill them in yourself. There is no mode, no
+toggle and no fallback flow — the form IS the fallback, and it has never needed
+a model. That is one model call per listing against the chat's two per turn.
+
+**Only the button spends that call.** An auto-start on paste was built and
+removed the same day on request: pasting, typing and editing the field must do
+nothing but repaint the counter. A landlord pastes to look at their own text,
+or pastes the wrong thing first, and neither is a request to read anything. Do
+not re-add a paste/input trigger. The design lives on the
 canvas page "Opret · indsæt" (`design/Indsaet-*.dc.html`).
 
 Three rules in `public/opret.html` hold that page together, and each was a
@@ -206,10 +212,13 @@ real break:
   already ticked, so a value-based snapshot put every one of them straight
   back over the enum the model had just read: møblering and CPR came back
   blank from a paste that stated both.
-- **Beskeder and the account's mail address survive a read by name.** A draft
-  can speak to neither — `contact_chat` is a preference of the account, not
-  something an ad text can state — and `prefill()` writes every control from
-  the draft, so both are read before and written after.
+- **Beskeder is ticked by default and survives a read by name.** `contact_chat`
+  is a preference of the account, not something an ad text can state, so a
+  draft can never speak to it — and `prefill()` writes EVERY control from the
+  draft, which would silently untick it. It is read before the call and written
+  back after, as is the account's mail address. Only the landlord may untick
+  it; mail and telephone are what they add to also be reached directly. The
+  server has accepted chat alone as a contact since beskeder shipped.
 - **The pasted text becomes the beskrivelse BEFORE the call, not after.** That
   is what makes a failed read cost the landlord nothing, and it is why a dead
   provider is an okker line rather than lost work.
