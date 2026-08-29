@@ -1043,10 +1043,17 @@ function shape(r: ListingRow) {
 // Resolved through the posts table so *any* copy's id opens the cluster: when
 // two duplicates merge, the absorbed post's URL keeps working instead of dying
 // with the deleted listing row. listingById/ownerListingById add the gating.
-async function listingRow(id: string): Promise<ListingRow | null> {
+//
+// `publicOnly` is NOT_HIDDEN and nothing else. Every other gate is deliberately
+// off here — an expired or out-of-scope listing must still open on a bookmarked
+// link — but a skjul is a decision about the listing itself, and the direct URL
+// is exactly what somebody sharing a fupopslag sends. The owner's preview is
+// the one caller that keeps seeing it.
+async function listingRow(id: string, publicOnly = false): Promise<ListingRow | null> {
   const rows = await sql.unsafe<ListingRow[]>(
     `${LISTING_SOURCE}
     WHERE l.listing_group = (SELECT listing_group FROM posts WHERE legacy_id = $1)
+    ${publicOnly ? `AND ${NOT_HIDDEN}` : ""}
     LIMIT 1`,
     [id],
   );
@@ -1063,9 +1070,13 @@ async function listingRow(id: string): Promise<ListingRow | null> {
  * "sandsynligvis udlejet" instead of the generic missing-post line. No viewer
  * parameter — this endpoint is cached publicly and must never vary by session;
  * the owner's preview channel is /api/mine/:id.
+ *
+ * A hidden listing answers 404 rather than the tombstone: "sandsynligvis
+ * udlejet" is a claim about the home, and a skjul says nothing about whether
+ * it was ever let.
  */
 export async function listingById(id: string) {
-  const row = await listingRow(id);
+  const row = await listingRow(id, true);
   if (!row) return null;
   if (row.source === "manual" && row.manual_status !== "live") return { inactive: true } as const;
   // Full post text, not the card excerpt.

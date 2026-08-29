@@ -61,10 +61,24 @@ const asNumber = (value: unknown): number | null => {
 const isIsoDate = (value: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
+/**
+ * RFC 5321's maximum. The bound belongs in the predicate, not at its call
+ * sites: without it a megabyte with one "@" in it IS a mail address to every
+ * caller — it reaches a rate-limit key on the unauthenticated credential
+ * routes, and `listings.data` from the landlord form. No real address is
+ * anywhere near it.
+ *
+ * Exported because /api/auth/login brakes BEFORE it validates, so it has to
+ * cut the string itself — and a second 254 with a comment promising it agrees
+ * is the drift the comment predicts.
+ */
+export const EMAIL_MAX = 254;
+
 /** Syntactic checks only — the ad's contact details are the landlord's claim.
  * Exported: server.ts gates signup and reset on the same definition of "looks
  * like a mail address", where the verification mail is the real proof. */
-export const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export const looksLikeEmail = (value: string) =>
+  value.length <= EMAIL_MAX && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const looksLikePhone = (value: string) => /^\+?[\d\s\-()]{6,24}$/.test(value);
 
 export interface ManualListing {

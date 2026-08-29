@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 // manual-listings.ts pulls in the pool, which exits the process without a
 // DATABASE_URL. Nothing under test here touches Postgres.
 process.env.DATABASE_URL ??= "postgresql://unused/unused";
-const { deriveManual, draftShape, validateManualPayload } = await import("./manual-listings");
+const { deriveManual, draftShape, looksLikeEmail, validateManualPayload } = await import("./manual-listings");
 const { listingSchema } = await import("./schema");
 
 const base = {
@@ -184,4 +184,22 @@ test("a stated neighborhood must still be on the metro list", () => {
   expect(v.ok).toBe(false);
   if (v.ok) return;
   expect(v.errors.neighborhood).toBeDefined();
+});
+
+// A megabyte with one "@" in it passed the shape test, and every caller
+// believed it: on the unauthenticated credential routes it became a rate-limit
+// key in an in-process Map that sheds nothing below 5.000 entries, and here it
+// became a contact address in listings.data.
+test("an address longer than RFC 5321 allows is not an address", () => {
+  const huge = `${"a".repeat(300)}@b.dk`;
+  expect(looksLikeEmail(huge)).toBe(false);
+  const v = validateManualPayload({ record_type: "room_offer", contact_email: huge });
+  expect(v.ok).toBe(false);
+  if (v.ok) return;
+  expect(v.errors.contact_email).toBeDefined();
+});
+
+test("an ordinary address still passes, right up to the boundary", () => {
+  expect(looksLikeEmail(`${"a".repeat(248)}@b.dk`)).toBe(true);
+  expect(looksLikeEmail("andreas@boligher.dk")).toBe(true);
 });

@@ -17,7 +17,7 @@
  *     bun run scripts/copies.ts
  */
 import { migrate, sql } from "../src/db/pg";
-import { parseFilters, queryListings } from "../src/web/query";
+import { listingById, ownerListingById, parseFilters, queryListings } from "../src/web/query";
 
 if (!process.env.DATABASE_URL?.includes("localhost")) {
   throw new Error("copies.ts refuses to run against anything but a localhost DATABASE_URL");
@@ -42,6 +42,10 @@ const POSTS: Array<[string, string, number, boolean, "facebook" | "manual"]> = [
   ["E", "E1", 90, false, "manual"],
   // A scraped cluster stale on every copy — the freshness rule, still working.
   ["F", "F1", 30, false, "facebook"],
+  // A live landlord listing an admin hid after a report. Out of the list, and
+  // out of its own URL too — that link is what somebody sharing a fupopslag
+  // sends, and it is the one gate the detail page must not skip.
+  ["G", "G1", 1, false, "manual"],
 ];
 
 for (const [cluster, id, ago, deleted, source] of POSTS) {
@@ -56,8 +60,8 @@ for (const [cluster, id, ago, deleted, source] of POSTS) {
 const data = { record_type: "room_offer", in_scope: true, rent_dkk: 5000 };
 // in_scope is generated as (derived->>'in_scope')::int::boolean, so it is 1/0.
 const derived = { in_scope: 1, title: "Test", neighborhood: "Nørrebro" };
-for (const cluster of ["A", "B", "C", "D", "E", "F"]) {
-  const manual = cluster === "E";
+for (const cluster of ["A", "B", "C", "D", "E", "F", "G"]) {
+  const manual = cluster === "E" || cluster === "G";
   await sql`
     INSERT INTO listings (listing_group, model, schema_version, text_hash, data, derived, source)
     VALUES (${`${cluster}1`}, ${manual ? "manual" : "test"}, 1, ${`h${cluster}`},
@@ -71,6 +75,12 @@ for (const cluster of ["A", "B", "C", "D", "E", "F"]) {
       VALUES (${`${cluster}1`}, 'u-test', 'live')`;
   }
 }
+
+// The skjul an admin presses on /admin/rapporter. G is live and fresh by every
+// other rule, so this row is the only thing standing between it and a reader.
+await sql`
+  INSERT INTO listing_reports (id, listing_group, reason, status)
+  VALUES ('lr-test', 'G1', 'other', 'hidden')`;
 
 // Photo rows for the two listings whose photos must survive or die on opposite
 // rules: E is a 90-day-old landlord listing (keep — the upload is the only
@@ -93,6 +103,13 @@ const doomed = (await sql`
                       AND fp.posted_at >= current_date - 7)`) as Array<{ legacy_id: string }>;
 const prunes = doomed.map((r) => r.legacy_id);
 
+// The detail page's two channels: the public one and the owner's preview. A
+// skjul has to separate them — the reader gets nothing, the landlord still
+// sees their own listing.
+const hiddenPublic = await listingById("G1");
+const hiddenOwner = await ownerListingById("G1");
+const livePublic = await listingById("A1");
+
 const res = await queryListings(parseFilters(new URL("https://x/api/listings?limit=50")));
 const got = (res.listings as Array<{ id: string; url: string }>).map((l) => ({ id: l.id, url: l.url }));
 const ids = got.map((g) => g.id);
@@ -107,6 +124,10 @@ const checks: Array<[string, boolean]> = [
   ["a landlord's listing is shown however old it is", ids.includes("E1")],
   ["a scraped listing past the freshness window is hidden", !ids.includes("F1")],
   ["matchCount counts only what the list shows", res.matchCount === 3],
+  ["a hidden listing is out of the list", !ids.includes("G1")],
+  ["a hidden listing is out of its own URL too", hiddenPublic === null],
+  ["and its owner still sees it on the preview channel", hiddenOwner !== null],
+  ["an ordinary listing still opens on its own URL", livePublic !== null],
   ["the prune keeps a landlord's photos however old the listing", !prunes.includes("E1")],
   ["the prune still takes a stale scraped listing's photos", prunes.includes("F1")],
 ];
