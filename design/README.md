@@ -12,8 +12,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme. One canvas because every page is drawn out of the
-same tokens and the same components — Opret was a second canvas until
+Opslag, Mail med det samme, Abonnement. One canvas because every page is drawn
+out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
 layout and the notes; a board joins a page with its `page` key, and a board
@@ -89,6 +89,13 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
 | `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
 | `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
+| `Abo-flow.dc.html` | The model: four states in one column, where the price may appear and where it may not, the two payment rails, what it costs us |
+| `Abo-konto.dc.html` | The account page with the upgrade row in place, and the row's three states |
+| `Abo-opgrader.dc.html` | `/konto?opgrader=1` — the offer, the price, card/Apple Pay against MobilePay, and where our page stops and Stripe's begins |
+| `Abo-status.dc.html` | `/konto?abonnement=1` — active, cancelled, past due, a MobilePay period, and the cancel dialog |
+| `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
+| `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
+| `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 What the Opret · indsæt design fixed (drawn and BUILT 2026-08-29): the chat
@@ -379,6 +386,63 @@ in both halves of the page's dictionary.
 The boards start under the photo carousel, which does not change, and their
 facts table is abridged — a real opslag rarely fills all 25 rows. The order is
 the same on a phone, so no mobile board was drawn.
+
+What the Abonnement design proposes (drawn 2026-08-29, NOT built). Mail about
+new listings becomes the one thing on boligher that costs money: 14 days, then
+50 kr. a month. The whole model is **one column** — `users.mail_paid_until` —
+because "is this account in its trial" and "has this account paid" are the same
+question asked for two different reasons, and the digest only ever needs the
+answer. No `is_trialing`, no `plan`, no status enum that can drift from what
+Stripe thinks. Two more columns carry the rest: `stripe_customer_id` so the
+portal can find the customer again, and `mail_lapse_mailed_at` so the lapse mail
+goes out once rather than sixteen times a day.
+
+**The trial starts at the first saved search with mail on, not at signup.**
+Someone who created an account to message a landlord would otherwise spend the
+fourteen days without ever knowing they had them.
+
+**Discretion is a placement rule, and two honesty rules keep it from becoming a
+lie.** The price appears in exactly six places — the lapse mail, the upgrade
+page, Stripe's own checkout, the subscription page, the terms and the privacy
+page — and nowhere else: not on the front page, not in the save-search sheet,
+not on the saved searches while the mail still works, and not as a countdown on
+the account. The two rules: the word *gratis* and the word *altid* are never
+used about the mail, and **no card is ever taken up front**, so nothing can be
+charged automatically and nobody can be surprised by a debit. A silence nobody
+can be billed out of is discretion; a promise we don't keep would be something
+else. `agents.active` keeps meaning the reader's own bell — a pause must never
+switch bells off, or paying would not switch them back on.
+
+**Stripe's MobilePay cannot take a recurring payment** — the method is
+single-use and Stripe's own documentation answers "Recurring payments: No" — so
+the design splits the rails: card and Apple Pay are a real subscription in
+`mode: subscription`, and MobilePay buys 1, 3 or 12 months in `mode: payment`,
+pushing the same field forward. Both ends land in `mail_paid_until`, which does
+not know who took the money. **This is the one decision to settle before
+anything is built**: live with a hand-renewal for MobilePay (what is drawn), or
+put Vipps MobilePay's own Recurring API beside Stripe and pay for a second
+integration. Worth knowing either way: MobilePay costs a fixed 35 kr. a month
+for Danish businesses on top of per-transaction fees, so it pays for itself at
+roughly one extra subscriber.
+
+**One new mail, not two.** The lapse mail is the only one, and its argument is a
+measurement we already have — "det blev til 14 lejemål" is the count in
+`agent_notified` for the fourteen days, so a trial that delivered nothing sends
+nothing. The warning before expiry rides the digest's own footer for the last
+three days rather than being a second price mail to someone who did not ask. The
+MobilePay reminder is the third mail and goes only to people who have already
+paid, which makes it service rather than a sales pitch. All three sit on
+`Abo-mail` and not on the Agentmail page, the same way the Beskeder notification
+mail sits on `Beskeder-tilstande`: a feature's own mail is read beside the
+feature.
+
+**One page that does not exist yet has to, before the first krone:**
+handelsbetingelser — price including VAT, the interval, that it runs until
+cancelled, how to cancel, and the withdrawal right with the usual line about the
+service starting immediately. One page in the same shape as `privatliv.html`.
+Privacy also gains a paragraph naming Stripe as a processor. Cancelling is one
+click with one dialog and no retention offer on the way out; that is both the
+legal floor and what makes it fair to be quiet about the price on the way in.
 
 ## Editing
 

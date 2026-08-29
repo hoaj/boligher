@@ -39,6 +39,10 @@
     {
       "id": "page-straks",
       "name": "Mail med det samme"
+    },
+    {
+      "id": "page-abonnement",
+      "name": "Abonnement"
     }
   ],
   "artboards": [
@@ -605,6 +609,69 @@
       "y": 1900,
       "w": 1160,
       "h": 660
+    },
+    {
+      "file": "Abo-flow.dc.html",
+      "title": "Abonnement · Modellen",
+      "page": "page-abonnement",
+      "x": 0,
+      "y": 0,
+      "w": 1160,
+      "h": 1460
+    },
+    {
+      "file": "Abo-konto.dc.html",
+      "title": "Abonnement · Kontoen",
+      "page": "page-abonnement",
+      "x": 1280,
+      "y": 0,
+      "w": 1160,
+      "h": 1180
+    },
+    {
+      "file": "Abo-opgrader.dc.html",
+      "title": "Abonnement · Opgrader",
+      "page": "page-abonnement",
+      "x": 0,
+      "y": 1600,
+      "w": 1240,
+      "h": 1260
+    },
+    {
+      "file": "Abo-status.dc.html",
+      "title": "Abonnement · Status og opsigelse",
+      "page": "page-abonnement",
+      "x": 1360,
+      "y": 1600,
+      "w": 1240,
+      "h": 1080
+    },
+    {
+      "file": "Abo-gemte.dc.html",
+      "title": "Abonnement · Pausen på gemte søgninger",
+      "page": "page-abonnement",
+      "x": 0,
+      "y": 3000,
+      "w": 1240,
+      "h": 1180
+    },
+    {
+      "file": "Abo-mail.dc.html",
+      "title": "Abonnement · Mailene",
+      "page": "page-abonnement",
+      "x": 1360,
+      "y": 3000,
+      "w": 1240,
+      "h": 1180
+    },
+    {
+      "file": "Abo-mobil.dc.html",
+      "title": "Abonnement · Telefon — 390px",
+      "page": "page-abonnement",
+      "x": 0,
+      "y": 4320,
+      "w": 1740,
+      "h": 1060
     }
   ],
   "annotations": [
@@ -847,10 +914,26 @@
       "y": 1560,
       "w": 340,
       "text": "Handlingen i ⋯-menuen hedder allerede „Slå mail til“ / „Slå mail fra“ og skal blive. Den beskriver hvad knappen gør; foden beskriver hvad rækken er.\n\nDansk er kildesproget: en engelsk streng må mangle, en dansk må ikke."
+    },
+    {
+      "id": "abo-beslutning",
+      "page": "page-abonnement",
+      "x": 2560,
+      "y": 0,
+      "w": 330,
+      "text": "TEGNET 2026-08-29, IKKE BYGGET.\n\nÉn beslutning skal træffes, før noget bygges: MobilePay kan ikke trække gentagne betalinger hos Stripe. Enten køber MobilePay en periode ad gangen (det, der er tegnet), eller også skal Vipps MobilePays egen Recurring API ind ved siden af Stripe — en integration mere.\n\nAlt andet i modellen er ét felt: users.mail_paid_until."
+    },
+    {
+      "id": "abo-diskretion",
+      "page": "page-abonnement",
+      "x": 2560,
+      "y": 1600,
+      "w": 330,
+      "text": "DISKRETIONENS TO REGLER\n\nDer står aldrig „gratis“ og aldrig „altid“ om mailen, og der tages aldrig et kort ved oprettelsen. Prisen står første gang i udløbsmailen — på sitet kun bag „Opgrader konto“, som hverken bærer pris eller nedtælling.\n\nEn tavshed, ingen kan blive trukket penge af, er diskretion. Et løfte, vi ikke holder, ville være noget andet."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-indsaet"
+    "page": "page-abonnement"
   }
 }
