@@ -116,11 +116,17 @@ const noStore = { "cache-control": "no-store" };
 const SECURITY_HEADERS: Record<string, string> = {
   "content-security-policy":
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline'; " +
+    // Nothing in this repo loads beacon.min.js. Cloudflare Web Analytics is
+    // enabled in the dashboard on "Automatic setup", so the beacon is injected
+    // at the edge -- but the CSP is served by the origin, which has to allow
+    // what the edge adds. Drop either entry and the statistics die silently,
+    // leaving one console error as the only trace. The beacon POSTs its
+    // measurements to cloudflareinsights.com/cdn-cgi/rum, hence connect-src.
+    "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; " +
     "style-src 'self' 'unsafe-inline'; " +
     "img-src 'self' data: blob:; " +
     "font-src 'self'; " +
-    "connect-src 'self'; " +
+    "connect-src 'self' https://cloudflareinsights.com; " +
     "form-action 'self'; " +
     "frame-ancestors 'none'; " +
     "base-uri 'self'; " +

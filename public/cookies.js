@@ -5,9 +5,11 @@
  * ikke logger ind får ingen cookies overhovedet: sessionscookien sættes først
  * når nogen faktisk logger ind, og state-cookien lever ti minutter inde i selve
  * login-forløbet. Begge er nødvendige for noget brugeren selv har bedt om, og
- * det er præcis den undtagelse cookiebekendtgørelsen har. Der er ingen
- * analyse, ingen tredjeparter og ingen sporing, og CSP'en i src/web/server.ts
- * gør det umuligt at tilføje uden en serverændring.
+ * det er præcis den undtagelse cookiebekendtgørelsen har. Besøgstallene
+ * kommer fra Cloudflare Web Analytics, som hverken sætter cookies eller læser
+ * noget på enheden — og det er derfor beskeden stadig er en besked. Et
+ * analyseværktøj der gemte noget hos brugeren ville flytte hele denne dialog
+ * over i samtykke, med en afvis-knap der så skal virke.
  *
  * Derfor er der ingen "afvis"-knap. Vi kan ikke honorere den: uden
  * sessionscookien kan man ikke være logget ind, og der er intet andet at slå
@@ -21,7 +23,10 @@
  * <dialog> frem for en håndbygget overlay: platformen giver baggrundstoning,
  * Escape, fokusfælde og top-laget gratis.
  */
-const STORE = "boligher-cookies";
+// Nøglen bumpes når teksten siger noget materielt nyt om hvad vi gemmer eller
+// måler: ellers ville de der allerede har klikket OK aldrig få det at vide,
+// og en besked kun nye besøgende ser er ikke en besked. ck2: besøgsstatistik.
+const STORE = "boligher-cookies-ck2";
 
 // En browser i privat tilstand kaster på localStorage. Så vises beskeden igen
 // næste gang, hvilket er den rigtige af de to fejl at lave.
@@ -41,7 +46,8 @@ if (!seen) {
         "Du kan bruge hele siden uden at logge ind, og så sætter vi ingen cookies. " +
         "Logger du ind, sætter vi to: én der holder dig logget ind, og én der beskytter selve login-forløbet. " +
         "Din browser husker desuden dit tema, dit sprog og de filtre du sidst brugte. " +
-        "Det bliver i din browser og sendes aldrig til os. Vi sporer dig ikke, og der er ingen annoncer.",
+        "Det bliver i din browser og sendes aldrig til os. Vi tæller besøg med et værktøj uden cookies, " +
+        "der ikke kan genkende dig fra gang til gang. Der er ingen annoncer.",
       ok: "OK",
       more: "Læs privatlivspolitikken",
     },
@@ -51,7 +57,8 @@ if (!seen) {
         "You can use the whole site without signing in, and then we set no cookies. " +
         "If you sign in we set two: one that keeps you signed in, and one that protects the sign-in itself. " +
         "Your browser also remembers your theme, your language and the filters you last used. " +
-        "That stays in your browser and is never sent to us. We do not track you, and there are no ads.",
+        "That stays in your browser and is never sent to us. We count visits with a cookieless tool " +
+        "that cannot recognise you from one time to the next. There are no ads.",
       ok: "OK",
       more: "Read the privacy policy",
     },
