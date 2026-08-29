@@ -160,6 +160,38 @@ Five things the boards fix, each of them a rule this repo already holds:
 - **Under 80 characters there is no call at all**, and the 10/hour and 200/hour
   brakes on `/api/mine/udkast` get their own state instead of a silent failure.
 
+**Mindre tekst på hele siden** (BUILT 2026-08-29, same rule as
+`Opret-tekstcut`). The form carried 477 words of label and help text; it now
+carries 282, and the page is 381 px shorter. Seven help paragraphs went
+entirely, and each one for the same reason: the label, the control or the
+neighbouring field already said it.
+
+- "(valgfrit)" appeared **thirteen times**. The lede says "Intet er et krav"
+  once and the tjekliste counts it again, so the marker distinguished nothing.
+  All thirteen are gone, and so is the conditional one beside Boligens
+  størrelse.
+- A three-sentence note under Størrelse explained that the fields are the
+  filters. That is the tjekliste's whole job, per field, with a count.
+- A paragraph under CPR explained that "Vil du ikke oplyse" is a real answer,
+  next to a radio labelled "Vil du ikke oplyse". No other group has one.
+- The contact story was told three times: in the rail, above the checkbox and
+  below it. The fieldset keeps one line, and it carries the only fact the
+  reader cannot see: mail and telefon are public, beskeder is not.
+- "Beskriv boligen" under a field called Beskrivelse; "Det beløb, lejeren
+  betaler hver måned" under "Månedlig husleje (kr.)".
+
+Two layout changes came with it, both from the same audit. Depositum's four
+stacked rows are two pairs (`.row2`), halving that fieldset's height — måneder
+and kroner are one question asked two ways. And `.count` gained
+`margin-left: auto`, because beskrivelsens hint was its only flex partner and
+the counter fell to the left edge without it.
+
+What was NOT cut, and why: `areaHint` ("boligher dækker Storkøbenhavn"),
+`streetHint` ("viser kvarteret, ikke din adresse"), `coverHint` ("det første
+billede er det, folk ser"), the photo limits, and the checklist's why-lines.
+Each states something the reader cannot work out from the control, and each is
+one sentence.
+
 Both open decisions were settled by building it. The chat is gone entirely:
 `src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and the scripted
 question queue are deleted, and so are the two mode-switch buttons. **Only the

@@ -521,18 +521,12 @@
   .movein strong { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .movein p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
-  .info {
-    display: flex; gap: 10px;
-    padding: 12px 14px;
-    border: 1px solid var(--line); border-radius: var(--radius);
-    background: var(--panel);
-  }
-  .info svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--muted); }
-  .info p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
   /* Reserved width, so the count cannot reflow the line under the textarea. */
   .countrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .count { flex: none; min-width: 11ch; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* margin-left: auto, not space-between alone: beskrivelsens hint is gone,
+     so the count is the row's only child and would sit at the left edge. */
+  .count { flex: none; margin-left: auto; min-width: 11ch; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   /* ---------- udgiv ---------- */
 
@@ -587,6 +581,16 @@
   .tbody span { font-size: 13px; line-height: 1.5; color: var(--muted); }
   .ractions { display: flex; flex-direction: column; gap: 9px; width: 100%; }
   .ractions .btn { justify-content: center; gap: 8px; }
+  /* The receipt's one note. The form had a second one under Størrelse; it said
+     in three sentences what the tjekliste says per field, and it is gone. */
+  .info {
+    display: flex; gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .info svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--muted); }
+  .info p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
   .receipt .info { text-align: left; }
   .ractions svg { width: 18px; height: 18px; }
 
@@ -597,7 +601,6 @@
      thing to do first without putting a second filled button on screen beside
      Udgiv. */
   #paste { border-color: var(--line-strong); }
-  .pastelede { margin: 0 0 10px; font-size: 14px; }
   /* The landlord's own words, in the stack this site renders their words in
      everywhere else: the card's letter tiles and the opslag page. */
   #pasteText { min-height: 168px; font-family: var(--serif); }
@@ -753,7 +756,6 @@
      only the UA chrome is reset — the row look is the class's. */
   button.checkrow { display: block; width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
   button.checkrow .line .val { color: var(--warn); font-weight: 600; }
-  .checknote { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   /* Said ONCE, over the form, instead of a pill on each of the fourteen
      fieldsets. After a paste every field is the model's reading, so fourteen
      chips saying so is one sentence written fourteen times. */
@@ -973,7 +975,6 @@
          the landlord's own corrections with the model's reading of them. -->
     <fieldset id="paste" disabled>
       <legend data-t="pasteLegend"></legend>
-      <p class="pastelede" data-t="pasteLede"></p>
       <label class="field">
         <span class="sr-only" data-t="pasteLabel"></span>
         <textarea id="pasteText" maxlength="10000" data-t-placeholder="pastePlaceholder"></textarea>
@@ -1167,7 +1168,7 @@
             </span>
           </label>
           <label class="field">
-            <span><span data-t="fieldHomeSqm"></span> <span id="homeSqmOptional" data-t="optional" hidden></span></span>
+            <span data-t="fieldHomeSqm"></span>
             <span class="fi">
               <input type="number" id="homeSqm" min="1" max="2000" inputmode="numeric">
               <span class="unit" data-t="unitSqm"></span>
@@ -1182,14 +1183,6 @@
         <p class="err" data-err="home_sqm"></p>
         <p class="err" data-err="rooms"></p>
       </fieldset>
-
-      <div class="info">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>
-        </svg>
-        <p data-t="fieldsAreFilters"></p>
-      </div>
     </section>
 
     <section class="step" data-step="2">
@@ -1199,7 +1192,6 @@
           <span data-t="fieldRent"></span>
           <input type="number" id="rent" min="500" max="150000" inputmode="numeric">
         </label>
-        <p class="hint" data-t="rentHint"></p>
         <p class="err" data-err="rent_dkk"></p>
         <div class="field">
           <span data-t="fieldExtras"></span>
@@ -1219,35 +1211,42 @@
 
       <fieldset disabled>
         <legend data-t="legendDeposit"></legend>
-        <label class="field">
-          <span data-t="fieldDeposit"></span>
-          <select id="depositMonths">
-            <option value="" data-t="depositNone"></option>
-            <option value="1" data-t="months1"></option>
-            <option value="2" data-t="months2"></option>
-            <option value="3" data-t="months3"></option>
-          </select>
-        </label>
+        <!-- Måneder og kroner er samme spørgsmål stillet to måder, så de står
+             ved siden af hinanden. Fejlsporene ligger under parret; de er tomme
+             indtil noget er galt og koster ingen højde. -->
+        <div class="row2">
+          <label class="field">
+            <span data-t="fieldDeposit"></span>
+            <select id="depositMonths">
+              <option value="" data-t="depositNone"></option>
+              <option value="1" data-t="months1"></option>
+              <option value="2" data-t="months2"></option>
+              <option value="3" data-t="months3"></option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-t="fieldDepositDkk"></span>
+            <input type="number" id="depositDkk" min="0" inputmode="numeric">
+          </label>
+        </div>
         <p class="err" data-err="deposit_months"></p>
-        <label class="field">
-          <span data-t="fieldDepositDkk"></span>
-          <input type="number" id="depositDkk" min="0" inputmode="numeric">
-        </label>
         <p class="err" data-err="deposit_dkk"></p>
-        <label class="field">
-          <span data-t="fieldPrepaid"></span>
-          <select id="prepaidMonths">
-            <option value="" data-t="prepaidNone"></option>
-            <option value="1" data-t="months1"></option>
-            <option value="2" data-t="months2"></option>
-            <option value="3" data-t="months3"></option>
-          </select>
-        </label>
+        <div class="row2">
+          <label class="field">
+            <span data-t="fieldPrepaid"></span>
+            <select id="prepaidMonths">
+              <option value="" data-t="prepaidNone"></option>
+              <option value="1" data-t="months1"></option>
+              <option value="2" data-t="months2"></option>
+              <option value="3" data-t="months3"></option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-t="fieldPrepaidDkk"></span>
+            <input type="number" id="prepaidDkk" min="0" inputmode="numeric">
+          </label>
+        </div>
         <p class="err" data-err="prepaid_months"></p>
-        <label class="field">
-          <span data-t="fieldPrepaidDkk"></span>
-          <input type="number" id="prepaidDkk" min="0" inputmode="numeric">
-        </label>
         <p class="err" data-err="prepaid_dkk"></p>
 
         <!-- The one sum every commenter under a Facebook post asks for. Shown
@@ -1342,7 +1341,6 @@
             <label class="opt"><input type="radio" name="cpr_registration" value="" class="sr-only" checked><span data-t="ratherNotSay"></span></label>
           </div>
         </div>
-        <p class="hint" data-t="cprHint"></p>
         <p class="err" data-err="cpr_registration"></p>
       </fieldset>
 
@@ -1416,7 +1414,6 @@
           <textarea id="description" maxlength="10000"></textarea>
         </label>
         <div class="countrow">
-          <p class="hint" data-t="descriptionHint"></p>
           <span class="count" id="descCount"></span>
         </div>
         <p class="err" data-err="description"></p>
@@ -1434,7 +1431,6 @@
           <input type="checkbox" id="contactChat" checked>
           <span data-t="fieldChat"></span>
         </label>
-        <p class="hint" data-t="chatHint"></p>
         <label class="field">
           <span data-t="fieldEmail"></span>
           <span class="fi">
@@ -1539,7 +1535,6 @@
           <div class="checkbar"><i id="checkBarFill"></i></div>
           <div class="checkchips" id="checkChips"></div>
           <div class="checkrows" id="checkRows"></div>
-          <p class="checknote" data-t="checklistContact"></p>
         </div>
       </div>
 
@@ -1697,7 +1692,6 @@ const T = {
        nothing else in the view says it. */
     createLede: "Intet er et krav, og intet gemmes før du trykker Udgiv.",
     pasteLegend: "Har du allerede skrevet annoncen?",
-    pasteLede: "Sæt teksten ind, så udfylder vi felterne herunder. Bagefter retter du det, der er galt.",
     pasteLabel: "Din annoncetekst",
     pastePlaceholder: "Sæt annoncen ind her …",
     pasteHint: "Teksten bliver også opslagets beskrivelse.",
@@ -1712,7 +1706,6 @@ const T = {
     loadingForm: "Henter formularen…",
     loadingListing: "Henter lejemålet…",
     listingLoadFailed: "Vi kunne ikke hente lejemålet. Prøv igen.",
-    optional: "(valgfrit)",
     somethingWrong: "Noget gik galt",
     pageLoadFailed: "Vi kunne ikke hente siden.",
     gateTitle: "Log ind for at oprette et lejemål",
@@ -1740,7 +1733,7 @@ const T = {
     legendArea: "Område",
     chooseArea: "Vælg område",
     areaHint: "boligher dækker Storkøbenhavn.",
-    fieldStreet: "Gade/kvarter (valgfrit)",
+    fieldStreet: "Gade/kvarter",
     streetPlaceholder: "fx Jagtvej eller Islands Brygge Syd",
 
     /* --- størrelse --- */
@@ -1755,7 +1748,7 @@ const T = {
     legendRent: "Husleje",
     fieldRent: "Månedlig husleje (kr.)",
     errRent: "Angiv en månedlig husleje mellem {min} og {max} kr.",
-    fieldExtras: "Faste udgifter oveni, fx aconto varme eller internet (valgfrit)",
+    fieldExtras: "Faste udgifter oveni",
     addExtra: "Tilføj fast udgift",
     remove: "Fjern",
     extraLabelPlaceholder: "fx aconto varme",
@@ -1766,15 +1759,15 @@ const T = {
 
     /* --- depositum og forudbetalt leje --- */
     legendDeposit: "Depositum og forudbetalt leje",
-    fieldDeposit: "Depositum (valgfrit)",
+    fieldDeposit: "Depositum",
     depositNone: "Intet",
     months1: "1 måneds husleje",
     months2: "2 måneders husleje",
     months3: "3 måneders husleje",
-    fieldDepositDkk: "Eller depositum i kroner (valgfrit)",
-    fieldPrepaid: "Forudbetalt leje (valgfrit)",
+    fieldDepositDkk: "Eller depositum i kroner",
+    fieldPrepaid: "Forudbetalt leje",
     prepaidNone: "Ingen",
-    fieldPrepaidDkk: "Eller forudbetalt leje i kroner (valgfrit)",
+    fieldPrepaidDkk: "Eller forudbetalt leje i kroner",
     errNotAnAmount: "Det ligner ikke et beløb i kroner",
     errDepositBoth: "Angiv depositum i enten måneder eller kroner, ikke begge dele",
     errDepositCap: "Depositum må højst være tre måneders husleje",
@@ -1787,30 +1780,30 @@ const T = {
     termOpenEnded: "Ubegrænset",
     termFixed: "Tidsbegrænset",
     fieldEndDate: "Slutdato",
-    fieldMinStay: "Mindste lejetid i måneder (valgfrit)",
+    fieldMinStay: "Mindste lejetid i måneder",
     errMinStay: "Det ligner ikke et antal måneder",
     errRulesClash: "Vælg enten reglen eller det modsatte, ikke begge dele",
 
     /* --- møblering --- */
     legendFurnishing: "Møblering",
-    fieldFurnishing: "Møblering (valgfrit)",
+    fieldFurnishing: "Møblering",
     ratherNotSay: "Vil du ikke oplyse",
 
     /* --- CPR-registrering --- */
     legendCpr: "CPR-registrering",
-    fieldCpr: "Kan lejeren få folkeregisteradresse på lejemålet? (valgfrit)",
+    fieldCpr: "Kan lejeren få folkeregisteradresse på lejemålet?",
     yes: "Ja",
     no: "Nej",
 
     /* --- lejer --- */
     legendTenant: "Lejer",
-    fieldGender: "Udlejes til (valgfrit)",
+    fieldGender: "Udlejes til",
     /* Udlejerens aktive valg, ikke filterets chipAnyGender ("alle køn / ikke
        oplyst"): her betyder any, at alle er velkomne — ikke at intet er oplyst. */
     genderAny: "Alle",
 
     /* --- regler --- */
-    legendRules: "Regler (valgfrit)",
+    legendRules: "Regler",
     ruleNoChildren: "Ingen børn",
     ruleNoPets: "Ingen kæledyr",
     ruleNoSmokingIndoors: "Rygning forbudt indendørs",
@@ -1822,11 +1815,10 @@ const T = {
     /* --- teksten --- */
     fieldHeadline: "Overskrift",
     headlinePlaceholder: "fx Lyst værelse på Nørrebro med altan",
-    headlineHint: "12-70 tegn. Skriv den, som den skal stå på kortet.",
+    headlineHint: "12-70 tegn.",
     errTitleLength: "Overskriften skal være på 12-70 tegn",
     errTitleCaps: "Skriv overskriften med små og store bogstaver, ikke KUN store",
-    fieldDescription: "Beskrivelse (valgfrit)",
-    descriptionHint: "Beskriv boligen, beliggenheden og hvem du leder efter.",
+    fieldDescription: "Beskrivelse",
     errDescription: "Beskrivelsen må højst være på {n} tegn",
 
     /* --- billeder --- */
@@ -1838,9 +1830,8 @@ const T = {
 
     /* --- kontakt --- */
     legendContact: "Kontakt",
-    contactHint: "Beskeder er slået til. Vil du også kunne nås direkte, så skriv mail eller telefon. De to vises på lejemålet.",
+    contactHint: "Mail og telefon vises på lejemålet. Beskeder holder din adresse skjult.",
     fieldChat: "Beskeder her på boligher",
-    chatHint: "Lejere skriver til dig fra lejemålet, og du svarer under Beskeder. Din mailadresse er ikke synlig — du får en mail, når en samtale har noget nyt.",
     fieldEmail: "Mail",
     fieldPhone: "Telefon",
     errNotAPhone: "Det ligner ikke et telefonnummer",
@@ -1860,8 +1851,7 @@ const T = {
 
     /* --- tjeklisten, strimlen og previewet --- */
     checklistTitle: "Vigtigt at have med",
-    checkCountOf: "{n} af {total} — intet er et krav",
-    checklistContact: "Lejere kan skrive til dig gennem boligher fra begyndelsen. Vil du også nås på mail eller telefon, står felterne nederst.",
+    checkCountOf: "{n} af {total}",
     ckDwelling: "Boligform",
     ckRent: "Husleje",
     ckArea: "Område",
@@ -1871,13 +1861,13 @@ const T = {
     ckTerm: "Lejeperiode",
     whyDwelling: "Boligform er et af de filtre, flest lejere sætter først.",
     whyRent: "Opslag uden husleje bliver oftere sprunget over i listen.",
-    whyArea: "Lejere søger næsten altid på et navngivet område — uden det står opslaget kun under \"Område ukendt\".",
+    whyArea: "Lejere søger næsten altid på et navngivet område. Uden det står opslaget kun under \"Område ukendt\".",
     whySize: "Uden størrelse falder opslaget ud, når lejere filtrerer på kvm.",
     whyMoveIn: "Lejere med en flyttedato filtrerer på indflytning.",
     whyPhotos: "Opslag med fotos åbnes langt oftere. Uden foto vises din tekst som et brev.",
     whyTerm: "Uden periode står opslaget kun under \"Ikke oplyst\"-tick'et i filtret.",
-    missingOneForm: "1 vigtig oplysning mangler — du kan udgive nu og tilføje den senere fra Konto.",
-    missingManyForm: "{n} vigtige oplysninger mangler — du kan udgive nu og tilføje dem senere fra Konto.",
+    missingOneForm: "1 vigtig oplysning mangler. Du kan udgive alligevel.",
+    missingManyForm: "{n} vigtige oplysninger mangler. Du kan udgive alligevel.",
     ckAdd: "Tilføj",
     stripTag: "Dit opslag",
     stripMissingOne: "1 vigtig mangler",
@@ -1886,7 +1876,7 @@ const T = {
     pvLegendYour: "Dit opslag",
     pvLegendList: "I listen",
     pvLegendPage: "På opslagssiden",
-    previewEmpty: "Opslaget bygger sig selv her, mens felterne fyldes. Sådan ser det ud i listen og på opslagssiden.",
+    previewEmpty: "Opslaget bygger sig selv her, mens felterne fyldes.",
     previewAddPhotos: "+ Tilføj fotos",
     kindRoom: "Værelse",
     kindHome: "Hel bolig",
@@ -1903,14 +1893,11 @@ const T = {
     chipCprOk: "CPR mulig",
     previewCta: "Udlejeren har lagt lejemålet op her på boligher.",
     previewWrite: "Skriv til udlejeren",
-    fieldsAreFilters: "Felterne her er de samme, som listen filtrerer efter. Det, du vælger, bliver til filtre, folk kan søge på. Vi laver ingenting om bagefter.",
     streetHint: "Lejemålet viser kvarteret, ikke din adresse.",
-    rentHint: "Det beløb, lejeren betaler hver måned. Depositum tæller ikke med.",
     moveInLabel: "Ved indflytning:",
-    moveInHint: "Depositum, forudbetalt leje og første måneds husleje med faste udgifter, lagt sammen. Vi regner beløbet ud, så lejeren ikke selv skal.",
+    moveInHint: "Depositum, forudbetalt leje og første måneds husleje, lagt sammen.",
     fieldTerm: "Hvor længe kan man bo der?",
-    cprHint: "\"Vil du ikke oplyse\" er et rigtigt svar. Lejemålet lander i filtrets \"Ikke oplyst\", og vi gætter ikke på noget andet.",
-    rulesHint: "Sæt kun det, du kræver. En regel, du ikke sætter, står ikke som \"tilladt\". Den står der slet ikke.",
+    rulesHint: "Sæt kun det, du kræver.",
     addPhotos: "Tilføj",
     coverPhoto: "Forside",
     coverHint: "Det første billede er det, folk ser på listen.",
@@ -1926,7 +1913,7 @@ const T = {
     tLiveBodyNow: "Det ligger på listen nu og bliver stående, indtil du selv skjuler det.",
     myListings: "Se mine lejemål",
     createAnother: "Opret et mere",
-    receiptNote: "Dine tal står, som du skrev dem. Vi gemmer kun de felter, du selv har udfyldt og sendt — ingen model retter i dem bagefter.",
+    receiptNote: "Dine tal står, som du skrev dem. Vi gemmer kun de felter, du selv har udfyldt og sendt. Ingen model retter i dem bagefter.",
 
     /* --- chip-stavemåder: ordret fra public/konto.html --- */
     chipFlat: "lejlighed",
@@ -1968,7 +1955,6 @@ const T = {
     editTitle: "Edit listing",
     createLede: "Nothing is required, and nothing is saved until you press Publish.",
     pasteLegend: "Already written the ad?",
-    pasteLede: "Paste the text and we fill in the fields below. Then you correct whatever is wrong.",
     pasteLabel: "Your ad text",
     pastePlaceholder: "Paste the ad here …",
     pasteHint: "The text also becomes the listing's description.",
@@ -1983,7 +1969,6 @@ const T = {
     loadingForm: "Loading the form…",
     loadingListing: "Loading the listing…",
     listingLoadFailed: "We could not load the listing. Try again.",
-    optional: "(optional)",
     somethingWrong: "Something went wrong",
     pageLoadFailed: "We could not load the page.",
     gateTitle: "Log in to post a listing",
@@ -2006,7 +1991,7 @@ const T = {
     legendArea: "Area",
     chooseArea: "Choose an area",
     areaHint: "boligher covers greater Copenhagen.",
-    fieldStreet: "Street/neighbourhood (optional)",
+    fieldStreet: "Street/neighbourhood",
     streetPlaceholder: "e.g. Jagtvej or Islands Brygge Syd",
 
     legendSize: "Size",
@@ -2019,7 +2004,7 @@ const T = {
     legendRent: "Rent",
     fieldRent: "Monthly rent (kr.)",
     errRent: "Enter a monthly rent between {min} and {max} kr.",
-    fieldExtras: "Fixed costs on top, e.g. heating on account or internet (optional)",
+    fieldExtras: "Fixed costs on top",
     addExtra: "Add a fixed cost",
     remove: "Remove",
     extraLabelPlaceholder: "e.g. heating on account",
@@ -2029,15 +2014,15 @@ const T = {
     shownAs: "Shown as",
 
     legendDeposit: "Deposit and prepaid rent",
-    fieldDeposit: "Deposit (optional)",
+    fieldDeposit: "Deposit",
     depositNone: "None",
     months1: "1 month's rent",
     months2: "2 months' rent",
     months3: "3 months' rent",
-    fieldDepositDkk: "Or deposit in kroner (optional)",
-    fieldPrepaid: "Prepaid rent (optional)",
+    fieldDepositDkk: "Or deposit in kroner",
+    fieldPrepaid: "Prepaid rent",
     prepaidNone: "None",
-    fieldPrepaidDkk: "Or prepaid rent in kroner (optional)",
+    fieldPrepaidDkk: "Or prepaid rent in kroner",
     errNotAnAmount: "That does not look like an amount in kroner",
     errDepositBoth: "Enter the deposit in either months or kroner, not both",
     errDepositCap: "The deposit may be at most three months' rent",
@@ -2049,26 +2034,26 @@ const T = {
     termOpenEnded: "Open-ended",
     termFixed: "Fixed term",
     fieldEndDate: "End date",
-    fieldMinStay: "Shortest stay in months (optional)",
+    fieldMinStay: "Shortest stay in months",
     errMinStay: "That does not look like a number of months",
     errRulesClash: "Choose either the rule or its opposite, not both",
 
     legendFurnishing: "Furnishing",
-    fieldFurnishing: "Furnishing (optional)",
+    fieldFurnishing: "Furnishing",
     ratherNotSay: "Rather not say",
 
     /* CPR-registrering findes ikke på engelsk: den forklares kort i stedet for
        at blive oversat væk, samme greb som filterpanelets chipCpr-nøgler. */
     legendCpr: "CPR registration",
-    fieldCpr: "Can the tenant register the home as their official address? (optional)",
+    fieldCpr: "Can the tenant register the home as their official address?",
     yes: "Yes",
     no: "No",
 
     legendTenant: "Tenant",
-    fieldGender: "Renting out to (optional)",
+    fieldGender: "Renting out to",
     genderAny: "Anyone",
 
-    legendRules: "Rules (optional)",
+    legendRules: "Rules",
     ruleNoChildren: "No children",
     ruleNoPets: "No pets",
     ruleNoSmokingIndoors: "No smoking indoors",
@@ -2079,11 +2064,10 @@ const T = {
 
     fieldHeadline: "Headline",
     headlinePlaceholder: "e.g. Bright room in Nørrebro with a balcony",
-    headlineHint: "12-70 characters. Write it the way it should read on the card.",
+    headlineHint: "12-70 characters.",
     errTitleLength: "The headline must be 12-70 characters",
     errTitleCaps: "Write the headline in ordinary case, not in CAPITALS only",
-    fieldDescription: "Description (optional)",
-    descriptionHint: "Describe the home, the area and who you are looking for.",
+    fieldDescription: "Description",
     errDescription: "The description may be at most {n} characters",
 
     legendPhotos: "Photos",
@@ -2093,9 +2077,8 @@ const T = {
     errPhotoType: "Use photos in JPEG, PNG or WebP",
 
     legendContact: "Contact",
-    contactHint: "Messages is on. To be reached directly as well, add an email address or a phone number. Both are shown on the listing.",
+    contactHint: "Email and phone are shown on the listing. Messages keeps your address hidden.",
     fieldChat: "Messages here on boligher",
-    chatHint: "Renters write to you from the listing and you reply under Messages. Your email address stays hidden — you get an email when a conversation has something new.",
     fieldEmail: "Email",
     fieldPhone: "Phone",
     errNotAPhone: "That does not look like a phone number",
@@ -2111,8 +2094,7 @@ const T = {
     publish: "Publish the listing",
 
     checklistTitle: "Important to include",
-    checkCountOf: "{n} of {total} — nothing is required",
-    checklistContact: "Renters can write to you through boligher from the start. To also be reached by email or phone, the fields are at the bottom.",
+    checkCountOf: "{n} of {total}",
     ckDwelling: "Type of home",
     ckRent: "Rent",
     ckArea: "Area",
@@ -2122,13 +2104,13 @@ const T = {
     ckTerm: "Rental period",
     whyDwelling: "Type of home is one of the first filters most tenants set.",
     whyRent: "Listings without a rent are skipped more often in the list.",
-    whyArea: "Tenants nearly always search on a named area — without one the listing only sits under \"Area unknown\".",
+    whyArea: "Tenants nearly always search on a named area. Without one the listing only sits under \"Area unknown\".",
     whySize: "Without a size the listing drops out when tenants filter on sqm.",
     whyMoveIn: "Tenants with a moving date filter on move-in.",
     whyPhotos: "Listings with photos are opened far more often. Without one your text shows as a letter.",
     whyTerm: "Without a period the listing only sits under the filter's \"Not stated\" tick.",
-    missingOneForm: "1 important detail is missing — you can publish now and add it later from Account.",
-    missingManyForm: "{n} important details are missing — you can publish now and add them later from Account.",
+    missingOneForm: "1 important detail is missing. You can publish anyway.",
+    missingManyForm: "{n} important details are missing. You can publish anyway.",
     ckAdd: "Add",
     stripTag: "Your listing",
     stripMissingOne: "1 important missing",
@@ -2137,7 +2119,7 @@ const T = {
     pvLegendYour: "Your listing",
     pvLegendList: "In the list",
     pvLegendPage: "On the listing page",
-    previewEmpty: "The listing builds itself here as the fields fill in. This is how it looks in the list and on the listing page.",
+    previewEmpty: "The listing builds itself here as the fields fill in.",
     previewAddPhotos: "+ Add photos",
     kindRoom: "Room",
     kindHome: "Whole home",
@@ -2154,14 +2136,11 @@ const T = {
     chipCprOk: "CPR possible",
     previewCta: "The landlord posted this listing here on boligher.",
     previewWrite: "Write to the landlord",
-    fieldsAreFilters: "These fields are the ones the list filters by. What you choose becomes filters people can search on. We change nothing afterwards.",
     streetHint: "The listing shows the neighbourhood, not your address.",
-    rentHint: "What the tenant pays every month. The deposit does not count.",
     moveInLabel: "At move-in:",
-    moveInHint: "Deposit, prepaid rent and the first month's rent with fixed costs, added up. We work the figure out so the tenant does not have to.",
+    moveInHint: "Deposit, prepaid rent and the first month's rent, added up.",
     fieldTerm: "How long can someone live there?",
-    cprHint: "\"Rather not say\" is a real answer. The listing lands in the filter's \"Not stated\", and we never guess at something else.",
-    rulesHint: "Tick only what you require. A rule you do not tick does not appear as \"allowed\". It does not appear at all.",
+    rulesHint: "Only tick what you require.",
     addPhotos: "Add",
     coverPhoto: "Cover",
     coverHint: "The first photo is the one people see in the list.",
@@ -2176,7 +2155,7 @@ const T = {
     tLiveBodyNow: "It is in the list now and stays up until you hide it yourself.",
     myListings: "See my listings",
     createAnother: "Post another",
-    receiptNote: "Your figures stand as you wrote them. We store only the fields you filled in and sent — no model rewrites them afterwards.",
+    receiptNote: "Your figures stand as you wrote them. We store only the fields you filled in and sent. No model rewrites them afterwards.",
 
     chipFlat: "flat",
     chipHouse: "house",
@@ -2352,7 +2331,6 @@ function renderRecordType() {
   const recordType = radioValue("record_type");
   $("#roomSqmField").hidden = recordType === "home_offer";
   $("#roomsField").hidden = recordType !== "home_offer";
-  $("#homeSqmOptional").hidden = recordType !== "room_offer";
   $("#roomOnly").hidden = recordType !== "room_offer";
 }
 
