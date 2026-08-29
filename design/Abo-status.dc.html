@@ -41,7 +41,7 @@
 
   <div style="display: flex; flex-direction: column; gap: 6px;">
     <p class="board">/konto?abonnement=1 &#183; fire tilstande og opsigelsen</p>
-    <p class="note" style="max-width: 100ch;">Siden svarer p&#229; tre sp&#248;rgsm&#229;l og ikke flere: virker mailen, hvorn&#229;r tr&#230;kkes der igen, og hvordan slipper jeg ud. Kvitteringer, kortskift og momsnummer ligger i Stripes kundeportal, som vi linker til i stedet for at bygge om.</p>
+    <p class="note" style="max-width: 100ch;">Siden svarer p&#229; tre sp&#248;rgsm&#229;l og ikke flere: virker mailen, hvorn&#229;r tr&#230;kkes der igen, og hvordan slipper jeg ud. For en kortkunde ligger kvitteringer, kortskift og momsnummer i Stripes kundeportal, som vi linker til i stedet for at bygge om. For en MobilePay-kunde findes den portal ikke, og siden viser kun det, der faktisk kan g&#248;res.</p>
   </div>
 
   <div style="display: flex; gap: 16px; align-items: flex-start;">
@@ -88,15 +88,21 @@
         <span class="btn primary" style="width: 100%;">Fortryd opsigelsen</span>
         <p class="hint">Ingen dialog p&#229; fortrydelsen. Den giver noget tilbage, og der er kun dialog p&#229; det, der tager noget v&#230;k.</p>
         <div style="height: 1px; background: #e4e6e2;"></div>
-        <p class="cap">3 &#183; MobilePay-periode</p>
-        <div class="head" style="border: 1px solid #e4e6e2; background: #f5f5f2;">
+        <p class="cap">3 &#183; Betalt med MobilePay</p>
+        <div class="head" style="border: 1px solid #2e6b4f; background: #eaf0eb;">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <span class="pill ok">Betalt</span>
-            <span class="hint">MobilePay</span>
+            <span class="pill ok">Aktivt</span>
+            <span class="hint" style="color: #33513f;">MobilePay</span>
           </div>
-          <p style="font-size: 14px;">Mailen virker til og med <span class="strong">12. december</span>. Vi skriver en uge f&#248;r.</p>
+          <p style="font-size: 14px; color: #1c1e1c;">Fornyes <span class="strong">12. oktober</span>. Aftalen st&#229;r ogs&#229; i din MobilePay-app.</p>
         </div>
-        <span class="btn" style="width: 100%;">Forl&#230;ng nu</span>
+        <div class="box">
+          <div class="nav-row">
+            <span class="rl" style="color: #b3383d;">Sig abonnementet op</span>
+            <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+        </div>
+        <p class="hint">Ingen kundeportal her: Vipps har ingen, og aftalen kan ogs&#229; stoppes i MobilePay-appen. Derfor kun den ene r&#230;kke, og opsigelsen kalder <span class="mono">Recurring API</span> selv.</p>
       </div>
     </div>
 
@@ -137,8 +143,8 @@
       <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
         <p class="note"><span class="strong">Opsigelsen er &#233;t klik og ingen labyrint.</span> Ingen &#8222;er du sikker&#8220; nummer to, intet tilbud om rabat p&#229; vejen ud, ingen mailadresse man skal skrive til. Det er kravet i loven, og det er ogs&#229; det, der g&#248;r det i orden at v&#230;re diskret om prisen p&#229; vej ind.</p>
         <p class="note"><span class="strong">Opsagt sletter ikke noget.</span> <span class="mono">agents</span> r&#248;res ikke, klokkerne bliver st&#229;ende, og n&#229;r perioden er ude, er kontoen i pausetilstanden. Samme tilstand som en pr&#248;veperiode, der l&#248;b ud, og samme vej tilbage.</p>
-        <p class="note"><span class="strong">Kvitteringer bygger vi ikke.</span> Stripe sender sin egen kvitteringsmail og har en side med dem alle sammen. En kopi hos os ville v&#230;re et regnskab, der kan komme ud af trit med det rigtige.</p>
-        <p class="note">Nye str&#230;nge, begge sprog: <span class="mono">subTitle</span>, <span class="mono">subActive</span>, <span class="mono">subRenews</span>, <span class="mono">subCardEnding</span>, <span class="mono">subCancelled</span>, <span class="mono">subRunsUntil</span>, <span class="mono">subResume</span>, <span class="mono">subPastDue</span>, <span class="mono">subFixCard</span>, <span class="mono">subReceipts</span>, <span class="mono">subCancel</span>, <span class="mono">subCancelAsk</span>, <span class="mono">subCancelButton</span>, <span class="mono">subMobilePayPeriod</span>, <span class="mono">subExtend</span>.</p>
+        <p class="note"><span class="strong">Kvitteringer bygger vi ikke.</span> Stripe sender sin egen kvitteringsmail og har en side med dem alle sammen; MobilePay kvitterer i appen. En kopi hos os ville v&#230;re et regnskab, der kan komme ud af trit med det rigtige.</p>
+        <p class="note">Nye str&#230;nge, begge sprog: <span class="mono">subTitle</span>, <span class="mono">subActive</span>, <span class="mono">subRenews</span>, <span class="mono">subCardEnding</span>, <span class="mono">subCancelled</span>, <span class="mono">subRunsUntil</span>, <span class="mono">subResume</span>, <span class="mono">subPastDue</span>, <span class="mono">subFixCard</span>, <span class="mono">subReceipts</span>, <span class="mono">subCancel</span>, <span class="mono">subCancelAsk</span>, <span class="mono">subCancelButton</span>, <span class="mono">subMobilePay</span>, <span class="mono">subMobilePayNote</span>.</p>
       </div>
     </div>
 
