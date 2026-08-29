@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .hint { margin: 5px 0 0; font-size: 12px; line-height: 1.45; color: #70746e; }
+    .field { width: 100%; padding: 10px 10px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 16px; font-weight: 600; }
+    .now { padding: 0 7px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
+    .box { display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border: 1px solid #2e6b4f; border-radius: 8px; background: #eaf0eb; }
+    .check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; margin: 0 -10px; border-radius: 8px; background: #eaf0eb; color: #2e6b4f; font-size: 14px; font-weight: 600; }
+    .tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #2e6b4f; border-radius: 6px; background: #2e6b4f; color: #ffffff; }
+    .link { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 0; color: #2e6b4f; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 4px; border: 0; border-radius: 999px; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .back:hover { background: #eaf0eb; }
+    .state { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px; background: #eaf0eb; color: #2e6b4f; font-size: 13px; font-weight: 600; }
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
+
+  <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+
+    <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
+      <button class="back">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg>
+        <span>Gemte</span>
+      </button>
+      <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">V&#230;relse i N&#248;rrebro</h2>
+      <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px 20px 4px;">
+
+      <div class="state">
+        <span style="flex: none; display: inline-flex;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+        <span style="flex: 1 1 auto;">Gemt. Du f&#229;r mail, n&#229;r der kommer nye lejem&#229;l.</span>
+      </div>
+
+      <div>
+        <p class="cap">S&#248;gningen</p>
+        <div class="box">
+          <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+            <span class="now">v&#230;relse</span>
+            <span class="now">N&#248;rrebro</span>
+            <span class="now">maks. 8.000 kr.</span>
+            <span class="now">6-12 mdr.</span>
+            <span class="now">M&#248;bleret</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="flex: 1 1 auto; font-size: 13px; font-weight: 600; color: #2e6b4f; font-variant-numeric: tabular-nums;">48 lejem&#229;l lige nu</span>
+            <button class="link">Ret filtrene</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="cap">Navn</p>
+        <input class="field" value="V&#230;relse i N&#248;rrebro">
+      </div>
+
+      <div>
+        <p class="cap">Mail</p>
+        <label class="check">
+          <span class="tick"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+          <span>Send mig en mail, n&#229;r nye lejem&#229;l matcher</span>
+        </label>
+        <p class="hint">Sidste mail: i g&#229;r kl. 14. Sl&#229;r du den fra, bliver s&#248;gningen liggende &#8212; den holder bare op med at skrive.</p>
+      </div>
+
+    </div>
+
+    <div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e4e6e2;">
+      <button style="flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #b3383d; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;">Slet s&#248;gningen</button>
+      <button style="flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; color: #70746e; font: inherit; font-size: 14px; font-weight: 600;">
+        <span>Gem &#230;ndringer</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

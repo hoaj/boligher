@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    p { margin: 0; }
+    .lede { max-width: 800px; font-size: 15px; color: #666b64; }
+    .frame { width: 288px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 6px 18px rgba(20, 24, 21, 0.12); overflow: hidden; }
+    .fhead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e4e6e2; font-size: 14px; font-weight: 600; }
+    .fbody { display: flex; flex-direction: column; gap: 8px; padding: 12px; min-height: 232px; }
+    .ffoot { padding: 10px 12px; border-top: 1px solid #e4e6e2; }
+    .lab { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .slab { height: 30px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; }
+    .schips { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 9px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb; }
+    .now { padding: 0 6px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 10px; font-weight: 600; line-height: 16px; }
+    .crit { padding: 0 6px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 10px; font-weight: 600; line-height: 16px; }
+    .srow { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; font-size: 13px; }
+    .srow.tint { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .srow.line { border-top: 1px solid #e4e6e2; border-radius: 0; }
+    .go { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 8px; background: #2e6b4f; color: #ffffff; font-size: 13px; font-weight: 600; }
+    .arrow { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; align-self: center; color: #70746e; font-size: 12px; }
+    .card { flex: 1 1 0; padding: 13px 15px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .card b { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 600; }
+    .card p { font-size: 13px; color: #666b64; }
+    .card.off { border-left: 3px solid #878d85; border-radius: 0 12px 12px 0; }
+    .card.pick { border-left: 3px solid #2e6b4f; border-radius: 0 12px 12px 0; }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 760px; padding: 40px; background: #f5f5f2; display: flex; flex-direction: column; gap: 24px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>&#201;n modal, tre visninger</h1>
+    <p class="lede">Klokken lander altid p&#229; den s&#248;gning, man st&#229;r i. Listen er et niveau under, og en enkelt gemt s&#248;gning et niveau under den igen &#8212; samme tilbagepil, som Filtre-menuen allerede bruger mellem menuen og en gruppe. Ingen af de tre visninger er p&#229; sk&#230;rmen samtidig, og det er hele pointen: to emner p&#229; &#233;n flade er det, folk falder over i dag.</p>
+  </div>
+
+  <div style="display: flex; align-items: stretch; gap: 14px;">
+
+    <div class="frame">
+      <div class="fhead">
+        <span style="display: inline-flex; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+        <span style="flex: 1 1 auto;">Gem s&#248;gningen</span>
+      </div>
+      <div class="fbody">
+        <p class="lab">Det her gemmer du</p>
+        <div class="schips"><span class="now">v&#230;relse</span><span class="now">N&#248;rrebro</span><span class="now">maks. 8.000 kr.</span><span class="now">48 lejem&#229;l</span></div>
+        <p class="lab" style="margin-top: 4px;">Navn</p>
+        <div class="slab"></div>
+        <div class="srow tint" style="margin-top: 4px;"><span style="display:inline-flex;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span><span>Mail, n&#229;r nye matcher</span></div>
+        <div class="srow line" style="margin-top: auto;"><span style="flex: 1 1 auto;">Dine gemte s&#248;gninger</span><span class="crit">3</span><span style="display:inline-flex; color:#70746e;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span></div>
+      </div>
+      <div class="ffoot"><div class="go">Gem s&#248;gningen</div></div>
+    </div>
+
+    <span class="arrow">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"></path><path d="m13 6 6 6-6 6"></path></svg>
+      <span>r&#230;kken</span>
+    </span>
+
+    <div class="frame">
+      <div class="fhead">
+        <span style="display: inline-flex; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></span>
+        <span style="flex: 1 1 auto;">Gemte s&#248;gninger</span>
+      </div>
+      <div class="fbody" style="gap: 2px;">
+        <div class="srow tint"><span style="flex: 1 1 auto;">V&#230;relse i N&#248;rrebro</span><span style="display:inline-flex;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span><span style="display:inline-flex; color:#2e6b4f;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span></div>
+        <div class="srow"><span style="flex: 1 1 auto;">Til Sofie</span><span style="display:inline-flex; color:#666b64;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span><span style="display:inline-flex; color:#70746e;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span></div>
+        <div class="srow"><span style="flex: 1 1 auto;">Kollektiv i hele byen</span><span style="display:inline-flex; color:#2e6b4f;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span><span style="display:inline-flex; color:#70746e;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span></div>
+        <p style="margin-top: auto; font-size: 12px; color: #70746e;">Tryk = l&#230;g s&#248;gningen p&#229; siden. Klokke = mail til og fra. Pil = &#229;bn den.</p>
+      </div>
+      <div class="ffoot" style="font-size: 12px; color: #70746e;">Tre af fem gemte s&#248;gninger</div>
+    </div>
+
+    <span class="arrow">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"></path><path d="m13 6 6 6-6 6"></path></svg>
+      <span>pilen</span>
+    </span>
+
+    <div class="frame">
+      <div class="fhead">
+        <span style="display: inline-flex; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></span>
+        <span style="flex: 1 1 auto;">V&#230;relse i N&#248;rrebro</span>
+      </div>
+      <div class="fbody">
+        <div class="srow tint"><span style="display:inline-flex;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span><span>Gemt. Du f&#229;r mail.</span></div>
+        <p class="lab" style="margin-top: 4px;">S&#248;gningen</p>
+        <div class="schips" style="border-style: solid;"><span class="now">v&#230;relse</span><span class="now">N&#248;rrebro</span><span class="now">maks. 8.000 kr.</span></div>
+        <p class="lab" style="margin-top: 4px;">Navn</p>
+        <div class="slab"></div>
+      </div>
+      <div class="ffoot" style="display: flex; align-items: center; gap: 10px;">
+        <span style="flex: none; font-size: 13px; font-weight: 600; color: #b3383d; text-decoration: underline; text-underline-offset: 3px;">Slet</span>
+        <span style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; height: 38px; border: 1px solid #e4e6e2; border-radius: 8px; color: #70746e; font-size: 13px; font-weight: 600;">Gem &#230;ndringer</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div>
+    <h2>De to tilstande, der ikke er et afslag &#8212; og den mulighed, der blev valgt fra</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card pick"><b>Intet filtreret</b><p>Der er ingen s&#248;gning at gemme. Klokken &#229;bner Filtre-menuen i stedet for at sige nej &#8212; samme svar, som Gem-knappen allerede giver i dag.</p></div>
+      <div class="card pick"><b>Logget ud</b><p>Modalen &#229;bner med s&#248;gningen i og hedder &#8220;Log ind og gem&#8221;. S&#248;gningen f&#248;lger med tilbage fra login, som den g&#248;r nu.</p></div>
+      <div class="card off"><b>Fravalgt: listen ud i burgermenuen</b><p>F&#230;rre dele p&#229; forsiden, men &#233;n navigation for at skifte s&#248;gning &#8212; og /konto har allerede den liste. Listen bliver, hvor s&#248;gningen er.</p></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
