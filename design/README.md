@@ -51,12 +51,13 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Gemte-klokke.dc.html` | The bell in the toolbar: the row before and after, its five states, and where the receipt is printed |
 | `Gemte-klokkemobil.dc.html` | 390px — four controls in the fixed bottom bar, and the width arithmetic that keeps them on one row |
 | `Klokke-idag.dc.html` | The bookmark and the bell side by side as shipped, and the three questions the page leaves unanswered |
-| `Klokke-bar.dc.html` | The bar before and after, the bell's four states, and the applied-søgning pill at the head of the rail |
+| `Klokke-bar.dc.html` | The two doors — bookmark fetches, bell saves — the bar before and after, and the bell back to two states |
+| `Klokke-filtre.dc.html` | The Filtre menu with `Gemt søgning` as its top line, above the rule, in its three states |
+| `Klokke-liste.dc.html` | The `Gemt søgning` sheet: one radio per saved søgning, chevron into its own view, no bells |
 | `Klokke-gem.dc.html` | The bell's modal: what you are saving, the name, the mail tick, one Gem button |
-| `Klokke-gemt.dc.html` | The same modal on a søgning that already exists: rename, mail, delete |
-| `Klokke-liste.dc.html` | The list a level below, reached from the row inside the modal |
-| `Klokke-mobil.dc.html` | 390px — the three-control bar with the applied pill, and the modal as a bottom sheet |
-| `Klokke-flow.dc.html` | The three views in one modal, the two states that are not refusals, and the option turned down |
+| `Klokke-gemt.dc.html` | One saved søgning's own view: mail state, criteria, rename, delete |
+| `Klokke-mobil.dc.html` | 390px — the rail with the bookmark preset pill, the picker sheet, and the save sheet |
+| `Klokke-flow.dc.html` | Both routes drawn: Filtre → Gemt søgning → én søgning, and klokken → Gem |
 | `Filtre-idag.dc.html` | The Filtre menu as it ships, scrolled to the bottom so the Visning row's 56-character value is readable |
 | `Filtre-menu.dc.html` | The proposal: Søg on top, eleven groups under three captions, chips instead of a truncated sentence |
 | `Filtre-mobil.dc.html` | 390px — the same menu as a bottom sheet |
