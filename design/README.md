@@ -50,14 +50,13 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Gemte-loggetud.dc.html` | Logged out |
 | `Gemte-klokke.dc.html` | The bell in the toolbar: the row before and after, its five states, and where the receipt is printed |
 | `Gemte-klokkemobil.dc.html` | 390px — four controls in the fixed bottom bar, and the width arithmetic that keeps them on one row |
-| `Klokke-idag.dc.html` | The bookmark and the bell side by side as shipped, and the three questions the page leaves unanswered |
-| `Klokke-bar.dc.html` | The two doors — bookmark fetches, bell saves — the bar before and after, and the bell back to two states |
-| `Klokke-filtre.dc.html` | The Filtre menu with `Gemt søgning` as its top line, above the rule, in its three states |
-| `Klokke-liste.dc.html` | The `Gemt søgning` sheet: one radio per saved søgning, chevron into its own view, no bells |
-| `Klokke-gem.dc.html` | The bell's modal: what you are saving, the name, the mail tick, one Gem button |
-| `Klokke-gemt.dc.html` | One saved søgning's own view: mail state, criteria, rename, delete |
-| `Klokke-mobil.dc.html` | 390px — the rail with the bookmark preset pill, the picker sheet, and the save sheet |
-| `Klokke-flow.dc.html` | Both routes drawn: Filtre → Gemt søgning → én søgning, and klokken → Gem |
+| `Klokke-idag.dc.html` | The count: one idea living in six places, and why subtraction is the way out |
+| `Klokke-bar.dc.html` | The bar in three steps: bookmark alone, the bell arriving with the filters, the bell gone once mail is on |
+| `Klokke-liste.dc.html` | Gemte søgninger under the bookmark: one radio per søgning, chevron into its own view |
+| `Klokke-gem.dc.html` | The bell's form: what you are saving, the drafted name, the mail tick, Gem søgningen |
+| `Klokke-gemt.dc.html` | The same form on a søgning that exists, ending in Opdater søgningen |
+| `Klokke-mobil.dc.html` | 390px — the bar with the strip, the picker, and the save form |
+| `Klokke-flow.dc.html` | Both routes: bookmark → list → one søgning, and klokken → save, with the trip out to Filtre |
 | `Filtre-idag.dc.html` | The Filtre menu as it ships, scrolled to the bottom so the Visning row's 56-character value is readable |
 | `Filtre-menu.dc.html` | The proposal: Søg on top, eleven groups under three captions, chips instead of a truncated sentence |
 | `Filtre-mobil.dc.html` | 390px — the same menu as a bottom sheet |

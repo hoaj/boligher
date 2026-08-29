@@ -14,92 +14,63 @@
     h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
     h2 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
     p { margin: 0; }
-    .lede { max-width: 720px; font-size: 15px; color: #666b64; }
-    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; }
+    .lede { max-width: 780px; font-size: 15px; color: #666b64; }
+    .bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #f5f5f2; }
     .fb-search { flex: 0 0 240px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #70746e; }
     .circle { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .circle.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
     .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #f5f5f2; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; }
-    .tag { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: #b3383d; color: #ffffff; font-size: 12px; font-weight: 700; }
-    .ask { display: flex; gap: 10px; padding: 12px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
-    .ask b { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 600; color: #1c1e1c; }
-    .ask p { font-size: 13px; color: #666b64; }
-    .crit { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
-    .now { padding: 0 7px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
-    .row { display: flex; align-items: flex-start; gap: 6px; padding: 8px 8px 10px 14px; border-top: 1px solid #e4e6e2; }
-    .row:first-child { border-top: 0; }
-    .name { font-size: 15px; font-weight: 600; }
-    .iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: none; color: #666b64; }
-    .iconbtn.on { background: #eaf0eb; color: #2e6b4f; }
+    .count { flex: 1 1 auto; margin-left: 6px; font-size: 13px; color: #666b64; }
+    .place { display: flex; align-items: flex-start; gap: 11px; padding: 11px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .place .n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 999px; background: #f7e3e3; color: #b3383d; font-size: 12px; font-weight: 700; }
+    .place b { display: block; font-size: 14px; font-weight: 600; }
+    .place span.d { display: block; margin-top: 2px; font-size: 13px; color: #666b64; }
+    .fix { display: flex; align-items: flex-start; gap: 11px; padding: 13px 15px; background: #ffffff; border: 1px solid #e4e6e2; border-left: 3px solid #2e6b4f; border-radius: 0 12px 12px 0; }
+    .fix b { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 600; }
+    .fix p { font-size: 13px; color: #666b64; }
+    .ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; }
   </style>
 </helmet>
-<div style="width: 1160px; height: 800px; padding: 40px; background: #f5f5f2; display: flex; flex-direction: column; gap: 24px;">
+<div style="width: 1160px; height: 720px; padding: 40px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
 
   <div style="display: flex; flex-direction: column; gap: 8px;">
-    <h1>I dag: to ikoner om det samme</h1>
-    <p class="lede">Bogm&#230;rket og klokken handler om det samme. Ingen af dem svarer p&#229;, hvad man har gang i.</p>
+    <h1>I dag bor &#233;t begreb seks steder</h1>
+    <p class="lede">Hver runde har flyttet den gemte s&#248;gning et sted hen uden at fjerne det gamle. Det er ikke ikonerne, der forvirrer. Det er antallet af flader, der alle sammen handler om det samme.</p>
   </div>
 
-  <div style="display: flex; gap: 26px; align-items: flex-start;">
-
-    <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 18px;">
-      <div>
-        <h2>V&#230;rkt&#248;jslinjen</h2>
-        <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; overflow: hidden;">
-          <div class="bar">
-            <span class="fb-search">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
-              <span style="font-size: 16px;">fx N&#248;rrebro, 2200</span>
-            </span>
-            <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">2</span></span>
-            <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg><span class="badge">3</span></span>
-            <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span>
-          </div>
-          <div style="display: flex; gap: 8px; padding: 9px 16px 12px 264px; font-size: 12px; color: #70746e;">
-            <span style="width: 40px; text-align: center;">filtre</span>
-            <span style="width: 40px; text-align: center; color: #b3383d; font-weight: 600;">gemte</span>
-            <span style="width: 40px; text-align: center; color: #b3383d; font-weight: 600;">gem?</span>
-          </div>
-        </div>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0;">Tre sp&#248;rgsm&#229;l, ingen svar p&#229; sk&#230;rmen</h2>
-        <div class="ask"><span class="tag">1</span><div><b>Hvad er mine aktuelle filtre?</b><p>Tallet t&#230;ller grupper, ikke kriterier.</p></div></div>
-        <div class="ask"><span class="tag">2</span><div><b>Ser jeg p&#229; en gemt s&#248;gning lige nu?</b><p>Intet p&#229; siden siger det. Man skal &#229;bne bogm&#230;rket.</p></div></div>
-        <div class="ask"><span class="tag">3</span><div><b>F&#229;r jeg mail om det her?</b><p>Slukket klokke betyder b&#229;de &#8220;ikke gemt&#8221; og &#8220;gemt uden mail&#8221;.</p></div></div>
-      </div>
+  <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; overflow: hidden;">
+    <div class="bar">
+      <span class="fb-search">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <span style="font-size: 16px;">fx N&#248;rrebro, 2200</span>
+      </span>
+      <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">2</span></span>
+      <span class="circle on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+      <span class="count">48 lejem&#229;l fra de sidste 7 dage</span>
     </div>
-
-    <div style="flex: none;">
-      <h2>Bogm&#230;rkets modal</h2>
-      <div style="width: 420px; height: 520px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
-        <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px; border-bottom: 1px solid #e4e6e2;">
-          <span style="display: inline-flex; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></span>
-          <h3 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600;">Gemte s&#248;gninger</h3>
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #f5f5f2;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
-        </div>
-        <div style="flex: 1 1 auto; min-height: 0; padding: 4px 6px;">
-          <div class="row"><span style="flex: 1 1 auto;"><span class="name">V&#230;relse i N&#248;rrebro</span><span style="display: flex; gap: 4px; margin-top: 5px;"><span class="crit">6-12 mdr.</span><span class="crit">maks. 8.000 kr.</span></span></span><span class="iconbtn on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span><span class="iconbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></span></div>
-          <div class="row"><span style="flex: 1 1 auto;"><span class="name">Til Sofie</span><span style="display: flex; gap: 4px; margin-top: 5px;"><span class="crit">lejlighed</span><span class="crit">Amager Vest</span></span></span><span class="iconbtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span><span class="iconbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></span></div>
-          <div class="row"><span style="flex: 1 1 auto;"><span class="name">Kollektiv/kollegie i hele byen</span></span><span class="iconbtn on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span><span class="iconbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></span></div>
-        </div>
-        <div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 18px 14px; border-top: 1px solid #e4e6e2; background: #fbf3dd;">
-          <div style="display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb;">
-            <div style="display: flex; align-items: baseline; gap: 8px;">
-              <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din nuv&#230;rende s&#248;gning</span>
-              <span style="font-size: 11px; font-weight: 600; color: #2e6b4f;">48 lejem&#229;l</span>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-              <span class="now">v&#230;relse</span><span class="now">N&#248;rrebro</span><span class="now">maks. 8.000 kr.</span><span class="now">M&#248;bleret</span>
-            </div>
-          </div>
-          <span style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 8px; background: #2e6b4f; color: #ffffff; font-size: 14px; font-weight: 600;">Gem denne s&#248;gning</span>
-        </div>
-      </div>
-      <p style="margin-top: 8px; max-width: 420px; font-size: 13px; color: #7a5c12;">Kroppen svarer &#8220;hvilke har jeg&#8221;. Foden svarer &#8220;vil du gemme den her&#8221;. To emner, &#233;n flade.</p>
-    </div>
-
+    <div style="padding: 8px 16px 12px 306px; font-size: 12px; color: #70746e;">t&#230;ndt eller slukket klokke er de to eneste tegn i bj&#230;lken, og de svarer p&#229; mail, ikke p&#229; om noget er gemt</div>
   </div>
+
+  <div>
+    <h2>De seks steder</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+      <div class="place"><span class="n">1</span><div><b>Klokken i bj&#230;lken</b><span class="d">&#197;bner gem-formularen, og dens fyld betyder mail til eller fra.</span></div></div>
+      <div class="place"><span class="n">2</span><div><b>Striben under bj&#230;lken</b><span class="d">Navngiver den s&#248;gning, filtrene kommer fra.</span></div></div>
+      <div class="place"><span class="n">3</span><div><b>&#8220;Gemt s&#248;gning&#8221; i Filtre</b><span class="d">En r&#230;kke med en chip, &#248;verst i menuen.</span></div></div>
+      <div class="place"><span class="n">4</span><div><b>Listen bag den r&#230;kke</b><span class="d">Radioknapper, et niveau nede i modalen.</span></div></div>
+      <div class="place"><span class="n">5</span><div><b>S&#248;gningens egen visning</b><span class="d">Navn, mail og sletning, et niveau nede igen.</span></div></div>
+      <div class="place"><span class="n">6</span><div><b>Listen p&#229; /konto</b><span class="d">De samme r&#230;kker en gang til, et andet sted.</span></div></div>
+    </div>
+  </div>
+
+  <div class="fix">
+    <span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg></span>
+    <div>
+      <b>Vejen ud er at fjerne flader, ikke flytte dem</b>
+      <p>Bogm&#230;rket tilbage i bj&#230;lken som &#233;t hjem for de gemte s&#248;gninger. &#8220;Gemt s&#248;gning&#8221;-r&#230;kken ud af Filtre. Og klokken er ikke l&#230;ngere en kontakt med to stillinger, men et ikon, der kun er der, n&#229;r der er noget at trykke p&#229;. Seks steder bliver til to ikoner og en stribe.</p>
+    </div>
+  </div>
+
 </div>
 </x-dc>
 </body>
