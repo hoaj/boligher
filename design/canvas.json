@@ -557,7 +557,7 @@
       "x": 0,
       "y": 1260,
       "w": 1360,
-      "h": 1120
+      "h": 1770
     },
     {
       "file": "Mail-mobil.dc.html",
@@ -573,7 +573,7 @@
       "title": "Agentmail · Linjen under emnefeltet",
       "page": "page-mail",
       "x": 0,
-      "y": 2560,
+      "y": 3150,
       "w": 1160,
       "h": 860
     },
@@ -620,7 +620,7 @@
       "x": 0,
       "y": 880,
       "w": 700,
-      "h": 900
+      "h": 840
     },
     {
       "file": "Straks-ord.dc.html",
@@ -647,7 +647,7 @@
       "x": 1280,
       "y": 0,
       "w": 1160,
-      "h": 1180
+      "h": 1200
     },
     {
       "file": "Abo-opgrader.dc.html",
@@ -656,7 +656,7 @@
       "x": 0,
       "y": 1600,
       "w": 1240,
-      "h": 1140
+      "h": 1170
     },
     {
       "file": "Abo-status.dc.html",
@@ -665,14 +665,14 @@
       "x": 1360,
       "y": 1600,
       "w": 1240,
-      "h": 1080
+      "h": 1480
     },
     {
       "file": "Abo-gemte.dc.html",
       "title": "Abonnement · Pausen på gemte søgninger",
       "page": "page-abonnement",
       "x": 0,
-      "y": 2880,
+      "y": 3200,
       "w": 1240,
       "h": 1120
     },
@@ -681,7 +681,7 @@
       "title": "Abonnement · Mailene",
       "page": "page-abonnement",
       "x": 1360,
-      "y": 2880,
+      "y": 3200,
       "w": 1240,
       "h": 1080
     },
@@ -690,9 +690,9 @@
       "title": "Abonnement · Telefon — 390px",
       "page": "page-abonnement",
       "x": 0,
-      "y": 5260,
+      "y": 5640,
       "w": 1740,
-      "h": 1060
+      "h": 1120
     },
     {
       "file": "Brugere-idag.dc.html",
@@ -728,7 +728,7 @@
       "x": 0,
       "y": 0,
       "w": 1240,
-      "h": 800
+      "h": 920
     },
     {
       "file": "Mails-idag.dc.html",
@@ -771,9 +771,9 @@
       "title": "Abonnement · Tablet — 834px",
       "page": "page-abonnement",
       "x": 0,
-      "y": 4120,
+      "y": 4440,
       "w": 2626,
-      "h": 1010
+      "h": 1080
     },
     {
       "file": "Priser-udvikling.dc.html",
@@ -807,6 +807,24 @@
       "y": 1020,
       "w": 1560,
       "h": 1000
+    },
+    {
+      "file": "Abo-udloeb.dc.html",
+      "title": "Abonnement · Udløbet, hvor klokken tændes",
+      "page": "page-abonnement",
+      "x": 0,
+      "y": 6880,
+      "w": 1240,
+      "h": 2220
+    },
+    {
+      "file": "Brugere-abonnement.dc.html",
+      "title": "Brugere · Hvem betaler",
+      "page": "page-brugere",
+      "x": 3720,
+      "y": 0,
+      "w": 1240,
+      "h": 1952
     }
   ],
   "annotations": [
@@ -1022,7 +1040,7 @@
       "id": "mail-forslag-note",
       "page": "page-mail",
       "x": 1280,
-      "y": 2560,
+      "y": 3150,
       "w": 420,
       "text": "PREHEADEREN (bygget 2026-08-29)\nEn skjult preheader som mailens første element, så indbakkens uddrag bærer det øverste lejemål og dets pris i stedet for at gentage emnefeltet ord for ord.\n\nIngen ny nøgle i ordbogen: titel, pris og «…og N mere» findes allerede og bruges allerede i tekstdelen af den samme mail. Ingen ny beslutning om, hvad der er øverst. Intet ændrer sig i det, mailen viser, når den åbnes.\n\nTo ting er lette at tabe. Den usynlige udfyldning bagefter bærer sin vægt: uden den læser klienten videre og trækker mærket og overskriften med ind bag linjen — altså netop den gentagelse, linjen skal afløse. Og tekstdelen skal IKKE have den; dér ville den være en dublet af første linje, og der er intet uddrag at fylde ud.\n\nTilbage står én fejltilstand: en klient, der ignorerer display: none og viser linjen to gange. Gmail, Apple Mail og Outlooks Word-motor gør ikke. Det er den, man ser efter i den første rigtige mail.\n\nKriterielinjen er stadig urørt og er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon."
     },
@@ -1069,7 +1087,7 @@
     {
       "id": "brugere",
       "page": "page-brugere",
-      "x": 3740,
+      "x": 4990,
       "y": 0,
       "w": 340,
       "text": "BRUGEROVERSIGT (tegnet 2026-08-29)\n\nMalt på de rigtige tal: seks konti den dag. Det er hele designbeslutningen. Ved den størrelse ER tabellen oversigten, og et diagram over seks prikker foregiver en tendens der ikke findes — så kurven står der næsten tom, med vilje, som et løfte om at siden holder når der kommer flere.\n\nFire nøgletal: konti i alt, bekræftet mail, aktive 7 dage, har gjort noget. Det sidste er det eneste interessante: en konto der har gemt en søgning, oprettet et lejemål eller skrevet en besked. En konto der kun er oprettet har ikke brugt siden endnu. 1 af 6.\n\nTre ting kommer først med væksten og bygges ikke før: søgefelt, sideinddeling, og panelet over login-metode. Alt andet står stille — hvis de fire tal skal skiftes ud ved 340, var de forkerte ved 6.\n\nSiden tæller og viser. Den ændrer ikke konti: ingen slet, ingen log-ind-som. Sletning bliver ved at være en manuel handling på brugerens egen anmodning."
@@ -1080,7 +1098,7 @@
       "x": 2720,
       "y": 0,
       "w": 340,
-      "text": "Agentmailen er den eneste af seks, der er bygget som en rigtig mail: 600px kolonne, mærke, knap, fod, farver som literal hex fra tokens.css.\n\nDe fem andre deler ét <div style=\"font-family: system-ui\"> med et par <p> i. Linket i dem tegnes med klientens standardblå — det eneste sted på boligher, hvor et link ikke er københavnergrønt.\n\nSkallen løftes ud i src/mail.ts, og alle seks går igennem den."
+      "text": "Agentmailen var den eneste af syv, der var bygget som en rigtig mail. Nu går alle syv gennem mailPage() i src/mail.ts: 600px kolonne, mærke, lede, knap, fod, farver som literal hex fra tokens.css.\n\nDen syvende er udløbsmailen, som siger at prøveperioden er slut og hvad mailen koster. Den er det ene sted, en pris bliver nævnt uopfordret, og den sendes én gang i en kontos levetid."
     },
     {
       "id": "mails-regel",
@@ -1109,6 +1127,6 @@
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-priser"
+    "page": "page-abonnement"
   }
 }

@@ -12,18 +12,17 @@
     body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
     a { color: #2e6b4f; } a:hover { color: #24543e; }
     .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
-    .lead { margin: 0; max-width: 860px; font-size: 14px; line-height: 1.55; color: #666b64; }
-    .grid { display: grid; grid-template-columns: 210px 250px 150px minmax(0, 1fr) 190px; }
-    .grid > * { padding: 12px 14px; border-bottom: 1px solid #e4e6e2; }
+    .lead { margin: 0; max-width: 900px; font-size: 14px; line-height: 1.55; color: #666b64; }
+    .grid { display: grid; grid-template-columns: 168px 214px 124px 244px 106px minmax(0, 1fr); }
+    .grid > * { padding: 11px 13px; border-bottom: 1px solid #e4e6e2; }
     .hd { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; background: #f5f5f2; }
     .nm { font-size: 14px; font-weight: 600; color: #1c1e1c; }
     .cl { font-size: 13px; line-height: 1.45; color: #666b64; }
-    .sub { font-size: 13px; line-height: 1.45; color: #1c1e1c; font-style: italic; }
     .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .ok { background: #eaf0eb; color: #2e6b4f; }
+    /* Ochre, not red: a mail that builds its own body is a state, not a defect. */
     .no { background: #fbf3dd; color: #7a5c12; }
-    .int { background: #e4e6e2; color: #666b64; }
-    .arrow { display: block; margin-top: 5px; font-size: 12px; color: #70746e; }
+    .arrow { display: block; margin-top: 5px; font-size: 12px; line-height: 1.4; color: #70746e; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     .note { display: flex; gap: 20px; padding: 16px 18px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
     .note > div { flex: 1 1 0; }
@@ -31,71 +30,85 @@
     .note p { margin: 0; font-size: 13px; line-height: 1.5; color: #666b64; }
   </style>
 </helmet>
-<div style="width: 1240px; height: 800px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
+<div style="width: 1240px; height: 920px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
 
   <div>
     <p class="cap">Hver mail boligher sender</p>
-    <p class="lead">Seks afsendelser, fire <code>sendMail</code>-kaldesteder. Én af dem er tegnet og bygget som en rigtig mail; de øvrige fem er den samme bare <code>&lt;div style="font-family: system-ui"&gt;</code> med et par <code>&lt;p&gt;</code> i. Denne side tegner de manglende og den skal, de alle sammen skal igennem.</p>
+    <p class="lead">Syv afsendelser fra fem <code>sendMail</code>-kaldesteder: de tre kontomails deler &#233;t kald, fordi <code>mailToken()</code> minter linket og sender det samme sted. Seks af de syv b&#230;rer skallen, <code>mailPage()</code> i <code>src/mail.ts</code>. Agentmailen er den ene undtagelse &#8212; den bygger sine egne lejem&#229;lsr&#230;kker og l&#229;ner kun paletten og skriften, <code>MAIL_HEX</code> og <code>MAIL_FONT</code>. Emnefeltet st&#229;r p&#229; det board, sidste kolonne peger p&#229;.</p>
   </div>
 
   <div style="border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; overflow: hidden;">
     <div class="grid">
       <div class="hd">Mailen</div>
-      <div class="hd">Udløses af</div>
+      <div class="hd">Udl&#248;ses af</div>
       <div class="hd">Til</div>
-      <div class="hd">Emnefelt</div>
-      <div class="hd">Design</div>
+      <div class="hd">Kaldested</div>
+      <div class="hd">Skallen</div>
+      <div class="hd">Tegnet</div>
 
       <div class="nm">Agentmail</div>
-      <div class="cl">Et nyt lejemål matcher en gemt søgning — hver ingest-cyklus</div>
+      <div class="cl">Et nyt lejem&#229;l matcher en gemt s&#248;gning &#8212; hver ingest-cyklus</div>
       <div class="cl">Lejeren</div>
-      <div class="sub">3 nye lejemål i din gemte søgning &bdquo;Værelse på Nørrebro&ldquo;</div>
-      <div><span class="pill ok">Tegnet og bygget</span><span class="arrow">Agentmail-siden. Den er skallen, de andre låner.</span></div>
+      <div class="cl"><code>jobs/notify.ts</code><span class="arrow">sendDigest()</span></div>
+      <div><span class="pill no">Nej</span><span class="arrow">Egne r&#230;kker</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Agentmail-siden, fem boards</span></div>
 
-      <div class="nm">Bekræft din konto</div>
+      <div class="nm">Bekr&#230;ft din konto</div>
       <div class="cl">Oprettelse med mail og adgangskode</div>
       <div class="cl">Den nye konto</div>
-      <div class="sub">Bekræft din konto på boligher</div>
-      <div><span class="pill no">Utegnet</span><span class="arrow">→ skallen, med knap</span></div>
+      <div class="cl"><code>web/server.ts</code><span class="arrow">mailToken() &#183; signup</span></div>
+      <div><span class="pill ok">Ja</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Mails-konto</span></div>
 
       <div class="nm">Nulstil adgangskode</div>
       <div class="cl">&bdquo;Glemt adgangskode&ldquo;</div>
-      <div class="cl">En bekræftet adresse</div>
-      <div class="sub">Nulstil din adgangskode på boligher</div>
-      <div><span class="pill no">Utegnet</span><span class="arrow">→ skallen, med knap</span></div>
+      <div class="cl">En bekr&#230;ftet adresse</div>
+      <div class="cl"><code>web/server.ts</code><span class="arrow">mailToken() &#183; reset</span></div>
+      <div><span class="pill ok">Ja</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Mails-konto</span></div>
 
-      <div class="nm">Bekræft mailadresse</div>
-      <div class="cl">Adressen tilføjes under Min konto</div>
+      <div class="nm">Bekr&#230;ft mailadresse</div>
+      <div class="cl">Adressen tilf&#248;jes under Min konto</div>
       <div class="cl">Den indtastede adresse</div>
-      <div class="sub">Bekræft din mailadresse på boligher</div>
-      <div><span class="pill no">Utegnet</span><span class="arrow">→ skallen, med knap</span></div>
+      <div class="cl"><code>web/server.ts</code><span class="arrow">mailToken() &#183; verify</span></div>
+      <div><span class="pill ok">Ja</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Mails-konto</span></div>
 
       <div class="nm">Ny besked</div>
-      <div class="cl">Første besked, der gør en tråd ulæst</div>
-      <div class="cl">Modtageren i tråden</div>
-      <div class="sub">Ny besked om 2-værelses på Amagerbrogade</div>
-      <div><span class="pill no">Tegnet, men ikke bygget</span><span class="arrow">Tilen på Beskeder-tilstande er drevet fra koden</span></div>
+      <div class="cl">F&#248;rste besked, der g&#248;r en tr&#229;d ul&#230;st</div>
+      <div class="cl">Modtageren i tr&#229;den</div>
+      <div class="cl"><code>messages.ts</code><span class="arrow">notify()</span></div>
+      <div><span class="pill ok">Ja</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Mails-besked</span></div>
+
+      <div class="nm">Mailen om nye lejem&#229;l er sat p&#229; pause</div>
+      <div class="cl">Pr&#248;veperioden er l&#248;bet ud, og der er ikke betalt &#8212; &#233;n gang i en kontos levetid<span class="arrow">Kun n&#229;r <code>MAIL_PAYWALL</code> er sat</span></div>
+      <div class="cl">Lejeren</div>
+      <div class="cl"><code>jobs/notify.ts</code><span class="arrow">runLapseMails()</span></div>
+      <div><span class="pill ok">Ja</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Abo-mail &#8212; boardet navngiver s&#248;gningen, koden siger kun tallet</span></div>
 
       <div class="nm">Opslag afventer kontrol</div>
       <div class="cl">Moderationen flagger et manuelt opslag</div>
       <div class="cl"><code>ADMIN_EMAIL</code></div>
-      <div class="sub">Et opslag afventer kontrol på boligher</div>
-      <div><span class="pill int">Intern</span><span class="arrow">Får skallen alligevel — se noten</span></div>
+      <div class="cl"><code>moderate.ts</code><span class="arrow">alertAdmin()</span></div>
+      <div><span class="pill ok">Ja</span></div>
+      <div><span class="pill ok">Ja</span><span class="arrow">Mails-besked</span></div>
     </div>
   </div>
 
   <div class="note">
     <div>
-      <h4>Hvorfor den interne også får skallen</h4>
-      <p>Ikke fordi den skal se pæn ud for én operatør, men fordi &bdquo;hver mail går gennem skallen&ldquo; er en regel uden undtagelser at huske. Den koster ét kald. De fire admin-<em>sider</em> bliver til gengæld ved med at være dansk-kun — det er en anden regel, om oversættelse, ikke om form.</p>
+      <h4>Hvorfor den interne ogs&#229; b&#230;rer skallen</h4>
+      <p>Ikke fordi den skal se p&#230;n ud for &#233;n operat&#248;r, men fordi &bdquo;hver mail g&#229;r gennem skallen&ldquo; er en regel uden undtagelser at huske. Den koster &#233;t kald. De fire admin-<em>sider</em> bliver til geng&#230;ld ved med at v&#230;re dansk-kun &#8212; det er en anden regel, om overs&#230;ttelse, ikke om form.</p>
     </div>
     <div>
-      <h4>Hvad skallen ikke får</h4>
-      <p>Ingen <code>List-Unsubscribe</code> på de fem. Kun agentmailen er noget, man har bedt om at få igen — de andre er svar på en handling, man lige har foretaget, og en afmeldingsknap på en adgangskodenulstilling er en fejl, ikke en venlighed.</p>
+      <h4>Hvad skallen ikke f&#229;r</h4>
+      <p>Ingen <code>List-Unsubscribe</code> p&#229; de seks. Kun agentmailen er noget, man har bedt om at f&#229; igen &#8212; de andre er svar p&#229; en handling, man lige har foretaget, og en afmeldingsknap p&#229; en adgangskodenulstilling er en fejl, ikke en venlighed.</p>
     </div>
     <div>
-      <h4>Hvad der ikke tælles med</h4>
-      <p>Advarslen om et forældet lejemål er væk sammen med udløbet den advarede om (2026-08-26), og afmeldingssiden er en side, ikke en mail. Udløbsmailen på Abonnement-siden er tegnet, men ikke bygget — den falder ind her den dag, den sendes. Resend sender intet andet fra domænet.</p>
+      <h4>Hvad der ikke t&#230;lles med</h4>
+      <p>Advarslen om et for&#230;ldet lejem&#229;l er v&#230;k sammen med udl&#248;bet, den advarede om (2026-08-26). Varslet, f&#248;r mailen s&#230;ttes p&#229; pause, er en fodlinje i agentmailens sidste tre dage &#8212; ikke en mail for sig. Afmeldingssiden er en side, og kvitteringen for kortet er Stripes.</p>
     </div>
   </div>
 

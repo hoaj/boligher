@@ -19,100 +19,123 @@
     .strong { color: #1c1e1c; font-weight: 600; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; }
     .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font-size: 15px; font-weight: 600; }
-    .btn.primary { border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 15px; font-weight: 600; }
+    .btn.primary { min-height: 48px; border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
     .btn.full { width: 100%; }
-    .tick { display: flex; gap: 9px; align-items: center; font-size: 14px; }
+    .tick { display: flex; gap: 9px; align-items: center; font-size: 15px; }
     .tick svg { flex: none; color: #2e6b4f; }
     .mark { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; font-size: 13px; font-weight: 600; color: #666b64; }
+    /* Samme mærkat som på Mails-oversigt: ochre, fordi "endnu ikke bygget" er
+       en tilstand og ikke en fejl. */
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .pill.no { background: #fbf3dd; color: #7a5c12; }
+    .todraw { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px dashed #878d85; border-radius: 12px; }
     .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #e4e6e2; }
     .seg span { flex: 1 1 0; display: grid; place-items: center; min-height: 44px; border-radius: 999px; color: #666b64; font-size: 13px; font-weight: 600; }
     .seg span.on { background: #ffffff; color: #1c1e1c; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05); }
-    .page { display: flex; flex-direction: column; gap: 22px; padding: 20px 20px 28px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .page { display: flex; flex-direction: column; gap: 24px; padding: 20px 20px 28px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    /* .stack: ét mellemrum hele vejen ned, ikke grupper */
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .back { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; min-height: 44px; color: #666b64; font-size: 13px; font-weight: 600; }
+    .fine { font-size: 13px; line-height: 1.5; color: #666b64; }
+    .fine a { color: #2e6b4f; font-weight: 600; }
+    .subhead { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid #7a5c12; border-radius: 12px; background: #fbf3dd; color: #7a5c12; }
+    .subhead .row { display: flex; align-items: center; gap: 8px; }
+    .subhead p { font-size: 15px; line-height: 1.5; }
     .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
   </style>
 </helmet>
 
-<div style="width: 1240px; height: 1140px; padding: 30px 32px; background: #f5f5f2; display: flex; gap: 28px;">
+<div style="width: 1240px; height: 1170px; padding: 30px 32px; background: #f5f5f2; display: flex; gap: 28px;">
 
   <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 12px;">
     <p class="board">/konto?opgrader=1 &#183; desktop, 560px spalte</p>
     <div class="page">
 
-      <div style="display: flex; align-items: center; gap: 8px; color: #2e6b4f; font-size: 13px; font-weight: 600;">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
-        Min konto
+      <div class="back">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+        Konto
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <h1>Mail om nye lejem&#229;l</h1>
-        <p class="lede">F&#229; besked, s&#229; snart et nyt lejem&#229;l matcher en gemt s&#248;gning.</p>
-      </div>
+      <h1>Mail om nye lejem&#229;l</h1>
 
-      <div style="display: flex; align-items: baseline; gap: 10px; padding: 16px; border: 1px solid #2e6b4f; border-radius: 12px; background: #eaf0eb;">
+      <div class="stack">
+      <p class="lede" style="max-width: 56ch;">F&#229; besked, s&#229; snart et nyt lejem&#229;l matcher en gemt s&#248;gning.</p>
+
+      <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; padding: 16px; border: 1px solid #2e6b4f; border-radius: 12px; background: #eaf0eb;">
         <span style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em;">50 kr.</span>
         <span style="font-size: 15px; font-weight: 600; color: #2e6b4f;">om m&#229;neden</span>
-        <span style="flex: 1 1 auto;"></span>
-        <span class="hint" style="color: #33513f;">inkl. moms</span>
+        <span style="margin-left: auto; font-size: 13px; color: #2e6b4f;">inkl. moms</span>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 10px;">
         <div class="tick">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
           <span>Mail inden for en time</span>
         </div>
         <div class="tick">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
           <span>Alle dine gemte s&#248;gninger</span>
         </div>
         <div class="tick">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
           <span>Ingen binding</span>
         </div>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <span class="btn primary full">Forts&#230;t til betaling</span>
-        <div style="display: flex; gap: 6px; align-items: center;">
-          <span class="mark">Apple&#160;Pay</span>
-          <span class="mark">Google&#160;Pay</span>
-          <span class="mark">Kort</span>
-          <span class="hint" style="margin-left: auto;">fornyes hver m&#229;ned</span>
+      <span class="btn primary full">Forts&#230;t til betaling</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+        <span class="mark">Apple&#160;Pay</span>
+        <span class="mark">Google&#160;Pay</span>
+        <span class="mark">Kort</span>
+        <span class="hint" style="margin-left: auto;">fornyes hver m&#229;ned</span>
+      </div>
+
+      <div class="todraw">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="pill no">Tegnet, men ikke bygget</span>
+          <span class="hint">venter p&#229; en aftale med Vipps MobilePay</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="flex: 1 1 auto; height: 1px; background: #e4e6e2;"></span>
+          <span class="hint">eller</span>
+          <span style="flex: 1 1 auto; height: 1px; background: #e4e6e2;"></span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <span class="btn full">Betal med MobilePay</span>
+          <p class="hint">Du godkender aftalen i MobilePay-appen. Samme pris, samme opsigelse.</p>
         </div>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <span style="flex: 1 1 auto; height: 1px; background: #e4e6e2;"></span>
-        <span class="hint">eller</span>
-        <span style="flex: 1 1 auto; height: 1px; background: #e4e6e2;"></span>
-      </div>
+      <p class="fine">Du har mail til og med 12. sep..</p>
+      <p class="fine">Betaling hos Stripe. Starter straks, fortryd inden 14 dage. <a>Handelsbetingelser</a> &#183; <a>Privatliv</a></p>
 
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <span class="btn full">Betal med MobilePay</span>
-        <p class="hint">Du godkender aftalen i MobilePay-appen. Samme pris, samme opsigelse.</p>
       </div>
-
-      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid #e4e6e2;">
-        <p class="hint">Du har mail til og med <span class="strong">12. september</span>.</p>
-        <p class="hint">Betaling hos Stripe eller MobilePay. Starter straks, fortryd inden 14 dage. <span style="color: #2e6b4f; font-weight: 600;">Handelsbetingelser</span> &#183; <span style="color: #2e6b4f; font-weight: 600;">Privatliv</span></p>
-      </div>
-
     </div>
   </div>
 
   <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px;">
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">Hvilken halvdel der findes</p>
+      <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
+        <p class="note"><span class="strong">Kun kortvejen findes i kode.</span> Sm&#229;teksten hedder ordret &#8222;Betaling hos Stripe. Starter straks, fortryd inden 14 dage.&#8220; &#8212; <span class="mono">upgradeFine</span> n&#230;vner kun Stripe, fordi der kun er &#233;n knap at n&#230;vne.</p>
+        <p class="note"><span class="strong">De to punktummer er kodens.</span> <span class="mono">upgradeUntil</span> hedder &#8222;Du har mail til og med {date}.&#8220;, og <span class="mono">shortDate</span> leverer &#8222;12. sep.&#8220; med sit eget punktum &#8212; s&#229; siden skriver i dag &#8222;12. sep..&#8220; i elleve af &#229;rets tolv m&#229;neder. Boardet tegner, hvad der st&#229;r p&#229; sk&#230;rmen. Rettelsen h&#248;rer hjemme i <span class="mono">konto.html</span>, i begge sprog.</p>
+        <p class="note"><span class="strong">MobilePay-halvdelen er tegnet og ikke bygget</span>, og den bliver st&#229;ende, fordi beslutningen er truffet: Stripes egen MobilePay er en engangsbetaling og kan ikke tr&#230;kke m&#229;nedligt, s&#229; aftalen skal gennem Vipps MobilePays <span class="mono">Recurring API</span>. Den dag den lander, f&#229;r siden sin anden knap, og sm&#229;teksten f&#229;r sit &#8222;eller MobilePay&#8220;.</p>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
       <p class="board">Samme side, n&#229;r mailen st&#229;r stille</p>
-      <div class="card" style="border-color: #7a5c12; background: #fbf3dd; display: flex; align-items: flex-start; gap: 10px;">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7a5c12" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <p style="font-size: 14px; font-weight: 600; color: #7a5c12;">Mailen har st&#229;et stille siden 12. september</p>
-          <p class="note" style="color: #6b5a2e;">Dine 3 gemte s&#248;gninger ligger, hvor du lagde dem.</p>
+      <div class="subhead">
+        <div class="row">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
+          <strong>Mailen har st&#229;et stille siden 12. sep.</strong>
         </div>
+        <p>Dine 3 gemte s&#248;gninger ligger, hvor du lagde dem.</p>
       </div>
       <p class="note">Kun toppen skifter. Pris, knapper og betingelser er de samme, og datoen erstatter linjen &#8222;Du har mail til og med&#8220; i bunden, s&#229; den ikke st&#229;r to gange.</p>
-      <p class="note"><span class="strong">Ingen t&#230;lling af hvad man gik glip af.</span> Den ville v&#230;re s&#230;lgende og dyr: <span class="mono">?counts=1</span> blev fjernet i #214, fordi det var en listings-scanning pr. gemt s&#248;gning hver gang siden blev &#229;bnet. Tallet i udl&#248;bsmailen er noget andet, en optælling af <span class="mono">agent_notified</span>, alts&#229; hvad vi faktisk sendte.</p>
+      <p class="note"><span class="strong">Ingen t&#230;lling af hvad man gik glip af.</span> Den ville v&#230;re s&#230;lgende og dyr: <span class="mono">?counts=1</span> blev fjernet i #214, fordi det var en listings-scanning pr. gemt s&#248;gning hver gang siden blev &#229;bnet. Tallet i udl&#248;bsmailen er noget andet, en opt&#230;lling af <span class="mono">agent_notified</span>, alts&#229; hvad vi faktisk sendte.</p>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -141,7 +164,7 @@
       <p class="board">Tre ting siden ikke g&#248;r</p>
       <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
         <p class="note"><span class="strong">Ingen niveauer.</span> &#201;n pris, &#233;n ting at f&#229;. Et &#8222;Plus&#8220; ved siden af et &#8222;Pro&#8220; kr&#230;ver, at der er noget mere at s&#230;lge.</p>
-        <p class="note"><span class="strong">Ingen perioder.</span> &#201;n pris, &#233;n rytme. Et valg mellem 1, 3 og 12 m&#229;neder var kun en omgåelse af, at Stripes MobilePay ikke kan tr&#230;kke gentagne gange, og den omgåelse er v&#230;k, n&#229;r MobilePay f&#229;r sin egen aftale.</p>
+        <p class="note"><span class="strong">Ingen perioder.</span> &#201;n pris, &#233;n rytme. Et valg mellem 1, 3 og 12 m&#229;neder var kun en omg&#229;else af, at Stripes MobilePay ikke kan tr&#230;kke gentagne gange, og den omg&#229;else er v&#230;k, n&#229;r MobilePay f&#229;r sin egen aftale.</p>
         <p class="note"><span class="strong">Ingen nedt&#230;lling.</span> Datoen st&#229;r &#233;n gang, i sm&#229;t, i bunden.</p>
       </div>
     </div>
