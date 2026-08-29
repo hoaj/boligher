@@ -5745,6 +5745,10 @@ function closeSheet(options = {}) {
   document.body.classList.remove("sheet-open");
   setBehindInert(false);
 $("#sheetBack").hidden = true;
+  // The modal is down, so the list may catch up with the filters it was set
+  // to while it was up. Before renderChips(), which paints the readouts the
+  // fresh page belongs to.
+  flushDeferred();
   // Rebuild BEFORE handing focus back — focusing first would put the keyboard
   // on an element a rebuild removes and drop it to <body>.
   renderChips();
@@ -5757,6 +5761,19 @@ $("#sheetBack").hidden = true;
     if (back instanceof HTMLElement && back.isConnected) back.focus();
   }
   sheetOpener = null;
+}
+
+/**
+ * Paint the page a load produced behind the modal. Called once the modal is
+ * actually down: render() checks sheetKey, so flushing before that would defer
+ * it again. A load that never finished leaves nothing here, and the next one
+ * paints as usual.
+ */
+function flushDeferred() {
+  if (!deferredPage) return;
+  const listings = deferredPage;
+  deferredPage = null;
+  render(listings, false);
 }
 
 function openAll(swapping = false) {
@@ -6687,8 +6704,23 @@ for (const type of ["pointerup", "pointercancel", "scroll"]) {
   addEventListener(type, clearPress, true);
 }
 
+/** The first page a load produced while a modal was up, waiting for it to close. */
+let deferredPage = null;
+
 function render(listings, append) {
   const cards = $("#cards");
+  // While a modal is up the grid behind it stays exactly as it was. A list that
+  // re-sorted and re-counted itself under the scrim on every tick was the page
+  // arguing with the reader mid-sentence, and on a phone it was a flicker
+  // behind a sheet nobody could see past. The NUMBERS keep moving, because the
+  // button the reader is about to press is one of them: "Vis 48 lejemål" has to
+  // be true when it is pressed. Paging is exempt — "Hent flere" is only
+  // reachable when no modal is open.
+  if (sheetKey && !append) {
+    deferredPage = listings;
+    updateSummary(offset, matchCount != null ? offset < matchCount : listings.length === PAGE_SIZE);
+    return;
+  }
   cards.classList.remove("is-skeleton");
   if (!append) cards.replaceChildren();
   // With matchCount the page knows there is more; without it, a full page is the
@@ -6747,8 +6779,13 @@ async function load({ append = false } = {}) {
   inflight = controller;
 
   const cards = $("#cards");
-  cards.classList.add("is-loading");
-  cards.setAttribute("aria-busy", "true");
+  // Not while a modal is up: the grid behind the scrim is not what the reader
+  // is waiting for, and a dimming pulse under it is the same background motion
+  // the deferred render exists to stop. The finally below clears it either way.
+  if (!sheetKey) {
+    cards.classList.add("is-loading");
+    cards.setAttribute("aria-busy", "true");
+  }
 
   try {
     const res = await fetch(`/api/listings?${wire}`, { signal: controller.signal, headers: { accept: "application/json" } });
