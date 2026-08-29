@@ -21,6 +21,9 @@
     .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
     .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
     .flag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #fbf3dd; color: #7a5c12; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    /* Bygget er ikke en tilstand at advare om — grøn, som resten af sitet
+       bruger grøn til «det her virker». Ochre er forbeholdt det uafklarede. */
+    .flag.built { background: #eaf0eb; color: #2e6b4f; }
     .inbox { display: flex; gap: 12px; padding: 14px 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; box-sizing: border-box; }
     .av { flex: none; width: 34px; height: 34px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
     .from { font-size: 14px; font-weight: 600; }
@@ -35,10 +38,10 @@
 
   <div style="display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; align-items: center; gap: 12px">
-      <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Forslag: linjen under emnefeltet</h1>
-      <span class="flag">tegnet, ikke bygget</span>
+      <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Linjen under emnefeltet</h1>
+      <span class="flag built">bygget 2026-08-29</span>
     </div>
-    <p class="note" style="max-width: 880px">Én ting, ét sted. Klienten samler uddraget op fra den første tekst i kroppen, og den første tekst i kroppen er mærket og derefter overskriften — som siger det samme som emnefeltet. Mailen bruger altså sin ene gratis linje på at gentage sig selv.</p>
+    <p class="note" style="max-width: 880px">Én ting, ét sted. Klienten samler uddraget op fra den første tekst i kroppen, og den var mærket og derefter overskriften — som siger det samme som emnefeltet. Mailen brugte altså sin ene gratis linje på at gentage sig selv. Venstre side viser før og efter; koden til højre er den, der står i <span class="mono">sendDigest()</span> nu.</p>
   </div>
 
   <div style="display: flex; gap: 36px; align-items: flex-start">
@@ -46,7 +49,7 @@
     <div style="flex: none; width: 620px; display: flex; flex-direction: column; gap: 20px">
 
       <div>
-        <p class="cap">I dag</p>
+        <p class="cap">Før</p>
         <div class="inbox">
           <div class="av">b</div>
           <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
@@ -66,11 +69,11 @@
             </div>
           </div>
         </div>
-        <p class="note" style="margin-top: 8px">På telefonen er hele uddraget brugt, før noget nyt er sagt: navnet på afsenderen, tallet man allerede har læst, og indledningen på et søgenavn man selv har skrevet.</p>
+        <p class="note" style="margin-top: 8px">På telefonen var hele uddraget brugt, før noget nyt var sagt: navnet på afsenderen, tallet man allerede havde læst, og indledningen på et søgenavn man selv havde skrevet.</p>
       </div>
 
       <div>
-        <p class="cap">Med preheader</p>
+        <p class="cap">Nu</p>
         <div class="inbox">
           <div class="av">b</div>
           <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
@@ -98,20 +101,29 @@
     <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 
       <div>
-        <p class="cap">Ændringen</p>
-        <pre class="code">const preheader =
-  `${titleOf(first, lang)} — ${rent}` +
-  (n > 1 ? ` · ${t(lang, "digestMore",
-              { n: n - 1 })}` : "");
+        <p class="cap">Ændringen, som den står</p>
+        <pre class="code">export function preheaderText(
+  listings, lang) {
+  const [first] = listings;
+  if (!first) return "";
+  const head = `${titleOf(first, lang)} — `
+    + (rentOf(first, lang)
+       ?? t(lang, "digestNoPrice"));
+  const rest = listings.length - 1;
+  return rest > 0
+    ? `${head} · ${t(lang, "digestMore",
+        { n: rest })}`
+    : head;
+}
 
 <em>// Skjult foran alt andet, med usynlig udfyldning
 // bagefter, så klienten ikke også trækker
 // mærket med ind i uddraget.</em>
 `&lt;div style="display: none; max-height: 0;
-   overflow: hidden; mso-hide: all;"&gt;` +
-  escapeHtml(preheader) +
-  "&amp;#8199;&amp;#65279;".repeat(40) +
-`&lt;/div&gt;`</pre>
+   overflow: hidden; mso-hide: all;"&gt;`
+  + escapeHtml(preheaderText(listings, lang))
+  + "&amp;#8199;&amp;#65279;".repeat(40)
+  + `&lt;/div&gt;`</pre>
       </div>
 
       <div>
@@ -122,14 +134,15 @@
       </div>
 
       <div>
-        <p class="cap">Risikoen, sagt højt</p>
-        <p class="note">En klient, der ignorerer <span class="mono">display: none</span>, viser linjen som en dublet øverst i mailen. Gmail, Apple Mail og Outlooks Word-motor gør ikke — den sidste netop på grund af <span class="mono">mso-hide</span> — men det er den ene fejltilstand, og den bør ses i en rigtig indbakke, før det sendes til nogen.</p>
-        <p class="note" style="margin-top: 8px">Tekstdelen af mailen skal <em>ikke</em> have preheaderen. Den ville stå som en gentagen linje øverst for enhver, der læser ren tekst, og der findes intet uddrag at fylde ud.</p>
+        <p class="cap">Sådan er den efterprøvet</p>
+        <p class="note">Én rigtig digest renderet mod en lokal engangsdatabase med 39 fixtures og stubbet Resend: preheaderen er det første element i <span class="mono">&lt;body&gt;</span>, teksten er escapet, og de 40 usynlige par står bag den. Tekstdelen er uændret — den skal <em>ikke</em> have linjen, for der er intet uddrag at fylde ud, og den ville bare stå som en gentagelse øverst.</p>
+        <p class="note" style="margin-top: 8px">Seks enhedstests holder de grene, der ellers ville falde tilbage til en gentagelse: ét lejemål (ingen hale), uden pris, uden læsbar titel, engelsk tusindtalsskil, og tom liste.</p>
       </div>
 
       <div>
-        <p class="cap">Hvad forslaget ikke rører</p>
-        <p class="note">Emnefeltet, overskriften, kriterielinjen, rækkerne, knappen og foden står som de står. Kriterielinjen er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon — men det er en anden beslutning og et andet board.</p>
+        <p class="cap">Den ene fejltilstand, sagt højt</p>
+        <p class="note">En klient, der ignorerer <span class="mono">display: none</span>, viser linjen som en dublet øverst i mailen. Gmail, Apple Mail og Outlooks Word-motor gør ikke — den sidste netop på grund af <span class="mono">mso-hide</span> — men det er den, der skal ses efter i den første rigtige mail, der lander i en indbakke.</p>
+        <p class="note" style="margin-top: 8px">Alt andet står: emnefeltet, overskriften, kriterielinjen, rækkerne, knappen og foden. Kriterielinjen er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon — men det er en anden beslutning og et andet board.</p>
       </div>
 
     </div>
