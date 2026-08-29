@@ -3599,9 +3599,12 @@
  *       counts: { agents, listings } } } — the header cluster and the
  *       gem-søgning row key on it.
  *   GET  /api/agents  ->  { agents: [{ id, name, query, active, … }] } — the
- *     list behind the header's bookmark. `name` is what the row is CALLED: the
- *     stored one, or the short one re-derived from the query for a søgning
- *     saved before names got short (displayAgentName in src/agent-name.ts).
+ *     list behind Filtre's "Gemt søgning" row. `name` is what the row is
+ *     CALLED: the stored one, or the short one re-derived from the query for a
+ *     søgning saved before names got short (displayAgentName, src/agent-name.ts).
+ *   GET  /api/agents?suggest=1&<filters>  ->  { name } — the draft the save
+ *     form's name field opens on, from the same uniqueAgentName() a POST with
+ *     no name would have used. One naming rule, on one side of the wire.
  *   POST /api/agents/:id/update { name?, query?, notify? } -> { agent } — rename
  *     and re-filter. A changed query re-seeds agent_notified server-side, so a
  *     widened search does not mail its whole backlog that night.
@@ -3747,6 +3750,10 @@ const T = {
     leaveSaved: "Forlad den gemte søgning",
     saveSearchTitle: "Gem søgningen",
     nameLabel: "Navn",
+    nameDrafting: "Finder et navn…",
+    /* Filtermenuens store knap, mens en søgning er ved at blive gemt: den
+       fører tilbage til formularen i stedet for at lukke modalen. */
+    applyToSearch: "Opdater søgningen",
     saveMailTick: "Send mig en mail, når nye lejemål matcher",
     loginAndSave: "Log ind og gem",
     searchUpdated: "Ændringerne er gemt.",
@@ -4165,6 +4172,8 @@ const T = {
     leaveSaved: "Leave the saved search",
     saveSearchTitle: "Save the search",
     nameLabel: "Name",
+    nameDrafting: "Finding a name…",
+    applyToSearch: "Update the search",
     saveMailTick: "Mail me when new listings match",
     loginAndSave: "Log in and save",
     searchUpdated: "Your changes are saved.",
@@ -5543,6 +5552,11 @@ let sheetKey = null;
 /** Where the fieldset came from and what opened it, so both can be put back. */
 let sheetHome = null;
 let sheetOpener = null;
+/** Where "Ret filtrene" came from, or null. While it is set, the modal's big
+    green button is the way BACK to the form rather than the way out of the
+    modal: the reader is in the middle of saving and only stepped out to change
+    a tick. Cleared by closing the modal, which is the other way to leave. */
+let filterReturn = null;
 /** What the back arrow does, or null for the menu — the modal has three levels
     now (Filtre → Gemt søgning → én søgning) and the arrow cannot be one target. */
 let sheetBackTo = null;
@@ -5688,6 +5702,9 @@ function setBehindInert(on) {
 function closeSheet(options = {}) {
   if (!sheetKey) return;
 
+  // Closing the modal ends the save the reader stepped out of: the button goes
+  // back to being the count, and the next press on the bell starts over.
+  filterReturn = null;
   stashSheet();
   sheetEl.hidden = true;
   scrimEl.hidden = true;
@@ -6454,6 +6471,10 @@ function reachableTotal() {
    filters reshape the graph rather than a list, and the graph counts rows this
    number does not — udløbne opslag among them, as the note under it says. */
 function renderApply() {
+  if (filterReturn) {
+    $("#apply").textContent = t("applyToSearch");
+    return;
+  }
   $("#apply").textContent =
     chartView ? t("applyChart")
       : matchCount == null ? t("applyListings")
@@ -9135,9 +9156,23 @@ function emailCapture() {
   return wrap;
 }
 
+/** The server's draft name for a query, or "" if it cannot answer. The filters
+    ride as ordinary parameters beside suggest=1, so the endpoint validates them
+    with the same allowlist a POST goes through. */
+async function suggestName(query) {
+  try {
+    const res = await fetch(`/api/agents?suggest=1&${query}`, { headers: { accept: "application/json" } });
+    if (!res.ok) return "";
+    const data = await res.json();
+    return typeof data?.name === "string" ? data.name : "";
+  } catch {
+    return "";
+  }
+}
+
 /** Returns whether the søgning was stored, for the callers that print their own
     receipt; the failure message is already in `status` either way. */
-async function submitAgent(notify, button, status) {
+async function submitAgent(notify, button, status, name = "") {
   if (!me) { location.href = agentLoginUrl(); return false; }
   // Same busy device as "Hent flere": `disabled` would blur the focused button.
   if (button.dataset.busy) return false;
@@ -9148,9 +9183,9 @@ async function submitAgent(notify, button, status) {
     const res = await fetch("/api/agents", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      // No name: the server names it from the same filters, in the same words
-      // the chips above the button are using.
-      body: JSON.stringify({ query: filterParams().toString(), notify }),
+      // The name is the field's, which opened on the server's own draft. An
+      // empty one is the old contract and still works: the server names it.
+      body: JSON.stringify({ query: filterParams().toString(), notify, ...(name ? { name } : {}) }),
     });
     // The session lapsed under the open modal; login brings the flow back.
     if (res.status === 401) { location.href = agentLoginUrl(); return false; }
@@ -9187,8 +9222,15 @@ const SAVE = "__save";
 
 /** The søgning the AGENT sheet is showing. */
 let openAgentRow = null;
-/** The mail tick on the SAVE form, kept across a rebuild. */
+/** The SAVE form's own state, kept across a trip through the Filtre-menu:
+    pressing "Ret filtrene" leaves the form and comes back to it, and a tick or
+    a name typed before that press must still be there afterwards. */
 let saveNotify = true;
+let saveName = "";
+/** Whether the name in the field is the reader's rather than the server's
+    draft. A draft is refetched when the filters change; a typed name is not
+    overwritten by one. */
+let saveNameEdited = false;
 
 /**
  * openSheet()'s swap without the move: the surface, the scrim, the inert page
@@ -9254,11 +9296,12 @@ function openAgentSheet(agent) {
 
 /** The bell's form. A søgning that already exists is not saved twice: the bell
     and this opener both land on its own view instead. */
-function openSaveSheet() {
+function openSaveSheet(fresh = true) {
   const already = me ? matchedSavedSearch() : null;
   if (already) { openAgentSheet(already); return; }
   if (sheetKey === SAVE) { closeSheet(); return; }
-  saveNotify = true;
+  // A press on the bell starts over; a return from the Filtre-menu does not.
+  if (fresh) { saveNotify = true; saveName = ""; saveNameEdited = false; }
   const swapping = openOwnSheet(SAVE, { title: t("saveSearchTitle"), icon: "bell" });
   renderSaveSheet();
   showSheet(swapping);
@@ -9462,7 +9505,39 @@ function renderSaveSheet() {
   const query = filterParams().toString();
 
   const form = el("div", "save-form");
-  form.append(critBox(query, false, () => openSheet(ALL)));
+  form.append(critBox(query, false, () => {
+    filterReturn = () => openSaveSheet(false);
+    openSheet(ALL);
+    renderApply();
+  }));
+
+  // The name, with a draft in it. The draft comes from the server, which
+  // already derives one for a POST that carries no name — uniqueAgentName,
+  // against the names this account already SHOWS. Asking for it is what keeps
+  // the naming rule in one place: a second copy in the browser is exactly the
+  // drift criteriaChips() has already cost this page once. A draft that never
+  // arrives costs nothing either: an empty field POSTs no name, and the server
+  // names it on the way in.
+  const field = el("label", "field");
+  field.append(el("span", null, t("nameLabel")));
+  const name = document.createElement("input");
+  name.type = "text";
+  name.maxLength = 80;
+  name.value = saveName;
+  name.addEventListener("input", () => { saveName = name.value; saveNameEdited = true; });
+  field.append(name);
+  if (me) form.append(field);
+  if (me && !saveNameEdited) {
+    name.placeholder = t("nameDrafting");
+    suggestName(query).then((draft) => {
+      name.placeholder = "";
+      // Guarded again on arrival: the reader may have typed while it was in
+      // flight, and their words outrank ours.
+      if (saveNameEdited || !draft) return;
+      saveName = draft;
+      name.value = draft;
+    });
+  }
 
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
@@ -9484,7 +9559,7 @@ function renderSaveSheet() {
   go.append(svgIcon(me ? "bookmarkPlus" : "login"), el("span", null, t(me ? "save" : "loginAndSave")));
   go.addEventListener("click", async () => {
     if (!me) { location.href = agentLoginUrl(); return; }
-    if (!await submitAgent(saveNotify, go, status)) return;
+    if (!await submitAgent(saveNotify, go, status, saveName.trim())) return;
     // The receipt goes in #summary, the page's own live region and the line a
     // failed delete already writes into. What it may promise depends on whether
     // mail can actually reach this account: a line saying "du får mail" to an
@@ -9556,7 +9631,13 @@ sortDirEl.addEventListener("click", () => {
 /* Nothing to apply — every control already loaded on change. The button closes
    the sheet it sits in, which is the whole action: it is the way out, and the
    number on it is what the reader pressed it for. */
-$("#apply").addEventListener("click", () => closeSheet());
+$("#apply").addEventListener("click", () => {
+  const back = filterReturn;
+  if (!back) { closeSheet(); return; }
+  filterReturn = null;
+  back();
+  renderApply();
+});
 
 /* The chip row's "Ryd alle", spelled out and within reach of the thumb that is
    ticking — the chips are behind the overlay now. Same two calls, and the panel
