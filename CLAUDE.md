@@ -666,10 +666,15 @@ under every fresher Facebook post and stays there, permanently live and
 permanently unseen. The route keeps its `/renew` path so stored links hold;
 only the label moved, to "Ryk op" / "Bump".
 
-One thing the copy now glosses: the list is "the last week of Facebook posts
-PLUS every live landlord listing", and the summary strings say "den seneste
-uge". Accurate for effectively the whole list, and a deliberate simplification
-rather than an oversight.
+One thing the copy now glosses: the list is "the last 7 days of Facebook posts
+PLUS every live landlord listing", and the summary strings say "de sidste 7
+dage". Accurate for effectively the whole list, and a deliberate simplification
+rather than an oversight. The unit is days and not "en uge" anywhere the reader
+sees it (2026-08-29, on request): `FRESH_DAYS` is a number, and a window named
+in the same unit as the card's own "3 dage siden" is one the reader can check.
+The four `summary*` keys in each half of `index.html`, `statListings` in
+`grupper.html` and `retentionBody` in `privatliv.html` are the six strings that
+say it; a seventh would have to be added to all three files or none.
 
 **A quarter of the corpus has been deleted on Facebook, and the check for it
 is one unauthenticated GET.** Measured 2026-08-26: 122 of the 494 lejemål the
