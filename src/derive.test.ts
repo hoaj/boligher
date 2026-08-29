@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRestrictions } from "./derive";
+import { amenitiesIn, derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -267,4 +267,28 @@ test("a placeholder contact is dropped, a real one is kept", () => {
 
 test("a rule listed three times is listed once", () => {
   expect(rules(["no_couples", "no_couples", "no_couples"], "Udlejes kun til en enkelt person, ikke et par.")).toEqual(["no_couples"]);
+});
+
+/**
+ * Facilities, pinned on the real posts each case came from. The first is the
+ * one a bare pattern got wrong: "opvaskemaskine" contains "vaskemaskine", so
+ * every dishwasher was also handing out a washing machine.
+ */
+test("a facility is read only where the post names it", () => {
+  expect(amenitiesIn("Køkken med opvaskemaskine, spisebord og sofa.")).toEqual(["dishwasher"]);
+  expect(amenitiesIn("Lejligheden har: * Vaskemaskine * Opvaskemaskine")).toEqual(["washing_machine", "dishwasher"]);
+  expect(amenitiesIn("Stor altan med aftensol.")).toEqual(["balcony"]);
+  expect(amenitiesIn("a large bathroom with a washing machine and a kitchen with a dishwasher")).toEqual([
+    "washing_machine",
+    "dishwasher",
+  ]);
+  // Nothing named, nothing claimed — the whole requirement.
+  expect(amenitiesIn("Værelset er 12 kvm og koster 7.000 kr. inkl. el og internet.")).toEqual([]);
+  // The corpus's one real denial.
+  expect(amenitiesIn("Fælles toilet og bad - Køkken uden opvaskemaskine")).toEqual([]);
+  expect(amenitiesIn("Der er desværre ingen altan.")).toEqual([]);
+  // A negation belonging to an earlier clause must not eat the promise.
+  expect(amenitiesIn("Vi har ikke husdyr, men der er altan.")).toEqual(["balcony"]);
+  // A denial in one place does not erase a promise made in another.
+  expect(amenitiesIn("Køkken uden opvaskemaskine. Der er dog opvaskemaskine i fælleshuset.")).toEqual(["dishwasher"]);
 });
