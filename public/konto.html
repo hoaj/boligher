@@ -885,8 +885,8 @@ const T = {
     agentSavedOn: "Gemt {date}",
     agentNewCount: "{n} nye",
     agentSeeMatches: "Se matchende lejemål",
-    agentMailOff: "Slå daglig mail fra",
-    agentMailOn: "Slå daglig mail til",
+    agentMailOff: "Slå mail fra",
+    agentMailOn: "Slå mail til",
     confirmDeleteAgentTitle: "Slet den gemte søgning \"{name}\"?",
     confirmDeleteAgentBody: "Filtrene forsvinder fra listen på forsiden. Du får ikke flere mails om nye lejemål, der matcher. Lejemålene bliver stående.",
     confirmDeleteAgentButton: "Slet søgning",
@@ -1071,8 +1071,8 @@ const T = {
     agentSavedOn: "Saved {date}",
     agentNewCount: "{n} new",
     agentSeeMatches: "See matching listings",
-    agentMailOff: "Turn the daily mail off",
-    agentMailOn: "Turn the daily mail on",
+    agentMailOff: "Turn the mail off",
+    agentMailOn: "Turn the mail on",
     confirmDeleteAgentTitle: "Delete the saved search \"{name}\"?",
     confirmDeleteAgentBody: "The filters disappear from the list on the front page. You get no more mail about new listings that match. The listings themselves stay.",
     confirmDeleteAgentButton: "Delete search",
@@ -2093,8 +2093,8 @@ function agentItem(agent, user, reload) {
   // A saved search is useful without the mail — the flag says whether it also
   // writes, not whether the search is alive, so "På pause" would misname it.
   // Both states get a line, not just the off one: a row with nothing on it said
-  // "no news about this row", and the menu beside it reads "Slå daglig mail
-  // fra" — so the state the visitor is in was the one thing not written down.
+  // "no news about this row", and the menu beside it reads "Slå mail fra" —
+  // so the state the visitor is in was the one thing not written down.
   const mailing = agent.active && user.emailVerified;
   const pending = agent.active && !user.emailVerified;
   const foot = el("div", `item-foot${mailing ? " ok" : pending ? " warn" : ""}`);

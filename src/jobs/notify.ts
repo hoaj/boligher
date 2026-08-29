@@ -7,9 +7,11 @@ import { t, type Key, type Lang } from "../i18n";
 import { AREA_UNKNOWN, parseFilters, queryListings, type Filters } from "../web/query";
 
 /**
- * The nightly mail step: agent digests. Runs inside ingest (between extraction
- * and the usage reading, in its own try/catch — mail being down must never
- * fail a run that already stored posts) and standalone via `bun run notify`.
+ * The mail step: agent digests. Runs inside ingest on EVERY cycle (between
+ * extraction and the usage reading, in its own try/catch — mail being down must
+ * never fail a run that already stored posts) and standalone via `bun run
+ * notify`. Sixteen cycles a day, so a matching opslag is mailed within the hour
+ * of being scraped; agent_notified is what keeps that from repeating itself.
  */
 
 /** How many listings a digest prints; the rest collapse to one "…og N mere" link. */
@@ -18,7 +20,7 @@ const DIGEST_ROWS = 20;
 /**
  * SQL-side window per agent. Generous because the diff happens in the query —
  * agent_notified is excluded before LIMIT applies — so this is a safety lid on
- * a first night against a huge corpus, not the dedup mechanism.
+ * a first run against a huge corpus, not the dedup mechanism.
  */
 const DIGEST_LIMIT = 200;
 
@@ -384,7 +386,7 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
 
 async function runDigests(): Promise<{ sent: number; failed: number }> {
   // Unverified users are simply skipped, not errors: an agent created before
-  // the mail was confirmed starts sending the night the confirmation lands.
+  // the mail was confirmed starts sending the cycle after the confirmation lands.
   const agents = await sql<AgentRow[]>`
     SELECT a.id, a.name, a.query, a.unsubscribe_token, u.email, u.lang
     FROM agents a
@@ -415,8 +417,8 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
       await sendDigest(agent, filters, listings as DigestListing[]);
 
       // Only after a successful send, and every returned id — the mail's row
-      // cap is presentation only. A send failure tonight means a retry
-      // tomorrow, never a listing silently marked as seen.
+      // cap is presentation only. A send failure now means a retry on the next
+      // cycle, never a listing silently marked as seen.
       const groups = (listings as DigestListing[]).map((l) => ({ grp: l.id }));
       // The array goes to ::jsonb RAW — Bun encodes it, and JSON.stringify
       // would double-encode it into a jsonb string. See src/store.ts.
@@ -429,7 +431,7 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
       sent += 1;
     } catch (error) {
       // One broken agent (or one bouncing address) must not cost the rest
-      // their night's mail.
+      // their mail.
       failed += 1;
       console.error(`[notify] agent ${agent.id}: ${describe(error)}`);
     }

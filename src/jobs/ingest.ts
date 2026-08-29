@@ -330,15 +330,39 @@ async function main(runStarted: Date): Promise<void> {
     console.error(`[usage] ${describe(error)}`);
   }
 
-  // Housekeeping that belongs to the day, not to the cycle. The cron fires
-  // sixteen times a day and exactly one of those slots is hour 07 UTC, so mail
-  // and the photo prune keep their once-a-day rhythm. The cost reading used to
-  // sit here too and now runs every cycle, above.
+  // Agent digests, on EVERY cycle and right after extraction: a gemt søgning
+  // with mail slået til promises to say so when a matching opslag turns up, and
+  // the cycle that scraped and extracted it is the first moment we know. At
+  // sixteen cycles a day a match is mailed within the hour instead of waiting
+  // for the next morning.
   //
-  // Ungated, digests would not duplicate content (agent_notified is keyed per
-  // listing) but a broad agent would get sixteen dribbles instead of one
-  // morning mail. Drop below hourly and this test needs the minute too: `*/30`
-  // hits both 07:00 and 07:30 and would mail twice.
+  // What makes it safe to run this often is that the dedup is per LISTING, not
+  // per day: queryListings(excludeNotifiedFor) drops everything already in
+  // agent_notified, and a new agent is seeded with the whole current corpus at
+  // creation (seedNotified() in web/server.ts), so a cycle with nothing new for
+  // an agent sends that agent nothing at all. What it costs is that a broad
+  // søgning can now get several mails in a day where it used to get one — that
+  // is what "med det samme" means, and every mail carries the unsubscribe link.
+  //
+  // Isolated like the usage block above: Resend being down is not a reason to
+  // fail an ingest that already stored posts.
+  try {
+    const notify = await runNotify();
+    console.log(
+      `[notify] ${notify.digests} digests` + (notify.failed ? `, ${notify.failed} failed` : ""),
+    );
+  } catch (error) {
+    console.error(`[notify] ${describe(error)}`);
+  }
+
+  // Housekeeping that belongs to the day, not to the cycle. The cron fires
+  // sixteen times a day and exactly one of those slots is hour 07 UTC, so the
+  // photo prune keeps its once-a-day rhythm. The cost reading used to sit here
+  // too and now runs every cycle, above; so do the agent digests, which moved
+  // out of the gate when the mail became immediate.
+  //
+  // Drop below hourly and this test needs the minute too: `*/30` hits both
+  // 07:00 and 07:30 and would prune twice.
   //
   // Logged on every cycle, open or shut: a cron that no longer contains
   // DAILY_JOBS_UTC_HOUR fails by doing nothing at all, and one line naming the
@@ -348,19 +372,6 @@ async function main(runStarted: Date): Promise<void> {
   const dailyJobs = hour === DAILY_JOBS_UTC_HOUR;
   console.log(`[daily] ${dailyJobs ? "running" : "skipped"} — hour ${hour} UTC, gate at ${DAILY_JOBS_UTC_HOUR}`);
   if (dailyJobs) {
-    // Agent digests, right after extraction so the night's new listings go out
-    // while they are hours old. Isolated like the usage block above: Resend
-    // being down is not a reason to fail an ingest that already stored posts.
-    try {
-      const notify = await runNotify();
-      console.log(
-        `[notify] ${notify.digests} digests` +
-          (notify.failed ? `, ${notify.failed} failed` : ""),
-      );
-    } catch (error) {
-      console.error(`[notify] ${describe(error)}`);
-    }
-
     // Retention: drop photos of listings the default view no longer shows.
     // Isolated like usage: a failed cleanup is not a reason to fail an ingest
     // that already stored posts.

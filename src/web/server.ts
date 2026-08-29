@@ -619,7 +619,7 @@ function canonicalAgentQuery(
   // konto chips and the match link all read the same spelling.
   const filters = parseFilters(new URL(`http://x/?${submitted}`));
   const query = serializeFilters(filters);
-  // No criteria means every new opslag, every night. The page keeps its
+  // No criteria means every new opslag, every cycle. The page keeps its
   // trigger dead until a filter is up; this is the same rule where it cannot
   // be skipped. Canonical, so a query of nothing but view preferences lands
   // here too.

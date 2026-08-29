@@ -325,10 +325,27 @@ prints that number may only clear the one tick it was counted for.
 
 **Agents store the wire-format query string.** `agents.query` is the canonical
 `/api/listings` querystring, produced by parse → `serializeFilters()` at
-creation and re-parsed with `parseFilters()` every night by the digest job.
+creation and re-parsed with `parseFilters()` on every cycle by the digest job.
 Renaming or re-keying a filter parameter silently changes what every stored
 agent matches; keep `serializeFilters` the exact inverse of `parseFilters` for
 the matching fields.
+
+**The digest runs on EVERY ingest cycle, not once a night.** Moved out of the
+`dailyJobs` gate on request 2026-08-29: a gemt søgning with mail on promises to
+say so when a matching opslag turns up, and the cycle that scraped it is the
+first moment we know. Sixteen cycles a day means the mail lands within the hour.
+What makes that safe is that the dedup is per LISTING and not per day —
+`agent_notified` is checked inside the SQL (`excludeNotifiedFor`) and a new agent
+is seeded with the whole current corpus by `seedNotified()` at creation, so a
+cycle with nothing new for an agent sends that agent nothing. The photo prune
+still sits behind `DAILY_JOBS_UTC_HOUR`; only the mail moved. What it costs is
+that a broad søgning can now get several mails a day where it used to get one —
+that is the point, and no cap was added. If one is ever wanted, it belongs in
+`runDigests()` as a floor on `agents.last_run_at`, which the job already writes
+on every path. Five strings promised the old cadence and moved with it:
+`digestWhy` and `unsubOnLead` in `src/i18n.ts`, `saveMailNote` in
+`public/index.html`, `agentMailOn`/`agentMailOff` in `public/konto.html`, and
+`agentDd` in `public/privatliv.html` — both halves of each.
 
 **A kommune is stored as ONE `kommune=` value and expanded at query time.**
 `kommuneFor()` in `src/derive.ts` is the one map; `listingWhere()` turns
