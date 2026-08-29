@@ -20,8 +20,8 @@
     .rail { display: flex; gap: 7px; padding: 10px 14px; overflow: hidden; }
     .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; font-size: 13px; white-space: nowrap; }
     .pill.set { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
-    .strip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 5px 0 11px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 13px; font-weight: 600; white-space: nowrap; }
-    .strip-x { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: #ffffff; }
+    .preset { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 5px 0 11px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .preset-x { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: #ffffff; }
     .listhead { display: flex; align-items: center; gap: 10px; padding: 4px 14px 10px; font-size: 13px; color: #666b64; }
     .card { margin: 0 14px 10px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; overflow: hidden; }
     .photo { height: 108px; background: #e4e6e2; }
@@ -39,8 +39,9 @@
     .shead { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid #e4e6e2; }
     .shead h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
     .sx { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 999px; background: #f5f5f2; }
+    .back { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 7px 0 3px; border-radius: 999px; color: #2e6b4f; font-size: 14px; font-weight: 600; }
     .sbody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 16px 14px 4px; }
-    .sfoot { flex: none; padding: 12px 14px 18px; border-top: 1px solid #e4e6e2; }
+    .sfoot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px 18px; border-top: 1px solid #e4e6e2; }
     .lab { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
     .hint { margin: 5px 0 0; font-size: 12px; line-height: 1.45; color: #70746e; }
     .box { display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb; }
@@ -48,13 +49,25 @@
     .field { width: 100%; padding: 10px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; font-weight: 600; }
     .check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; margin: 0 -10px; border-radius: 8px; background: #eaf0eb; color: #2e6b4f; font-size: 14px; font-weight: 600; }
     .tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #2e6b4f; border-radius: 6px; background: #2e6b4f; color: #ffffff; }
-    .allrow { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 0 10px; margin: 0 -10px; border: 0; border-radius: 8px; background: none; font: inherit; text-align: left; }
-    .allcount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
-    .go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; }
-    .link { border: 0; background: none; padding: 0; color: #2e6b4f; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .go { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; }
+    .quiet { flex: none; min-height: 44px; display: inline-flex; align-items: center; color: #2e6b4f; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .link { color: #2e6b4f; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .pickrow { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
+    .pickrow .dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; }
+    .pickrow.on { background: #eaf0eb; color: #2e6b4f; }
+    .pickrow.on .dot { border-color: #2e6b4f; background: #2e6b4f; }
+    .pickrow.on .dot i { display: block; width: 10px; height: 10px; border-radius: 999px; background: #ffffff; }
+    .pickrow .dot i { display: none; }
+    .pl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .pn { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+    .pn svg { flex: none; width: 14px; height: 14px; }
+    .crits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .crit { padding: 0 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
+    .pickrow.on .crit { background: #ffffff; }
+    .open { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; color: #878d85; }
   </style>
 </helmet>
-<div style="width: 940px; height: 924px; padding: 40px 40px 0; background: #f5f5f2; display: flex; gap: 40px;">
+<div style="width: 1290px; height: 924px; padding: 40px 40px 0; background: #f5f5f2; display: flex; gap: 40px;">
 
   <div class="phone">
     <div class="head">
@@ -62,10 +75,10 @@
       <span class="burger"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg></span>
     </div>
     <div class="rail">
-      <span class="strip">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+      <span class="preset">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg>
         <span>V&#230;relse i N&#248;rrebro</span>
-        <span class="strip-x"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
+        <span class="preset-x"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
       </span>
       <span class="pill set">V&#230;relse</span>
       <span class="pill set">N&#248;rrebro</span>
@@ -79,10 +92,54 @@
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
         <span style="font-size: 16px;">S&#248;g</span>
       </span>
-      <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">2</span></span>
+      <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">3</span></span>
       <span class="circle on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
     </div>
-    <span class="cap">Gemt s&#248;gning p&#229; sk&#230;rmen: pillen forrest, klokken t&#230;ndt</span>
+    <span class="cap">Bogm&#230;rket forrest i pillerne, klokken t&#230;ndt i bj&#230;lken</span>
+  </div>
+
+  <div class="phone">
+    <div class="head">
+      <span class="wm"><i>bo</i>lig<i>her</i></span>
+      <span class="burger"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg></span>
+    </div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grip"></div>
+      <div class="shead">
+        <span class="back"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg><span>Filtre</span></span>
+        <span style="flex: none; display: inline-flex; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg></span>
+        <h2>Gemt s&#248;gning</h2>
+        <span class="sx"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
+      </div>
+      <div style="flex: 1 1 auto; min-height: 0; padding: 10px 10px;">
+        <p style="margin: 0 0 8px; padding: 0 10px; font-size: 13px; line-height: 1.45; color: #666b64;">V&#230;lg &#233;n. Den skriver alle fluebenene nedenunder.</p>
+        <div class="pickrow"><span class="dot"><i></i></span><span class="pl"><span class="pn">Ingen</span></span></div>
+        <div class="pickrow on">
+          <span class="dot"><i></i></span>
+          <span class="pl">
+            <span class="pn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg>V&#230;relse i N&#248;rrebro</span>
+            <span class="crits"><span class="crit">6-12 mdr.</span><span class="crit">maks. 8.000 kr.</span></span>
+          </span>
+          <span class="open"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+        </div>
+        <div class="pickrow">
+          <span class="dot"><i></i></span>
+          <span class="pl">
+            <span class="pn">Til Sofie</span>
+            <span class="crits"><span class="crit">lejlighed</span><span class="crit">Amager Vest</span><span class="crit">2 v&#230;relser</span></span>
+          </span>
+          <span class="open"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+        </div>
+        <div class="pickrow">
+          <span class="dot"><i></i></span>
+          <span class="pl"><span class="pn">Kollektiv/kollegie i hele byen</span></span>
+          <span class="open"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
+        </div>
+      </div>
+      <div class="sfoot"><span class="quiet">Nulstil</span><span class="go">Vis 48 lejem&#229;l</span></div>
+    </div>
+    <span class="cap">Filtre &#8594; Gemt s&#248;gning: hent en frem</span>
   </div>
 
   <div class="phone">
@@ -124,13 +181,9 @@
           </label>
           <p class="hint">Vi henter nye opslag hver time. Du kan sl&#229; mailen fra igen p&#229; klokken.</p>
         </div>
-        <div style="padding-top: 4px; border-top: 1px solid #e4e6e2;">
-          <span class="allrow">
-            <span style="flex: none; display: inline-flex; color: #666b64;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg></span>
-            <span style="flex: 1 1 auto; font-size: 15px;">Dine gemte s&#248;gninger</span>
-            <span class="allcount">3</span>
-            <span style="flex: none; display: inline-flex; color: #70746e;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span>
-          </span>
+        <div style="display: flex; align-items: flex-start; gap: 8px; padding-top: 12px; border-top: 1px solid #e4e6e2; font-size: 12px; line-height: 1.45; color: #70746e;">
+          <span style="flex: none; display: inline-flex; margin-top: 2px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg></span>
+          <span>Den l&#230;gger sig under <b style="color: #1c1e1c; font-weight: 600;">Filtre &#8594; Gemt s&#248;gning</b>.</span>
         </div>
       </div>
       <div class="sfoot">
@@ -140,7 +193,7 @@
         </span>
       </div>
     </div>
-    <span class="cap">Bundark, samme flade som Filtre-menuen</span>
+    <span class="cap">Klokken: gem den, du st&#229;r i</span>
   </div>
 
 </div>

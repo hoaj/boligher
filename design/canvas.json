@@ -868,7 +868,7 @@
     },
     {
       "file": "Klokke-bar.dc.html",
-      "title": "Klokken · Én knap, fire tilstande",
+      "title": "Klokken · To døre, delt efter udsagnsord",
       "page": "page-klokke",
       "x": 1280,
       "y": 0,
@@ -879,7 +879,7 @@
       "file": "Klokke-gem.dc.html",
       "title": "Klokken · Gem søgningen",
       "page": "page-klokke",
-      "x": 0,
+      "x": 1280,
       "y": 1040,
       "w": 640,
       "h": 724
@@ -888,16 +888,16 @@
       "file": "Klokke-gemt.dc.html",
       "title": "Klokken · Én gemt søgning",
       "page": "page-klokke",
-      "x": 760,
+      "x": 2720,
       "y": 1040,
       "w": 640,
       "h": 724
     },
     {
       "file": "Klokke-liste.dc.html",
-      "title": "Klokken · Listen, et niveau under",
+      "title": "Klokken · Vælg en gemt søgning",
       "page": "page-klokke",
-      "x": 1520,
+      "x": 2000,
       "y": 1040,
       "w": 640,
       "h": 724
@@ -906,19 +906,28 @@
       "file": "Klokke-mobil.dc.html",
       "title": "Klokken · Telefon",
       "page": "page-klokke",
-      "x": 2280,
-      "y": 1040,
-      "w": 940,
+      "x": 0,
+      "y": 2040,
+      "w": 1290,
       "h": 924
     },
     {
       "file": "Klokke-flow.dc.html",
-      "title": "Klokken · Én modal, tre visninger",
+      "title": "Klokken · De to veje",
+      "page": "page-klokke",
+      "x": 1410,
+      "y": 2040,
+      "w": 1160,
+      "h": 880
+    },
+    {
+      "file": "Klokke-filtre.dc.html",
+      "title": "Klokken · En gemt søgning er et filter",
       "page": "page-klokke",
       "x": 0,
-      "y": 2104,
+      "y": 1040,
       "w": 1160,
-      "h": 760
+      "h": 860
     }
   ],
   "annotations": [
@@ -1230,17 +1239,17 @@
       "id": "klokke-nyt",
       "page": "page-klokke",
       "x": 0,
-      "y": -300,
+      "y": -320,
       "w": 1160,
-      "text": "OPGAVEN\nFolk kan ikke se forskel på tre ting: hvad er mine aktuelle filtre, ser jeg på en gemt søgning, og får jeg mail om den. Fire kontroller i bjælken, og to af dem handler om gemte søgninger.\n\nFORSLAGET\nBogmærket forsvinder. Klokken er den ene knap om gemte søgninger, og den åbner en modal i stedet for at handle i stilhed: her er søgningen, her er navnet, her er mailen — gem. At gemme en søgning ER at slå mailen til, og det står som et flueben man kan tage af, ikke som en skjult sideeffekt."
+      "text": "OPGAVEN\nFolk kan ikke se forskel på tre ting: hvad er mine aktuelle filtre, ser jeg på en gemt søgning, og får jeg mail om den. Fire kontroller i bjælken, og to af dem handler om gemte søgninger — bogmærket, som åbner en modal med listen i kroppen og \"gem den her\" i foden, og klokken ved siden af, som gemmer i stilhed uden at vise hvad.\n\nFORSLAGET: DELT EFTER UDSAGNSORD\nEn gemt søgning ER et filter, så den flytter derhen hvor filtrene bor: øverste linje i Filtre-menuen, med sin egen værdi og sin egen nulstilling. Bogmærket henter. Klokken bliver den ene knap i bjælken og gemmer den søgning man står i — den åbner en modal, viser hvad der gemmes, og gemmer først når man siger ja."
     },
     {
       "id": "klokke-beslutninger",
       "page": "page-klokke",
       "x": 1280,
-      "y": -300,
+      "y": -320,
       "w": 1160,
-      "text": "FIRE BESLUTNINGER\n1. Klokken har intet tal. Antallet af gemte søgninger er ikke en tilstand ved den søgning, man står i — det tal står inde i modalen, hvor listen er.\n2. \"Gemt, mail fra\" får sit eget udseende (grøn kant, ingen fyld). I dag ser den ud præcis som \"ikke gemt\", og de to er ikke det samme.\n3. En anvendt gemt søgning står forrest i pillerækken med sit navn og sin klokke. Det er svaret på \"ser jeg på en gemt søgning\".\n4. Rækkens ⋯-menu forsvinder. Omdøb, ret filtrene og slet flytter ind i søgningens egen visning, som pilen åbner."
+      "text": "FEM BESLUTNINGER\n1. Bogmærket er det aktive filters prefiks. Overalt hvor en lagt preset nævnes — chippen i menuen, pillen i rækken — står bogmærket foran navnet. Aldrig en klokke: mail er ikke et filter.\n2. Presetten er en radio, ikke et flueben. Hver gemt søgning ER hele forespørgslen, så to ad gangen giver ingen mening. Derfor står linjen også over en 1px-regel, adskilt fra de grupper den skriver.\n3. Den tæller ikke med i filterbadget og står ikke i den tomme sides \"uden dette filter: N\". En preset snævrer ikke selv ind — den skriver de akser, der gør.\n4. Klokken er igen en kontakt med to stillinger. \"Gemt, mail fra\" og \"ikke gemt\" behøver ikke se forskellige ud, når det er bogmærket, der svarer på om noget er gemt.\n5. Rækkens ⋯-menu forsvinder. Omdøb, ret filtrene og slet flytter ind i søgningens egen visning, som pilen i listen åbner."
     }
   ],
   "launch": {

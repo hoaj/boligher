@@ -11,21 +11,25 @@
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
     a { color: #2e6b4f; } a:hover { color: #24543e; }
-    .crit { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
-    .row { position: relative; display: flex; align-items: flex-start; gap: 4px; padding: 9px 6px 11px 14px; border-top: 1px solid #e4e6e2; }
-    .row:first-child { border-top: 0; }
-    .row.here { background: #eaf0eb; border-radius: 8px; }
-    .row.here .crit { background: #ffffff; }
-    .row.here::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 999px; background: #2e6b4f; }
-    .pick { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-    .name { font-size: 15px; font-weight: 600; color: #1c1e1c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .row.here .name { color: #2e6b4f; }
-    .crits { display: flex; flex-wrap: wrap; gap: 4px; }
-    .iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: none; color: #666b64; cursor: pointer; }
-    .iconbtn.on { background: #eaf0eb; color: #2e6b4f; }
-    .row.here .iconbtn.on { background: #ffffff; }
     .back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 4px; border: 0; border-radius: 999px; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .back:hover { background: #eaf0eb; }
+    /* The radio row: the tick row's own frame, with a circle where the box is —
+       one gemt søgning at a time, because each one IS the whole query. */
+    .pickrow { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
+    .pickrow .dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; }
+    .pickrow .dot i { display: none; width: 10px; height: 10px; border-radius: 999px; background: #ffffff; }
+    .pickrow.on { background: #eaf0eb; color: #2e6b4f; }
+    .pickrow.on .dot { border-color: #2e6b4f; background: #2e6b4f; }
+    .pickrow.on .dot i { display: block; }
+    .pickrow .lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .nm { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+    .pickrow.on .nm { color: #2e6b4f; }
+    .nm svg { flex: none; width: 14px; height: 14px; }
+    .crits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .crit { padding: 0 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
+    .pickrow.on .crit { background: #ffffff; }
+    .open { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: none; color: #878d85; cursor: pointer; }
+    .open:hover { background: #ffffff; color: #2e6b4f; }
   </style>
 </helmet>
 <div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
@@ -35,45 +39,65 @@
     <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
       <button class="back">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg>
-        <span>Denne s&#248;gning</span>
+        <span>Filtre</span>
       </button>
-      <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Gemte s&#248;gninger</h2>
+      <span style="flex: none; display: inline-flex; color: #2e6b4f;">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg>
+      </span>
+      <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Gemt s&#248;gning</h2>
       <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer;">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
       </button>
     </div>
 
-    <p style="flex: none; margin: 0; padding: 12px 20px 6px; font-size: 13px; line-height: 1.45; color: #666b64;">Tryk p&#229; en s&#248;gning for at l&#230;gge den p&#229; siden. Klokken sl&#229;r mailen til og fra; pilen &#229;bner navn, filtre og sletning.</p>
+    <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 14px;">
 
-    <ul style="flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 8px; list-style: none;">
-      <li class="row here">
-        <span class="pick">
-          <span class="name">V&#230;relse i N&#248;rrebro</span>
+      <p style="margin: 0 0 8px; padding: 0 10px; font-size: 13px; line-height: 1.45; color: #666b64;">V&#230;lg &#233;n. Den skriver alle fluebenene nedenunder, s&#229; to ad gangen giver ingen mening.</p>
+
+      <label class="pickrow">
+        <span class="dot"><i></i></span>
+        <span class="lbl"><span class="nm">Ingen</span></span>
+      </label>
+
+      <label class="pickrow on">
+        <span class="dot"><i></i></span>
+        <span class="lbl">
+          <span class="nm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg>
+            V&#230;relse i N&#248;rrebro
+          </span>
           <span class="crits"><span class="crit">6-12 mdr.</span><span class="crit">maks. 8.000 kr.</span><span class="crit">M&#248;bleret</span></span>
         </span>
-        <button class="iconbtn on" title="Mail til"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
-        <button class="iconbtn" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-      </li>
-      <li class="row">
-        <span class="pick">
-          <span class="name">Til Sofie</span>
+        <button class="open" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+      </label>
+
+      <label class="pickrow">
+        <span class="dot"><i></i></span>
+        <span class="lbl">
+          <span class="nm">Til Sofie</span>
           <span class="crits"><span class="crit">lejlighed</span><span class="crit">Amager Vest</span><span class="crit">2 v&#230;relser</span><span class="crit">maks. 12.000 kr.</span></span>
         </span>
-        <button class="iconbtn" title="Ingen mail"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></button>
-        <button class="iconbtn" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-      </li>
-      <li class="row">
-        <span class="pick">
-          <span class="name">Kollektiv/kollegie i hele byen</span>
-        </span>
-        <button class="iconbtn on" title="Mail til"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
-        <button class="iconbtn" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-      </li>
-    </ul>
+        <button class="open" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+      </label>
 
-    <div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid #e4e6e2; font-size: 12px; color: #70746e;">
-      <span style="flex: none; display: inline-flex;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></span>
-      <span>Du kan have fem gemte s&#248;gninger. Du har tre.</span>
+      <label class="pickrow">
+        <span class="dot"><i></i></span>
+        <span class="lbl">
+          <span class="nm">Kollektiv/kollegie i hele byen</span>
+        </span>
+        <button class="open" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+      </label>
+
+      <div style="display: flex; align-items: flex-start; gap: 8px; margin: 12px 10px 0; padding-top: 12px; border-top: 1px solid #e4e6e2; font-size: 12px; line-height: 1.45; color: #70746e;">
+        <span style="flex: none; display: inline-flex; margin-top: 2px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></span>
+        <span>Ingen klokker i den her liste: mail er ikke et filter. Pilen &#229;bner en s&#248;gning, hvor navn, mail og sletning st&#229;r.</span>
+      </div>
+
+    </div>
+
+    <div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e4e6e2;">
+      <button style="flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;">Nulstil</button>
+      <button style="flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">Vis 48 lejem&#229;l</button>
     </div>
 
   </div>
