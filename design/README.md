@@ -235,8 +235,17 @@ Four things hold it up, and none of them is new vocabulary:
   the three clusters measure 558px on the board, so the row would fit from about
   630px with the track gone — but 32px rows are not a thumb's control.
 
-Everything below the header is untouched — the bar, the count, the sorting and
-the grid stand as they stand.
+One thing below the header does move: **the order sits at the right end of its
+row at every width.** On desktop it already does — `seatSortGroup()` puts it in
+the bar, where `.filterbar .sort-group { margin-left: auto }` holds the right
+edge — but below 861px it stays in `.listhead`, where `.summary`'s
+`flex-basis: 100%` drops it onto a line of its own at the left. The proposal
+drops that basis and spells the same `margin-left: auto` for `.listhead`, so
+one rule covers both seats. Measured at 390px the count is 198px and the order
+88px, so they share one line with 62px to spare; `flex-wrap: wrap` stays, so
+under ~332px they still split — and the order then holds the right end of its
+own line. `Forside-mobil`'s leftmost phone is today's two-line, left-aligned
+version, for comparison. Nothing else below the header changes.
 
 ## Editing
 
