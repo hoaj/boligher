@@ -1138,8 +1138,7 @@ that cost an hour each to rediscover:
   it, nearly always "facebook". A manual listing never gets the fallback and
   never needs it: the server refuses one with neither mail nor telefon. The
   facts table keeps its "Kontakt" row and prints both values joined — the way
-  møblering and CPR each have a chip AND a row — and it is the one place a
-  scraped contact still sits under "Læst af AI · tjek altid mod opslaget".
+  møblering and CPR each have a chip AND a row.
 - **Photos never pass the spam check, and nothing else looks at them either.**
   The moderation LLM sees title and text only, at create and at photo replace
   alike — an approved listing can swap in any image without re-review.

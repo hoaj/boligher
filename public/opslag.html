@@ -465,7 +465,6 @@
 
   section { margin: 0; }
   h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
-  h2 .count { margin-left: 6px; font-weight: 400; color: var(--faint); }
 
   .post {
     margin: 0; padding: 16px 18px;
@@ -486,8 +485,8 @@
 
   .provenance { font-size: 13px; line-height: 1.6; color: var(--muted); }
 
-  /* The lowest-weight control on the page — it sits under the outward door,
-     where a reader who just found the lejemål gone is looking — but quiet is
+  /* The lowest-weight control on the page — it sits under the opslag itself,
+     where a reader who has just read what is wrong is looking — but quiet is
      not the same as small: the summary is a 44px target with the shared focus
      ring, and <details> brings the open/close state, the keyboard and the aria
      for free. */
@@ -866,8 +865,6 @@ const T = {
     sectionDescription: "Beskrivelsen",
     postNoText: "Opslaget har ingen tekst.",
     sectionDetails: "Detaljer",
-    sectionAiRead: "Læst af AI",
-    sectionAiCheck: " · tjek altid mod opslaget",
     provCreatedBy: "Oprettet af {author}",
     provPostedBy: "Opslået af {author}",
     /* Facebooks egen streng på et anonymt opslag — den skal ikke stå på engelsk
@@ -1043,8 +1040,6 @@ const T = {
     sectionDescription: "Description",
     postNoText: "The post has no text.",
     sectionDetails: "Details",
-    sectionAiRead: "Read by AI",
-    sectionAiCheck: " · always check against the post",
     provCreatedBy: "Created by {author}",
     provPostedBy: "Posted by {author}",
     authorAnonymous: "an anonymous participant",
@@ -1935,31 +1930,26 @@ function render(l) {
     }
   }
   main.append(cta);
-  // Directly under the way out, because that is where the reader who just found
-  // the lejemål gone is looking — not at the foot of the page.
-  main.append(reportBox(l.id));
 
   const manual = l.source === "manual";
   const postSection = el("section");
   postSection.append(el("h2", null, t(manual ? "sectionDescription" : "sectionPost")));
   postSection.append(postBody(l.text || l.excerpt || t("postNoText")));
   main.append(postSection);
+  // Under the opslag, not under the button: what the reader compares a wrong
+  // figure against is the text, and this is where they are once they have read
+  // it. Between the two it also cut the way from the key figures to the one
+  // outward door.
+  main.append(reportBox(l.id));
 
-  const aiSection = el("section");
-  if (l.source === "manual") {
-    // The landlord's own form values, each one in an editable field they walked
-    // past before Udgiv — even where the paste button on /opret filled them in
-    // from an ad text first. That is a person's statement, not a machine reading
-    // nobody approved, so neither the AI label nor its "tjek mod opslaget"
-    // caveat applies.
-    aiSection.append(el("h2", null, t("sectionDetails")));
-  } else {
-    const h2 = el("h2", null, t("sectionAiRead"));
-    h2.append(el("span", "count", t("sectionAiCheck")));
-    aiSection.append(h2);
-  }
-  aiSection.append(aiFacts(l, d));
-  main.append(aiSection);
+  // One heading over the table whatever the source. It used to read "Læst af AI
+  // · tjek altid mod opslaget" over a scraped opslag — a caveat the provenance
+  // paragraph at the foot of the page already makes in full, so the page stood
+  // behind the same reservation twice.
+  const details = el("section");
+  details.append(el("h2", null, t("sectionDetails")));
+  details.append(aiFacts(l, d));
+  main.append(details);
 
   // Who and when moved up under the title, so what is left here is the source
   // itself — and how many times the same home has been put in front of a group.
