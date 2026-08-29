@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    p { margin: 0; }
+    .lede { max-width: 780px; font-size: 15px; color: #666b64; }
+    .panel { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+
+    /* The toolbar, drawn from .filterbar / .fb-* in public/index.html. */
+    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; }
+    .fb-search { flex: 0 0 320px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #70746e; }
+    .fb-search svg { flex: none; }
+    .circle { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .circle.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #f5f5f2; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; }
+    .after .badge { border-color: #ffffff; }
+    .say { font-size: 13px; color: #70746e; }
+    .sum { padding: 10px 16px; border-top: 1px solid #e4e6e2; font-size: 13px; color: #70746e; }
+    .sum b { color: #1c1e1c; font-weight: 600; }
+
+    .cols { display: flex; gap: 12px; }
+    .state { flex: 1 1 0; padding: 14px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .state .circle { margin-bottom: 10px; }
+    .state h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+    .state p { font-size: 13px; color: #666b64; }
+    .press { display: block; margin-top: 9px; padding-top: 9px; border-top: 1px solid #e4e6e2; font-size: 13px; font-weight: 600; color: #2e6b4f; }
+
+    .notes { display: flex; gap: 12px; }
+    .note { flex: 1 1 0; padding: 12px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-left: 3px solid #2e6b4f; border-radius: 0 10px 10px 0; font-size: 13px; color: #666b64; }
+    .note b { display: block; margin-bottom: 3px; color: #1c1e1c; font-weight: 600; }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 900px; padding: 40px; background: #f5f5f2; display: flex; flex-direction: column; gap: 26px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Klokken i v&#230;rkt&#248;jslinjen</h1>
+    <p class="lede">&#201;t tryk p&#229; det, der st&#229;r p&#229; sk&#230;rmen. Klokken svarer p&#229; &#233;t sp&#248;rgsm&#229;l &#8212; f&#229;r jeg mail om den her s&#248;gning? &#8212; og gemmer s&#248;gningen f&#248;rst, hvis den ikke allerede er gemt. Samme kald som &#8220;Gem denne s&#248;gning&#8221; nede i modalen, uden de to tryk undervejs.</p>
+  </div>
+
+  <div>
+    <h2>Linjen &#8212; f&#248;r og efter</h2>
+    <div class="panel" style="overflow: hidden;">
+      <div class="bar">
+        <span class="fb-search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <span style="font-size: 16px;">fx N&#248;rrebro, 2200, v&#230;relse</span>
+        </span>
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">2</span></span>
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg><span class="badge">3</span></span>
+        <span class="say" style="margin-left: 14px;">i dag &#8212; s&#248;g, filtre, gemte s&#248;gninger</span>
+      </div>
+      <div class="bar after" style="background: #ffffff; border-bottom: 0;">
+        <span class="fb-search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <span style="font-size: 16px;">fx N&#248;rrebro, 2200, v&#230;relse</span>
+        </span>
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">2</span></span>
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg><span class="badge">4</span></span>
+        <span class="circle on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+        <span class="say" style="margin-left: 14px; color: #2e6b4f; font-weight: 600;">efter ét tryk &#8212; gemt, og mailen er sl&#229;et til</span>
+      </div>
+      <div class="sum"><b>Gemt.</b> Du f&#229;r mail, s&#229; snart der kommer nye lejem&#229;l, der passer.</div>
+    </div>
+    <p class="say" style="margin-top: 8px;">Kvitteringen er linjen under bj&#230;lken &#8212; <b style="color:#1c1e1c;">#summary</b>, den samme aria-live-linje som &#8220;42 lejem&#229;l&#8221; og som en mislykket sletning allerede skriver i. Bogm&#230;rkets t&#230;ller g&#229;r fra 3 til 4 i samme tryk, s&#229; der er to tegn p&#229;, at noget blev gemt.</p>
+  </div>
+
+  <div>
+    <h2>Fem tilstande, &#233;t tryk</h2>
+    <div class="cols">
+      <div class="state">
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span>
+        <h3>Filtreret, ikke gemt</h3>
+        <p>Filtrene siger noget, og ingen gemt s&#248;gning staver dem.</p>
+        <span class="press">Gemmer &#43; sl&#229;r mail til</span>
+      </div>
+      <div class="state">
+        <span class="circle on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+        <h3>Gemt, mail til</h3>
+        <p>Filtrene staver en gemt s&#248;gning, og den mailer.</p>
+        <span class="press">Sl&#229;r mailen fra</span>
+      </div>
+      <div class="state">
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span>
+        <h3>Gemt, mail fra</h3>
+        <p>Samme udseende som &#8220;ikke gemt&#8221;, med vilje: begge betyder ingen mail om det her.</p>
+        <span class="press">Sl&#229;r mailen til</span>
+      </div>
+      <div class="state">
+        <span class="circle" style="color: #70746e; border-color: #e4e6e2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span>
+        <h3>Intet filtreret</h3>
+        <p>Der er ingen s&#248;gning at gemme &#8212; men det er ikke et afslag.</p>
+        <span class="press">&#197;bner Filtre-menuen</span>
+      </div>
+      <div class="state">
+        <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></span>
+        <h3>Logget ud</h3>
+        <p>Uforandret knap: at v&#230;re logget ud er en omvej, ikke et afslag.</p>
+        <span class="press">Login &#8594; gemmer ved hjemkomst</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><b>Bogm&#230;rket &#229;bner, klokken handler</b>To ikoner, to sp&#248;rgsm&#229;l: hvilke s&#248;gninger har jeg, og f&#229;r jeg mail om den her. Klokken har ingen menu og ingen modal imellem sig og handlingen.</div>
+    <div class="note"><b>Samme klokke som i r&#230;kken</b>#iconMailOn og #iconMailOff &#8212; de to skabeloner, r&#230;kkerne i modalen allerede tegner. Den, der har l&#230;rt klokken i r&#230;kken, kender den i bj&#230;lken.</div>
+    <div class="note"><b>Intet nyt endpoint</b>POST /api/agents med notify:true, og POST /api/agents/:id/toggle. Loftet p&#229; fem gemte s&#248;gninger og en udl&#248;bet session svarer de to kald allerede p&#229;.</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

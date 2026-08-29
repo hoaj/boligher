@@ -3365,6 +3365,26 @@
         </svg>
         <span class="fb-badge" id="savedBadge" hidden></span>
       </button>
+      <!-- The one question the bookmark beside it does not answer: får jeg mail
+           om det, der står på skærmen. It is a switch, and it saves the søgning
+           first when nothing has saved it yet — the same POST the modal's Gem
+           button makes, with the same two answers to its two refusals: nothing
+           filtered opens the Filtre-menu, and logged out is the login detour.
+           The shape and the label are written by syncBell(); the bell inlined
+           here is the unlit one, so the row is complete before the module runs.
+           No data-t-aria, deliberately, though every other label on this bar
+           has one: paintChrome() stamps that key on every view switch, and it
+           would put "Få mail" back over a bell that is lit. setLang() ends in
+           load(), which reaches syncBell the same way a filter change does.
+           #iconMailOn/#iconMailOff are the row's own two shapes, so the bell in
+           the bar and the bell in the row are one control learned once. -->
+      <button type="button" class="fb-circle" id="agentBell" aria-label="Få mail om denne søgning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/>
+          <path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/>
+        </svg>
+      </button>
     </div>
 
     <!-- The second row of the same bar, and only while a saved søgning is open
@@ -4022,6 +4042,13 @@ const T = {
     ok: "OK",
     savedMailOn: "Mail med det samme",
     savedMailOff: "Ingen mail",
+    /* Værktøjslinjens klokke. Navnet er handlingen, ikke tilstanden: det er alt,
+       hvad en knap uden tekst har at sige med. */
+    bellGetMail: "Få mail om denne søgning",
+    bellStopMail: "Stop mail om denne søgning",
+    bellSaved: "Søgningen er gemt. Du får mail, så snart nye lejemål matcher.",
+    bellSavedPending: "Søgningen er gemt. Mailen sender, når din adresse er bekræftet.",
+    bellSavedPaused: "Søgningen er gemt. Mailen er på pause lige nu.",
     deleteSearchNamed: "Slet søgningen {name}",
     confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene selv bliver stående.",
     deleteSearchFailed: "vi kunne ikke slette den gemte søgning, prøv igen",
@@ -4404,6 +4431,11 @@ const T = {
     ok: "OK",
     savedMailOn: "Mail right away",
     savedMailOff: "No email",
+    bellGetMail: "Get mail about this search",
+    bellStopMail: "Stop mail about this search",
+    bellSaved: "The search is saved. You get a mail as soon as new listings match.",
+    bellSavedPending: "The search is saved. The mail sends once your address is confirmed.",
+    bellSavedPaused: "The search is saved. Mail is paused right now.",
     deleteSearchNamed: "Delete the search {name}",
     confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves stay.",
     deleteSearchFailed: "we could not delete the saved search, try again",
@@ -5883,6 +5915,12 @@ function syncFilterBadge() {
    søgninger as a #sheet, wired further down, so the modal is the same surface —
    and the same scrim, inert and Escape — as every filter group. */
 const agentSaveEl = $("#agentSave");
+/* The bookmark opens the list; the bell answers one question — får jeg mail om
+   det, der står på skærmen — and saves the søgning first when nothing has. It
+   is a switch, so a søgning saved with the mail off and one nobody has saved
+   draw the same unlit bell: both mean no mail about this, and one press fixes
+   either. See syncBell() and pressBell(). */
+const agentBellEl = $("#agentBell");
 
 /* ---------- text ---------- */
 
@@ -8734,8 +8772,29 @@ function matchedSavedSearch() {
   return savedSearches.find((agent) => sameQuery(agent.query, now)) ?? null;
 }
 
+/**
+ * The bar's bell says one thing: does mail go out for what is on screen. Not
+ * saved at all and saved with the mail off are the same answer — no — and they
+ * deliberately draw the same unlit bell, because one press is what changes
+ * either of them. The label names the ACTION rather than the state, the way a
+ * play/pause button does: it is what the press will do, and it is the only
+ * wording an icon-only control has.
+ */
+function syncBell() {
+  const on = Boolean(matchedSavedSearch()?.active);
+  agentBellEl.toggleAttribute("data-on", on);
+  agentBellEl.replaceChildren(savedIcon(on ? "#iconMailOn" : "#iconMailOff"));
+  const label = t(on ? "bellStopMail" : "bellGetMail");
+  agentBellEl.setAttribute("aria-label", label);
+  agentBellEl.title = label;
+}
+
 /** The row the filters currently spell out, marked so the list says which. */
 function syncSavedSelect() {
+  // The bell reads the same match, so it settles here rather than in a listener
+  // of its own that could miss a path: this runs on every filter change through
+  // renderChips, and on every list change through renderSavedSearches.
+  syncBell();
   const match = matchedSavedSearch();
   savedSearches.forEach((agent, i) => {
     const pick = savedListEl.children[i]?.querySelector(".saved-pick");
@@ -8943,8 +9002,10 @@ async function toggleSavedMail(agent) {
     renderSavedSearches();
     // The bell that was just pressed was rebuilt out from under the press: put
     // focus on the one that replaced it, or a toggle drops the keyboard to
-    // <body> and the next Tab starts over at the top of the dialog.
-    savedListEl.children[i]?.querySelector(".saved-bell")?.focus();
+    // <body> and the next Tab starts over at the top of the dialog. Only while
+    // the modal is up: the bar's bell calls this too, and the list is then in
+    // its hidden host, where the focus would go nowhere the reader can see.
+    if (sheetKey === SAVED) savedListEl.children[i]?.querySelector(".saved-bell")?.focus();
   } catch {
     // The row keeps saying what it said; the next open re-reads the truth.
   }
@@ -9143,10 +9204,12 @@ function emailCapture() {
   return wrap;
 }
 
+/** Returns whether the søgning was stored, for the callers that print their own
+    receipt; the failure message is already in `status` either way. */
 async function submitAgent(notify, button, status) {
-  if (!me) { location.href = agentLoginUrl(); return; }
+  if (!me) { location.href = agentLoginUrl(); return false; }
   // Same busy device as "Hent flere": `disabled` would blur the focused button.
-  if (button.dataset.busy) return;
+  if (button.dataset.busy) return false;
   button.dataset.busy = "1";
   status.textContent = t("saving");
   let message = t("agentSaveFailed");
@@ -9159,9 +9222,9 @@ async function submitAgent(notify, button, status) {
       body: JSON.stringify({ query: filterParams().toString(), notify }),
     });
     // The session lapsed under the open modal; login brings the flow back.
-    if (res.status === 401) { location.href = agentLoginUrl(); return; }
+    if (res.status === 401) { location.href = agentLoginUrl(); return false; }
     const data = await res.json().catch(() => null);
-    if (res.ok && data?.agent) { agentCreated(data.agent); return; }
+    if (res.ok && data?.agent) { agentCreated(data.agent); return true; }
     // 409 for the cap, 422 for an unknown filter — both in the reader's language.
     if (data?.error) message = data.error;
   } catch {
@@ -9169,6 +9232,30 @@ async function submitAgent(notify, button, status) {
   }
   delete button.dataset.busy;
   status.textContent = message;
+  return false;
+}
+
+/**
+ * The bar's bell, in one press. Every branch here is a decision the modal's Gem
+ * button already made, so the two surfaces cannot answer the same question
+ * differently: logged out is a detour through login that finishes the save on
+ * the way back, nothing filtered opens the Filtre-menu rather than standing
+ * dead, and a søgning that already exists is not saved a second time — from
+ * then on the bell is its mail switch, the same flip the row's own bell makes.
+ *
+ * The receipt goes in #summary, the page's own live region and the line a
+ * failed delete already writes into; what it may promise depends on whether
+ * mail can actually reach this account, because a bell that says "du får mail"
+ * to an unverified address is the one thing this control must not do.
+ */
+async function pressBell() {
+  if (!me) { location.href = agentLoginUrl(); return; }
+  if (!filterParams().toString()) { openSheet(ALL); return; }
+  const already = matchedSavedSearch();
+  if (already) { toggleSavedMail(already); return; }
+  const summary = $("#summary");
+  if (!await submitAgent(true, agentBellEl, summary)) return;
+  summary.textContent = t(mailPaused() ? "bellSavedPaused" : me.emailVerified ? "bellSaved" : "bellSavedPending");
 }
 
 const SAVED = "__saved";
@@ -9447,6 +9534,7 @@ addEventListener("pointerdown", (event) => {
   closeSuggest();
 });
 agentSaveEl.addEventListener("click", openSavedSheet);
+agentBellEl.addEventListener("click", pressBell);
 
 $("#editDiscard").addEventListener("click", () => {
   if (openSaved) applySavedSearch(openSaved.query, openSaved);
