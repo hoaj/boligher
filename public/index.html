@@ -1908,6 +1908,11 @@
     gap: 8px 12px;
     margin: 0 0 12px;
   }
+  /* Above 861px seatRow() moves BOTH of the row's items into the bar, and an
+     empty flex row still spends its 12px. display, not the hidden attribute
+     alone: .listhead's own display:flex outranks the UA's [hidden] rule — the
+     same trap .check[hidden] documents above. */
+  .listhead[hidden] { display: none; }
   /* The count is the row's one elastic item; it ellipsises from the tail, and
      the number is at the head. */
   .summary {
@@ -1923,6 +1928,16 @@
   }
   /* Reserved so the row does not change height when the number lands. */
   .summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  /* The same node, seated in the bar above 861px. Two changes and no more. It
+     stops being elastic: in .listhead it was the row's only stretchable item,
+     but here the søgefelt already is, and a growing count would eat the slack
+     .sort-group's own margin:auto needs to hold the right end. And it takes a
+     little more air than the row's own 8px, which is the gap the three round
+     controls are spaced by — at 8px the count read as a fourth member of that
+     cluster instead of the other half of the row. Air, not a hairline: one was
+     drawn first, and --line on --bg over the count's own 20px is invisible
+     where the bar's full-width bottom border in the same colour is not. */
+  .filterbar .summary { flex: 0 1 auto; margin-left: 6px; }
   .chip {
     display: inline-flex;
     align-items: center;
@@ -3307,12 +3322,16 @@
     <!-- Row A: everything that ACTS on the search. Fixed to the bottom edge on
          a phone, where the thumb already is and where the modal it opens comes
          up from; sticky under the header above 861px, where there is no thumb
-         and the mouse is already at the top. Three things, always the same
-         three: the search field, the way into all the filters, and the
-         bookmark that keeps the search — so the bar never changes shape with
-         the filters or the login state. Above 861px seatSortGroup() moves
-         the order in from .listhead, at the bar's right end; on a phone it stays
-         in the row above the grid, where a fixed bottom bar has no room. -->
+         and the mouse is already at the top. Four things, always the same
+         four: the search field, the way into all the filters, the bookmark
+         that keeps the search and the bell that mails it — so the bar never
+         changes shape with the filters or the login state. Above 861px
+         seatRow() moves the whole of .listhead in from below: the count, with
+         a little more air in front of it than the controls have between them
+         because that is where the row stops acting on the search and starts
+         reporting what came out of it, and then the order at the bar's right
+         end. On a phone both stay in the row above the grid, where a bar fixed
+         to the bottom edge has no room for them. -->
     <div class="filterbar" id="filterBar">
       <!-- Søg is a filter group like the other eleven, and this is its whole
            content: the field and the forslag it opens. The wrapper is
@@ -3436,16 +3455,16 @@
       <div class="quick" id="quickPicks"></div>
     </section>
 
-    <!-- Row B: everything that came OUT of the search. In the flow at the top of
-         the results, because it is read once and not poked at: the count, which
-         of the two views is on screen, how the list is ordered, and the way to
-         keep the search. -->
+    <!-- Row B: everything that came OUT of the search — the count and the order
+         the list is in. This is its narrow seat: on a phone the bar is fixed to
+         the bottom edge and has no room, so both sit in the flow above the grid.
+         Above 861px seatRow() MOVES both into #filterBar and hides this row,
+         which would otherwise be an empty flex box still spending its 12px —
+         except on Prisudvikling, where the count is two sentences and keeps a
+         row it may break in. Never cloned: one #summary, one live region. -->
     <div class="listhead">
       <p class="summary" id="summary" aria-live="polite">indlæser…</p>
-      <!-- The order, parked here for the narrow tier: on a phone the bar is
-           fixed to the bottom edge and has no room, so the sorting sits in the
-           flow above the grid it orders. Above 861px seatSortGroup() MOVES this
-           one node into #filterBar. Field first, then the direction. -->
+      <!-- Field first, then the direction. -->
       <div class="sort-group">
         <select id="sort" aria-label="Sortér lejemålene efter" data-t-aria="sortBy">
           <option value="date" data-t="sortDate">Dato</option>
@@ -3916,10 +3935,10 @@ const T = {
     listingOne: "{n} lejemål",
     listingMany: "{n} lejemål",
     summaryLoading: "indlæser…",
-    summaryMatch: "{count} fra den seneste uge",
-    summaryFirst: "viser de første {n} lejemål fra den seneste uge",
-    summaryShown: "{count} vist fra den seneste uge",
-    summaryOfTotal: "{count} af {total} vist fra den seneste uge",
+    summaryMatch: "{count} fra de sidste 7 dage",
+    summaryFirst: "viser de første {n} lejemål fra de sidste 7 dage",
+    summaryShown: "{count} vist fra de sidste 7 dage",
+    summaryOfTotal: "{count} af {total} vist fra de sidste 7 dage",
     summaryMoreFailed: "kunne ikke hente flere lejemål",
     summaryLoadFailed: "kunne ikke hente lejemål",
     applyChart: "Vis prisudvikling",
@@ -4309,10 +4328,10 @@ const T = {
     listingOne: "{n} listing",
     listingMany: "{n} listings",
     summaryLoading: "loading…",
-    summaryMatch: "{count} in the last week",
-    summaryFirst: "showing the first {n} listings from the last week",
-    summaryShown: "{count} shown from the last week",
-    summaryOfTotal: "{count} of {total} shown from the last week",
+    summaryMatch: "{count} in the last 7 days",
+    summaryFirst: "showing the first {n} listings from the last 7 days",
+    summaryShown: "{count} shown from the last 7 days",
+    summaryOfTotal: "{count} of {total} shown from the last 7 days",
     summaryMoreFailed: "could not load more listings",
     summaryLoadFailed: "could not load listings",
     applyChart: "Show price trend",
@@ -6402,7 +6421,7 @@ function paintSummary() {
   renderApply();
   // The curve counts a DIFFERENT set from the list: rows that state a rent,
   // over the chosen period, expired opslag included — none of which "X lejemål
-  // den seneste uge" names. The wider claim is only made when it is true, and
+  // de sidste 7 dage" names. The wider claim is only made when it is true, and
   // a period holding no price at all is left to the card's own notice rather
   // than answered with "0 lejemål med pris".
   if (chartView) {
@@ -8392,6 +8411,10 @@ function setView(chart) {
   if (next && !chartView) scrollInGrid = window.scrollY;
   chartView = next;
   document.body.classList.toggle("view-priser", chartView);
+  // The count rides the bar on the list and its own row on the curve, where it
+  // is two sentences: the view is half of where it sits, so it is re-seated
+  // here rather than only on a width change.
+  seatRow();
   // The two buttons, the skip link, the landmark and the bar's button all name
   // the view on screen, so one painter settles them. The header stands above
   // the filter overlay, so the view can be switched with the panel open.
@@ -9589,17 +9612,26 @@ for (const [node, chart] of [[viewListEl, false], [viewChartEl, true]]) {
 }
 
 const sortGroupEl = $(".sort-group");
-/* The ORDER is the only node that moves now: it rides the filter bar's right
-   end above 861px, and sits beside the count below it, where a bar fixed to a
-   phone's bottom edge has no room for it. The view switch used to move with it
-   and does not any more — it lives in the header at every width, as it does on
-   every other page. */
-function seatSortGroup() {
-  if (wideFilters.matches) $("#filterBar").append(sortGroupEl);
-  else $(".listhead").append(sortGroupEl);
+const summaryEl = $("#summary");
+const listHeadEl = $(".listhead");
+/* The COUNT and the ORDER are the nodes that move: above 861px they ride the
+   filter bar, which is half empty there, and .listhead — whose whole content
+   they are — folds away with the 12px it was spending. Below that the bar is
+   fixed to the phone's bottom edge and has no room, so both sit in the row
+   above the grid. The view switch used to move with them and does not any more
+   — it lives in the header at every width, as it does on every other page.
+
+   Prisudvikling is the one desktop case that keeps the row: its count is two
+   sentences rather than a phrase (body.view-priser .summary lets it wrap), and
+   a bar item that may take three lines is not a bar. setView() calls this for
+   that reason alone. */
+function seatRow() {
+  const inBar = wideFilters.matches && !chartView;
+  (inBar ? $("#filterBar") : listHeadEl).append(summaryEl, sortGroupEl);
+  listHeadEl.hidden = inBar;
 }
-seatSortGroup();
-wideFilters.addEventListener("change", seatSortGroup);
+seatRow();
+wideFilters.addEventListener("change", seatRow);
 
 
 /* Whole days ending today, inclusive: "7 dage" is the 7 days up to and
