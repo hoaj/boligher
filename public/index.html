@@ -9364,7 +9364,11 @@ function renderSavedSheet() {
 function renderPickerSheet() {
   if (sheetKey !== SAVED) return;
   if (!me) {
-    sheetBodyEl.replaceChildren(savedLede("lock", t("savedLoginToSee"), t("savedLoginLede")));
+    // No lede here: savedLoginLede promises that "søgningen nedenfor" travels
+    // through login, and there is no søgning below it in THIS sheet — the block
+    // it was written for is the save form's, one icon along the bar. The line
+    // stays there and only there.
+    sheetBodyEl.replaceChildren(savedLede("lock", t("savedLoginToSee")));
     return;
   }
   if (!savedSearches.length) {
