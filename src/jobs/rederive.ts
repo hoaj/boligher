@@ -15,6 +15,13 @@ import type { ExtractedListing } from "../schema";
  */
 await migrate();
 
+/**
+ * Optional: the listing_groups to re-derive, when you already know which ones
+ * moved. `bun run golden` names them, and a rule changed for one post usually
+ * moves one row — re-deriving 1807 to write 1 is the expensive way to ask.
+ */
+const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+
 // The NEWEST copy in the cluster, not the canonical post — the text extraction
 // actually read (see pendingExtractions), the text the visitor sees, and the
 // one an edit or a bump updated. Against the canonical post, 86 of 808 rows
@@ -48,28 +55,38 @@ const rows = (await sql`
   listed_on: string | null;
 }>;
 
-console.log(`Re-deriving ${rows.length} listings`);
+// Narrowed here rather than in the WHERE: an interpolation inside sql`…` is a
+// bind parameter, and Bun will not bind a JS array to `= ANY(…)`. The SELECT is
+// one round trip whatever it returns; the 1807 UPDATEs were the expensive half.
+const todo = only.length === 0 ? rows : rows.filter((r) => only.includes(r.listing_group));
+
+console.log(`Re-deriving ${todo.length} listings`);
 let changed = 0;
 
-await sql.begin(async (tx) => {
-  for (const row of rows) {
-    const stored = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as ExtractedListing;
-    // Repairs that must reach the generated columns (they read `data`) are
-    // applied here too, so a rule added after extraction still lands corpus-
-    // wide without re-paying the model.
-    const listing = repairRecordType(
-      repairContact(repairRestrictions(repairNeighborhood(stored), row.text ?? "")),
-      row.text ?? "",
-    );
-    const derived = derive(listing, row.text ?? "", row.listed_on);
-    const result = await tx`
-      UPDATE listings SET data = ${listing}::jsonb, derived = ${derived}::jsonb
-      WHERE listing_group = ${row.listing_group}
-        AND (data IS DISTINCT FROM ${listing}::jsonb OR derived IS DISTINCT FROM ${derived}::jsonb)
-    `;
-    if ((result as unknown as { count?: number }).count) changed++;
-  }
-});
+// Deliberately NOT one transaction. Each UPDATE is a separate round trip over
+// the TCP proxy, so wrapping the loop held AccessShareLock on `listings` for
+// six minutes — long enough that a container booting in the meantime queued its
+// `ALTER TABLE … ADD COLUMN IF NOT EXISTS` behind it, and every site read then
+// queued behind the ALTER. Atomicity buys nothing here: derive() is a pure
+// recompute of what is already stored, so an interrupted run leaves rows that
+// are merely not-yet-updated and finishes on the next invocation.
+for (const row of todo) {
+  const stored = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as ExtractedListing;
+  // Repairs that must reach the generated columns (they read `data`) are
+  // applied here too, so a rule added after extraction still lands corpus-
+  // wide without re-paying the model.
+  const listing = repairRecordType(
+    repairContact(repairRestrictions(repairNeighborhood(stored), row.text ?? "")),
+    row.text ?? "",
+  );
+  const derived = derive(listing, row.text ?? "", row.listed_on);
+  const result = await sql`
+    UPDATE listings SET data = ${listing}::jsonb, derived = ${derived}::jsonb
+    WHERE listing_group = ${row.listing_group}
+      AND (data IS DISTINCT FROM ${listing}::jsonb OR derived IS DISTINCT FROM ${derived}::jsonb)
+  `;
+  if ((result as unknown as { count?: number }).count) changed++;
+}
 
-console.log(`${changed} rows updated, ${rows.length - changed} already current`);
+console.log(`${changed} rows updated, ${todo.length - changed} already current`);
 process.exit(0);

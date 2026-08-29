@@ -30,6 +30,20 @@ not a wall: retry, and prefer a moment outside the worker's schedule. If you are
 only checking a visual change, that is the whole cost; if you need writes, point
 at a throwaway local Postgres instead of production.
 
+**A whole-corpus `bun run rederive` against production stalls the live site,
+and used to stall it for six minutes.** Each UPDATE is its own round trip over
+the TCP proxy, so 1807 of them take minutes — and the loop used to sit inside
+one `sql.begin`. Any container booting meanwhile blocks on `ALTER TABLE listings
+ADD COLUMN IF NOT EXISTS`, and because an AccessExclusiveLock request queues
+ahead of ordinary readers, every facet and totals query on the site then queues
+behind the ALTER. Observed 2026-08-29: a growing queue of blocked SELECTs, plus
+web and worker containers piling up on the advisory lock. The transaction is
+gone now (derive() is a pure recompute, so a half-finished run just finishes on
+the next invocation), which caps the damage at one row's lock — but the round
+trips remain, so prefer `bun run rederive <listing_group>` with the ids `bun run
+golden` printed, and keep a full run for a change that genuinely moves the whole
+corpus.
+
 S3 credentials come the same way, from `railway bucket credentials --bucket
 boligher-images --json` — but the JSON keys are camelCase (`endpoint`,
 `accessKeyId`, `secretAccessKey`, `bucketName`), not the `S3_*` names the app
@@ -1147,7 +1161,10 @@ Every model call is real money, and so is every Apify run.
 
 - **`bun run rederive` is free** — it recomputes `derived` from the stored
   extraction with no LLM call. Use it for any change to `derive.ts`: scope
-  rules, plausibility bands, titles, kommune mapping.
+  rules, plausibility bands, titles, kommune mapping. It takes optional
+  listing_groups (`bun run rederive 2141416680093842`), and `bun run golden`
+  names exactly which ones moved — a classifier change usually moves one row,
+  and re-deriving 1807 to write 1 is minutes of round trips for nothing.
 - **Bumping `SCHEMA_VERSION` re-extracts the whole corpus.** Only do it when a
   change must reach every stored row. A prompt fix does NOT need a bump: new
   posts pick it up automatically, and a specific listing is re-extracted by
