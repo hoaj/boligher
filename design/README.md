@@ -187,8 +187,8 @@ Four things hold it up, and none of them is new vocabulary:
   two behind a burger on a phone. Accepted: the curve is sought out, not
   toggled — and the way back from it is unchanged, because the mark in the top
   left is the link to forsiden on every page. The breakpoint stays at 861px:
-  the row would fit down to ~700px with the track gone, but 32px rows are not a
-  thumb's control.
+  the three clusters measure 558px on the board, so the row would fit from about
+  630px with the track gone — but 32px rows are not a thumb's control.
 
 Everything below the header is untouched — the bar, the count, the sorting and
 the grid stand as they stand.

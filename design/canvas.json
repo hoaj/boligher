@@ -23,6 +23,10 @@
     {
       "id": "page-forside",
       "name": "Forside"
+    },
+    {
+      "id": "page-indsaet",
+      "name": "Opret · indsæt"
     }
   ],
   "artboards": [
@@ -427,6 +431,51 @@
       "y": 1120,
       "w": 1360,
       "h": 900
+    },
+    {
+      "file": "Indsaet-flow.dc.html",
+      "title": "Indsæt · Workflowet",
+      "page": "page-indsaet",
+      "x": 0,
+      "y": 0,
+      "w": 1160,
+      "h": 1000
+    },
+    {
+      "file": "Indsaet-start.dc.html",
+      "title": "Indsæt · Siden åbner",
+      "page": "page-indsaet",
+      "x": 1280,
+      "y": 0,
+      "w": 1240,
+      "h": 1180
+    },
+    {
+      "file": "Indsaet-udfyldt.dc.html",
+      "title": "Indsæt · Læst — felterne er fyldt",
+      "page": "page-indsaet",
+      "x": 0,
+      "y": 1320,
+      "w": 1240,
+      "h": 2700
+    },
+    {
+      "file": "Indsaet-tilstande.dc.html",
+      "title": "Indsæt · Tilstande",
+      "page": "page-indsaet",
+      "x": 1360,
+      "y": 1320,
+      "w": 1240,
+      "h": 800
+    },
+    {
+      "file": "Indsaet-mobil.dc.html",
+      "title": "Indsæt · Telefon — 390px",
+      "page": "page-indsaet",
+      "x": 1360,
+      "y": 2240,
+      "w": 1330,
+      "h": 980
     }
   ],
   "annotations": [
@@ -580,11 +629,35 @@
       "x": 2440,
       "y": 1560,
       "w": 420,
-      "text": "PRISEN, SAGT HØJT\nPrisudvikling går fra ét klik på hver skærm til to klik bag en burger på telefonen. Det er den reelle omkostning, og den er accepteret: kurven er noget man opsøger, ikke noget man skifter frem og tilbage til.\nVejen tilbage fra kurven findes stadig uden menuen — mærket øverst til venstre er linket til forsiden på hver eneste side, også fra prisvisningen.\nBreakpointet bliver stående på 861px. Rækken ville passe helt ned til ~700px når skinnen er væk, men 32px-rækker er ikke en tommelfingers kontrol; tablet og telefon deler fortsat burgeren.\nAlt under headeren er urørt: baren, tællingen, sorteringen og gitteret står som de står."
+      "text": "PRISEN, SAGT HØJT\nPrisudvikling går fra ét klik på hver skærm til to klik bag en burger på telefonen. Det er den reelle omkostning, og den er accepteret: kurven er noget man opsøger, ikke noget man skifter frem og tilbage til.\nVejen tilbage fra kurven findes stadig uden menuen — mærket øverst til venstre er linket til forsiden på hver eneste side, også fra prisvisningen.\nBreakpointet bliver stående på 861px. Målt på boardet fylder de tre klynger 558px, så rækken ville passe fra omkring 630px når skinnen er væk — men 32px-rækker er ikke en tommelfingers kontrol; tablet og telefon deler fortsat burgeren.\nAlt under headeren er urørt: baren, tællingen, sorteringen og gitteret står som de står."
+    },
+    {
+      "id": "indsaet-hvorfor",
+      "page": "page-indsaet",
+      "x": 2640,
+      "y": 0,
+      "w": 340,
+      "text": "FORSLAG — intet er bygget endnu.\nChatten på siden \"Opret lejemål\" byttes ud med ét indsæt-felt over den formular, der allerede findes.\n\nDen afgørende iagttagelse: udlejeren har som regel skrevet annoncen i forvejen — den skulle i en Facebook-gruppe. Chatten bad dem sige det hele én gang til, en sætning ad gangen. Feltet her tager teksten som den er.\n\nDet er også den billigste version: ét modelkald pr. opslag mod to pr. tur, og formularen under feltet er sin egen fallback. Der er ingen tilstand at falde tilbage til, fordi der ikke er nogen tilstand.\n\nSammenlign med siden \"Opret lejemål\", som er det der ligger på boligher.dk i dag."
+    },
+    {
+      "id": "indsaet-strenge",
+      "page": "page-indsaet",
+      "x": 2760,
+      "y": 1320,
+      "w": 360,
+      "text": "NY TEKST DER MANGLER EN NØGLE\nHuset kræver at brugertekst kommer fra ordbogen. Disse strenge findes ikke i produktet endnu og skal have en nøgle i public/opret.html's egen T (og i src/i18n.ts hvis serveren skal sige dem):\n· \"Har du allerede skrevet annoncen?\" med sin underrubrik\n· \"Læs teksten\" og \"Læser teksten\"\n· \"eller udfyld felterne selv\" — stregens etiket\n· \"Læst af AI — tjek felterne herunder\"\n· \"Skriv lidt mere — der skal være noget at læse\"\n· \"Du har prøvet mange gange\"\n· \"Billeder er det ene, en tekst aldrig kan give os\"\n\ndraftFailed, draftTooLong og tooManyAttempts findes allerede i src/i18n.ts og bruges som de er.\n\nEnglish er valgfri og falder tilbage til dansk; dansk er kildesproget og må ikke mangle."
+    },
+    {
+      "id": "indsaet-fotos",
+      "page": "page-indsaet",
+      "x": 0,
+      "y": 4100,
+      "w": 1240,
+      "text": "FOTOS ER DET ENESTE FELT DER SKIFTER FARVE\nEfter en læsning er alt andet fyldt eller ærligt tomt. Billeder er den ene ting en tekst aldrig kan give — og den ting, der åbner flest opslag. Derfor er feltet ochre og ikke hvidt: det er en tilstand, ikke en fejl, præcis som resten af sitet bruger ochre.\n\nTjeklisten siger det samme tal ét sted mere (6 af 7), og Udgiv er stadig mulig. Ingen af delene er nye — det er den samme regel som i dag: intet felt spærrer for at udgive undtagen kontakt."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-forside"
+    "page": "page-indsaet"
   }
 }
