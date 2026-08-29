@@ -387,6 +387,10 @@ async function mePayload(user: AuthUser): Promise<unknown> {
       // route of their own. null = the trial has not started.
       mailPaidUntil: counts?.mail_paid_until ?? null,
       paying: counts?.paying ?? false,
+      // Whether this deployment can take money at all. The upgrade row is
+      // drawn from it, so a container without Stripe keys shows no door into a
+      // page that could only answer 503 — the row appears the day the keys do.
+      canSubscribe: stripeConfigured(),
       counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0, unread },
     },
   };

@@ -2764,6 +2764,27 @@ function renderSubscription(user) {
   build();
 }
 
+/**
+ * The door that was asked for, and it says only where it leads. No price and
+ * no "9 dage tilbage": a countdown here would be the same advertisement every
+ * day for a fortnight, and whoever presses gets the price at once on the other
+ * side. The section heading is what tells them what it is about.
+ */
+function mailSection(user) {
+  const box = el("div", "box");
+  const row = navRow({
+    href: user.paying ? "/konto?abonnement=1" : "/konto?opgrader=1",
+    iconName: paused(user) ? "mail-off" : "mail-on",
+    label: t(user.paying ? "subscriptionRow" : "upgradeRow"),
+  });
+  // The one state that raises its voice: by then the price has been said in a
+  // mail, and the person looking for the way back has to be able to see it.
+  if (user.paying) row.insertBefore(pill("pill ok", null, t("subActivePill")), row.lastChild);
+  else if (paused(user)) row.insertBefore(pill("pill warn", null, t("mailPausedPill")), row.lastChild);
+  box.append(row);
+  return capSection("mailSectionTitle", box);
+}
+
 function renderAccount(user) {
   document.title = `${t("myAccount")} · boligher`;
   const main = $("#main");
@@ -2811,18 +2832,9 @@ function renderAccount(user) {
   // no "9 dage tilbage": a countdown here would be the same advertisement
   // every day for a fortnight, and whoever presses gets the price at once on
   // the other side. The section heading is what tells them what it is about.
-  const mail = el("div", "box");
-  const mailRow = navRow({
-    href: user.paying ? "/konto?abonnement=1" : "/konto?opgrader=1",
-    iconName: paused(user) ? "mail-off" : "mail-on",
-    label: t(user.paying ? "subscriptionRow" : "upgradeRow"),
-  });
-  // The one state that raises its voice: by then the price has been said in a
-  // mail, and the person looking for the way back has to be able to see it.
-  if (user.paying) mailRow.insertBefore(pill("pill ok", null, t("subActivePill")), mailRow.lastChild);
-  else if (paused(user)) mailRow.insertBefore(pill("pill warn", null, t("mailPausedPill")), mailRow.lastChild);
-  mail.append(mailRow);
-  main.append(capSection("mailSectionTitle", mail));
+  // Only where the deployment can take money. A row into a page that could
+  // answer nothing but 503 is worse than no row.
+  if (user.canSubscribe) main.append(mailSection(user));
 
   const roleErr = statusMsg("msg error");
   const roleSeg = segControl(
