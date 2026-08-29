@@ -1380,6 +1380,21 @@ that cost an hour each to rediscover:
   never needs it: the server refuses one with neither mail nor telefon. The
   facts table keeps its "Kontakt" row and prints both values joined — the way
   møblering and CPR each have a chip AND a row.
+- **The icon in macOS' share sheet is Safari's, not ours, and three fixes have
+  already been tried.** Pressing "Del" on `/opslag/:id` shows the generic
+  web-link compass beside the listing's title. It is not a missing file:
+  `/logo.svg`, `/apple-touch-icon.png` and `/og.png` all serve 200. Tried and
+  measured on 2026-08-29, none of it moved the glyph — a real `/favicon.ico`
+  beside the SVG one (Safari never requests it while a `<link rel="icon">` is
+  declared, so it is only there for crawlers now), per-lejemål og-tags on the
+  server, and `navigator.share({url})` with no title so macOS would have to
+  resolve the page itself. That last one is the tempting one and it cost Mail's
+  subject line for nothing: the sheet does not fetch.
+  `NSSharingServicePicker` draws a rich tile only from metadata the app hands
+  it, and Safari hands it none. Do not spend another deploy on it. The og-tags
+  were worth keeping on their own account — they are what every chat app
+  unfurls once the link is actually *sent*, which is the half that was really
+  broken.
 - **Photos never pass the spam check, and nothing else looks at them either.**
   The moderation LLM sees title and text only, at create and at photo replace
   alike — an approved listing can swap in any image without re-review.
