@@ -1139,9 +1139,9 @@ const FURNISH = {
   furnished: "chipFurnished", partly_furnished: "chipPartlyFurnished",
   unfurnished: "chipUnfurnished", tenant_choice: "chipTenantChoice",
 };
-// Facilities read off the post text by amenitiesIn() in src/derive.ts. Insertion
-// order is the chip order: the corpus mentions them 78 / 68 / 50 times, so the
-// commonest leads.
+// Facilities judged by judgeAmenities() in src/amenities.ts. Insertion order is
+// the chip order: the corpus names them 78 / 68 / 50 times, so the commonest
+// leads.
 const AMENITY = {
   balcony: "tagBalcony", washing_machine: "tagWashingMachine", dishwasher: "tagDishwasher",
 };
@@ -1609,13 +1609,18 @@ function tags(l, d) {
   // furnishing answers are something the landlord provides.
   add("bed", labelOf(FURNISH, l.furnishing), l.furnishing === "unfurnished" ? null : "yes");
 
-  // Facilities the post named itself, green because each one is something the
-  // landlord offers. A missing chip means the post did not mention it, never
-  // that the home lacks it — which is why there is no red counterpart: "ingen
-  // altan" is one post in the corpus, and a red chip for it would invite the
-  // reader to treat every silent post as a denial. See amenitiesIn().
+  // Facilities the post promised THIS home, green because each one is
+  // something the landlord offers. Two things had to be true before a chip
+  // could be drawn, and the second is why this is not a text search: the post
+  // must name the facility, AND it must belong to the home rather than the
+  // building — a "fransk altan" cannot be stood on and a "fælles vaskeri" is
+  // down in the basement. See judgeAmenities() in src/amenities.ts.
+  //
+  // A missing chip means the post did not promise it, never that the home
+  // lacks it — which is why there is no red counterpart. Silence and doubt
+  // both read as no chip.
   for (const [amenity, key] of Object.entries(AMENITY)) {
-    if (d.amenities?.includes(amenity)) add(AMENITY_ICON[amenity], t(key), "yes");
+    if (l.amenities?.includes(amenity)) add(AMENITY_ICON[amenity], t(key), "yes");
   }
   if (l.cpr_registration === "allowed") add("check", t("tagCprOk"), "yes");
   else if (l.cpr_registration === "not_allowed") add("ban", t("tagCprNo"), "no");

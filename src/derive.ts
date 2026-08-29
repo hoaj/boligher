@@ -450,74 +450,6 @@ export interface Derived {
    * is computed in the query, like expiry.
    */
   move_in_asap: boolean;
-  /** Facilities the post itself names. See amenitiesIn(). */
-  amenities: Amenity[];
-}
-
-export type Amenity = "balcony" | "washing_machine" | "dishwasher";
-
-/**
- * The three facilities the corpus actually talks about. Measured over the 234
- * visible lejemål: altan/terrasse in 84, vaskemaskine in 75, opvaskemaskine in
- * 51. Everything else a reader might want — elevator, parkering, cykelkælder,
- * have — sits at 8-11%, too thin to earn a permanent chip, and each one added
- * here is one more chip competing with the rent for the same eye.
- */
-const AMENITY_SUBJECT: Record<Amenity, RegExp> = {
-  balcony: /altan|terrasse|balcon(?:y|ies)/i,
-  // The lookbehind is load-bearing: "opvaskemaskine" CONTAINS "vaskemaskine",
-  // so a bare pattern hung a vaskemaskine chip on all 50 posts that only ever
-  // named a dishwasher. Caught by reading the corpus samples, not by reasoning.
-  washing_machine: /(?<!op)vaskemaskin|vaskesøjle|washing machine/i,
-  dishwasher: /opvaskemaskin|dishwasher/i,
-};
-
-/**
- * A denial standing immediately before the word — "køkken uden opvaskemaskine".
- *
- * The window is short and stops at a comma on purpose. "Vi har ikke husdyr, men
- * der er altan" carries a negation 20 characters back that belongs to a
- * different clause, and a longer reach would throw the altan away; the corpus
- * has one real denial ("Køkken uden opvaskemaskine") and the gate has to fit it
- * without eating that sentence.
- */
-const AMENITY_DENIED = /\b(?:ingen|uden|ikke|hverken|no|without)\b[^.,!?\n]{0,15}$/i;
-
-/**
- * Facilities read straight from the post text, never from the model.
- *
- * Deliberately NOT a schema field, and the reason is measured rather than
- * stylistic: `CLAUDE.md` records that constrained json_schema decoding stalls
- * the moment either half of the proven prompt+schema pair changes — a flat
- * `.extend()` with a single string field hung past 90 s where the pair answers
- * in 11-19 s. A new enum array would put every extraction at that risk to print
- * three grey chips. Reading the text costs nothing, runs corpus-wide on a free
- * rederive, and cannot invent a balcony: a regex only ever matches words that
- * are actually there, which is the whole requirement.
- *
- * The polarity check is the same shape `repairRestrictions()` uses, but it runs
- * in the opposite direction. A rule is kept when its subject is raised, because
- * the reader has the wording one click away; a facility is a promise the card
- * makes, so a denial has to drop it rather than flip it. Measured across the
- * corpus, denials are vanishingly rare — people list facilities because they
- * have them — so the gate mostly costs nothing and pays for the one post that
- * writes "uden opvaskemaskine".
- */
-export function amenitiesIn(postText: string): Amenity[] {
-  const found: Amenity[] = [];
-  for (const [amenity, subject] of Object.entries(AMENITY_SUBJECT) as Array<[Amenity, RegExp]>) {
-    const re = new RegExp(subject.source, "gi");
-    let hit: RegExpExecArray | null;
-    while ((hit = re.exec(postText)) !== null) {
-      // Every mention gets its own verdict: one denial does not erase a promise
-      // made elsewhere in the same post, and vice versa.
-      if (!AMENITY_DENIED.test(postText.slice(0, hit.index))) {
-        found.push(amenity);
-        break;
-      }
-    }
-  }
-  return found;
 }
 
 /**
@@ -787,6 +719,5 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     title: titleFor(listing, dwelling),
     dwelling,
     move_in_asap: moveInAsap,
-    amenities: amenitiesIn(postText),
   };
 }
