@@ -1411,6 +1411,24 @@ async function handle(request: Request): Promise<Response> {
       const { user } = auth;
       lang = auth.lang;
 
+      // The draft name the save form opens on. It exists so the browser never
+      // has to spell a name itself: uniqueAgentName() is the one naming rule,
+      // and a second copy of it in public/index.html is the drift criteriaChips
+      // has already cost that page once. The filters ride as ordinary
+      // parameters beside suggest, so canonicalAgentQuery validates them with
+      // the same allowlist a POST goes through, and an unknown key is refused
+      // here rather than surfacing at save time.
+      if (listing && url.searchParams.has("suggest")) {
+        const params = new URLSearchParams(url.search);
+        params.delete("suggest");
+        const canonical = canonicalAgentQuery(params.toString(), request, lang);
+        if (canonical instanceof Response) return canonical;
+        const mine = await sql<Array<{ name: string; query: string }>>`
+          SELECT name, query FROM agents WHERE user_id = ${user.id}`;
+        const taken = new Set(mine.map((row) => displayAgentName(row.name, row.query)));
+        return json({ name: uniqueAgentName(canonical.filters, taken) }, request, noStore);
+      }
+
       if (listing) {
         const rows = await sql<AgentRow[]>`
           SELECT id, name, query, active, created_at, last_run_at
