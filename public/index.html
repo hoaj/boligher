@@ -3696,11 +3696,24 @@
    to that height — the reader left at 3.000px and lands at 418. Save the offset
    ourselves and reapply it after the first render, when the page is its real
    height. Set before anything paints, so the browser's own attempt is off and
-   the two do not fight over the last word. A bfcache restore never re-runs this
-   script and keeps its own offset, so nothing here can spoil that path. */
+   the two do not fight over the last word.
+
+   The bfcache restore then has to be done by hand too, and that is the whole
+   reason back was broken on an iPhone: WebKit honours "manual" on a page-cache
+   restore, so Safari hands the document back with its scroll dropped to 0 and
+   the script never re-runs to notice. Measured against a real Safari on the
+   same probe: under "auto" the page returns to 1.500 a few frames late, under
+   "manual" it sits at 0 and stays there. Chrome keeps the frozen offset
+   whatever the mode, so there the listener writes back the value already in
+   place — it is the same offset either way, never a second opinion. */
 history.scrollRestoration = "manual";
 const SCROLL_KEY = "listScroll";
 addEventListener("pagehide", () => sessionStorage.setItem(SCROLL_KEY, String(window.scrollY)));
+addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  const y = Number(sessionStorage.getItem(SCROLL_KEY));
+  if (y > 0) window.scrollTo(0, y);
+});
 
 const $ = (sel) => document.querySelector(sel);
 
