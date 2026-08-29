@@ -871,8 +871,8 @@
   @media (hover: hover) {
     .saved-pick:hover { background: var(--accent-soft); }
   }
-  .saved-pick:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .saved-pick input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .saved-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .saved-pick { border: 0; background: none; font: inherit; text-align: left; }
   .saved-lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   /* A handle, not an inventory: "Værelse i Nørrebro" — two of the eleven
      filter groups, with the rest as chips beneath. It fits a line, so the
@@ -1052,6 +1052,8 @@
     font-variant-numeric: tabular-nums;
   }
   .fb-badge[hidden] { display: none; }
+  /* display:flex outranks the UA's [hidden]; the picker has no foot to show. */
+  .sheet-foot[hidden] { display: none; }
   /* inline-flex on .fb-circle outranks the UA's [hidden] rule, and the bell
      spends most of its life hidden. */
   .fb-circle[hidden] { display: none; }
@@ -3734,8 +3736,8 @@ const T = {
     /* Filtermenuens øverste linje. Gruppens navn er ental: man vælger én, og
        den skriver alle fluebenene under sig. */
     savedNoneChosen: "Ingen",
-    openSearch: "Åbn {name}",
-    openSearchEdited: "Åbn {name}, som er ændret",
+    editSearch: "Ret {name}",
+    editSearchEdited: "Ret {name}, som er ændret",
     /* Efter navnet på den linje, hvor filtrene ikke længere staver det gemte. */
     editedSuffix: "ændret",
     leaveSaved: "Forlad den gemte søgning",
@@ -4153,8 +4155,8 @@ const T = {
     editSearchFilters: "Edit the filters",
     deleteSearch: "Delete the search",
     savedNoneChosen: "None",
-    openSearch: "Open {name}",
-    openSearchEdited: "Open {name}, which has been edited",
+    editSearch: "Edit {name}",
+    editSearchEdited: "Edit {name}, which has been edited",
     editedSuffix: "edited",
     leaveSaved: "Leave the saved search",
     saveSearchTitle: "Save the search",
@@ -5395,6 +5397,7 @@ const PILL_ICONS = {
      that clone rather than build. */
   bell: '<path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>',
   bookmarkPlus: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8.5v5"/><path d="M9.5 11h5"/>',
+  pencil: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
   /* The two halves of "you are not logged in": the shut list, and the way in. */
   lock: '<rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
@@ -5959,7 +5962,6 @@ openChipName.append(openChipMark, openChipText);
 openChipName.addEventListener("click", () => { if (openSaved) openAgentSheet(openSaved); });
 const openChipDrop = el("button", "open-chip-x");
 openChipDrop.type = "button";
-openChipDrop.setAttribute("aria-label", t("leaveSaved"));
 openChipDrop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
   + 'stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>';
 // Leaving a gemt søgning is dropping the filters it wrote: anything less would
@@ -5985,7 +5987,11 @@ function syncEditBar() {
   const dirty = !sameQuery(filterParams().toString(), openSaved.query);
   openChipEl.classList.toggle("warn", dirty);
   openChipText.textContent = openSaved.name + (dirty ? ` \u00b7 ${t("editedSuffix")}` : "");
-  openChipName.setAttribute("aria-label", t(dirty ? "openSearchEdited" : "openSearch", { name: openSaved.name }));
+  openChipName.setAttribute("aria-label", t(dirty ? "editSearchEdited" : "editSearch", { name: openSaved.name }));
+  // Written here and not where the chip is built: the node is made while the
+  // module evaluates, before setLang() has settled the language, so a label set
+  // then froze in whatever the boot language happened to be.
+  openChipDrop.setAttribute("aria-label", t("leaveSaved"));
   seatRow();
 }
 
@@ -6454,6 +6460,17 @@ function reachableTotal() {
    behind. On the curve it leads somewhere else and carries no count at all: the
    filters reshape the graph rather than a list, and the graph counts rows this
    number does not — udløbne opslag among them, as the note under it says. */
+/**
+ * The count line doubles as the page's receipt: "Søgningen er gemt", a failed
+ * delete, a failed load. On a phone the count is hidden while a gemt søgning is
+ * on screen, so a receipt has to bring its own seat back — until the next
+ * paintSummary(), which is the count again and may be hidden as before.
+ */
+function receipt(text) {
+  summaryEl.textContent = text;
+  summaryEl.hidden = false;
+}
+
 function renderApply() {
   if (filterReturn) {
     $("#apply").textContent = t("applyToSearch");
@@ -6700,11 +6717,11 @@ async function load({ append = false } = {}) {
     if (err.name === "AbortError") return;
     if (append) {
       // Already-rendered cards outlive a failed page: only the button reverts.
-      $("#summary").textContent = t("summaryMoreFailed");
+      receipt(t("summaryMoreFailed"));
       renderMore(t("retry"));
       return;
     }
-    $("#summary").textContent = t("summaryLoadFailed");
+    receipt(t("summaryLoadFailed"));
     // This path writes the summary itself, so the button's own writer runs here
     // too — otherwise it keeps counting a set the page no longer has.
     renderApply();
@@ -8444,7 +8461,7 @@ async function loadPrices() {
     series = null;
     // "indlæser…" over a dead card would be a lie, and the !series guard in
     // paintSummary would leave it there. Same voice as the list's own failure.
-    $("#summary").textContent = t("pricesLoadFailed");
+    receipt(t("pricesLoadFailed"));
     chartBoxEl.replaceChildren(
       notice(t("somethingWrong"), t("pricesLoadFailed"), t("retry"), () => loadPrices()),
     );
@@ -8764,34 +8781,36 @@ function renderSavedSearches() {
   const rows = [];
 
   const none = el("li", "saved-item");
-  const nonePick = el("label", "saved-pick");
-  const noneInput = document.createElement("input");
-  noneInput.type = "radio";
-  noneInput.name = "savedPick";
-  noneInput.checked = !match;
-  noneInput.addEventListener("change", () => {
+  const nonePick = el("button", "saved-pick");
+  nonePick.type = "button";
+  if (!match) nonePick.setAttribute("aria-current", "true");
+  nonePick.addEventListener("click", () => {
     // Leaving a gemt søgning is dropping the filters it wrote: anything less
-    // would leave its ticks behind under a row that says nothing is chosen.
+    // would leave its ticks behind under a list that says nothing is chosen.
     openSaved = null;
     clearAll();
     load();
-    renderChips();
+    closeSheet();
   });
   const noneLbl = el("span", "saved-lbl");
   noneLbl.append(el("span", "saved-name", t("savedNoneChosen")));
-  nonePick.append(noneInput, noneLbl);
+  nonePick.append(noneLbl);
   none.append(nonePick);
   rows.push(none);
 
   for (const agent of savedSearches) {
     const row = el("li", agent === match ? "saved-item on" : "saved-item");
 
-    const pick = el("label", "saved-pick");
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = "savedPick";
-    input.checked = agent === match;
-    input.addEventListener("change", () => applySavedSearch(agent.query, agent));
+    // The row IS the press, and it answers at once: the søgning goes on the
+    // page and the modal closes, so the lejemål are there. A tick plus a
+    // Vis-knap in the foot asked for two presses to say one thing.
+    const pick = el("button", "saved-pick");
+    pick.type = "button";
+    if (agent === match) pick.setAttribute("aria-current", "true");
+    pick.addEventListener("click", () => {
+      applySavedSearch(agent.query, agent);
+      closeSheet();
+    });
 
     const lbl = el("span", "saved-lbl");
     const name = el("span", "saved-name");
@@ -8817,21 +8836,14 @@ function renderSavedSearches() {
       chips.append(el("span", "saved-chip", chip));
     }
     if (chips.children.length) lbl.append(chips);
-    pick.append(input, lbl);
+    pick.append(lbl);
 
+    // A pencil, not a chevron: the row already goes somewhere, and this is the
+    // other thing you can do to a søgning rather than a deeper level of it.
     const open = el("button", "saved-open");
     open.type = "button";
-    open.setAttribute("aria-label", t("openSearch", { name: agent.name }));
-    const chev = document.createElementNS(SVG_NS, "svg");
-    chev.setAttribute("viewBox", "0 0 24 24");
-    chev.setAttribute("fill", "none");
-    chev.setAttribute("stroke", "currentColor");
-    chev.setAttribute("stroke-width", "2.2");
-    chev.setAttribute("stroke-linecap", "round");
-    chev.setAttribute("stroke-linejoin", "round");
-    chev.setAttribute("aria-hidden", "true");
-    chev.innerHTML = '<path d="m9 6 6 6-6 6"/>';
-    open.append(chev);
+    open.setAttribute("aria-label", t("editSearch", { name: agent.name }));
+    open.append(svgIcon("pencil"));
     open.addEventListener("click", () => openAgentSheet(agent));
 
     row.append(pick, open);
@@ -8959,7 +8971,7 @@ async function deleteSavedSearch(agent) {
   } catch {
     // The same aria-live line a failed page load writes into; the next filter
     // change replaces it with the count again.
-    $("#summary").textContent = t("deleteSearchFailed");
+    receipt(t("deleteSearchFailed"));
     return;
   }
   savedSearches.splice(savedSearches.indexOf(agent), 1);
@@ -8971,7 +8983,7 @@ async function deleteSavedSearch(agent) {
   // receipt goes where every other one goes, and closing hands focus back to
   // the bell that opened the modal.
   closeSheet();
-  $("#summary").textContent = t("searchDeleted");
+  receipt(t("searchDeleted"));
 }
 
 
@@ -9228,7 +9240,7 @@ let saveNameEdited = false;
  * is a dictionary KEY, because paintChrome() re-stamps data-t on a language
  * switch and would otherwise put "Filtre" over an arrow pointing elsewhere.
  */
-function openOwnSheet(key, { title, icon, back = null, backKey = "allFilters", backAria = "backToFilters", apply = false }) {
+function openOwnSheet(key, { title, icon, back = null, backKey = "allFilters", backAria = "backToFilters", apply = false, foot = true }) {
   const swapping = Boolean(sheetKey);
   if (swapping) stashSheet();
   if (!swapping) {
@@ -9238,7 +9250,10 @@ function openOwnSheet(key, { title, icon, back = null, backKey = "allFilters", b
   sheetKey = key;
   sheetBackTo = back;
   $("#sheetTitle").textContent = title;
-  $("#sheetIcon").replaceChildren(svgIcon(icon));
+  // No icon where there is no title: on the søgning's own form the head is the
+  // way back and the way out, and a mark alone between them read as a label
+  // that had lost its word.
+  $("#sheetIcon").replaceChildren(...(icon ? [svgIcon(icon)] : []));
   const arrow = $("#sheetBack");
   arrow.hidden = !back;
   arrow.dataset.tAria = backAria;
@@ -9255,6 +9270,9 @@ function openOwnSheet(key, { title, icon, back = null, backKey = "allFilters", b
   else $("#sheetApply").replaceChildren();
   $("#sheetReset").hidden = true;
   $("#sheetSave").replaceChildren();
+  // The picker has nothing for a foot: the press on a row is the answer, so a
+  // Vis-knap under it would be a second one for the same question.
+  $(".sheet-foot").hidden = !foot;
   return swapping;
 }
 
@@ -9263,7 +9281,7 @@ function openOwnSheet(key, { title, icon, back = null, backKey = "allFilters", b
 function openSavedSheet() {
   if (sheetKey === SAVED) { closeSheet(); return; }
   const swapping = openOwnSheet(SAVED, {
-    title: t("savedSearches"), icon: "bookmark", apply: true,
+    title: t("savedSearches"), icon: "bookmark", foot: false,
   });
   renderPickerSheet();
   showSheet(swapping);
@@ -9275,7 +9293,10 @@ function openSavedSheet() {
 function openAgentSheet(agent) {
   openAgentRow = agent;
   const swapping = openOwnSheet(AGENT, {
-    title: agent.name, icon: "bookmark",
+    // No title: the name is the first field in the form, and a heading that
+    // repeated it said the same thing twice — once in a place you can edit it
+    // and once in a place you cannot. The head is the way back and the way out.
+    title: "", icon: null,
     back: () => openSavedSheet(), backKey: "savedSearches", backAria: "backToSaved",
   });
   renderAgentSheet();
@@ -9441,14 +9462,6 @@ function renderAgentSheet() {
   const query = live ? filterParams().toString() : agent.query;
 
   const form = el("div", "save-form");
-  form.append(critBox(query, !live, () => {
-    // Not inside this søgning yet: land in it first, or "Ret filtrene" would
-    // edit whatever happened to be on screen.
-    if (openSaved !== agent) applySavedSearch(agent.query, agent);
-    filterReturn = () => openAgentSheet(agent);
-    openSheet(ALL);
-    renderApply();
-  }));
 
   const field = el("label", "field");
   field.append(el("span", null, t("nameLabel")));
@@ -9458,6 +9471,15 @@ function renderAgentSheet() {
   name.value = agent.name;
   field.append(name);
   form.append(field);
+
+  form.append(critBox(query, !live, () => {
+    // Not inside this søgning yet: land in it first, or "Ret filtrene" would
+    // edit whatever happened to be on screen.
+    if (openSaved !== agent) applySavedSearch(agent.query, agent);
+    filterReturn = () => openAgentSheet(agent);
+    openSheet(ALL);
+    renderApply();
+  }));
 
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
@@ -9492,7 +9514,7 @@ function renderAgentSheet() {
     agent.active = updated.active;
     agent.query = updated.query;
     closeSheet();
-    $("#summary").textContent = t("searchUpdated");
+    receipt(t("searchUpdated"));
   });
 
   const del = el("button", "danger-link", t("deleteSearch"));
@@ -9571,9 +9593,9 @@ function renderSaveSheet() {
     // mail can actually reach this account: a line saying "du får mail" to an
     // unverified address is the one thing this must not do.
     closeSheet();
-    $("#summary").textContent = t(!saveNotify ? "bellSavedNoMail"
+    receipt(t(!saveNotify ? "bellSavedNoMail"
       : mailPaused() ? "bellSavedPaused"
-      : me.emailVerified ? "bellSaved" : "bellSavedPending");
+      : me.emailVerified ? "bellSaved" : "bellSavedPending"));
   });
 
   const foot = [go, status];
@@ -9744,6 +9766,12 @@ function seatRow() {
   // The chip leads: it names the søgning the count is counting, so it reads
   // before the number rather than after it.
   (inBar ? $("#filterBar") : listHeadEl).append(openChipEl, summaryEl, sortGroupEl);
+  // 390px cannot carry a chip, a count and the order at once: with all three
+  // the chip and the count both ellipsised and neither could be read. The
+  // count is the one that gives way, because the chip names WHAT is on screen
+  // and the order is a control. It comes back the moment the chip goes, and
+  // receipt() brings it back on its own for the one line that must be seen.
+  summaryEl.hidden = !inBar && !openChipEl.hidden;
   listHeadEl.hidden = inBar && openChipEl.hidden;
 }
 seatRow();

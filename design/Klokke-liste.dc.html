@@ -13,14 +13,11 @@
     a { color: #2e6b4f; } a:hover { color: #24543e; }
     .back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 4px; border: 0; border-radius: 999px; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .back:hover { background: #eaf0eb; }
-    /* The radio row: the tick row's own frame, with a circle where the box is.
-       One gemt s&#248;gning at a time, because each one IS the whole query. */
-    .pickrow { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
-    .pickrow .dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; }
-    .pickrow .dot i { display: none; width: 10px; height: 10px; border-radius: 999px; background: #ffffff; }
+    /* The row IS the press: it lays the s&#248;gning on the page and closes the
+       ark, so the results are there in one tap instead of a tick plus a
+       Vis-knap. The pencil beside it is the way in to edit. */
+    .pickrow { width: 100%; border: 0; background: none; font: inherit; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
     .pickrow.on { background: #eaf0eb; color: #2e6b4f; }
-    .pickrow.on .dot { border-color: #2e6b4f; background: #2e6b4f; }
-    .pickrow.on .dot i { display: block; }
     .pickrow .lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .nm { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
     .pickrow.on .nm { color: #2e6b4f; }
@@ -48,13 +45,11 @@
 
     <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 14px;">
 
-      <label class="pickrow">
-        <span class="dot"><i></i></span>
+      <button class="pickrow">
         <span class="lbl"><span class="nm">Ingen</span></span>
-      </label>
+      </button>
 
-      <label class="pickrow on">
-        <span class="dot"><i></i></span>
+      <button class="pickrow on">
         <span class="lbl">
           <span class="nm">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg>
@@ -62,31 +57,26 @@
           </span>
           <span class="crits"><span class="crit">6-12 mdr.</span><span class="crit">maks. 8.000 kr.</span><span class="crit">M&#248;bleret</span></span>
         </span>
-        <button class="open" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-      </label>
+        <button class="open" title="Rediger s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg></button>
+      </button>
 
-      <label class="pickrow">
-        <span class="dot"><i></i></span>
+      <button class="pickrow">
         <span class="lbl">
           <span class="nm">Til Sofie</span>
           <span class="crits"><span class="crit">lejlighed</span><span class="crit">Amager Vest</span><span class="crit">2 v&#230;relser</span><span class="crit">maks. 12.000 kr.</span></span>
         </span>
-        <button class="open" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-      </label>
+        <button class="open" title="Rediger s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg></button>
+      </button>
 
-      <label class="pickrow">
-        <span class="dot"><i></i></span>
+      <button class="pickrow">
         <span class="lbl">
           <span class="nm">Kollektiv/kollegie i hele byen</span>
         </span>
-        <button class="open" title="&#197;bn s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-      </label>
+        <button class="open" title="Rediger s&#248;gningen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg></button>
+      </button>
 
     </div>
 
-    <div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e4e6e2;">
-      <button style="flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">Vis 48 lejem&#229;l</button>
-    </div>
 
   </div>
 </div>
