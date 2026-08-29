@@ -11,7 +11,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail. One canvas because every page is drawn out of the
+lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
+Opslag. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -80,6 +81,8 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-tilstande.dc.html` | One listing, more than twenty, a search with no criteria, English |
 | `Mail-mobil.dc.html` | 390px — what a 188px text column does to the row |
 | `Mail-forslag.dc.html` | The proposal: a hidden preheader, so the inbox snippet carries the top listing instead of repeating the subject |
+| `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
+| `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 What the Opret · indsæt design proposes (drawn 2026-08-29, NOT built): the chat
@@ -302,6 +305,31 @@ that ignores `display: none` and shows the line twice, which is why it wants a
 look in a real inbox before it goes out. Deliberately NOT proposed: the
 criteria line, which runs to four lines on a phone at five criteria and is a
 separate decision.
+
+What the Opslag design changes (drawn and built 2026-08-29). Two moves on the
+detail page; nothing else on it is touched.
+
+**"Er der noget galt med lejemålet?" moves under Opslaget.** It sat directly
+under the green button, on the argument that a reader who has just found the
+lejemål gone is looking at the way out. That reader is looking at the *post*:
+the line now follows the post text, which is what they compared against when
+they decided something was wrong — and the button is left standing alone as the
+page's one outward door. The `<details>`, its two reasons and its textarea are
+unchanged.
+
+**"Læst af AI · tjek altid mod opslaget" goes away.** The facts table keeps its
+place and is headed **Detaljer**, which is what it is already called on a
+listing the landlord wrote themselves — one heading for one table instead of two
+that depend on the source. The caveat is not lost with it: the provenance
+paragraph at the foot already carries it in full ("Modellen kan tage fejl.
+Tallene ovenfor er modellens læsning af teksten, ikke udlejerens ord."), so the
+page was saying it twice. Same rule as the Opret · indsæt text cut — every
+promise is made in one place. `sectionAiRead` and `sectionAiCheck` go with it,
+in both halves of the page's dictionary.
+
+The boards start under the photo carousel, which does not change, and their
+facts table is abridged — a real opslag rarely fills all 25 rows. The order is
+the same on a phone, so no mobile board was drawn.
 
 ## Editing
 
