@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Lejemål · boligher</title>
-
 <!-- Delt som link: uden disse viser Messenger og resten den bare adresse.
-     Billedet er public/og.png, 1200x630, sidens eget mærke og palette. Det
-     ligger som en fil frem for at blive tegnet per lejemål, fordi opslags-
-     siden hentes af browseren og en crawler derfor ikke ser et eneste
-     lejemål i HTML'en. Absolutte adresser, for en crawler slår intet
-     relativt op. -->
+     Værdierne herunder er FALDBAGEN. /opslag/:id erstatter hele blokken med
+     lejemålets egen titel, pris og første foto — se listingOg() i
+     src/web/server.ts. Det, der står her, er hvad et ukendt eller inaktivt id
+     får, og hvad filen selv viser hentet direkte som /opslag.html.
+     Markørerne er grænsen: flytter du dem, holder erstatningen op med at
+     ramme, og siden falder tilbage hertil uden at sige det. Absolutte
+     adresser, for en crawler slår intet relativt op. -->
+<!-- og:start -->
+<title>Lejemål · boligher</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="boligher">
 <meta property="og:locale" content="da_DK">
@@ -22,6 +24,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="boligher">
 <meta name="twitter:card" content="summary_large_image">
+<!-- og:slut -->
 <link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden

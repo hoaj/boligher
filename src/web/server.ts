@@ -20,6 +20,7 @@ import {
 } from "../auth";
 import { displayAgentName, uniqueAgentName } from "../agent-name";
 import { escapeHtml, mailPage, sendMail } from "../mail";
+import { listingOg, OG_BLOCK } from "./og";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -203,6 +204,26 @@ function matchesEtag(header: string | null, etag: string): boolean {
 
 const staticCache = new Map<string, { mtime: number; body: string; gzipped: Uint8Array | null }>();
 
+/**
+ * A text file's source and its gzip, both read once per deploy rather than per
+ * request: index.html is 359 KB, and a per-request gzip blocks the event loop
+ * on the hottest route. The mtime key keeps local dev honest, where files
+ * change under a running server. Bounded by the files in public/.
+ *
+ * Separate from serveStatic because /opslag/:id needs the SOURCE, not a
+ * response: it rewrites the shell's og-block before sending it.
+ */
+async function cachedSource(key: string, file: Bun.BunFile) {
+  const mtime = file.lastModified;
+  let entry = staticCache.get(key);
+  if (!entry || entry.mtime !== mtime) {
+    const body = await file.text();
+    entry = { mtime, body, gzipped: body.length < MIN_GZIP_BYTES ? null : Bun.gzipSync(body) };
+    staticCache.set(key, entry);
+  }
+  return entry;
+}
+
 async function serveStatic(
   pathname: string,
   cacheControl: string,
@@ -223,17 +244,7 @@ async function serveStatic(
   const headers = { "cache-control": cacheControl, "content-type": file.type };
   // Only text compresses usefully; a JPEG through gzip costs CPU to grow.
   if (request && /^(text\/|image\/svg|application\/(json|javascript))/.test(file.type)) {
-    // Read and gzipped once per deploy rather than per request: index.html is
-    // 359 KB, and a per-request gzip blocks the event loop on the hottest
-    // route. The mtime key keeps local dev honest, where files change under a
-    // running server. Bounded by the files in public/.
-    const mtime = file.lastModified;
-    let entry = staticCache.get(decoded);
-    if (!entry || entry.mtime !== mtime) {
-      const body = await file.text();
-      entry = { mtime, body, gzipped: body.length < MIN_GZIP_BYTES ? null : Bun.gzipSync(body) };
-      staticCache.set(decoded, entry);
-    }
+    const entry = await cachedSource(decoded, file);
     const accepts = request.headers.get("accept-encoding")?.includes("gzip") ?? false;
     if (accepts && entry.gzipped) {
       return new Response(entry.gzipped, {
@@ -243,6 +254,26 @@ async function serveStatic(
     return new Response(entry.body, { headers });
   }
   return new Response(file, { headers: { "cache-control": cacheControl } });
+}
+
+/**
+ * A document built at request time, negotiated the way serveStatic negotiates
+ * a file it could cache. The gzip is the one thing this route pays that the
+ * old static answer did not: measured at 0.89 ms on the 97 KB shell (down to
+ * 33 KB), against a 60 s edge cache, so the origin pays it about once a minute
+ * per lejemål. If that ever shows up, cache the built document per id rather
+ * than dropping the compression — Cloudflare would re-add it, but the Railway
+ * origin is also reachable directly.
+ */
+function htmlResponse(body: string, request: Request, cacheControl: string): Response {
+  const headers = { "cache-control": cacheControl, "content-type": "text/html; charset=utf-8" };
+  const accepts = request.headers.get("accept-encoding")?.includes("gzip") ?? false;
+  if (accepts && body.length >= MIN_GZIP_BYTES) {
+    return new Response(Bun.gzipSync(body), {
+      headers: { ...headers, "content-encoding": "gzip", vary: "accept-encoding" },
+    });
+  }
+  return new Response(body, { headers });
 }
 
 /**
@@ -2034,12 +2065,32 @@ async function handle(request: Request): Promise<Response> {
     return json(listing, request, { "cache-control": "public, max-age=60" });
   }
 
-  // The detail page is one static shell; the id in the path is read by its own
-  // script, so every listing shares one cacheable document.
+  // The detail page is one static shell — the id in the path is read by its own
+  // script — but its og-block is not: a link to a lejemål that unfurls as the
+  // front page's title and banner says nothing about the home it points at, in
+  // every chat app there is. So the shell's marked block is swapped for this
+  // listing's own before it goes out. Only crawlers read it; the page still
+  // renders from /api/listing/:id like before, and that lookup is the one this
+  // route now repeats.
   if (url.pathname.startsWith("/opslag/")) {
-    const page = await serveStatic("/opslag.html", "public, max-age=60", request);
-    if (page) return page;
-    return new Response("public/opslag.html mangler", { status: 500 });
+    const file = Bun.file(`${PUBLIC_DIR}/opslag.html`);
+    if (!(await file.exists())) return new Response("public/opslag.html mangler", { status: 500 });
+    const shell = (await cachedSource("/opslag.html", file)).body;
+    let id = "";
+    try {
+      id = decodeURIComponent(url.pathname.slice("/opslag/".length).replace(/\/+$/, ""));
+    } catch {
+      // A malformed escape is not an id. The generic tags answer for it.
+    }
+    const listing = id ? await listingById(id) : null;
+    // Three listings get the generic card, and each would otherwise be a lie:
+    // one that does not exist, an inactive manual listing (the page shows a
+    // tombstone), and one whose every Facebook copy has been deleted.
+    const share =
+      listing && !("inactive" in listing) && listing.deleted !== true
+        ? shell.replace(OG_BLOCK, listingOg(listing, id))
+        : shell;
+    return htmlResponse(share, request, "public, max-age=60");
   }
 
   if (url.pathname === "/api/facets") {
