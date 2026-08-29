@@ -70,6 +70,19 @@ test("a house is a house", () => {
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");
 });
 
+/**
+ * Read Norwegian. Eight posts in the corpus advertise a "leilighet" and carried
+ * no boligform at all, the Frederiksberg studio among them — the same blind
+ * spot the KØN paragraph in prompt.ts had to learn. The last two are a
+ * written-out ordinal and a dropped t, both real posts.
+ */
+test("a flat spelled another way is still a flat", () => {
+  expect(of("", "MØBLERT STUDIOLEILIGHET TIL LEIE I FREDERIKSBERG C.")).toBe("lejlighed");
+  expect(of("", "Møblert kjellerleilighet på ca. 55 m² til leie.")).toBe("lejlighed");
+  expect(of("", "Værelse på Østerbro. Det ligger på tredje sal, køkken og bad deles.")).toBe("lejlighed");
+  expect(of("", "1 Room Available – Brøndby Strand. Total 4 Room apartmen.")).toBe("lejlighed");
+});
+
 /** Spelling is not evidence about the building; both of these are real posts. */
 test("a misspelled flat is still a flat", () => {
   expect(of("", "min søster lejer en 2 værelses lejelighed omkring Frederiksberg")).toBe("lejlighed");
