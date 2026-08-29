@@ -15,10 +15,11 @@
     .crit { padding: 1px 7px; border-radius: 999px; background: #263229; color: #96c6a9; font-size: 11px; font-weight: 600; }
     .iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: none; color: #a2a59d; cursor: pointer; }
     .iconbtn.on { background: #263229; color: #96c6a9; }
-    .row { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 12px 14px; border-top: 1px solid #373a37; }
+    .row { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 8px 8px 10px 14px; border-top: 1px solid #373a37; }
     .row:first-child { border-top: 0; }
-    .rowtop { display: flex; align-items: center; gap: 6px; }
-    .name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; color: #eae9e4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pick { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .crits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .name { font-size: 15px; font-weight: 600; color: #eae9e4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .now { padding: 0 7px; border: 1px solid #96c6a9; border-radius: 999px; color: #96c6a9; font-size: 11px; font-weight: 600; line-height: 18px; }
     .new { flex: none; align-self: center; padding: 2px 8px; border-radius: 999px; background: #96c6a9; color: #252725; font-size: 11px; font-weight: 700; }
   </style>
@@ -39,62 +40,61 @@
 
     <ul style="flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 6px; list-style: none;">
       <li class="row">
-        <div class="rowtop">
-          <span class="name">V&#230;relse p&#229; N&#248;rrebro</span>
-          <button class="iconbtn on" title="Daglig mail er sl&#229;et til">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
-          </button>
-          <button class="iconbtn" title="Flere handlinger">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg>
-          </button>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 4px; padding-right: 8px;">
-          <span class="new">3 nye</span>
-          <span class="crit">v&#230;relse</span>
-          <span class="crit">N&#248;rrebro</span>
-          <span class="crit">maks. 8.000 kr.</span>
-          <span class="crit">6-12 mdr.</span>
-        </div>
+        <span class="pick">
+          <span class="crits">
+            <span class="new">3 nye</span>
+            <span class="crit">v&#230;relse</span>
+            <span class="crit">N&#248;rrebro</span>
+            <span class="crit">maks. 8.000 kr.</span>
+            <span class="crit">6-12 mdr.</span>
+          </span>
+        </span>
+        <button class="iconbtn on" title="Daglig mail er sl&#229;et til"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
+        <button class="iconbtn" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
       </li>
       <li class="row">
-        <div class="rowtop">
-          <span class="name">2-v&#230;relses, Amager, u. 12.000</span>
-          <button class="iconbtn" title="Daglig mail er sl&#229;et fra">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg>
-          </button>
-          <button class="iconbtn" title="Flere handlinger">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg>
-          </button>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 4px; padding-right: 8px;">
-          <span class="crit">lejlighed</span>
-          <span class="crit">Amager Vest</span>
-          <span class="crit">maks. 12.000 kr.</span>
-          <span class="crit">2 v&#230;relser</span>
-        </div>
+        <span class="pick">
+          <span class="name">Til Sofie</span>
+          <span class="crits">
+            <span class="crit">lejlighed</span>
+            <span class="crit">Amager Vest</span>
+            <span class="crit">maks. 12.000 kr.</span>
+            <span class="crit">2 v&#230;relser</span>
+          </span>
+        </span>
+        <button class="iconbtn" title="Daglig mail er sl&#229;et fra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></button>
+        <button class="iconbtn" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
       </li>
       <li class="row">
-        <div class="rowtop">
-          <span class="name">Kollektiv, hele byen</span>
-          <button class="iconbtn on" title="Daglig mail er sl&#229;et til">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
-          </button>
-          <button class="iconbtn" title="Flere handlinger">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg>
-          </button>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 4px; padding-right: 8px;">
-          <span class="new">1 ny</span>
-          <span class="crit">v&#230;relse</span>
-          <span class="crit">kollektiv</span>
-        </div>
+        <span class="pick">
+          <span class="crits">
+            <span class="new">1 ny</span>
+            <span class="crit">v&#230;relse</span>
+            <span class="crit">kollektiv/kollegie</span>
+          </span>
+        </span>
+        <button class="iconbtn on" title="Daglig mail er sl&#229;et til"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
+        <button class="iconbtn" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
+      </li>
+      <li class="row">
+        <span class="pick">
+          <span class="crits">
+            <span class="new">12 nye</span>
+            <span class="crit">&#8220;altan&#8221;</span>
+            <span class="crit">lejlighed</span>
+            <span class="crit">maks. 15.000 kr.</span>
+            <span class="crit">mindst 60 kvm</span>
+          </span>
+        </span>
+        <button class="iconbtn on" title="Daglig mail er sl&#229;et til"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
+        <button class="iconbtn" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
       </li>
     </ul>
 
     <div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #373a37;">
       <div style="display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px dashed #96c6a9; border-radius: 8px; background: #263229;">
         <div style="display: flex; align-items: baseline; gap: 8px;">
-          <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #96c6a9;">Din s&#248;gning nu</span>
+          <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #96c6a9;">Din nuv&#230;rende s&#248;gning</span>
           <span style="flex: none; font-size: 11px; font-weight: 600; color: #96c6a9; font-variant-numeric: tabular-nums;">48 lejem&#229;l</span>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 4px;">

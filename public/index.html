@@ -898,45 +898,53 @@
      reach for the sheet's edges rather than standing in a column of their own. */
   .saved-list { margin: 0 -8px; padding: 0; list-style: none; }
   /* position: relative, because the row menu is absolutely placed inside it —
-     and because the name's button is stretched over the whole row. */
+     and because the pick button is stretched over the whole row. */
   .saved-item {
     position: relative;
     display: flex;
-    flex-direction: column;
+    align-items: flex-start;
     gap: 6px;
-    padding: 6px 4px 12px 12px;
+    padding: 8px 4px 10px 12px;
     border-top: 1px solid var(--line);
     border-radius: var(--radius-sm);
   }
   .saved-item:first-child { border-top: 0; }
-  .saved-top { display: flex; align-items: center; gap: 6px; }
-  /* One storey: the name applies the søgning, the bell and the ⋯ are their own
-     controls beside it. A button may not contain a button, so the name's is
-     stretched over the row with a pseudo-element and the other two are lifted
-     back above it — the whole row is the target it looks like, and the two
-     icons still take their own press. */
+  /* The criteria ARE the row, and the bell and the ⋯ stand beside them. A
+     button may not contain a button, so the pick's is stretched over the row
+     with a pseudo-element and the other two are lifted back above it — the
+     whole row is the target it looks like, and the two icons still take their
+     own press. flex-start, so the 44px controls sit against the first line of
+     chips rather than drifting down a row that wrapped. */
   .saved-pick {
     flex: 1 1 auto;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
     padding: 0;
     border: 0;
     background: none;
     color: var(--ink);
     font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* Only a søgning somebody NAMED has one: the server's own name is the
+     criteria joined with ", ", so printing it above the chips said the same
+     thing twice — and the copy on top was the one truncated to a line. */
+  .saved-name {
     font-size: 15px;
     font-weight: 600;
-    text-align: left;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    cursor: pointer;
   }
   .saved-pick::after { content: ""; position: absolute; inset: 0; }
   .saved-item:has(.saved-pick:hover) { background: var(--accent-soft); }
   /* The row the filters currently spell out. The rail is what says so from
      across the list; the tint and the accent name say it up close. */
   .saved-item:has([aria-current]) { background: var(--accent-soft); }
-  .saved-pick[aria-current] { color: var(--accent); }
+  .saved-pick[aria-current] .saved-name { color: var(--accent); }
   .saved-item:has([aria-current])::before {
     content: "";
     position: absolute;
@@ -947,7 +955,7 @@
     border-radius: var(--radius-pill);
     background: var(--accent);
   }
-  .saved-crit { display: flex; flex-wrap: wrap; gap: 4px; padding-right: 8px; }
+  .saved-crit { display: flex; flex-wrap: wrap; gap: 4px; }
   .saved-chip {
     padding: 1px 7px;
     border-radius: 999px;
@@ -956,6 +964,10 @@
     font-size: 11px;
     font-weight: 600;
   }
+  /* The applied row is tinted --accent-soft, which is the chips' own fill: on
+     that one row they must take the panel's ground instead, or the pills
+     dissolve into it and the criteria read as a run of loose words. */
+  .saved-item:has([aria-current]) .saved-chip { background: var(--panel); }
   .saved-new {
     flex: none;
     align-self: center;
@@ -3703,7 +3715,6 @@ const T = {
     savedSearches: "Gemte søgninger",
     savedNone: "Du har ingen gemte søgninger endnu.",
     savedNew: "{n} nye",
-    savedNoneLede: "Blokken nedenfor er den søgning du står med lige nu. Gem den, så er den ét klik væk næste gang.",
     savedLoginLede: "En gemt søgning hører til din konto. Søgningen nedenfor følger med tilbage, når du er logget ind.",
     moreForSearch: "Flere handlinger for {name}",
     renameSearch: "Omdøb",
@@ -4037,14 +4048,15 @@ const T = {
     deleteSearchNamed: "Slet søgningen {name}",
     confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene selv bliver stående.",
     deleteSearchFailed: "vi kunne ikke slette den gemte søgning, prøv igen",
-    agentNoFilters: "Kan ikke gemme søgning uden filtre",
+    agentNoFilters: "En gemt søgning skal have mindst ét filter.",
     savedLoginToSee: "Log ind for at se dine gemte søgninger.",
     /* Overskriften på blokken i foden: den søgning skærmen viser lige nu, og de
        to ting der kan være anderledes ved den. */
-    nowSearch: "Din søgning nu",
-    nowSearchSaved: "Din søgning nu · allerede gemt",
-    nowSearchCarried: "Din søgning nu · følger med",
+    nowSearch: "Din nuværende søgning",
+    nowSearchSaved: "Din nuværende søgning · allerede gemt",
+    nowSearchCarried: "Din nuværende søgning · følger med",
     saveThisSearch: "Gem denne søgning",
+    pickFilters: "Vælg filtre",
     saveMailNote: "Du får en mail, så snart nye lejemål matcher. Klokken ved søgningen slår den fra.",
     alreadySaved: "Allerede gemt",
     save: "Gem",
@@ -4099,7 +4111,6 @@ const T = {
     savedSearches: "Saved searches",
     savedNone: "You have no saved searches yet.",
     savedNew: "{n} new",
-    savedNoneLede: "The block below is the search you have right now. Save it, and it is one click away next time.",
     savedLoginLede: "A saved search belongs to your account. The search below comes back with you once you are logged in.",
     moreForSearch: "More actions for {name}",
     renameSearch: "Rename",
@@ -4412,12 +4423,13 @@ const T = {
     deleteSearchNamed: "Delete the search {name}",
     confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves stay.",
     deleteSearchFailed: "we could not delete the saved search, try again",
-    agentNoFilters: "You cannot save a search without filters",
+    agentNoFilters: "A saved search needs at least one filter.",
     savedLoginToSee: "Log in to see your saved searches.",
-    nowSearch: "Your search now",
-    nowSearchSaved: "Your search now · already saved",
-    nowSearchCarried: "Your search now · comes with you",
+    nowSearch: "Your current search",
+    nowSearchSaved: "Your current search · already saved",
+    nowSearchCarried: "Your current search · comes with you",
     saveThisSearch: "Save this search",
+    pickFilters: "Choose filters",
     saveMailNote: "You get a mail as soon as new listings match. The bell next to the search turns it off.",
     alreadySaved: "Already saved",
     save: "Save",
@@ -8455,9 +8467,14 @@ function renderSavedSearches() {
   savedListEl.replaceChildren(...savedSearches.map((agent) => {
     const row = el("li", "saved-item");
 
-    const top = el("div", "saved-top");
-    const pick = el("button", "saved-pick", agent.name);
+    const pick = el("button", "saved-pick");
     pick.type = "button";
+    // The name only when somebody wrote one. The server's own is
+    // defaultAgentName() — the criteria joined with ", " — so a row that
+    // printed it above the chips said the same thing twice, and the copy on
+    // top was the one cut to a single line. `custom` is the server's answer to
+    // "was this named", asked against the query it carries.
+    if (agent.custom) pick.append(el("span", "saved-name", agent.name));
     pick.addEventListener("click", () => {
       closeSheet();
       applySavedSearch(agent.query, agent);
@@ -8487,15 +8504,16 @@ function renderSavedSearches() {
       event.stopPropagation();
       toggleSavedMenu(row, agent, more);
     });
-    top.append(pick, bell, more);
-
     const chips = el("div", "saved-crit");
     // First, because it is the one thing on the line that is news rather than a
     // restatement of what the søgning asks for.
     if (agent.newCount > 0) chips.append(el("span", "saved-new", t("savedNew", { n: agent.newCount })));
     for (const chip of criteriaChips(agent.query)) chips.append(el("span", "saved-chip", chip));
+    // Inside the button, not beside it: the chips are what the row IS now, so
+    // they are its accessible name as well as its face.
+    pick.append(chips);
 
-    row.append(top, chips);
+    row.append(pick, bell, more);
     return row;
   }));
   syncSavedSelect();
@@ -8940,13 +8958,17 @@ function openSavedSheet() {
   showSheet(false);
 }
 
-/** The two states with nothing to list: a mark, what is missing, and what the
-    block in the foot is doing there. */
+/** The two states with nothing to list: a mark and what is missing. The lede is
+    for the one of them that has something more to say — logged out, where the
+    block in the foot survives a trip through the login page and the reader has
+    no way to know it. The empty state needs no such line: the block below
+    already carries its own caption. */
 function savedLede(icon, title, lede) {
   const box = el("div", "saved-lede");
   const mark = el("span", "saved-lede-mark");
   mark.append(svgIcon(icon));
-  box.append(mark, el("p", null, title), el("p", null, lede));
+  box.append(mark, el("p", null, title));
+  if (lede) box.append(el("p", null, lede));
   return box;
 }
 
@@ -8969,7 +8991,7 @@ function renderSavedSheet() {
      thing they were saved to be one press away from. */
   if (!me) sheetBodyEl.replaceChildren(savedLede("lock", t("savedLoginToSee"), t("savedLoginLede")));
   else if (savedSearches.length) sheetBodyEl.replaceChildren(savedListEl);
-  else sheetBodyEl.replaceChildren(savedLede("bookmark", t("savedNone"), t("savedNoneLede")));
+  else sheetBodyEl.replaceChildren(savedLede("bookmark", t("savedNone")));
 
   /* 2. The foot draws the current søgning as its own block, so what the button
      saves is on screen rather than implied. criteriaChips reads the wire query
@@ -8992,27 +9014,31 @@ function renderSavedSheet() {
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
 
+  // Nothing is filtered: there is no søgning to save, and the way to make one
+  // is the Filtre-menu. The button that stood here said so and then did
+  // nothing — a dead end where the one remedy was a press away — so it becomes
+  // that press instead. The line under it still says why Gem is not on offer.
+  const empty = Boolean(me) && !query;
+
   const go = el("button", "btn primary save-go");
   go.type = "button";
   go.append(
-    svgIcon(me ? "bookmarkPlus" : "login"),
-    el("span", null, !me ? t("login") : already ? t("alreadySaved") : t("saveThisSearch")),
+    svgIcon(!me ? "login" : empty ? "filters" : "bookmarkPlus"),
+    el("span", null, !me ? t("login") : empty ? t("pickFilters") : already ? t("alreadySaved") : t("saveThisSearch")),
   );
-  // Three refusals, in the order they matter. Nothing filtered is the one the
-  // request names by its own words; a søgning that already exists is the second,
-  // and the block says so twice over — in its caption and on the button itself.
-  // Logged out is neither: it is a detour through the login page and back, so
-  // the button keeps working and only changes what it says.
-  if (me && !query) {
-    go.disabled = true;
-    status.textContent = t("agentNoFilters");
-  } else if (me && already) {
-    go.disabled = true;
-  }
+  // A søgning that already exists is the one refusal left, and the block says so
+  // twice over — in its caption and on the button itself. Logged out is not a
+  // refusal at all: it is a detour through the login page and back, so the
+  // button keeps working and only changes what it says.
+  if (empty) status.textContent = t("agentNoFilters");
+  else if (me && already) go.disabled = true;
   go.addEventListener("click", () => {
     // "vis" and not "1": the block promises the søgning comes back along with
     // the reader, not that it will have been saved on arrival.
     if (!me) { location.href = agentLoginUrl(false); return; }
+    // The same call the row menu's "Ret filtrene" makes: openSheet closes this
+    // one whole on its way, and the two have no back-arrow relationship.
+    if (empty) { openSheet(ALL); return; }
     // notify: true. The mail is what a gemt søgning is for, and it is not
     // a side effect while the line under the button says so before the press —
     // the bell in the row is where a change of mind belongs, one press away.

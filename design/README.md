@@ -43,6 +43,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Gemte-menu.dc.html` | The row menu open on the currently applied søgning, and the already-saved foot |
 | `Gemte-filtre.dc.html` | Where "Ret filtrene" lands: the Filtre modal with the søgning applied |
 | `Gemte-tom.dc.html` | No saved søgninger yet |
+| `Gemte-ingenfiltre.dc.html` | Nothing filtered yet: the foot's button opens Filtre instead of standing dead |
 | `Gemte-loggetud.dc.html` | Logged out |
 | `Filtre-idag.dc.html` | The Filtre menu as it ships, scrolled to the bottom so the Visning row's 56-character value is readable |
 | `Filtre-menu.dc.html` | The proposal: Søg on top, eleven groups under three captions, chips instead of a truncated sentence |
@@ -149,15 +150,37 @@ json_schema decoding past 90 s), and the reply is a fast plain-text call. The
 scripted question queue in `opret.html` is the fallback and must keep working
 with no model at all.
 
-What the Gemte søgninger design proposes (drawn 2026-08-26, NOT built): the
-list is the body and gem moves to `.sheet-foot`, where every other sheet keeps
-its primary button; the foot draws the current søgning as its own labelled
-block — its criteria and its match count — so what the button saves is on
-screen rather than implied; the row is one storey with the mail bell as the
-control itself instead of a line of text plus a menu item, which is the one
-real behaviour change beside "Ret filtrene" opening the Filtre modal with the
-søgning applied rather than only closing the sheet. `Gemte-idag` is the shipped
-modal, kept beside the proposal so the two can be read against each other.
+What the Gemte søgninger design fixed (drawn 2026-08-26, BUILT the same day):
+the list is the body and gem moved to `.sheet-foot`, where every other sheet
+keeps its primary button; the foot draws the current søgning as its own
+labelled block — its criteria and its match count — so what the button saves is
+on screen rather than implied; the row is one storey with the mail bell as the
+control itself instead of a line of text plus a menu item, and "Ret filtrene"
+opens the Filtre modal with the søgning applied rather than only closing the
+sheet. `Gemte-idag` is the modal as it was before, kept beside it so the two can
+be read against each other.
+
+Three things moved after it shipped, 2026-08-29, and the first is the one worth
+not re-deriving:
+
+- **A row IS its criteria.** `defaultAgentName()` in `src/web/server.ts` joins
+  the criteria with ", " — the same list `criteriaChips()` draws as chips — so a
+  row that printed both said the same thing twice, with the copy on top the one
+  ellipsised to a single line. The name is drawn only for a søgning somebody
+  renamed; `/api/agents` answers `custom` for exactly that question, computed
+  from the row it already carries rather than stored, because a stored flag goes
+  stale the moment "Ret filtrene" changes the query under an auto name. One
+  rider: the applied row is tinted `--accent-soft`, which is the chips' own
+  fill, so on that row alone they take the panel's ground or the pills dissolve
+  into the tint.
+- **Nothing filtered is not a refusal.** The Gem button used to disable itself
+  and say why — a dead end whose one remedy was a press away. It is that press
+  now: "Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene"
+  makes. The line under it stayed, reworded from a refusal to a reason.
+- **The empty state lost its lede.** "Blokken nedenfor er den søgning du står
+  med lige nu" explained a block that carries its own caption two inches below
+  it. The caption itself is "Din nuværende søgning" — "Din søgning nu" read as
+  a time, not as a which.
 
 What the Filtre design proposes (drawn 2026-08-26, NOT built). Seven decisions, and they
 hold on every one of the sixteen boards:
