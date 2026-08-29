@@ -175,6 +175,45 @@ export const isHousingSwap = (title: string, postText: string) =>
   SWAP_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
 
 /**
+ * A feriehus is not a lejemål. The same argument as the byttebolig above: the
+ * model returns a perfectly good home_offer, because it is one — just not a
+ * home anyone can move into. It is let by the stay, on dates, to a party of
+ * eighteen, and the reader of this site is looking for somewhere to live.
+ *
+ * The post this was written for is "LUKSUS POOLHUS PÅ NORDFYN", and it reached
+ * the front page because the model answered `neighborhood: "Nordhavn"` over its
+ * own quoted fragment `Nordfyn` — a closed-enum snap onto the nearest-looking
+ * entry. That half is deliberately NOT fixed here. Verifying the neighborhood
+ * against the fragment was measured and is not available: 292 of 813 in-scope
+ * rows carry a fragment that does not name the answer (Amagerbro → Amager,
+ * Teglholmen → Sydhavn, "Kbh NV" → Nørrebro), and requiring the post to name
+ * any metro place at all fails 46 real homes, which sit on streets no word list
+ * holds. Of the 267 distinct fragments on in-scope listings, "Nordfyn" is the
+ * only one that names a place outside greater Copenhagen — one bad geography in
+ * 813 does not buy a geography rule, and it is the category that is wrong here
+ * anyway. A holiday letting in Nordhavn would be just as wrong.
+ *
+ * The noun list is deliberately short of `sommerhus` and `cottage`, which are
+ * the two words an ordinary housing post actually uses: people own one, sell
+ * one, and lend one out. In the corpus "sommerhus" carries a scam warning about
+ * a fantasist with a place in Toscana, a kollektiv's shared retreat, and a
+ * pensioner made homeless because the buyer of hers takes over in December.
+ * `poolhus` catches the post this is for; the rest of the list cannot mean
+ * anything but a holiday letting.
+ *
+ * Subject region, like the two rules around it: a home whose amenity list
+ * mentions a feriebolig is not one. Measured over 1794 listings the rule
+ * matches 3, of which the other 2 the model had already called `wanted` and
+ * `not_housing` itself — so it never reaches them, and no in-scope listing but
+ * the intended one moves.
+ */
+const HOLIDAY_LET_RE =
+  /feriehus|poolhus|ferielejlighed|feriebolig|ferieudlejning|holiday (home|house|apartment|rental|let)|vacation (home|rental)/;
+
+export const isHolidayLet = (title: string, postText: string) =>
+  HOLIDAY_LET_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
+
+/**
  * A wanted-ad read as an offer. The model is told to classify on the subject of
  * søger and not the verb — it is the prompt's first rule and the schema field's
  * own description — and it still returns room_offer for a post whose every line
@@ -708,6 +747,7 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     METRO.has(listing.neighborhood) &&
     !warnings.includes("home_not_yet_built") &&
     !isHousingSwap(listing.title ?? "", postText) &&
+    !isHolidayLet(listing.title ?? "", postText) &&
     !isWantedAd(listing.title ?? "", postText)
       ? 1
       : 0;
