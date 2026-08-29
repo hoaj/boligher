@@ -499,7 +499,7 @@ export interface QueryOptions {
   /**
    * Agent id whose already-mailed listings drop out of the result set. The
    * digest diff happens in SQL rather than after the fetch, so a bump-heavy
-   * night cannot crowd genuinely new listings out of the LIMIT window.
+   * cycle cannot crowd genuinely new listings out of the LIMIT window.
    */
   excludeNotifiedFor?: string;
 }

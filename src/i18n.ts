@@ -101,7 +101,7 @@ const DA = {
   unsubNoLogin:
     "Linket i mailen virker uden login. Ellers skulle du finde din adgangskode frem, hver gang du ville afmelde. Det slukker kun mailen for denne ene søgning og sletter ikke noget.",
   unsubOnTitle: "Mailen er slået til igen",
-  unsubOnLead: "Du får igen mail om \"{name}\", højst én gang i døgnet.",
+  unsubOnLead: "Du får igen mail om \"{name}\", så snart et nyt lejemål matcher.",
 
   // --- udlejerens egne lejemål ---
   listingCap: "Du kan højst have {n} lejemål på boligher",
@@ -161,7 +161,7 @@ const DA = {
   digestCtaMany: "Se alle {n} på boligher",
   digestCriteria: "Kriterier",
   digestWhy:
-    "Du får denne mail, fordi du har gemt søgningen \"{name}\" med mail slået til. Højst én mail i døgnet, og kun når der er noget nyt.",
+    "Du får denne mail, fordi du har gemt søgningen \"{name}\" med mail slået til. Vi sender, så snart der er noget nyt — og kun så.",
   digestAllSearches: "Alle mine søgninger",
   digestPrivacy: "Privatliv",
   digestUnsubscribe: "Slå mailen fra for denne søgning",
@@ -296,7 +296,7 @@ const EN: Partial<Record<Key, string>> = {
   unsubNoLogin:
     "The link in the mail works without a login. Otherwise you would have to dig out a password every time you wanted to unsubscribe. It only turns off the mail for this one search, and it deletes nothing.",
   unsubOnTitle: "The mail is back on",
-  unsubOnLead: "You get mail about \"{name}\" again, at most once a day.",
+  unsubOnLead: "You get mail about \"{name}\" again, as soon as a new listing matches.",
 
   listingCap: "You can have at most {n} listings on boligher",
   tooManyImages: "You can upload at most {n} photos",
@@ -351,7 +351,7 @@ const EN: Partial<Record<Key, string>> = {
   digestCtaMany: "See all {n} on boligher",
   digestCriteria: "Criteria",
   digestWhy:
-    "You get this mail because you saved the search \"{name}\" with mail turned on. At most one mail a day, and only when there is something new.",
+    "You get this mail because you saved the search \"{name}\" with mail turned on. We send as soon as there is something new — and only then.",
   digestAllSearches: "All my searches",
   digestPrivacy: "Privacy",
   digestUnsubscribe: "Turn off the mail for this search",
