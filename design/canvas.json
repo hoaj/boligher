@@ -774,7 +774,7 @@
       "x": 2640,
       "y": 0,
       "w": 340,
-      "text": "FORSLAG — intet er bygget endnu.\nChatten på siden \"Opret lejemål\" byttes ud med ét indsæt-felt over den formular, der allerede findes.\n\nDen afgørende iagttagelse: udlejeren har som regel skrevet annoncen i forvejen — den skulle i en Facebook-gruppe. Chatten bad dem sige det hele én gang til, en sætning ad gangen. Feltet her tager teksten som den er.\n\nDet er også den billigste version: ét modelkald pr. opslag mod to pr. tur, og formularen under feltet er sin egen fallback. Der er ingen tilstand at falde tilbage til, fordi der ikke er nogen tilstand.\n\nSammenlign med siden \"Opret lejemål\", som er det der ligger på boligher.dk i dag."
+      "text": "BYGGET 2026-08-29.\nChatten på \"Opret lejemål\" er skiftet ud med ét indsæt-felt over den formular, der allerede fandtes.\n\nDen afgørende iagttagelse: udlejeren har som regel skrevet annoncen i forvejen, fordi den skulle i en Facebook-gruppe. Chatten bad dem sige det hele én gang til, en sætning ad gangen. Feltet her tager teksten, som den er.\n\nDet er også den billigste version. Ét modelkald pr. opslag mod to pr. tur, og formularen under feltet er sin egen fallback. Der er ingen tilstand at falde tilbage til, fordi der ikke er nogen tilstand.\n\nSiden \"Opret lejemål\" er stadig her og viser, hvad det erstattede."
     },
     {
       "id": "indsaet-strenge",
@@ -782,7 +782,7 @@
       "x": 2760,
       "y": 1320,
       "w": 360,
-      "text": "NY TEKST DER MANGLER EN NØGLE\nHuset kræver at brugertekst kommer fra ordbogen. Disse strenge findes ikke i produktet endnu og skal have en nøgle i public/opret.html's egen T (og i src/i18n.ts hvis serveren skal sige dem):\n· \"Har du allerede skrevet annoncen?\" med sin underrubrik\n· \"Læs teksten\" og \"Læser teksten\"\n· \"eller udfyld felterne selv\" — stregens etiket\n· \"Læst af AI — tjek felterne herunder\"\n· \"Skriv lidt mere — der skal være noget at læse\"\n· \"Du har prøvet mange gange\"\n· \"Billeder er det ene, en tekst aldrig kan give os\"\n\ndraftFailed, draftTooLong og tooManyAttempts findes allerede i src/i18n.ts og bruges som de er.\n\nEnglish er valgfri og falder tilbage til dansk; dansk er kildesproget og må ikke mangle."
+      "text": "STRENGENE ER LAGT I ORDBOGEN\nTretten nye nøgler i public/opret.html's egen T, dansk og engelsk: pasteLegend, pasteLede, pasteLabel, pastePlaceholder, pasteHint, pasteRead, pasteReading, pasteWait, pasteAuto, pasteTooShort, orFillYourself, readTitle, readNothing.\n\ndraftFailed, draftTooLong og tooManyAttempts kommer fra src/i18n.ts og bruges, som de er.\n\nTreogtredive chat-nøgler er slettet i begge halvdele, og samtaleFailed og samtaleLimit er væk fra src/i18n.ts. Begge halvdele står på 223 nøgler, så ingen engelsk streng mangler sin danske kilde."
     },
     {
       "id": "indsaet-fotos",
@@ -790,7 +790,7 @@
       "x": 0,
       "y": 4100,
       "w": 1240,
-      "text": "FOTOS ER DET ENESTE FELT DER SKIFTER FARVE\nEfter en læsning er alt andet fyldt eller ærligt tomt. Billeder er den ene ting en tekst aldrig kan give — og den ting, der åbner flest opslag. Derfor er feltet ochre og ikke hvidt: det er en tilstand, ikke en fejl, præcis som resten af sitet bruger ochre.\n\nTjeklisten siger det samme tal ét sted mere (6 af 7), og Udgiv er stadig mulig. Ingen af delene er nye — det er den samme regel som i dag: intet felt spærrer for at udgive undtagen kontakt."
+      "text": "FOTOS ER DET ENESTE FELT DER SKIFTER FARVE\nEfter en læsning er alt andet fyldt eller ærligt tomt. Billeder er den ene ting, en tekst aldrig kan give, og den ting der åbner flest opslag. Derfor er feltet okker og ikke hvidt. Det er en tilstand, ikke en fejl, præcis som resten af sitet bruger okker.\n\nTjeklisten siger det samme tal ét sted mere (6 af 7), og Udgiv er stadig mulig. Ingen af delene er nye. Det er den samme regel som før: intet felt spærrer for at udgive."
     },
     {
       "id": "forside-sortering",
@@ -851,6 +851,6 @@
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-straks"
+    "page": "page-indsaet"
   }
 }

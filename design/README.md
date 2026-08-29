@@ -91,8 +91,8 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
-What the Opret · indsæt design proposes (drawn 2026-08-29, NOT built): the chat
-comes out and the landlord's own ad text goes in. One field above the form that
+What the Opret · indsæt design fixed (drawn and BUILT 2026-08-29): the chat
+came out and the landlord's own ad text goes in. One field above the form that
 already exists — paste, and the fields below fill in; do not paste, and you fill
 them in yourself. There is no mode, no toggle, and no scripted question queue,
 because the form IS the fallback and it has never needed a model.
@@ -123,13 +123,21 @@ Five things the boards fix, each of them a rule this repo already holds:
 - **Under 80 characters there is no call at all**, and the 10/hour and 200/hour
   brakes on `/api/mine/udkast` get their own state instead of a silent failure.
 
-Two decisions to settle before any of it is built, both drawn on
-`Indsaet-flow`: whether the chat goes entirely (proposal: yes — one way in is
-easier to explain than two, and the chat costs two calls, a daily turn lid, a
-fallback flow and a mode switch to do what the form does for free), and whether
-pasting starts the read by itself (proposal: yes, but only while the form is
-untouched). `Opret-*` stays on its own page as the shipped screen to read the
-proposal against.
+Both open decisions were settled by building it. The chat is gone entirely:
+`src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and the scripted
+question queue are deleted, and so are the two mode-switch buttons. Pasting
+starts the read by itself, but only while the form is untouched; after that the
+button is the only way in, so a paste mid-edit cannot overwrite the landlord's
+own writing.
+
+Two things the build changed in the drawing, both worth keeping straight.
+Kontakt is no longer "the one thing the listing cannot do without": beskeder
+ships ticked, so there is always a way to reach the landlord, and mail and
+telephone are the additions that also appear on the listing. And the "Ret
+teksten" button on `Indsaet-udfyldt` was never built — the paste field stays
+open with the text still in it, so there is nothing to go back to.
+
+`Opret-*` stays on its own page as the screen this replaced.
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
 publishing except contact (mail or phone — the server's existing rule); missing

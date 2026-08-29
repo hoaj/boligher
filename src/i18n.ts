@@ -119,8 +119,6 @@ const DA = {
   listingInactive: "Lejemålet er ikke længere aktivt",
   draftTooLong: "Teksten er for lang. Højst {n} tegn",
   draftFailed: "Vi kunne ikke læse teksten lige nu. Udfyld felterne selv, eller prøv igen om lidt",
-  samtaleFailed: "Assistenten kunne ikke svare lige nu",
-  samtaleLimit: "Du har brugt dagens {n} beskeder til assistenten — vi fortsætter med faste spørgsmål",
 
   // --- grupper og rapporter ---
   notAGroupLink:
@@ -313,8 +311,6 @@ const EN: Partial<Record<Key, string>> = {
   listingInactive: "The listing is no longer active",
   draftTooLong: "The text is too long. At most {n} characters",
   draftFailed: "We could not read the text right now. Fill the fields in yourself, or try again shortly",
-  samtaleFailed: "The assistant could not answer right now",
-  samtaleLimit: "You have used today's {n} assistant messages — we continue with fixed questions",
 
   notAGroupLink:
     "That does not look like a link to a Facebook group. Copy the address from the group's front page",

@@ -176,20 +176,43 @@ vary either half.** Measured 2026-08-26 on gemma-3-27b: `SYSTEM_PROMPT` +
 `buildUserPrompt` + the exact `listingSchema` answers in 11-19 s, while a
 wrapper object around the schema, a flat `.extend()` with one string field,
 and the same schema behind a rewritten system prompt each hang past 90 s —
-constrained json_schema decoding stalls off the trained pattern. This is why
-the opret chat (`src/samtale.ts`) is TWO calls: extraction rides
-`draftFromText` verbatim with the transcript as the "post text", and the reply
-is a plain `generateText`. A new structured need should reuse the proven pair
-or be probed with a timed script before it ships.
+constrained json_schema decoding stalls off the trained pattern. A new
+structured need should reuse the proven pair or be probed with a timed script
+before it ships. `/opret` is what this rule bought: the paste field calls
+`draftFromText` VERBATIM, prompt and schema untouched, because the ad text a
+landlord pastes is the same shape the scraper feeds it.
 
-Even the proven pair is BIMODAL on transcript-shaped text: the same
-extraction call ran 10.7 s and then hung past 120 s back to back (measured
-2026-08-26). A hung attempt never finishes, so a long timeout buys nothing —
-the chat's extraction uses a 20 s lid plus ONE 25 s retry instead
-(`extractTurn`), which converts hangs into ~30 s successes. The two chat
-calls also run in PARALLEL from the page: sequential they were 16 s of
-typing dots; parallel the reply lands in 2.7-3.9 s and the extraction
-updates the preview when it arrives.
+The pair was also measured BIMODAL on transcript-shaped text — the same call
+ran 10.7 s and then hung past 120 s back to back (2026-08-26). On real ad
+text, which is what `/opret` now sends, it behaves: `DRAFT_TIMEOUT_MS` is 45 s
+and the page says "10 til 20 sekunder" because that is what it takes. A hung
+attempt never finishes, so if hangs ever return here the answer is a short lid
+plus one retry, not a longer wait.
+
+**The opret chat is gone (2026-08-29), and it is not to be rebuilt by
+accident.** `src/samtale.ts`, `/api/mine/samtale`, the 50-turn daily lid and
+the scripted question queue were all deleted. `/opret` is now one paste field
+above the form that already existed: paste and the fields fill in, do not and
+you fill them in yourself. There is no mode, no toggle and no fallback flow —
+the form IS the fallback, and it has never needed a model. That is one model
+call per listing against the chat's two per turn. The design lives on the
+canvas page "Opret · indsæt" (`design/Indsaet-*.dc.html`).
+
+Three rules in `public/opret.html` hold that page together, and each was a
+real break:
+
+- **`runUdkast()` restores the controls the landlord TOUCHED, never "every
+  control that holds a value".** Five radio groups ship with "vil ikke oplyse"
+  already ticked, so a value-based snapshot put every one of them straight
+  back over the enum the model had just read: møblering and CPR came back
+  blank from a paste that stated both.
+- **Beskeder and the account's mail address survive a read by name.** A draft
+  can speak to neither — `contact_chat` is a preference of the account, not
+  something an ad text can state — and `prefill()` writes every control from
+  the draft, so both are read before and written after.
+- **The pasted text becomes the beskrivelse BEFORE the call, not after.** That
+  is what makes a failed read cost the landlord nothing, and it is why a dead
+  provider is an okker line rather than lost work.
 
 **Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
 is a hex unix expiry). Hotlinking is not an option; images are downloaded during
