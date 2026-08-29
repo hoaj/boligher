@@ -61,7 +61,17 @@ async function call(
   });
   const body = await response.json();
   if (!response.ok) {
-    throw new Error(`Stripe ${method} ${path}: ${response.status} ${(body as any)?.error?.message}`);
+    // The error CODE rides along, because "this object is gone" and "Stripe is
+    // having a bad minute" are two different answers for the webhook: one is
+    // nothing to do, the other is worth a retry. The code and not the status:
+    // measured, a missing customer is 404 on a retrieve and 400 on a list
+    // filtered by it, and both say resource_missing.
+    const error = new Error(
+      `Stripe ${method} ${path}: ${response.status} ${(body as any)?.error?.message}`,
+    ) as Error & { status?: number; code?: string };
+    error.status = response.status;
+    error.code = (body as any)?.error?.code;
+    throw error;
   }
   return body;
 }
@@ -151,12 +161,24 @@ function shape(sub: any): Subscription {
 /** The newest subscription on a customer, whatever its state — a cancelled one
  *  still has to be nameable on the account page until its period runs out. */
 export async function latestSubscription(customerId: string): Promise<Subscription | null> {
-  const list = await call(
-    "GET",
-    `subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1` +
-      `&expand[]=data.default_payment_method` +
-      `&expand[]=data.customer.invoice_settings.default_payment_method`,
-  );
+  let list: any;
+  try {
+    list = await call(
+      "GET",
+      `subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1` +
+        `&expand[]=data.default_payment_method` +
+        `&expand[]=data.customer.invoice_settings.default_payment_method`,
+    );
+  } catch (error) {
+    // A customer we cannot look up is the same answer as a customer with no
+    // subscription: there is nothing to grant. It happens for real — a customer
+    // deleted in the Dashboard still has events in flight — and the webhook
+    // must answer 200 to those, or Stripe retries an event nobody can ever act
+    // on for days. Anything that is not "gone" still throws, so a bad minute at
+    // Stripe becomes a 500 and a retry, which is what a retry is for.
+    if ((error as { code?: string }).code === "resource_missing") return null;
+    throw error;
+  }
   const sub = list.data?.[0];
   return sub ? shape(sub) : null;
 }
