@@ -1,0 +1,260 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .cap { font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .phone { width: 390px; height: 800px; display: flex; flex-direction: column; background: #f5f5f2; border: 1px solid #878d85; border-radius: 20px; overflow: hidden; }
+    .hdr { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; background: #ffffff; border-bottom: 1px solid #e4e6e2; }
+    .wm { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .burger { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: #f5f5f2; }
+    .main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 20px; padding: 16px 12px 24px; }
+    .box { display: flex; flex-direction: column; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; overflow: hidden; }
+    .box > * + * { border-top: 1px solid #e4e6e2; }
+    .nav-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; font-size: 15px; }
+    .nav-row .ic { flex: none; color: #2e6b4f; display: inline-flex; }
+    .nav-row .rl { flex: 1 1 auto; min-width: 0; }
+    .nav-row .rv { font-size: 13px; color: #70746e; }
+    .chev { flex: none; color: #878d85; display: inline-flex; }
+    .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: #e4e6e2; color: #666b64; font-size: 13px; font-weight: 600; }
+    .pill.warn { background: #fbf3dd; color: #7a5c12; }
+    .pill.count { background: #2e6b4f; color: #ffffff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; font-size: 15px; font-weight: 600; }
+    .btn.primary { border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #e4e6e2; }
+    .seg span { flex: 1 1 0; display: grid; place-items: center; min-height: 44px; border-radius: 999px; color: #666b64; font-size: 13px; font-weight: 600; }
+    .seg span.on { background: #ffffff; color: #1c1e1c; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05); }
+    .mark { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; font-size: 13px; font-weight: 600; color: #666b64; }
+    .hint { font-size: 13px; line-height: 1.5; color: #666b64; }
+    /* mørk */
+    .d { background: #1b1c1b; color: #eae9e4; }
+    .d .hdr { background: #252725; border-bottom-color: #373a37; }
+    .d .main { background: #1b1c1b; }
+    .d .box, .d .card { background: #252725; border-color: #373a37; }
+    .d .cap { color: #979b91; }
+    .d .hint { color: #a2a59d; }
+    .d .btn { background: #252725; border-color: #75796f; color: #eae9e4; }
+    .d .btn.primary { background: #96c6a9; border-color: #96c6a9; color: #1b1c1b; }
+    .d .seg { background: #373a37; }
+    .d .seg span { color: #a2a59d; }
+    .d .seg span.on { background: #252725; color: #eae9e4; }
+    .d .mark { background: #252725; border-color: #373a37; color: #a2a59d; }
+  </style>
+</helmet>
+
+<div style="width: 1740px; height: 1060px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 20px;">
+
+  <p class="board">Telefon &#183; 390px</p>
+
+  <div style="display: flex; gap: 30px; align-items: flex-start;">
+
+    <!-- 1: kontoen -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <p class="cap">Kontoen &#8212; r&#230;kken, pausen</p>
+      <div class="phone">
+        <div class="hdr">
+          <span class="wm">boligher</span>
+          <span class="burger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+        </div>
+        <div class="main">
+          <p style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em;">Min konto</p>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff;">
+            <span style="flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.4 2.9-6 6.5-6s6.5 2.6 6.5 6"/></svg></span>
+            <span style="font-size: 17px; font-weight: 600;">andreas@example.dk</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <p class="cap">Dine ting</p>
+            <div class="box">
+              <div class="nav-row">
+                <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg></span>
+                <span class="rl">Gemte s&#248;gninger</span>
+                <span class="pill count">4 nye</span>
+                <span class="rv">3</span>
+                <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+              </div>
+              <div class="nav-row">
+                <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
+                <span class="rl">Mine lejem&#229;l</span>
+                <span class="rv">0</span>
+                <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+              </div>
+              <div class="nav-row">
+                <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.5 7.5 0 0 1-10.8 6.7L4 20l1.4-4.9A7.5 7.5 0 1 1 20 12Z"/></svg></span>
+                <span class="rl">Beskeder</span>
+                <span class="rv">0</span>
+                <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <p class="cap">Mail om nye lejem&#229;l</p>
+            <div class="box" style="outline: 2px dashed #e3ad3c; outline-offset: 4px;">
+              <div class="nav-row">
+                <span class="ic" style="color: #7a5c12;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+                <span class="rl">Opgrader konto</span>
+                <span class="pill warn">P&#229; pause</span>
+                <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <p class="cap">Jeg er</p>
+            <div class="seg"><span class="on">Lejer</span><span>Udlejer</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="note" style="width: 390px;">P&#229; telefonen er pillen kortet ned til <span class="strong">&#8222;P&#229; pause&#8220;</span> &#8212; r&#230;kken har 390px at dele med etiket og vinkel, og sektionens overskrift har allerede sagt, hvad der er p&#229; pause.</p>
+    </div>
+
+    <!-- 2: opgrader -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <p class="cap">Opgrader &#8212; hele siden i &#233;t sk&#230;rmbillede</p>
+      <div class="phone">
+        <div class="hdr">
+          <span class="wm">boligher</span>
+          <span class="burger"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+        </div>
+        <div class="main" style="gap: 16px;">
+          <p style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em;">Mail om nye lejem&#229;l</p>
+          <p class="hint">Bliv skrevet til, s&#229; snart et nyt lejem&#229;l matcher en af dine gemte s&#248;gninger.</p>
+
+          <div style="display: flex; align-items: baseline; gap: 8px; padding: 14px 16px; border: 1px solid #2e6b4f; border-radius: 12px; background: #eaf0eb;">
+            <span style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em;">50 kr.</span>
+            <span style="font-size: 15px; font-weight: 600; color: #2e6b4f;">om m&#229;neden</span>
+            <span style="flex: 1 1 auto;"></span>
+            <span class="hint" style="color: #33513f;">inkl. moms</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 9px; font-size: 14px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#2e6b4f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Mail inden for en time, ikke n&#230;ste morgen.</span></div>
+            <div style="display: flex; gap: 9px; font-size: 14px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#2e6b4f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>G&#230;lder alle dine gemte s&#248;gninger.</span></div>
+            <div style="display: flex; gap: 9px; font-size: 14px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#2e6b4f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ingen binding. Sig op n&#229;r som helst.</span></div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span class="btn primary">Forts&#230;t til betaling</span>
+            <div style="display: flex; gap: 6px;"><span class="mark">Apple&#160;Pay</span><span class="mark">Google&#160;Pay</span><span class="mark">Kort</span></div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="flex: 1 1 auto; height: 1px; background: #e4e6e2;"></span><span class="hint">eller</span><span style="flex: 1 1 auto; height: 1px; background: #e4e6e2;"></span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="seg"><span>1 md.</span><span class="on">3 mdr.</span><span>12 mdr.</span></div>
+            <span class="btn">Betal 150 kr. med MobilePay</span>
+            <p class="hint">MobilePay kan ikke tr&#230;kke automatisk. Vi skriver, f&#248;r perioden l&#248;ber ud.</p>
+          </div>
+        </div>
+      </div>
+      <p class="note" style="width: 390px;">Prisblokken skal med i f&#248;rste sk&#230;rmbillede sammen med knappen &#8212; den, der trykker sig herind, har spurgt om prisen, og s&#229; skal den ikke ligge under folden.</p>
+    </div>
+
+    <!-- 3: gemte som bundsheet -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <p class="cap">Gemte s&#248;gninger &#8212; bundsheet, mailen p&#229; pause</p>
+      <div class="phone">
+        <div style="flex: 1 1 auto; min-height: 0; background: rgba(20, 24, 21, 0.28);"></div>
+        <div style="flex: none; display: flex; flex-direction: column; background: #ffffff; border-top: 1px solid #878d85; border-radius: 20px 20px 0 0; max-height: 560px;">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid #e4e6e2;">
+            <span style="color: #2e6b4f; display: inline-flex;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+            <span style="flex: 1 1 auto; font-size: 17px; font-weight: 600;">Gemte s&#248;gninger</span>
+            <span style="display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: #f5f5f2;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div style="display: flex; align-items: flex-start; gap: 10px; margin: 12px 14px 2px; padding: 10px 12px; border: 1px solid #7a5c12; border-radius: 8px; background: #fbf3dd;">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#7a5c12" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
+            <p style="font-size: 13px; line-height: 1.5; color: #7a5c12;">Mailen er sat p&#229; pause. Dine s&#248;gninger virker som f&#248;r. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; mailen til igen</span></p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px;">
+            <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px;">
+              <span style="font-size: 15px; font-weight: 600;">V&#230;relse p&#229; N&#248;rrebro</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <span style="padding: 2px 8px; border-radius: 999px; background: #2e6b4f; color: #fff; font-size: 11px; font-weight: 700;">4 nye</span>
+                <span style="padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600;">v&#230;relse</span>
+                <span style="padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600;">maks. 8.000 kr.</span>
+              </div>
+            </div>
+            <span style="flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span>
+            <span style="flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: #666b64;"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 20px; border-top: 1px solid #e4e6e2;">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb;">
+              <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din s&#248;gning nu</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <span style="padding: 1px 7px; border-radius: 999px; background: #fff; color: #2e6b4f; font-size: 11px; font-weight: 600; border: 1px solid #2e6b4f;">v&#230;relse</span>
+                <span style="padding: 1px 7px; border-radius: 999px; background: #fff; color: #2e6b4f; font-size: 11px; font-weight: 600; border: 1px solid #2e6b4f;">Vesterbro</span>
+              </div>
+            </div>
+            <span class="btn primary" style="min-height: 44px;">Gem denne s&#248;gning</span>
+            <p class="hint">S&#248;gningen bliver gemt her. Mailen st&#229;r stille lige nu.</p>
+          </div>
+        </div>
+      </div>
+      <p class="note" style="width: 390px;">Strimlen ligger over listen og ikke i foden: foden er Gem-knappens, og en tilstandsbesked deroppe ville skubbe den knap, sheeten er &#229;bnet for.</p>
+    </div>
+
+    <!-- 4: opgrader i mørk -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <p class="cap">Opgrader &#8212; m&#248;rk</p>
+      <div class="phone d">
+        <div class="hdr">
+          <span class="wm">boligher</span>
+          <span class="burger" style="background: #373a37;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+        </div>
+        <div class="main" style="gap: 16px;">
+          <p style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em;">Mail om nye lejem&#229;l</p>
+          <p class="hint">Bliv skrevet til, s&#229; snart et nyt lejem&#229;l matcher en af dine gemte s&#248;gninger.</p>
+
+          <div style="display: flex; align-items: baseline; gap: 8px; padding: 14px 16px; border: 1px solid #96c6a9; border-radius: 12px; background: #263229;">
+            <span style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: #eae9e4;">50 kr.</span>
+            <span style="font-size: 15px; font-weight: 600; color: #96c6a9;">om m&#229;neden</span>
+            <span style="flex: 1 1 auto;"></span>
+            <span style="font-size: 13px; color: #96c6a9;">inkl. moms</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 9px; font-size: 14px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#96c6a9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Mail inden for en time, ikke n&#230;ste morgen.</span></div>
+            <div style="display: flex; gap: 9px; font-size: 14px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#96c6a9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>G&#230;lder alle dine gemte s&#248;gninger.</span></div>
+            <div style="display: flex; gap: 9px; font-size: 14px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#96c6a9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px;"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ingen binding. Sig op n&#229;r som helst.</span></div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span class="btn primary">Forts&#230;t til betaling</span>
+            <div style="display: flex; gap: 6px;"><span class="mark">Apple&#160;Pay</span><span class="mark">Google&#160;Pay</span><span class="mark">Kort</span></div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="flex: 1 1 auto; height: 1px; background: #373a37;"></span><span class="hint">eller</span><span style="flex: 1 1 auto; height: 1px; background: #373a37;"></span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="seg"><span>1 md.</span><span class="on">3 mdr.</span><span>12 mdr.</span></div>
+            <span class="btn">Betal 150 kr. med MobilePay</span>
+          </div>
+        </div>
+      </div>
+      <p class="note" style="width: 390px;">Prisblokken bliver <span class="mono">--accent-soft</span> p&#229; m&#248;rk (#263229) med gr&#248;n kant &#8212; ikke en lysende plade. Den fremh&#230;ver et tal, den s&#230;lger ikke.</p>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
