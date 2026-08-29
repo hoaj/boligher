@@ -163,15 +163,25 @@
     const apify = payload.latest.apify?.data;
     const credit = Number(apify?.creditUsd ?? 0);
     const used = Number(apify?.totalUsd ?? 0);
-    const pct = credit > 0 ? Math.round((used / credit) * 100) : null;
+    // Where Apify stops, which is no longer where the plan's credit runs out.
+    // A snapshot written before limitUsd existed has only the credit to offer,
+    // and that was this reading's basis anyway.
+    const limit = Number(apify?.limitUsd) || credit;
+    const pct = limit > 0 ? Math.round((used / limit) * 100) : null;
 
     kpi(host, scrape.posts ? int(scrape.posts) : "—", "opslag scrapet i perioden");
     kpi(host, scrape.posts ? unitPrice(scrape.usd / scrape.posts) : NO_READING, "pris pr. opslag");
     kpi(host, money(scrape.usd), "betalt for scraping");
     kpi(host, money(periodUsd), "i alt i perioden");
-    // The cap is Apify's own monthly credit, not a number this page invents:
-    // over it, scraping simply stops until the cycle turns.
-    kpi(host, pct == null ? "—" : `${pct} %`, `af Apifys loft på ${money(credit)}`, pct != null && pct >= 75);
+    // The cap is Apify's own spend limit, not a number this page invents: over
+    // it, scraping simply stops until the cycle turns. The credit is named
+    // beside it whenever it is lower, because that is where overage starts —
+    // one number would either hide the wall or call paid usage free.
+    const capLabel =
+      limit > credit
+        ? `af Apifys loft på ${money(limit)} — heraf ${money(credit)} inkluderet`
+        : `af Apifys loft på ${money(limit)}`;
+    kpi(host, pct == null ? "—" : `${pct} %`, capLabel, pct != null && pct >= 75);
   }
 
   /* ---------- daily series ---------- */

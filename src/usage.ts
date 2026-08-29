@@ -61,6 +61,10 @@ async function fetchApify(): Promise<Record<string, unknown>> {
   return {
     totalUsd: Number(limits.current.monthlyUsageUsd),
     creditUsd: Number(me.plan?.monthlyUsageCreditsUsd ?? 0),
+    // Two numbers, equal at $29 until Aug 2026 and now not: the credit is what
+    // the subscription covers, the limit is where Apify actually stops runs.
+    // Spend between them is real money billed on top of the plan.
+    limitUsd: Number(limits.limits?.maxMonthlyUsageUsd ?? 0),
     isPaying: Boolean(me.isPaying),
     cycleStart: limits.monthlyUsageCycle.startAt,
     cycleEnd,
