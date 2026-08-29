@@ -658,14 +658,16 @@ export function listingWhere(
    * the facet count, and the six ticks partition the corpus so includeUnknown
    * has nothing to say here either.
    *
-   * Deliberately NOT gated on record_type/dwelling. A room offer can carry a
-   * rooms figure — the flat it sits in is "4-værelses" — and a wire parameter
-   * that quietly also meant "lejlighed" would be a condition hidden inside a
-   * filter. The panel ANDs Lejlighed in, because that is the only state it
-   * shows the group in; the facet count IS scoped to that state, and facets()
-   * says why the two differ.
+   * Gated on record_type: asking for a 3-værelses is asking for a HEL bolig,
+   * so a room offer never answers it. A room offer can carry a rooms figure —
+   * the flat it sits in is "4-værelses" — and that used to be enough to put
+   * værelser in the results of a filter nobody ticks looking for one. The
+   * dwelling stays free: hus and rækkehus have rooms too, and only the panel
+   * narrows to Lejlighed (which is also what the facet count is scoped to, so
+   * in the one state the group is visible the tick returns its own number).
    */
   if (f.rooms.length) {
+    where.push(`l.record_type = 'home_offer'`);
     where.push(`${ROOMS_BUCKET} IN (${f.rooms.map((v) => bind(v)).join(",")})`);
   }
 
