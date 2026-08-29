@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -90,6 +90,22 @@ test("a housing swap is not a rental", () => {
   expect(isHousingSwap("", "Jeg tilbyder en 2 værelses lejlighed TIL BYTTE i KBH NV på 3.etage til 8000kr")).toBe(true);
   expect(isHousingSwap("", "🏡 BOLIGBYTTE – Kirke Såby 4060 → Roskilde")).toBe(true);
   expect(isHousingSwap("", "**ANDELSBOLIG I SKYDEBANEGADE (86 m²) – KUN BYTTE TIL 2 MINDRE**\nVi ønsker at bytte vores skønne andelslejlighed i Skydebanegade.")).toBe(true);
+});
+
+/**
+ * The holiday-let gate, pinned on the post it was written for plus the three
+ * posts in the corpus that say "sommerhus" without offering one. Those three
+ * are the reason the noun list omits the word: each is an ordinary housing post
+ * that mentions a summer house someone owns, sells or lends.
+ */
+test("a holiday letting is not a rental", () => {
+  expect(isHolidayLet("Luksus Poolhus på Nordfyn op til 18 Personer", "PRISERNE STIGER SNART, BOOK TIL DEN GAMLE PRIS!")).toBe(true);
+  expect(isHolidayLet("Veludnyttet feriebolig med udsigt og skøn terrasse", "Dageløkke A 15")).toBe(true);
+  expect(isHolidayLet("", "I'm looking for a vacation rental for a short time. 2.-16. October.")).toBe(true);
+
+  expect(isHolidayLet("Søger lejemål", "Da køberen af mit sommerhus overtager 1. December, er jeg og Elly boligløse.")).toBe(false);
+  expect(isHolidayLet("", "Han påstår at være kreativ designer, køre Porsche og have sommerhus i Toscana")).toBe(false);
+  expect(isHolidayLet("Vil du være en del af vores lille kollektiv?", "Kollektivet Trianglen søger en ny beboer. Vi har et sommerhus vi deler.")).toBe(false);
 });
 
 /**
