@@ -472,8 +472,12 @@
     font-size: var(--fs-meta); line-height: 1.45; color: var(--muted);
   }
   .item-foot .ft { flex: 1 1 auto; min-width: 0; }
+  .item-foot a { color: inherit; font-weight: 600; }
   .item-foot.ok { color: var(--accent); }
   .item-foot.warn { background: var(--warn-bg); color: var(--warn); }
+  /* On the ochre foot the date belongs to the same sentence — faint grey on
+     that ground reads as a second, dimmer state. */
+  .item-foot.warn .item-meta { color: inherit; }
   .item-foot.bad { background: var(--danger-bg); color: var(--danger); }
   .item > .msg { padding: 0 14px 12px; }
   /* A listing the owner hid reads as switched off — but only its description
@@ -907,6 +911,9 @@ const T = {
     agentImmediateMail: "Mail med det samme",
     agentNoMail: "Ingen mail",
     agentPendingVerify: "Sender, når du har bekræftet din mail",
+    agentMailUntil: "til og med {date}",
+    savedMailPaused: "Mailen er på pause. Dine søgninger virker som før.",
+    savedMailPausedLink: "Slå den til",
     agentSavedOn: "Gemt {date}",
     agentSeeMatches: "Se matchende lejemål",
     agentMailOff: "Slå mail fra",
@@ -1145,6 +1152,9 @@ const T = {
     agentImmediateMail: "Mail right away",
     agentNoMail: "No mail",
     agentPendingVerify: "Sends once you have confirmed your mail",
+    agentMailUntil: "until {date}",
+    savedMailPaused: "Mail is paused. Your searches work as before.",
+    savedMailPausedLink: "Turn it on",
     agentSavedOn: "Saved {date}",
     agentSeeMatches: "See matching listings",
     agentMailOff: "Turn the mail off",
@@ -2233,11 +2243,28 @@ function agentItem(agent, user, reload) {
   // Both states get a line, not just the off one: a row with nothing on it said
   // "no news about this row", and the menu beside it reads "Slå mail fra" —
   // so the state the visitor is in was the one thing not written down.
-  const mailing = agent.active && user.emailVerified;
-  const pending = agent.active && !user.emailVerified;
-  const foot = el("div", `item-foot${mailing ? " ok" : pending ? " warn" : ""}`);
-  foot.append(icon(agent.active ? "mail-on" : "mail-off", "sm"));
-  foot.append(el("span", "ft", pending ? t("agentPendingVerify") : t(agent.active ? "agentImmediateMail" : "agentNoMail")));
+  // The pause outranks the missing confirmation: with the date passed,
+  // confirming the address still sends nothing, and that line would promise it.
+  const stalled = agent.active && paused(user);
+  const mailing = agent.active && !stalled && user.emailVerified;
+  const pending = agent.active && !stalled && !user.emailVerified;
+  const foot = el("div", `item-foot${mailing ? " ok" : pending || stalled ? " warn" : ""}`);
+  foot.append(icon(agent.active && !stalled ? "mail-on" : "mail-off", "sm"));
+  const ft = el("span", "ft");
+  if (stalled) {
+    // The front page's two strings in the same order and behind the same door:
+    // the account is in one state, and it says so in one sentence wherever read.
+    ft.append(t("savedMailPaused") + " ");
+    const link = el("a", null, t("savedMailPausedLink"));
+    link.href = "/konto?opgrader=1";
+    ft.append(link);
+  } else if (pending) ft.textContent = t("agentPendingVerify");
+  else if (!agent.active) ft.textContent = t("agentNoMail");
+  else {
+    const until = trialUntil(user);
+    ft.textContent = until ? `${t("agentImmediateMail")} · ${t("agentMailUntil", { date: until })}` : t("agentImmediateMail");
+  }
+  foot.append(ft);
   if (agent.createdAt) foot.append(el("span", "item-meta", t("agentSavedOn", { date: shortDate(agent.createdAt) ?? "" })));
   item.append(foot);
 
@@ -2575,11 +2602,23 @@ async function subscriptionData() {
 /** "50 kr." out of Stripe's minor units. */
 const money = (amount) => `${nf.format(amount / 100)} ${t("unitKr")}`;
 
-/** Mail this account cannot receive right now: the date has passed and nobody
-    is paying. A trial that never started (null) is not a pause — nothing was
-    promised — so it reads the same as an ordinary account. */
+/** Mail this account cannot receive right now: the date has passed. A trial
+    that never started (null) is not a pause — nothing was promised — so it
+    reads the same as an ordinary account.
+    The DATE alone decides, never the customer id. A subscription that was
+    cancelled or lapsed leaves stripe_customer_id behind for good, and asking
+    "and nobody is paying" put that account outside all four states: the row
+    read green "Mail med det samme" while the digest, which asks only
+    mail_paid_until > now(), had already stopped writing to it. index.html's
+    mailPaused() asks the same question the same way. */
 const paused = (user) =>
-  !user.paying && Boolean(user.mailPaidUntil) && new Date(user.mailPaidUntil) <= new Date();
+  Boolean(user.mailPaidUntil) && new Date(user.mailPaidUntil) <= new Date();
+
+/** How long the mail is promised for, when the promise has an end. A paying
+    account has a date too, but the webhook moves it a month on every invoice,
+    so printing it would read as an expiry on something that does not expire. */
+const trialUntil = (user) =>
+  !user.paying && Boolean(user.mailPaidUntil) && !paused(user) ? shortDate(user.mailPaidUntil) : null;
 
 function tickLine(text) {
   const row = el("div", "tick");
@@ -2792,10 +2831,15 @@ function mailSection(user) {
     iconName: paused(user) ? "mail-off" : "mail-on",
     label: t(user.paying ? "subscriptionRow" : "upgradeRow"),
   });
-  // The one state that raises its voice: by then the price has been said in a
-  // mail, and the person looking for the way back has to be able to see it.
-  if (user.paying) row.insertBefore(pill("pill ok", null, t("subActivePill")), row.lastChild);
-  else if (paused(user)) row.insertBefore(pill("pill warn", null, t("mailPausedPill")), row.lastChild);
+  // The pause is asked FIRST, and before user.paying, because that flag is
+  // "has a Stripe customer" and never stops being true: a cancelled account
+  // keeps its customer id for good, and asking paying first painted a green
+  // "Aktivt" on a row whose mail had already stopped. The date is what the
+  // digest reads, so the date is what the pill says.
+  // It is also the one state that raises its voice — by then the price has been
+  // said in a mail, and whoever is looking for the way back has to see it.
+  if (paused(user)) row.insertBefore(pill("pill warn", null, t("mailPausedPill")), row.lastChild);
+  else if (user.paying) row.insertBefore(pill("pill ok", null, t("subActivePill")), row.lastChild);
   box.append(row);
   return capSection("mailSectionTitle", box);
 }

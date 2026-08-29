@@ -367,6 +367,10 @@ export type UserRow = {
   agents: number;
   listings: number;
   messages: number;
+  /** Paid mail runs to and including this moment; null until the first saved search with mail on. */
+  mailPaidUntil: string | null;
+  /** Has a Stripe customer — the one thing that separates a paying account from a trial. */
+  paying: boolean;
 };
 
 export type UserOverview = {
@@ -380,7 +384,23 @@ export type UserOverview = {
   users: UserRow[];
   /** users is capped; this says whether anything was left out. */
   shown: number;
+  /** Trial running: the clock started and nobody has paid yet. */
+  mailTrial: number;
+  mailPaying: number;
+  /** The date exists and has passed — an expired trial and a cancelled subscription land here alike. */
+  mailExpired: number;
+  mrrDkk: number;
 };
+
+/**
+ * What the mail costs a month. The charge itself is a `price` in Stripe (see
+ * src/stripe.ts) and this is only what the admin panel multiplies by, so it has
+ * to be moved by hand the day the price moves.
+ *
+ * Inclusive of VAT: mrrDkk is what customers are charged, not revenue. VAT and
+ * Stripe's fee come off before any of it is money to us.
+ */
+const MAIL_PRICE_DKK = 50;
 
 /** One page's worth of accounts. Not paginated — see LIST_CAP. */
 const LIST_CAP = 200;
@@ -396,13 +416,28 @@ const LIST_CAP = 200;
  * didSomething is the only interesting figure of the four. An account that
  * signed up and never saved a search, posted a listing or wrote a message has
  * not used the site for anything yet, and at this size that is most of them.
+ *
+ * The mail figures read `users.mail_paid_until` and `users.stripe_customer_id`
+ * and nothing else — never Stripe. One column in our own database cannot
+ * disagree with the paywall the site actually enforces, since runDigests() asks
+ * only `mail_paid_until > now()`, and it costs no API call per page load. The
+ * four states partition the accounts: paying, trial, expired, and a null date
+ * for an account that has never saved a search with mail on.
  */
 export async function userOverview(from: string, to: string): Promise<UserOverview> {
   // A day here is a Danish day, the same bucket parsePeriod bounds by and
   // ingestRuns groups on — otherwise a preset lights up on a window the answer
   // does not cover.
   const [totals] = await sql<
-    Array<{ total: number; verified: number; active7: number; did_something: number }>
+    Array<{
+      total: number;
+      verified: number;
+      active7: number;
+      did_something: number;
+      mail_trial: number;
+      mail_paying: number;
+      mail_expired: number;
+    }>
   >`
     SELECT count(*)::int AS total,
            count(*) FILTER (WHERE email_verified)::int AS verified,
@@ -411,7 +446,13 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
              WHERE EXISTS (SELECT 1 FROM agents a WHERE a.user_id = u.id)
                 OR EXISTS (SELECT 1 FROM user_listings ul WHERE ul.user_id = u.id)
                 OR EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = u.id)
-           )::int AS did_something
+           )::int AS did_something,
+           count(*) FILTER (WHERE u.stripe_customer_id IS NULL AND u.mail_paid_until > now())::int
+             AS mail_trial,
+           count(*) FILTER (WHERE u.stripe_customer_id IS NOT NULL AND u.mail_paid_until > now())::int
+             AS mail_paying,
+           count(*) FILTER (WHERE u.mail_paid_until IS NOT NULL AND u.mail_paid_until <= now())::int
+             AS mail_expired
       FROM users u`;
 
   const daily = await sql<Array<{ day: string; n: number }>>`
@@ -436,9 +477,13 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
       agents: number;
       listings: number;
       messages: number;
+      mail_paid_until: Date | null;
+      paying: boolean;
     }>
   >`
     SELECT u.id, u.email, u.email_verified, u.name, u.role, u.created_at, u.last_login_at,
+           u.mail_paid_until,
+           (u.stripe_customer_id IS NOT NULL) AS paying,
            (u.password_hash IS NOT NULL) AS has_password,
            ai.providers,
            COALESCE(ag.n, 0)::int AS agents,
@@ -461,6 +506,10 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
     newInPeriod: daily.reduce((sum, row) => sum + row.n, 0),
     daily,
     shown: rows.length,
+    mailTrial: totals?.mail_trial ?? 0,
+    mailPaying: totals?.mail_paying ?? 0,
+    mailExpired: totals?.mail_expired ?? 0,
+    mrrDkk: (totals?.mail_paying ?? 0) * MAIL_PRICE_DKK,
     users: rows.map((row) => ({
       id: row.id,
       email: row.email,
@@ -473,6 +522,8 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
       agents: row.agents,
       listings: row.listings,
       messages: row.messages,
+      mailPaidUntil: row.mail_paid_until ? row.mail_paid_until.toISOString() : null,
+      paying: row.paying,
     })),
   };
 }

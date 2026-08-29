@@ -1352,6 +1352,14 @@
   }
   .paused-strip svg { flex: none; margin-top: 2px; }
   .paused-strip a { color: inherit; font-weight: 600; }
+  /* En prøveperiode står ikke stille, den løber: samme strimmel, samme plads,
+     men neutral. Ochre ville gøre fjorten rolige dage til noget, der skal
+     handles på. */
+  .paused-strip.neutral {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--muted);
+  }
 
   .saved-lede {
     display: flex;
@@ -4095,6 +4103,11 @@ const T = {
     saveMailPausedNote: "Søgningen bliver gemt her. Mailen er på pause lige nu.",
     savedMailPaused: "Mailen er på pause. Dine søgninger virker som før.",
     savedMailPausedLink: "Slå den til",
+    /* Datoen må vises, prisen må ikke: løbetiden er et løfte, og et løfte
+       skylder en slutdato. Ingen nedtælling og intet link — prisen står bag
+       Opgrader konto, i udløbsmailen og i handelsbetingelserne. */
+    savedMailUntil: "Mailen virker til og med {date}.",
+    saveMailUntilNote: "Du får en mail, så snart nye lejemål matcher — til og med {date}. Klokken ved søgningen slår den fra.",
     alreadySaved: "Allerede gemt",
     save: "Gem",
     saving: "Gemmer…",
@@ -4477,6 +4490,8 @@ const T = {
     saveMailPausedNote: "The search is saved here. Mail is paused right now.",
     savedMailPaused: "Mail is paused. Your searches work as before.",
     savedMailPausedLink: "Turn it on",
+    savedMailUntil: "Mail works until {date}.",
+    saveMailUntilNote: "You get a mail as soon as new listings match — until {date}. The bell next to the search turns it off.",
     alreadySaved: "Already saved",
     save: "Save",
     saving: "Saving…",
@@ -9327,15 +9342,36 @@ function openSavedSheet() {
     block in the foot survives a trip through the login page and the reader has
     no way to know it. The empty state needs no such line: the block below
     already carries its own caption. */
-/** Mail this account cannot receive right now: the date has passed and nobody
-    is paying. A trial that never started is not a pause — nothing was promised. */
+/** Mail this account cannot receive right now: the date has passed. A trial
+    that never started is not a pause — nothing was promised. The customer id is
+    deliberately NOT asked, though it once was: the digest gates on the date
+    alone, so a cancelled or lapsed subscription stands exactly where a trial
+    that ran out stands and has the same way back. Asking it made that account
+    the one state the site got wrong — no strip, and the button still promising
+    a mail "så snart nye lejemål matcher" that the digest was skipping. */
 const mailPaused = () =>
-  Boolean(me) && !me.paying && Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) <= new Date();
+  Boolean(me) && Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) <= new Date();
 
-/** One line above the list, with the way back. Ochre because it is a state and
-    not an error: the searches work, the bells are as they were, only the mail
-    is standing still. */
-function pausedStrip() {
+/** The same two fields read the other way round: mail is promised through a
+    date the account has not reached. A paying account is deliberately not a
+    trial — its date moves a month every time an invoice is paid, so the figure
+    would read as an expiry on something that does not expire. */
+const mailTrialUntil = () =>
+  Boolean(me) && !me.paying && Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) > new Date()
+    ? shortDate(me.mailPaidUntil)
+    : null;
+
+/** One line above the list, or none at all. Ochre is the state that stands
+    still and carries the way back; a running trial has only a date to state,
+    and ochre would turn a fortnight of working mail into something to act on. */
+function mailStrip() {
+  const until = mailTrialUntil();
+  if (until) {
+    const trial = el("div", "paused-strip neutral");
+    trial.append(savedIcon("#iconMailOn"), el("p", null, t("savedMailUntil", { date: until })));
+    return trial;
+  }
+  if (!mailPaused()) return null;
   const box = el("div", "paused-strip");
   box.append(savedIcon("#iconMailOff"));
   const p = el("p");
@@ -9378,7 +9414,8 @@ function renderSavedSheet() {
     // The account-level state is said ONCE per screen. On /konto each row has
     // a foot and it changes there; here the row is one storey and has none, so
     // the line sits above the list. Never both.
-    sheetBodyEl.replaceChildren(...(mailPaused() ? [pausedStrip()] : []), savedListEl);
+    const strip = mailStrip();
+    sheetBodyEl.replaceChildren(...(strip ? [strip] : []), savedListEl);
   } else sheetBodyEl.replaceChildren(savedLede("bookmark", t("savedNone")));
 
   /* 2. The foot draws the current søgning as its own block, so what the button
@@ -9441,8 +9478,14 @@ function renderSavedSheet() {
   // that is a lie, and being discreet about the price is only defensible while
   // nothing we say is untrue — hence a sister string rather than a condition
   // inside the old one.
+  // A running trial keeps the promise and adds its term: the mail comes, and it
+  // comes until the date. Same reason as the pause — the note is read before
+  // the press, so it may not promise more than the account has.
+  const trialUntil = mailTrialUntil();
   const mailNote = me && query && !already
-    ? [el("p", "agent-note", t(mailPaused() ? "saveMailPausedNote" : "saveMailNote"))]
+    ? [el("p", "agent-note", mailPaused()
+        ? t("saveMailPausedNote")
+        : trialUntil ? t("saveMailUntilNote", { date: trialUntil }) : t("saveMailNote"))]
     : [];
   foot.replaceChildren(now, go, ...mailNote, status);
   // A søgning whose bell was turned on, on an account with no address, has one
