@@ -47,6 +47,24 @@ test("a hyphen before hus names a building, not a house", () => {
   expect(of("", "Værelse med egen indgang i et parcel-hus, eget bad og køkken.")).toBe("hus");
 });
 
+/**
+ * The subject region is 300 characters, and a bare slice manufactures words:
+ * end-of-string is a word boundary, so "Huslejen" cut at 300 left a region
+ * ending in "Hus". Real post 3335992659920272, a 102 m2 flat in Vanlose that
+ * the site filed under Hus purely because its rent line straddled the cut.
+ *
+ * The padding is computed, not eyeballed, because the seam has to land INSIDE
+ * the word or the test pins nothing: at 297 the region used to end "...hus",
+ * at 295 it used to end "...bofæl". The second case is the same bug pointing
+ * the other way — a word that starts inside the region was being hidden.
+ */
+const pad = (n: number) => "abc def ".repeat(Math.ceil(n / 8)).slice(0, n);
+
+test("a word cut by the subject window is not a word", () => {
+  expect(of("unknown", `${pad(297)}Huslejen er 6.075 kr. for et værelse i lejligheden.`)).toBe("lejlighed");
+  expect(of("unknown", `${pad(295)}bofællesskab med fælles køkken.`)).toBe("kollektiv");
+});
+
 test("a house is a house", () => {
   expect(of("", "Vi udlejer vores hus i Brønshøj med have og carport.")).toBe("hus");
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");
