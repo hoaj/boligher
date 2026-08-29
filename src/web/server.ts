@@ -20,6 +20,16 @@ import {
 } from "../auth";
 import { displayAgentName, uniqueAgentName } from "../agent-name";
 import { escapeHtml, mailPage, sendMail } from "../mail";
+import {
+  createCheckoutSession,
+  createPortalSession,
+  latestSubscription,
+  monthlyPrice,
+  paidUntil,
+  setCancelAtPeriodEnd,
+  stripeConfigured,
+  verifySignature,
+} from "../stripe";
 import { listingOg, ogListing, OG_BLOCK } from "./og";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
@@ -348,10 +358,15 @@ function facebookGroupUrl(raw: string): string | null {
  * what the user actually has, not just the role preference.
  */
 async function mePayload(user: AuthUser): Promise<unknown> {
-  const [counts] = await sql<Array<{ agents: number; listings: number }>>`
+  const [counts] = await sql<
+    Array<{ agents: number; listings: number; mail_paid_until: string | null; paying: boolean }>
+  >`
     SELECT
       (SELECT count(*)::int FROM agents WHERE user_id = ${user.id}) AS agents,
-      (SELECT count(*)::int FROM user_listings WHERE user_id = ${user.id}) AS listings`;
+      (SELECT count(*)::int FROM user_listings WHERE user_id = ${user.id}) AS listings,
+      u.mail_paid_until,
+      u.stripe_customer_id IS NOT NULL AS paying
+    FROM users u WHERE u.id = ${user.id}`;
   // The unread badge rides along here rather than on a route of its own: all
   // six pages already call /api/me, so the header gets its number for free.
   const unread = await unreadCount(user.id);
@@ -366,6 +381,12 @@ async function mePayload(user: AuthUser): Promise<unknown> {
       // null when the welcome step was skipped; the browser then resolves the
       // language itself (see the head script in public/konto.html).
       lang: user.lang,
+      // When the mail runs out, and whether a payment method stands behind
+      // that date. Every page already calls /api/me, so the paused strip on
+      // the front page and the row on /konto come for free rather than on a
+      // route of their own. null = the trial has not started.
+      mailPaidUntil: counts?.mail_paid_until ?? null,
+      paying: counts?.paying ?? false,
       counts: { agents: counts?.agents ?? 0, listings: counts?.listings ?? 0, unread },
     },
   };
@@ -835,6 +856,173 @@ function parsePeriod(url: URL, defaultDays: number): { from: string; to: string 
  */
 const REPORT_REASONS = new Set(["gone", "price", "size", "area", "other"]);
 
+/**
+ * Everything the account page needs to answer "does my mail work, when is the
+ * next charge, and how do I get out". One row and, when there is a customer,
+ * one Stripe read.
+ */
+async function subscriptionState(user: AuthUser) {
+  const [row] = await sql<Array<{ mail_paid_until: string | null; stripe_customer_id: string | null }>>`
+    SELECT mail_paid_until, stripe_customer_id FROM users WHERE id = ${user.id}`;
+  const paidUntil = row?.mail_paid_until ?? null;
+  const customerId = row?.stripe_customer_id ?? null;
+  // The date is ours; everything about the agreement is Stripe's, read live so
+  // a card changed in the portal shows up here without a webhook for it.
+  const subscription = customerId && stripeConfigured() ? await latestSubscription(customerId) : null;
+  return { paidUntil, customerId, subscription };
+}
+
+/**
+ * The subscription routes. Mail about new listings is the one paid thing on
+ * boligher, and these five endpoints are all of it on the card rail.
+ *
+ * Two rules worth keeping in view while reading:
+ *  - Nothing here writes `mail_paid_until`. Only the webhook does, because a
+ *    success URL is a redirect the browser may never follow.
+ *  - Cancelling stays on boligher rather than in Stripe's portal. It is one
+ *    click with one dialog, in Danish, and it is the same route MobilePay will
+ *    need the day it arrives — Vipps has no portal to send anyone to.
+ */
+async function subscriptionApi(
+  url: URL,
+  request: Request,
+  origin: string,
+  lang: Lang,
+): Promise<Response> {
+  const reading = url.pathname === "/api/abonnement" && (request.method === "GET" || request.method === "HEAD");
+  if (!reading) {
+    const guard = postGuard(request, origin, lang);
+    if (guard) return guard;
+  }
+  const auth = await requireUser(request, lang);
+  if (auth instanceof Response) return auth;
+  const { user } = auth;
+  lang = auth.lang;
+
+  if (!stripeConfigured()) {
+    return json({ error: t(lang, "subNotConfigured") }, request, noStore, 503);
+  }
+
+  if (reading) {
+    const state = await subscriptionState(user);
+    return json(
+      {
+        paidUntil: state.paidUntil,
+        paying: state.customerId !== null,
+        subscription: state.subscription,
+        price: await monthlyPrice(),
+      },
+      request,
+      noStore,
+    );
+  }
+
+  if (url.pathname === "/api/abonnement/checkout") {
+    // An unverified address receives no mail, so paying for it would buy
+    // nothing. /konto already explains how to confirm it.
+    if (!user.email || !user.emailVerified) {
+      return json({ error: t(lang, "subNeedsEmail") }, request, noStore, 409);
+    }
+    const state = await subscriptionState(user);
+    // "active" and "trialing" are the two states a second subscription would
+    // double-charge; past_due and canceled both deserve a new one.
+    if (state.subscription && ["active", "trialing"].includes(state.subscription.status)) {
+      return json({ error: t(lang, "subAlreadyActive") }, request, noStore, 409);
+    }
+    const session = await createCheckoutSession({
+      userId: user.id,
+      email: user.email,
+      customerId: state.customerId,
+      lang,
+      successUrl: `${origin}/konto?abonnement=1&ok=1`,
+      cancelUrl: `${origin}/konto?opgrader=1`,
+    });
+    return json({ url: session.url }, request, noStore);
+  }
+
+  const state = await subscriptionState(user);
+  if (!state.customerId || !state.subscription) {
+    return json({ error: t(lang, "subNone") }, request, noStore, 409);
+  }
+
+  if (url.pathname === "/api/abonnement/portal") {
+    const portal = await createPortalSession(state.customerId, `${origin}/konto?abonnement=1`);
+    return json({ url: portal }, request, noStore);
+  }
+
+  if (url.pathname === "/api/abonnement/opsig" || url.pathname === "/api/abonnement/fortryd") {
+    const cancel = url.pathname.endsWith("opsig");
+    const sub = await setCancelAtPeriodEnd(state.subscription.id, cancel);
+    return json({ subscription: sub }, request, noStore);
+  }
+
+  return json({ error: t(lang, "notFound") }, request, noStore, 404);
+}
+
+/**
+ * Stripe's webhook, and the ONLY writer of `users.mail_paid_until`.
+ *
+ * Three things make it safe to be that.
+ *
+ * It reads the RAW body and verifies the signature before it believes a single
+ * field — the route sits above the same-origin guard, because Stripe is not
+ * this origin, so the signature is the whole authentication.
+ *
+ * It never trusts the event's own view of the period. Whatever arrived, it
+ * asks Stripe for the customer's newest subscription and writes from that:
+ * `current_period_end` has lived in two places since Stripe moved it onto the
+ * items, and a re-read costs one call and cannot silently write `undefined`.
+ *
+ * It only ever moves the date FORWARD (`GREATEST`), so a replayed or
+ * out-of-order event cannot shorten a month somebody paid for.
+ */
+async function stripeWebhook(request: Request, lang: Lang): Promise<Response> {
+  if (request.method !== "POST") {
+    return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
+  }
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !stripeConfigured()) return new Response("not configured", { status: 503 });
+
+  const payload = await request.text();
+  if (!verifySignature(payload, request.headers.get("stripe-signature"), secret)) {
+    // 400 and nothing else: a bad signature is not a hint to be given away.
+    return new Response("bad signature", { status: 400 });
+  }
+
+  let event: any;
+  try {
+    event = JSON.parse(payload);
+  } catch {
+    return new Response("bad json", { status: 400 });
+  }
+
+  const object = event?.data?.object ?? {};
+  const customerId: string | null =
+    typeof object.customer === "string" ? object.customer : null;
+  // Only a completed Checkout carries it, and only the first one has to: it is
+  // how a Stripe customer is bound to an account in the first place.
+  const userId: string | null =
+    typeof object.client_reference_id === "string" ? object.client_reference_id : null;
+
+  if (!customerId) return json({ received: true }, request, noStore);
+
+  if (userId) {
+    await sql`
+      UPDATE users SET stripe_customer_id = ${customerId}
+      WHERE id = ${userId} AND stripe_customer_id IS NULL`;
+  }
+
+  const subscription = await latestSubscription(customerId);
+  const until = subscription ? paidUntil(subscription) : null;
+  if (until) {
+    await sql`
+      UPDATE users
+      SET mail_paid_until = GREATEST(COALESCE(mail_paid_until, ${until}), ${until})
+      WHERE stripe_customer_id = ${customerId}`;
+  }
+  return json({ received: true }, request, noStore);
+}
+
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
   // TLS ends at the proxy, so absolute redirects and OAuth redirect URIs
@@ -1068,6 +1256,14 @@ async function handle(request: Request): Promise<Response> {
 
   // Also above the global guard: every credential route is a POST.
   if (url.pathname.startsWith("/api/auth/")) return credentialApi(url, request, origin);
+
+  // Above the same-origin guard too, and for a stronger reason: Stripe is not
+  // this origin, and the signature on the raw body is the authentication.
+  if (url.pathname === "/api/stripe/webhook") return stripeWebhook(request, lang);
+
+  if (url.pathname === "/api/abonnement" || url.pathname.startsWith("/api/abonnement/")) {
+    return subscriptionApi(url, request, origin, lang);
+  }
 
   if (url.pathname === "/api/me" || url.pathname.startsWith("/api/me/")) {
     if (url.pathname === "/api/me") {
@@ -1991,7 +2187,7 @@ async function handle(request: Request): Promise<Response> {
   // page itself bounces a logged-out visitor to /konto?login=1&next=. Gating
   // the HTML would only move the same redirect one layer down and cost a
   // session lookup on a static file.
-  for (const page of ["konto", "opret", "privatliv", "grupper", "beskeder"]) {
+  for (const page of ["konto", "opret", "privatliv", "handelsbetingelser", "grupper", "beskeder"]) {
     if (url.pathname === `/${page}`) {
       const shell = await serveStatic(`/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;

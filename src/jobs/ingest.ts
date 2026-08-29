@@ -349,7 +349,10 @@ async function main(runStarted: Date): Promise<void> {
   try {
     const notify = await runNotify();
     console.log(
-      `[notify] ${notify.digests} digests` + (notify.failed ? `, ${notify.failed} failed` : ""),
+      `[notify] ${notify.digests} digests` +
+        (notify.trials ? `, ${notify.trials} prøveperioder startet` : "") +
+        (notify.lapsed ? `, ${notify.lapsed} udløbsmails` : "") +
+        (notify.failed ? `, ${notify.failed} failed` : ""),
     );
   } catch (error) {
     console.error(`[notify] ${describe(error)}`);

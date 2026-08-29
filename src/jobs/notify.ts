@@ -1,6 +1,6 @@
 import { migrate, sql } from "../db/pg";
 import { describe } from "../runner";
-import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
+import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, mailPage, sendMail } from "../mail";
 // src/i18n.ts and not src/web/server.ts: importing the server here would start
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
@@ -54,6 +54,13 @@ interface AgentRow {
   email: string;
   /** The owner's own choice; null means the welcome step was skipped. */
   lang: Lang | null;
+  /** When this account's mail runs out. Never null here: the digest's own
+   *  WHERE demands a date in the future. */
+  mail_paid_until: string;
+  /** Whether a payment method is behind that date. It is what keeps the
+   *  last-three-days footer off a subscriber, whose period end is three days
+   *  away every single month. */
+  paying: boolean;
 }
 
 /** The fields a digest row prints, out of the full shape() payload. */
@@ -293,6 +300,11 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
   const criteria = criteriaOf(filters, lang);
   const heading = n === 1 ? t(lang, "digestHeadingOne") : t(lang, "digestHeadingMany", { n });
   const cta = n === 1 ? t(lang, "digestCtaOne") : t(lang, "digestCtaMany", { n });
+  // A paying account is never told its mail is ending: its period end is three
+  // days away every month, and the line would arrive twelve times a year.
+  const endingSoon =
+    !agent.paying &&
+    new Date(agent.mail_paid_until).getTime() - Date.now() <= ENDING_SOON_DAYS * 86_400_000;
 
   // The mark is the wordmark alone: an inline SVG does not render in Gmail, and
   // a bitmap would be one more absolute asset to keep alive for years of
@@ -360,6 +372,18 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
         `<a href="${escapeHtml(matchUrl)}" style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: ${HEX.panel}; text-decoration: none;">${escapeHtml(cta)}</a>` +
         `</td></tr></table>`,
     ) +
+    // The warning before the mail stops rides the mail that is already going
+    // out, rather than being a second mail about price to someone who did not
+    // ask for one. It names a date and a way to keep it, never a price.
+    (endingSoon
+      ? section(
+          "16px 28px 16px",
+          `<div style="font-size: 12px; line-height: 1.55; color: ${HEX.warn};">` +
+            `<strong>${escapeHtml(t(lang, "digestEndsOn", { date: shortDate(agent.mail_paid_until.slice(0, 10), lang) }))}</strong> ` +
+            `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto?opgrader=1`)}" style="color: ${HEX.warn}; font-weight: 600;">${escapeHtml(t(lang, "digestKeep"))}</a></div>`,
+          ` border-top: 1px solid ${HEX.warnLine}; background: ${HEX.warnBg};`,
+        )
+      : "") +
     section(
       "20px 28px 24px",
       `<div style="font-size: 12px; line-height: 1.55; color: ${HEX.faint};">${escapeHtml(t(lang, "digestWhy", { name: agent.name }))}</div>` +
@@ -388,6 +412,10 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
     (criteria ? `${t(lang, "digestCriteria")}: ${criteria}\n` : "") +
     `\n${textRows}${textMore}\n\n` +
     `${cta}: ${matchUrl}\n\n` +
+    (endingSoon
+      ? `${t(lang, "digestEndsOn", { date: shortDate(agent.mail_paid_until.slice(0, 10), lang) })} ` +
+        `${t(lang, "digestKeep")}: ${PUBLIC_ORIGIN}/konto?opgrader=1\n\n`
+      : "") +
     `${t(lang, "digestWhy", { name: agent.name })}\n` +
     `${t(lang, "digestUnsubscribe")}: ${unsubscribeUrl}\n` +
     `${t(lang, "digestAllSearches")}: ${PUBLIC_ORIGIN}/konto\n`;
@@ -404,14 +432,51 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
   });
 }
 
+/** How long the mail runs before it has to be paid for. */
+const TRIAL_DAYS = 14;
+
+/** The digest's footer says the date in its last three days, once the mail is
+ *  close enough that stopping would otherwise look like a broken site. */
+const ENDING_SOON_DAYS = 3;
+
+/**
+ * The trial starts at the FIRST saved search with mail on, not at signup —
+ * otherwise someone who made an account to write to a landlord spends the
+ * fourteen days without ever knowing they had them.
+ *
+ * It lives here rather than in the three API routes that can turn a bell on,
+ * because one idempotent statement on the cron cannot be forgotten at a fourth
+ * call site later. The cost is that the clock starts at the next cycle rather
+ * than at the press, which is also the first moment mail could have been sent.
+ *
+ * `email_verified` is part of it: an unconfirmed address receives nothing, and
+ * a trial that runs while nothing can arrive is a trial spent on our mistake.
+ */
+async function startTrials(): Promise<number> {
+  const rows = await sql<Array<{ id: string }>>`
+    UPDATE users u
+    SET mail_paid_until = now() + ${`${TRIAL_DAYS} days`}::interval
+    WHERE u.mail_paid_until IS NULL
+      AND u.email_verified AND u.email IS NOT NULL
+      AND EXISTS (SELECT 1 FROM agents a WHERE a.user_id = u.id AND a.active)
+    RETURNING u.id`;
+  return rows.length;
+}
+
 async function runDigests(): Promise<{ sent: number; failed: number }> {
   // Unverified users are simply skipped, not errors: an agent created before
   // the mail was confirmed starts sending the cycle after the confirmation lands.
+  //
+  // mail_paid_until is the whole paywall. One condition, and it answers for a
+  // trial and for a paid month alike — see the column's comment in db/pg.ts.
   const agents = await sql<AgentRow[]>`
-    SELECT a.id, a.name, a.query, a.unsubscribe_token, u.email, u.lang
+    SELECT a.id, a.name, a.query, a.unsubscribe_token, u.email, u.lang,
+           u.mail_paid_until,
+           u.stripe_customer_id IS NOT NULL AS paying
     FROM agents a
     JOIN users u ON u.id = a.user_id
     WHERE a.active AND u.email_verified AND u.email IS NOT NULL
+      AND u.mail_paid_until > now()
     ORDER BY a.created_at`;
 
   let sent = 0;
@@ -470,15 +535,102 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
  * is left in place: dropping a column is not worth a migration, and nothing
  * reads it.
  */
-export async function runNotify(): Promise<{ digests: number; failed: number }> {
+/**
+ * The one mail that names a price, and the only one this feature adds.
+ *
+ * It goes out once in an account's lifetime — `mail_lapse_mailed_at` is the
+ * whole protection, because the cron runs sixteen times a day — and only to an
+ * account the mail actually served: a trial that delivered nothing has nothing
+ * to sell, so it sends nothing rather than asking for money on the strength of
+ * a promise it did not keep.
+ *
+ * `stripe_customer_id IS NULL` narrows it to "the trial ran out". Someone whose
+ * subscription lapsed knows the price already; a sales pitch would be the wrong
+ * mail, and Stripe has been writing to them about the card for two weeks.
+ *
+ * The count is what we DID send (`agent_notified`), not what a search matches
+ * today: the second number would need a listings scan per search, which is the
+ * scan #214 deleted.
+ */
+async function runLapseMails(): Promise<{ sent: number; failed: number }> {
+  const rows = await sql<Array<{ id: string; email: string; lang: Lang | null; n: number }>>`
+    SELECT u.id, u.email, u.lang,
+           (SELECT count(*)::int
+              FROM agent_notified an
+              JOIN agents a2 ON a2.id = an.agent_id
+             WHERE a2.user_id = u.id) AS n
+    FROM users u
+    WHERE u.mail_paid_until IS NOT NULL
+      AND u.mail_paid_until <= now()
+      AND u.mail_lapse_mailed_at IS NULL
+      AND u.stripe_customer_id IS NULL
+      AND u.email_verified AND u.email IS NOT NULL
+      AND EXISTS (SELECT 1 FROM agents a WHERE a.user_id = u.id AND a.active)`;
+
+  let sent = 0;
+  let failed = 0;
+  for (const row of rows) {
+    // Nothing delivered, nothing to say. The row is stamped anyway, so the
+    // question is not re-asked sixteen times a day for the rest of its life.
+    if (row.n === 0) {
+      await sql`UPDATE users SET mail_lapse_mailed_at = now() WHERE id = ${row.id}`;
+      continue;
+    }
+    const lang = row.lang ?? "da";
+    try {
+      const cta = `${PUBLIC_ORIGIN}/konto?opgrader=1`;
+      const subject = t(lang, "lapseSubject");
+      const lede = t(lang, "lapseLede", { n: row.n, days: TRIAL_DAYS });
+      const note = t(lang, "lapseNote");
+      const footer = t(lang, "lapseFoot");
+      await sendMail({
+        to: row.email,
+        subject,
+        html: mailPage({
+          lang,
+          subject,
+          lede,
+          note,
+          cta: { href: cta, label: t(lang, "lapseCta") },
+          footer,
+        }),
+        text: `${lede}\n\n${note}\n\n${t(lang, "lapseCta")}: ${cta}\n\n${footer}\n`,
+      });
+      // Only after the send: a dead provider must leave the row eligible for
+      // the next cycle rather than swallow the one mail this account ever gets.
+      await sql`UPDATE users SET mail_lapse_mailed_at = now() WHERE id = ${row.id}`;
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`[notify] lapse ${row.id}: ${describe(error)}`);
+    }
+  }
+  return { sent, failed };
+}
+
+export async function runNotify(): Promise<{
+  digests: number;
+  failed: number;
+  trials: number;
+  lapsed: number;
+}> {
+  // Before the digests: a search saved this cycle should get the mail this
+  // cycle, not the next one.
+  const trials = await startTrials();
   const digests = await runDigests();
-  return { digests: digests.sent, failed: digests.failed };
+  const lapse = await runLapseMails();
+  return {
+    digests: digests.sent,
+    failed: digests.failed + lapse.failed,
+    trials,
+    lapsed: lapse.sent,
+  };
 }
 
 // Standalone entry — the ingest imports runNotify() and must not re-run it here.
 if (import.meta.main) {
   await migrate();
-  const { digests, failed } = await runNotify();
-  console.log(`\n${digests} digests, ${failed} failed`);
+  const { digests, failed, trials, lapsed } = await runNotify();
+  console.log(`\n${digests} digests, ${trials} prøveperioder, ${lapsed} udløbsmails, ${failed} failed`);
   process.exit(failed > 0 && digests === 0 ? 1 : 0);
 }

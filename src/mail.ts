@@ -43,6 +43,11 @@ export const MAIL_HEX = {
   panel: "#ffffff",
   accent: "#2e6b4f",
   accentSoft: "#eaf0eb",
+  // --warn, --warn-bg and a border a shade darker than the fill. Ochre is a
+  // state and never an error here, the same rule the site follows.
+  warn: "#7a5c12",
+  warnBg: "#fbf3dd",
+  warnLine: "#e6d5a6",
 } as const;
 
 // Single quotes inside: this string is interpolated into a double-quoted HTML

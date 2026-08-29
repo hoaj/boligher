@@ -341,6 +341,10 @@
           <dd data-i18n="listingDd"></dd>
         </div>
         <div class="def">
+          <dt data-i18n="payDt"></dt>
+          <dd data-i18n="payDd"></dd>
+        </div>
+        <div class="def">
           <dt data-i18n="cookieDt"></dt>
           <dd data-i18n="cookieDd"></dd>
         </div>
@@ -359,6 +363,7 @@
              det alene "og" der skal skifte sprog. -->
         <li><strong data-i18n="procAuthName"></strong> <span data-i18n="procAuth"></span></li>
         <li><strong>Resend</strong> <span data-i18n="procMail"></span></li>
+        <li><strong>Stripe</strong> <span data-i18n="procPayment"></span></li>
         <li><strong>DeepInfra</strong> <span data-i18n="procSpam"></span></li>
         <li><strong>Railway</strong> <span data-i18n="procHosting"></span></li>
         <li><strong>Cloudflare</strong> <span data-i18n="procCdn"></span></li>
@@ -436,6 +441,8 @@ const T = {
     agentDd: "Vi gemmer de søgekriterier, du vælger, sammen med din konto. Når nye lejemål matcher, sender vi en mail til din bekræftede mailadresse, så snart vi har set dem. Du kan når som helst slå mailen fra, slette søgningen eller afmelde via linket i bunden af hver mail.",
     listingDt: "Når du opretter et lejemål",
     listingDd: "Vi viser hele lejemålet offentligt på boligher: beskrivelse, pris, område, billeder og de kontaktoplysninger, du selv skriver ind. Del kun kontaktoplysninger, du vil have stående offentligt.",
+    payDt: "Når du betaler for mail om nye lejemål",
+    payDd: "Betalingen foregår hos Stripe. Vi modtager aldrig dit kortnummer, kun et kunde-id, en dato for hvornår abonnementet er betalt til, og de sidste fire cifre i kortet, så du kan se hvilket kort der bliver trukket. Stripe gemmer selv betalingsoplysningerne og sender kvitteringen. Siger du op, beholder vi kunde-id'et, så længe kontoen findes, fordi det er det, der binder kontoen til kvitteringerne.",
     cookieDt: "Cookies og lokal lagring",
     cookieDd: "Bruger du siden uden at logge ind, sætter vi ingen cookies. Logger du ind, sætter vi to nødvendige: én der holder dig logget ind i 90 dage med en tilfældig sessionsnøgle, og én der beskytter selve login-forløbet og udløber efter ti minutter. Din browser gemmer desuden dit tema, dit sprog, de filtre du sidst brugte og din plads på listen. Det bliver i din browser og sendes aldrig til os. Der er ingen sporings- eller analysecookies og ingen annoncering.",
     statsDt: "Besøgsstatistik",
@@ -446,6 +453,7 @@ const T = {
     procAuthName: "Google og Meta (Facebook)",
     procAuth: "håndterer login, hvis du vælger dem.",
     procMail: "sender bekræftelsesmails og mails om gemte søgninger.",
+    procPayment: "håndterer betaling og abonnement, hvis du køber mail om nye lejemål.",
     procSpam: "kontrollerer automatisk lejemål for spam og læser den annoncetekst, du selv vælger at indsætte, når du opretter et lejemål. Den får teksten, ikke din konto.",
     procHosting: "hoster serveren og databasen.",
     procCdn: "leverer siden, står for DNS og laver vores besøgsstatistik.",
@@ -490,6 +498,8 @@ const T = {
     agentDd: "We store the search criteria you choose together with your account. When new listings match, we send a mail to your confirmed email address as soon as we have seen them. At any time you can turn the mail off, delete the search or unsubscribe via the link at the bottom of every mail.",
     listingDt: "When you post a listing",
     listingDd: "We show the whole listing publicly on boligher: description, price, area, photos and the contact details you enter yourself. Only share contact details you want shown publicly.",
+    payDt: "When you pay for mail about new listings",
+    payDd: "Payment happens at Stripe. We never receive your card number, only a customer id, a date the subscription is paid until, and the last four digits of the card so you can see which one is charged. Stripe stores the payment details and sends the receipt. If you cancel, we keep the customer id for as long as the account exists, because it is what ties the account to the receipts.",
     cookieDt: "Cookies and local storage",
     cookieDd: "If you use the site without signing in, we set no cookies. If you sign in we set two strictly necessary ones: a random session key that keeps you signed in for 90 days, and one that protects the sign-in round trip and expires after ten minutes. Your browser also stores your theme, your language, the filters you last used and your place in the list. That stays in your browser and is never sent to us. There are no tracking or analytics cookies and no advertising.",
     statsDt: "Visitor statistics",
@@ -500,6 +510,7 @@ const T = {
     procAuthName: "Google and Meta (Facebook)",
     procAuth: "handle login, if you choose them.",
     procMail: "sends confirmation mail and mail about saved searches.",
+    procPayment: "handles payment and subscriptions if you buy mail about new listings.",
     procSpam: "automatically checks listings for spam, and reads any ad text you choose to paste when creating a listing. It receives the text, not your account.",
     procHosting: "hosts the server and the database.",
     procCdn: "delivers the site, handles DNS and produces our visitor statistics.",
