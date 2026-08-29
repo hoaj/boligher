@@ -1165,17 +1165,19 @@ export async function facets(): Promise<unknown> {
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
-    // Antal værelser, scoped to lejligheder — the ONLY state the panel shows
-    // this group in, so the number beside a tick is what ticking it returns for
-    // the reader who can see it. Unscoped, "Ikke oplyst i opslaget" would print
-    // the whole værelse corpus over a list of forty lejligheder, which is the
-    // visible lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
+    // Antal værelser, scoped to hele boliger and to nothing else — the same
+    // gate the filter carries, so the number beside a tick is exactly what
+    // ticking it returns. It was scoped to lejligheder while that was the only
+    // state the panel showed the group in; the group stands by default now, so
+    // that scoping would print a lejlighed count over a list that also holds
+    // huse. Unscoped entirely, "Ikke oplyst i opslaget" would print the whole
+    // værelse corpus over a list with no værelser in it, which is the visible
+    // lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
     // paraphrase.
     sql.unsafe<Array<{ rooms: string; n: number }>>(`
       SELECT ${ROOMS_BUCKET} AS rooms, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
-        AND l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'
+      WHERE ${VISIBLE_LISTING} AND l.record_type = 'home_offer'
       GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
