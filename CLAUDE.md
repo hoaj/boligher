@@ -119,10 +119,15 @@ else, and test the alternative for `json_schema` support first —
 `gemma-4-31B-it-turbo` is fast and answers 405 to a structured request, which
 would fail every extraction in a subtler way than a timeout.
 
-**Live override, set 2026-08-19:** the worker runs `BOLIGHER_MODEL =
-google/gemma-3-27b-it`, so production is NOT on the model this file argues for
-above. Measured on the real schema that day it was 3/4 with every field correct,
-against 0/4 for the hung default.
+**The override is GONE, reverted 2026-08-29, and production is back on the
+default.** `BOLIGHER_MODEL` was set to `google/gemma-3-27b-it` on 2026-08-19 and
+sat there for ten days. Retested on that day's rule — real `listingSchema`, real
+`SYSTEM_PROMPT`, four real posts — `gemma-4-31B-it` answered 4/4 with a 14.8 s
+median while the fallback managed 3/4 at 25.1 s with one 90 s timeout, so the
+fallback had become the slower and less reliable of the two. The 15:00 UTC cycle
+confirmed it: `listings.model` reads `google/gemma-4-31B-it`. Verify a model
+swap there, not in the Railway variable list — the variable says what the
+service is configured with, the column says what actually ran.
 
 **Do not test the revert with a ping.** Later the same day the default answered a
 40-token chat request in 431 ms and still failed 0/4 on the real extraction call,
@@ -1184,6 +1189,26 @@ Every model call is real money, and so is every Apify run.
 - Extraction is idempotent: a run with nothing new makes zero model calls.
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
   not re-paid for every night.
+
+**There is no prompt caching to switch on, and the LLM is not the bill.** Asked
+and measured 2026-08-29. `SYSTEM_PROMPT` is 5,163 tokens — 87% of a typical
+extraction's input, identical on every call — so caching looks like the obvious
+win. It is not available: DeepInfra's caching is automatic where supported, and
+three identical calls on both `gemma-3-27b-it` and `gemma-4-31B-it` came back
+with `prompt_tokens_details: null` and the same `estimated_cost` every time.
+(Latency collapses from 35 s to 0.4 s, so the GPU's KV cache is warm — that is
+not a discount.) Of DeepInfra's 216 text models 65 carry a cached-input price
+and the only Gemma among them is `gemma-4-31B-it-turbo`, which still answers 405
+to `json_schema` — re-verified the same day, 0/4 on the real pair. Neither is
+there a batch API with a discount, and putting several posts in one call is
+already ruled out by the prompt+schema stall above.
+
+What the whole question is worth: DeepInfra ran $1.45 → $3.23 over 19 days,
+about **$2.85/month**, against Apify's **$26.49** of a $29 cap in the same
+period. Perfect caching would save ~$1.35/month. Do not shorten `SYSTEM_PROMPT`
+for it and do not move to a cached model outside the Gemma family — Danish
+accuracy is the bottleneck, and none of the cheap cached models (GLM, DeepSeek,
+Qwen flash tiers) has a published Danish evaluation at all.
 
 **A pipeline change is verified on a handful of posts, never on the corpus.**
 This is the standing rule for every change to `prompt.ts`, `schema.ts` or the
