@@ -1,0 +1,154 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    /* 390px skærm. Mailens ydre bånd har 12px vandret luft, så kolonnen bliver
+       366px bred - max-width: 100% på 600px-tabellen - og indholdet 310px inden
+       for de 28px sidemargen. */
+    .screen { width: 390px; padding: 24px 12px; background: #f5f5f2; border: 1px solid #d5d8d2; border-radius: 18px; box-sizing: border-box; }
+    .mail { width: 366px; background: #ffffff; border: 1px solid #e4e6e2; box-sizing: border-box; }
+    .row { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid #e4e6e2; }
+    .row:last-child { border-bottom: 0; }
+    .thumb { flex: none; width: 108px; height: 80px; border-radius: 8px; overflow: hidden; }
+    .title { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: #2e6b4f; text-decoration: none; }
+    .price { padding-top: 4px; font-size: 17px; font-weight: 600; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .meta { padding-top: 4px; font-size: 13px; line-height: 1.5; color: #70746e; }
+    .foot-line { font-size: 12px; line-height: 1.55; color: #70746e; }
+    .foot-line a { color: #2e6b4f; }
+    .rule { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #70746e; }
+    .rule::before, .rule::after { content: ""; flex: 1 1 auto; height: 1px; background: #d5d8d2; }
+  </style>
+</helmet>
+<div style="width: 1000px; height: 1180px; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Telefonen — 390 px</h1>
+    <p class="note" style="max-width: 800px">Kolonnen er 600 px med <span class="mono">max-width: 100%</span>, så den falder til 366 px. Sidemargenen på 28 px står fast, og fotoet på 108 px står fast — tekstspalten er derfor 188 px, og det er dér mailen faktisk skifter form.</p>
+  </div>
+
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="screen">
+      <div class="mail">
+
+        <div style="padding: 22px 28px 18px; border-bottom: 1px solid #e4e6e2">
+          <span style="font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: #1c1e1c"><span style="color: #2e6b4f">bo</span>lig<span style="color: #2e6b4f">her</span></span>
+        </div>
+
+        <div style="padding: 26px 28px 8px">
+          <div style="font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums">3 nye lejemål</div>
+          <div style="padding-top: 4px; font-size: 14px; line-height: 1.55; color: #666b64">i din søgning <strong style="color: #1c1e1c">“Værelse på Nørrebro”</strong> — værelse, Nørrebro +2, 6-12 mdr., maks. 8.000 kr., mindst 15 kvm</div>
+        </div>
+
+        <div style="padding: 6px 28px 0">
+
+          <div class="row">
+            <div class="thumb">
+              <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                <rect width="108" height="80" fill="#c7cfc6"/>
+                <rect x="0" y="46" width="108" height="34" fill="#b9c2b8"/>
+                <rect x="14" y="14" width="34" height="32" fill="#dde2db"/>
+                <rect x="60" y="22" width="30" height="24" fill="#d3d9d1"/>
+                <rect x="26" y="52" width="18" height="28" fill="#aab4a9"/>
+              </svg>
+            </div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+              <div class="price">6.500 kr.</div>
+              <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="thumb">
+              <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                <rect width="108" height="80" fill="#c9d0cb"/>
+                <rect x="0" y="0" width="108" height="30" fill="#d7dcd6"/>
+                <rect x="8" y="34" width="42" height="46" fill="#bcc4be"/>
+                <rect x="58" y="30" width="42" height="50" fill="#b2bbb4"/>
+                <rect x="18" y="44" width="22" height="16" fill="#e2e6e0"/>
+              </svg>
+            </div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Fremleje af 2-værelses ved Sortedams Sø</a>
+              <div class="price">9.200 kr.</div>
+              <div class="meta">54 kvm · Østerbro · ledig 1. okt.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="thumb" style="background: #eaf0eb"></div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Værelse i delelejlighed på Ryesgade</a>
+              <div style="padding-top: 4px; font-size: 15px; color: #666b64">Ingen pris fundet</div>
+              <div class="meta">Nørrebro</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="padding: 22px 28px 26px">
+          <div style="background: #2e6b4f; border-radius: 999px; text-align: center">
+            <span style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: #ffffff">Se alle 3 på boligher</span>
+          </div>
+        </div>
+
+        <div style="padding: 20px 28px 24px; border-top: 1px solid #e4e6e2; background: #f5f5f2">
+          <div class="foot-line">Du får denne mail, fordi du har gemt søgningen "Værelse på Nørrebro" med mail slået til. Vi sender, så snart der er noget nyt — og kun så.</div>
+          <div class="foot-line" style="padding-top: 8px"><a href="#afmeld">Slå mailen fra for denne søgning</a> &nbsp;·&nbsp; <a href="#konto">Alle mine søgninger</a> &nbsp;·&nbsp; <a href="#privatliv">Privatliv</a></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+      <div>
+        <p class="cap">Hvad de 188 px koster</p>
+        <p class="note"><strong style="color: #1c1e1c">Titlen bliver til tre linjer, og rækken vokser fra 112 til omkring 140 px.</strong> Fotoet bliver stående i toppen, så der samler sig tom plads under det. Det er den rigtige rangorden — ordene er det, man læser — men det er også den eneste tilstand, hvor mailen ser lidt løs ud.</p>
+        <p class="note" style="margin-top: 8px">Prøvet og fravalgt: et smallere foto på telefonen. Bredden er skrevet på selve taggen, så en klient med billeder slået fra beholder rækkehøjden, og en <span class="mono">@media</span>-regel når ikke ind i Gmail. To bredder ville betyde to <span class="mono">img</span>-tags og et tredje sæt tal at holde i trit.</p>
+      </div>
+
+      <div>
+        <p class="cap">Kriterielinjen fylder fire linjer</p>
+        <p class="note">Ved fem kriterier løber linjen over fire linjer på 310 px, mod to på desktop. Den bliver stående: den er grunden til, at et dyrt lejemål læses som filteret og ikke som en fejl. Men det er her, mailen først vil vokse ud af skærmen, hvis der lægges flere grupper til filtrene.</p>
+      </div>
+
+      <div>
+        <p class="cap">Knappen</p>
+        <p class="note">15 px luft over og under 15 px tekst giver 48 px høj knap i fuld bredde — over 44 px-gulvet, uden en eneste medieforespørgsel. Den er ikke gjort responsiv; den var det hele tiden.</p>
+      </div>
+
+      <div>
+        <p class="cap">Foden</p>
+        <p class="note">De tre links ombrydes til to linjer, og «Slå mailen fra for denne søgning» bliver stående som det første. Rækkefølgen er ikke tilfældig: en let udmelding er billigere end en spamanmeldelse, og på telefonen er det den, der er nærmest tommelfingeren.</p>
+      </div>
+
+      <div class="rule">samme mail, ingen medieforespørgsler</div>
+
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
