@@ -560,9 +560,13 @@
   .tick .ic { flex: none; color: var(--accent); }
 
   /* Not a logo wall: three words in the site's own field border, so the row
-     says which wallets work without borrowing anyone's brand. */
+     says which wallets work without borrowing anyone's brand. Scoped to
+     .marks: a bare .mark also caught the header's own logo — the wordmark's
+     svg carries that class — and inline-flex on an svg root stops its paths
+     drawing at all, so the site's mark became an empty bordered box on this
+     one page. It caught .opt's tick too, which kept the 11px padding. */
   .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .mark {
+  .marks .mark {
     display: inline-flex; align-items: center; height: 30px; padding: 0 11px;
     border: 1px solid var(--line); border-radius: var(--radius-sm);
     font-size: var(--fs-meta); font-weight: 600; color: var(--muted);
