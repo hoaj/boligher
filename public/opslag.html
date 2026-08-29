@@ -1296,10 +1296,21 @@ function toaster() {
  * The platform's share sheet where there is one, the clipboard where there is
  * not. A cancelled sheet throws exactly like a failure does, so only the
  * clipboard branch reports anything — nobody needs telling they pressed cancel.
+ *
+ * The URL alone, deliberately: handed a `title`, macOS shows that string beside
+ * its generic web-link glyph and never resolves the page, so the sheet carried
+ * the lejemål's name and no picture of it. Given nothing but the address it
+ * reads the page's own og-tags, which since the server started writing them per
+ * lejemål are the title, the figures and the first photo. The Web Share API has
+ * no image field, so this is the only lever the page has.
+ *
+ * What it costs: Mail took the title as its subject line and now opens with an
+ * empty one. That is the trade — put `title: document.title` back if the sheet
+ * turns out not to fetch after all, and the subject returns with it.
  */
 async function shareListing(say) {
   if (navigator.share) {
-    try { await navigator.share({ title: document.title, url: location.href }); } catch { /* cancelled */ }
+    try { await navigator.share({ url: location.href }); } catch { /* cancelled */ }
     return;
   }
   try {
