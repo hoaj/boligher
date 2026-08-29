@@ -334,7 +334,14 @@ const wordIn = (raw: string, name: string) =>
 export function repairNeighborhood(listing: ExtractedListing): ExtractedListing {
   const raw = listing.neighborhood_raw;
   if (!raw) return listing;
-  if (listing.neighborhood !== null && listing.neighborhood !== "Andet Danmark") return listing;
+  // The model used to fail here by saying nothing ("Andet Danmark"); it now also
+  // fails by answering a confident wrong kommune — "Køge" for a post whose every
+  // line says Kgs. Lyngby, "Uden for Danmark" for a Virum sublet — while still
+  // quoting the right place in neighborhood_raw. So the trigger is any answer
+  // that would drop the listing, not the two spellings of silence. An answer
+  // already inside METRO is left alone, so this can only ever move a listing
+  // into scope, never out of one.
+  if (listing.neighborhood !== null && METRO.has(listing.neighborhood)) return listing;
 
   const hits = new Set<Neighborhood>();
   for (const name of NEIGHBORHOODS) {
