@@ -459,6 +459,13 @@ const T: Record<Lang, Partial<Record<Key, string>>> = { da: DA, en: EN };
 export function t(lang: Lang, key: Key, vars?: Record<string, string | number>): string {
   const template = T[lang][key] ?? DA[key] ?? key;
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
+  const filled = template.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in vars ? String(vars[name]) : whole);
+  // "…virker til og med {date}." with a Danish date rendered "…12. sep..".
+  // Danish month abbreviations END in a period and English ones do not, so one
+  // string cannot punctuate its own sentence correctly in both languages. The
+  // sentence keeps its period and the duplicate is dropped here — one place
+  // rather than every string that ends on a date, including the next one.
+  // Safe: an ellipsis is written "…" throughout this codebase, never "..".
+  return filled.replace(/\.\./g, ".");
 }

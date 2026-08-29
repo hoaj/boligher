@@ -1253,7 +1253,14 @@ let LANG = document.documentElement.lang === "en" ? "en" : "da";
 const t = (key, vars) => {
   const template = T[LANG]?.[key] ?? T.da[key] ?? key;
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+  const filled = template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+  // "Næste betaling {date}." med en dansk dato blev "Næste betaling 29. sep..".
+  // Danske månedsforkortelser ENDER på punktum, engelske gør ikke, så en streng
+  // kan ikke sætte sit eget slutpunktum rigtigt på begge sprog. Sætningen ejer
+  // punktummet, og dubletten fjernes her — ét sted frem for i seks strenge, og
+  // den næste, der skriver "{date}." et syvende sted, rammer den ikke.
+  // Sikkert her: udeladelsesprikker skrives "…" i denne kodebase, aldrig "..".
+  return filled.replace(/\.\./g, ".");
 };
 
 /* Tal og datoer følger sproget og ikke maskinen: "8.500" læses som 8,5 af en
