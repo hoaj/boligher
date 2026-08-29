@@ -115,7 +115,7 @@ export function listingOg(listing: Record<string, unknown>, id: string): string 
     .map(obj)
     .find((image) => str(image.hash) !== null);
   const hash = photo ? str(photo.hash) : null;
-  const image = hash ? `${PUBLIC_ORIGIN}/img/${encodeURIComponent(hash)}` : `${PUBLIC_ORIGIN}/og.png`;
+  const image = hash ? `${PUBLIC_ORIGIN}/img/${encodeURIComponent(hash)}` : `${PUBLIC_ORIGIN}/og.png?v=2`;
   const width = hash ? num(photo?.width) : 1200;
   const height = hash ? num(photo?.height) : 630;
 

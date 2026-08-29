@@ -18,8 +18,8 @@
 <meta property="og:site_name" content="boligher">
 <meta property="og:locale" content="da_DK">
 <meta property="og:title" content="Lejemål i København og omegn">
-<meta property="og:description" content="Boligopslag fra Facebook-grupper, samlet ét sted. Filtrér på pris, størrelse, bydel og periode.">
-<meta property="og:image" content="https://boligher.dk/og.png">
+<meta property="og:description" content="Boligopslag fra Facebook-grupperne i København og omegn. Hvert lejemål står her én gang, og du kan filtrere på pris, størrelse, bydel og periode.">
+<meta property="og:image" content="https://boligher.dk/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="boligher">
@@ -1312,20 +1312,21 @@ function toaster() {
  * not. A cancelled sheet throws exactly like a failure does, so only the
  * clipboard branch reports anything — nobody needs telling they pressed cancel.
  *
- * The URL alone, deliberately: handed a `title`, macOS shows that string beside
- * its generic web-link glyph and never resolves the page, so the sheet carried
- * the lejemål's name and no picture of it. Given nothing but the address it
- * reads the page's own og-tags, which since the server started writing them per
- * lejemål are the title, the figures and the first photo. The Web Share API has
- * no image field, so this is the only lever the page has.
- *
- * What it costs: Mail took the title as its subject line and now opens with an
- * empty one. That is the trade — put `title: document.title` back if the sheet
- * turns out not to fetch after all, and the subject returns with it.
+ * The `title` is Mail's subject line, and it is the only thing here the page
+ * decides. macOS draws its generic web-link glyph in the sheet's corner no
+ * matter what — three things were tried on 2026-08-29 and none of them moved
+ * it: a real /favicon.ico beside the SVG one (Safari never requests it when a
+ * <link rel="icon"> is declared), per-lejemål og-tags on the server, and
+ * sending the URL with no title at all so macOS would have to resolve the page
+ * itself. That last one is the tempting one and it cost the subject line for
+ * nothing: the sheet does not fetch. NSSharingServicePicker draws a rich tile
+ * only from metadata the app hands it, and Safari hands it none — so the icon
+ * is Safari's to fix, not this page's. The og-tags were worth keeping anyway;
+ * they are what every chat app unfurls once the link is actually sent.
  */
 async function shareListing(say) {
   if (navigator.share) {
-    try { await navigator.share({ url: location.href }); } catch { /* cancelled */ }
+    try { await navigator.share({ title: document.title, url: location.href }); } catch { /* cancelled */ }
     return;
   }
   try {

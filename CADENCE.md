@@ -11,7 +11,8 @@ answer and most of the intuitions are wrong.
 | Cron | `0 7-22 * * *` UTC — hourly inside a 16-hour window, 16 cycles a day, all 10 groups every cycle |
 | The window in Danish time | 09–00 in summer, 08–23 in winter |
 | Window lower bound | `min(watermark + 1s, last_run_at − FLOOR_MS)`, `FLOOR_MS` = 0 — nothing is re-bought |
-| Apify | ~$329/yr, ~$27.4/mo |
+| Apify | modelled ~$329/yr, ~$27.4/mo — **measured $1.12/day = $33.6/mo** (22–28 Aug 2026) |
+| Apify cap | `maxMonthlyUsageUsd` 41, of which 29 is the plan's credit; cycle runs 11th → 10th, not the calendar month |
 | Mean listing age at first appearance | 0.75 h for a post made inside the window, 1.1 h across the whole day — modelled on the real posting histogram until the window has run 48 h |
 | Daily jobs (mail, cost, prune) | only on the hour-07 UTC cycle — the window's first slot |
 
@@ -69,7 +70,7 @@ cadence, which is why the clock anchor matters even at zero.
 
 ## What each cadence costs
 
-| Cadence | Cycles/day | $/yr | $/mo | Under the $29 ceiling? | Mean listing age |
+| Cadence | Cycles/day | $/yr | $/mo | Under the old $29 ceiling? | Mean listing age |
 |---|---:|---:|---:|---|---:|
 | every 3 h | 8 | $300 | $25.0 | yes | 1.75 h |
 | every 2 h — until Aug 2026 | 12 | $315 | $26.2 | yes | 1.21 h |
@@ -97,17 +98,41 @@ nobody at 0.75 h. Choosing between them is a judgement about who is reading at
 
 ## The ceiling is the real constraint
 
-`maxMonthlyUsageUsd` on the Apify account is **29**, confirmed live at
-`/v2/users/me/limits`. It is a hard cap: runs are rejected once it is reached,
-so ingest goes dark for the rest of the billing cycle — silently, from our side.
+`maxMonthlyUsageUsd` on the Apify account is **41** since 2026-08-29, confirmed
+live at `/v2/users/me/limits`. It is a hard cap: runs are rejected once it is
+reached, so ingest goes dark for the rest of the billing cycle — silently, from
+our side. It was 29 until that day, and the arithmetic in this file still
+argues from 29 — none of those numbers changed, only the roof over them.
 
-$29/mo is $348/yr. Base data alone is $271/yr ($22.6/mo), so there is only
-**$6.4/mo of headroom** to spend on cadence.
+**The cap is a spend limit, not the plan's credit, and the two are now
+different numbers.** `plan.monthlyUsageCreditsUsd` is **29** — what the STARTER
+subscription covers — and spend between 29 and 41 is billed on top. A dashboard
+that shows only one of them either hides the wall or calls paid usage free;
+`/admin/forbrug` names both, and `src/usage.ts` carries `creditUsd` and
+`limitUsd` for exactly that reason.
 
-**That caps the day at 16 cycles** — flat 90 minutes, or hourly inside a
+**The billing cycle is NOT the calendar month.** It anchors on the signup day:
+11 Aug – 10 Sep, confirmed at `monthlyUsageCycle`. So "will we last the month"
+is the wrong question — the one that matters is how many days remain until the
+cycle turns, which can be ten days after the month does. Hitting the cap on
+31 August means dark until 11 September, and with `FRESH_DAYS` at 7 the front
+page empties out around the seventh day of that.
+
+$29/mo is $348/yr. Base data alone is $271/yr ($22.6/mo), so at the old cap
+there was only **$6.4/mo of headroom** to spend on cadence.
+
+**That capped the day at 16 cycles** — flat 90 minutes, or hourly inside a
 16-hour window, which is the same money for the same count. Anything faster
 needs the limit raised, which is real money above the subscription, not a code
 change.
+
+**Measured, the cost model above is ~20% light.** Over 22–28 Aug 2026 the
+account spent **$1.12/day = $33.6 per 30-day cycle**, against the $27.4/mo this
+file computes — ~198 billed items a day where the model assumes 148.5. The cadence
+comparisons are still right *relative to each other*; the absolute figures are
+not, and a plan that fits $29 on paper does not fit it in practice. That is
+what the raise to 41 bought. Re-measure from `/admin/forbrug` before quoting
+any $/mo number here.
 
 ## Do not tier the groups
 

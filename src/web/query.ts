@@ -658,14 +658,16 @@ export function listingWhere(
    * the facet count, and the six ticks partition the corpus so includeUnknown
    * has nothing to say here either.
    *
-   * Deliberately NOT gated on record_type/dwelling. A room offer can carry a
-   * rooms figure — the flat it sits in is "4-værelses" — and a wire parameter
-   * that quietly also meant "lejlighed" would be a condition hidden inside a
-   * filter. The panel ANDs Lejlighed in, because that is the only state it
-   * shows the group in; the facet count IS scoped to that state, and facets()
-   * says why the two differ.
+   * Gated on record_type: asking for a 3-værelses is asking for a HEL bolig,
+   * so a room offer never answers it. A room offer can carry a rooms figure —
+   * the flat it sits in is "4-værelses" — and that used to be enough to put
+   * værelser in the results of a filter nobody ticks looking for one. The
+   * dwelling stays free: hus and rækkehus have rooms too, and only the panel
+   * narrows to Lejlighed (which is also what the facet count is scoped to, so
+   * in the one state the group is visible the tick returns its own number).
    */
   if (f.rooms.length) {
+    where.push(`l.record_type = 'home_offer'`);
     where.push(`${ROOMS_BUCKET} IN (${f.rooms.map((v) => bind(v)).join(",")})`);
   }
 
@@ -1163,17 +1165,19 @@ export async function facets(): Promise<unknown> {
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${VISIBLE_LISTING}
       GROUP BY 1`),
-    // Antal værelser, scoped to lejligheder — the ONLY state the panel shows
-    // this group in, so the number beside a tick is what ticking it returns for
-    // the reader who can see it. Unscoped, "Ikke oplyst i opslaget" would print
-    // the whole værelse corpus over a list of forty lejligheder, which is the
-    // visible lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
+    // Antal værelser, scoped to hele boliger and to nothing else — the same
+    // gate the filter carries, so the number beside a tick is exactly what
+    // ticking it returns. It was scoped to lejligheder while that was the only
+    // state the panel showed the group in; the group stands by default now, so
+    // that scoping would print a lejlighed count over a list that also holds
+    // huse. Unscoped entirely, "Ikke oplyst i opslaget" would print the whole
+    // værelse corpus over a list with no værelser in it, which is the visible
+    // lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
     // paraphrase.
     sql.unsafe<Array<{ rooms: string; n: number }>>(`
       SELECT ${ROOMS_BUCKET} AS rooms, count(*)::int AS n FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
-        AND l.record_type = 'home_offer' AND l.dwelling = 'lejlighed'
+      WHERE ${VISIBLE_LISTING} AND l.record_type = 'home_offer'
       GROUP BY 1`),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the

@@ -939,6 +939,25 @@ the survivors are pinned as tests in `derive.test.ts`. Measured over 2525 posts
 the final rule matches 304, of which 301 the model had already called `wanted`
 itself, and the 3 in-scope flips are three copies of the one post.
 
+**A home for SALE is the fourth scope gate, and the rent clause is the whole
+rule.** `isForSale()` in `derive.ts`, beside the swap, holiday and wanted gates
+and dropped for the same reason: `prompt.ts` has said since its first draft that
+"Real andelsboliger cost six to seven figures and are not_housing", and a 1,4
+mio. kr. andel still came back `room_offer` with the asking price in `deposit`
+and the boligydelse in `rent`. Two things differ from its three siblings. It
+reads the **full text**, not the subject window — a swap or a wanted-ad
+announces itself in its first breath, but the post this was written for opens
+"Haves: Andelsbolig / Ønskes: lejebolig i Odense" and only says "Jeg sælger
+derfor min andelslejlighed" six paragraphs down. What makes that safe is the
+**rent clause**: a post carrying husleje/udlejes/til leje is kept however
+plainly it also says the flat is on the market, because "Lejligheden er til
+salg, så der må ikke males" is a real Gentofte short-let at 12.500 kr/md and is
+word-for-word the same claim as "Jeg har min studio til salg". Measured over 813
+in-scope rows it moves 5, every one a home for sale, and keeps 3 rentals that
+mention one. Words that merely imply ownership were tried and dropped —
+`ejerforening` alone took a Vanløse kollektiv with it. Manual rows are untouched:
+`manual-listings.ts` forces `in_scope = 1` past every gate.
+
 Rolling it out is `bun run rederive` — free, whole corpus, no model call — and
 it updated exactly the 3 rows the measurement predicted. Note what it does NOT
 do: `/api/listing/:id` is deliberately not scope-filtered, so the post still
@@ -1380,6 +1399,21 @@ that cost an hour each to rediscover:
   never needs it: the server refuses one with neither mail nor telefon. The
   facts table keeps its "Kontakt" row and prints both values joined — the way
   møblering and CPR each have a chip AND a row.
+- **The icon in macOS' share sheet is Safari's, not ours, and three fixes have
+  already been tried.** Pressing "Del" on `/opslag/:id` shows the generic
+  web-link compass beside the listing's title. It is not a missing file:
+  `/logo.svg`, `/apple-touch-icon.png` and `/og.png` all serve 200. Tried and
+  measured on 2026-08-29, none of it moved the glyph — a real `/favicon.ico`
+  beside the SVG one (Safari never requests it while a `<link rel="icon">` is
+  declared, so it is only there for crawlers now), per-lejemål og-tags on the
+  server, and `navigator.share({url})` with no title so macOS would have to
+  resolve the page itself. That last one is the tempting one and it cost Mail's
+  subject line for nothing: the sheet does not fetch.
+  `NSSharingServicePicker` draws a rich tile only from metadata the app hands
+  it, and Safari hands it none. Do not spend another deploy on it. The og-tags
+  were worth keeping on their own account — they are what every chat app
+  unfurls once the link is actually *sent*, which is the half that was really
+  broken.
 - **Photos never pass the spam check, and nothing else looks at them either.**
   The moderation LLM sees title and text only, at create and at photo replace
   alike — an approved listing can swap in any image without re-review.

@@ -48,6 +48,8 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Gemte-omdoeb.dc.html` | Omdøb in the row itself, with the row's three states and what replaces the two `alert`s |
 | `Gemte-omdoebmobil.dc.html` | 390px — the same field with the keyboard up, and why the sheet does not ride off the screen |
 | `Gemte-loggetud.dc.html` | Logged out |
+| `Gemte-klokke.dc.html` | The bell in the toolbar: the row before and after, its five states, and where the receipt is printed |
+| `Gemte-klokkemobil.dc.html` | 390px — four controls in the fixed bottom bar, and the width arithmetic that keeps them on one row |
 | `Filtre-idag.dc.html` | The Filtre menu as it ships, scrolled to the bottom so the Visning row's 56-character value is readable |
 | `Filtre-menu.dc.html` | The proposal: Søg on top, eleven groups under three captions, chips instead of a truncated sentence |
 | `Filtre-mobil.dc.html` | 390px — the same menu as a bottom sheet |
@@ -304,6 +306,18 @@ not re-deriving:
   med lige nu" explained a block that carries its own caption two inches below
   it. The caption itself is "Din nuværende søgning" — "Din søgning nu" read as
   a time, not as a which.
+- **The bell is a fourth control in the toolbar** (`Gemte-klokke`, drawn and
+  built 2026-08-29). The bookmark opens the list; the bell answers one question
+  — do I get mail about what is on screen — and saves the søgning first when it
+  is not saved yet. Four things it decides. It is a *switch*, so "saved with
+  mail off" and "not saved yet" draw the same unlit bell on purpose: both mean
+  no mail about this, and one press fixes both. Its refusals are not new ones —
+  nothing filtered opens the Filtre menu and logged out is the login detour with
+  `opretagent=1`, exactly what the modal's own Gem button already does. The
+  receipt is `#summary`, the aria-live line a failed delete already writes into,
+  with the bookmark's counter stepping up beside it. And it draws
+  `#iconMailOn`/`#iconMailOff`, the same two shapes as the bell in the row, so
+  the control is learned once.
 
 What the Filtre design proposes (drawn 2026-08-26, NOT built). Seven decisions, and they
 hold on every one of the sixteen boards:

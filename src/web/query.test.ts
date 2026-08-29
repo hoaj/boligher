@@ -138,6 +138,16 @@ test("the værelses-ticks round-trip", () => {
   expect(serializeFilters(f)).toBe(query);
 });
 
+// Ticking a værelsestal is asking for a hel bolig, so the clause carries its
+// own record_type gate rather than relying on the panel to AND Lejlighed in: a
+// stored søgning or a pasted link is the state where nothing else does it.
+test("rooms= excludes room offers on its own", () => {
+  const params: unknown[] = [];
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere(parseFilters(new URL("https://x/api/listings?rooms=3")), bind);
+  expect(where).toContain("l.record_type = 'home_offer'");
+});
+
 test("a period ending before the archive begins is empty, not negative", () => {
   const { from, to, bucket } = resolvePeriod({ from: "2020-01-01", to: "2020-12-31" }, SPAN, TODAY);
   expect([from, to]).toEqual(["2020-01-01", "2020-12-31"]);

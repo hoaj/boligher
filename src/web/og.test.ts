@@ -54,7 +54,7 @@ test("the first photo is the card, at its own dimensions", () => {
 
 test("no photo falls back to the site banner and its real 1200x630", () => {
   const html = listingOg({ ...room, images: [] }, "1");
-  expect(tagOf(html, "og:image")).toBe("https://boligher.dk/og.png");
+  expect(tagOf(html, "og:image")).toBe("https://boligher.dk/og.png?v=2");
   expect(tagOf(html, "og:image:width")).toBe("1200");
 });
 
