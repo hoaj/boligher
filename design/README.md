@@ -108,7 +108,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mails-besked.dc.html` | The new-message mail with its serif quote, and the internal moderation alert |
 | `Priser-udvikling.dc.html` | Prisudvikling as it ships, desktop: the count line with its ink qualifier, the curve, the period bar in the card's foot — with the copy before and after in the rail |
 | `Priser-fordeling.dc.html` | The other fane over the same rows: the histogram, the four percentile rules, and the one sentence left under it |
-| `Priser-mobil.dc.html` | 390px — both faner, the count line wrapping to four lines, and the 25 % label giving way to the median |
+| `Priser-mobil.dc.html` | 390px — both faner, and the three things the phone exposed: the dead sort, the daily series merged onto weeks, the axis carrying the number alone |
 | `Priser-tilstande.dc.html` | The four cases with no curve to draw, and the fifth that belongs on `Sheets` |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
@@ -638,6 +638,46 @@ is on `Sheets`. The one difference is that the curve is handed
 `activeFilters()` rather than the default suggestions — the usual last
 suggestion is "slå Vis udløbne lejemål til", and the price series has no expiry
 gate to relax, so that tick would fire no request and change nothing.
+
+**Prisudvikling on a phone** (measured and BUILT 2026-08-29, `Priser-mobil`).
+Drawn after looking at the real page at 390px rather than at the board, which
+is the only reason any of it was found. Three things, and the first two were
+wrong at every width — the phone just made them impossible to miss.
+
+**A control that orders nothing was standing in the count line.** `filterParams()`
+deletes `sort` before it asks `/api/prices`, so the curve has never been
+sortable — but below 861px `.sort-group` lives in `.listhead`, and 110px of it
+wrapped the two sentences beside it into a ragged block around a dead control.
+`body.view-priser .sort-group { display: none }`. Hidden, not removed: the
+select keeps its value, `currentParams()` keeps writing it, and the reader's
+order is still there when they switch back to Lejemål.
+
+**The bucket now follows the width, not only the data.** The server picks
+day/week/month from the DATA's span — a year would be 365 points — and cannot
+know how wide the curve will be drawn. On a 1144px desktop plot "30 dage" is
+thirty daily means 36px apart; on a 236px phone plot the same thirty sit 8px
+apart, under the gap the markers need, and it draws as a seismograph. `coarsen()`
+walks the same ladder the server walks until the points have room. Snapping to
+that ladder rather than merging into groups of two or three is what keeps the
+label honest: "ugen fra 25. aug." is a bucket the reader already has a name for.
+
+Nothing is smoothed and nothing is dropped — every row still counts, in a wider
+bucket — and the merged average is **weighted by each point's own n**, so it is
+the true mean of those rows and not a mean of means. `scripts/coarsen.ts` lifts
+the two functions straight out of `index.html` and holds that rule, along with
+the one thing that bit during the build: **the change badge must read the
+payload's buckets, not the drawn ones.** First-against-last over weekly points
+said −8,8 % where the daily ones said +7,9 % — the same link, the same rows,
+opposite signs on two screens. The curve may be redrawn coarser; what the badge
+measures may not.
+
+**Under 520px the axis carries the number without its unit.** 68px of gutter is
+6% of a desktop plot and a fifth of the 318px card a 390px phone gives, spent
+repeating a unit the figure above states in 30px type. It buys 20px back for the
+curve — and the same rule fixed a real defect on the fordeling, where a median
+near the low end printed "2.000 kr." and "7.000 kr." straight through each
+other. The median is placed first there now and the ends give way to it, the
+same order the percentile labels above the bars already used.
 
 ## Editing
 
