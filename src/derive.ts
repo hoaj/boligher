@@ -346,6 +346,72 @@ export function repairContact<T extends ExtractedListing>(listing: T): T {
     : { ...listing, contact_email: email, contact_phone: phone };
 }
 
+/**
+ * A room count is not an offer of a room. "4 værelser", "3-værelses",
+ * "2 badeværelser" and "Bright 3-Room in Amager" measure the dwelling, so they
+ * are masked out before the search below — the way scrub() spends "åbent hus"
+ * before the hus rules read it.
+ */
+const maskRoomCounts = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/bade?værelse\w*|bath\s?-?rooms?|(living|dining|laundry|utility)\s*-?\s*rooms?/g, " ")
+    // Danish counts the dwelling in the plural or in the -s adjective:
+    // "4 værelser", "3-værelses", "min 2 værelses lejlighed". The SINGULAR is
+    // left alone on purpose — "jeg udlejer et værelse i min lejlighed" is an
+    // offer of one room, and masking it would flip the commonest room ad there is.
+    .replace(/\b\d+[.,]?\d*\s*-?\s*værelses\b/g, " ")
+    .replace(/\b(\d+|to|tre|fire|fem|seks|syv|otte|ni|ti)\s*-?\s*værelser\b/g, " ")
+    // English counts the dwelling by naming it right after: "2 bedroom
+    // apartment", "1-bedroom/studio apartment", "four room flat". Bare "1 room"
+    // is NOT masked - "I have 1 room for a short period" is an offer of it.
+    .replace(/\b(\d+|one|two|three|four|five|six)[\s/-]*(bed[\s-]?)?rooms?[\s/-]+(apartment|flat|house|home|apt|studio)/g, " ")
+    // The hyphen carries it alone, though: "Bright 3-Room in Amager" is the
+    // dwelling's size, never a room on offer.
+    .replace(/\b\d+\s*-\s*(bed\s?-?)?rooms?\b/g, " ");
+
+/**
+ * Any wording that puts a room on offer, or leaves somebody living there.
+ * "bedroom" is in here for "each bedroom costs 6500 DKK/month" — a flat let
+ * one room at a time — which the count mask above deliberately leaves standing.
+ */
+const ROOM_ON_OFFER =
+  /værelse|roomie|room\s?-?mate|flat\s?-?mate|house\s?-?mate|medbeboer|bofælle|sambo|kollektiv|kollegi|\b(bed\s?-?)?rooms?\b|delelejlighed|shared\s+(apartment|flat|house|room)/;
+
+/**
+ * The model reads a whole home as a room offer whenever the post sits in a
+ * roommate group, which all ten of them are. Measured over the corpus: of the
+ * in-scope room_offers that state no room size, a large minority name no room
+ * anywhere in the post — "Jeg udlejer min 3-værelses lejlighed på 61 m²",
+ * "Apartment Takeover / New Tenants Needed", "RÆKKEHUS TIL LEJE I HERLEV".
+ * The reader is then sold a 108 m² rækkehus as "Værelse i hus", with its size
+ * blanked (a room offer's size is its room, deliberately) and the whole home
+ * invisible to the kvm filter, which reads room_sqm for a room offer.
+ *
+ * Two prompt attempts were measured on the real prompt+schema pair and neither
+ * shipped: the clause reads 7 of 7 correctly but pushed four of seven calls
+ * past the 90 s timeout, and rewritten to sit inside an existing section it
+ * scored 4/4 and then 0/4 on the same four posts. That is the trap CLAUDE.md
+ * documents about varying either half of the proven pair, so the correction is
+ * made here instead — free, deterministic, and it reaches the stored corpus
+ * through `bun run rederive` rather than only the posts bought from now on.
+ *
+ * The gate is SILENCE, never a counter-reading: flip only when the post offers
+ * no room at all. A stated room size is the model reading one, so that alone
+ * keeps its answer; so does any word putting a room on offer, however the post
+ * is otherwise written. Every false match errs toward keeping what the model
+ * said, which is the same bias repairRestrictions() takes.
+ */
+export function repairRecordType<T extends ExtractedListing>(listing: T, postText: string): T {
+  if (listing.record_type !== "room_offer" || listing.room_sqm !== null) return listing;
+  const text = maskRoomCounts(`${listing.title ?? ""}\n${postText}`);
+  // No text is a listing whose posts have been re-clustered away, not a post
+  // that mentioned no room — the same guard repairRestrictions() carries.
+  if (!text.trim() || ROOM_ON_OFFER.test(text)) return listing;
+  return { ...listing, record_type: "home_offer" };
+}
+
 export interface Derived {
   kommune: string | null;
   rent_all_in_dkk: number | null;

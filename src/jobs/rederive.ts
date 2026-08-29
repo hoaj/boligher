@@ -1,5 +1,5 @@
 import { sql, migrate } from "../db/pg";
-import { derive, repairContact, repairNeighborhood, repairRestrictions } from "../derive";
+import { derive, repairContact, repairNeighborhood, repairRecordType, repairRestrictions } from "../derive";
 import type { ExtractedListing } from "../schema";
 
 /**
@@ -57,7 +57,10 @@ await sql.begin(async (tx) => {
     // Repairs that must reach the generated columns (they read `data`) are
     // applied here too, so a rule added after extraction still lands corpus-
     // wide without re-paying the model.
-    const listing = repairContact(repairRestrictions(repairNeighborhood(stored), row.text ?? ""));
+    const listing = repairRecordType(
+      repairContact(repairRestrictions(repairNeighborhood(stored), row.text ?? "")),
+      row.text ?? "",
+    );
     const derived = derive(listing, row.text ?? "", row.listed_on);
     const result = await tx`
       UPDATE listings SET data = ${listing}::jsonb, derived = ${derived}::jsonb

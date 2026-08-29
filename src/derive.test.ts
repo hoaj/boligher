@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -267,4 +267,34 @@ test("a placeholder contact is dropped, a real one is kept", () => {
 
 test("a rule listed three times is listed once", () => {
   expect(rules(["no_couples", "no_couples", "no_couples"], "Udlejes kun til en enkelt person, ikke et par.")).toEqual(["no_couples"]);
+});
+
+/**
+ * The model calls a whole home a room offer because the group it sits in is a
+ * roommate group. The corpus is the calibration - 31 in-scope flips, read one
+ * by one - and these pin the four edges reading the regexes does not settle.
+ */
+const kind = (title: string, text: string, room_sqm: number | null = null) =>
+  repairRecordType(
+    { record_type: "room_offer", title, room_sqm } as unknown as ExtractedListing,
+    text,
+  ).record_type;
+
+test("a whole home with no room on offer stops being a room", () => {
+  expect(kind("Rækkehus til leje i Herlev", "Vi udlejer vores dejlige rækkehus i Herlev. Ca. 108 m². 4 værelser. 2 badeværelser. Husleje 16.000 kr.")).toBe("home_offer");
+  expect(kind("3-værelses lejlighed på Amager", "Jeg udlejer min 3-værelses lejlighed på 61 m² på Amager.")).toBe("home_offer");
+  expect(kind("", "Jeg udlejer min lejlighed umøbleret mens jeg skal arbejde i udlandet.")).toBe("home_offer");
+});
+
+test("a room stays a room, however the post counts the flat", () => {
+  // The singular is an offer, never a count: masking "et værelse" the way
+  // "4 værelser" is masked would flip the commonest room ad on the site.
+  expect(kind("", "Min mand og jeg udlejer et værelse i vores hus i Brønshøj.")).toBe("room_offer");
+  // A flat let one room at a time. "2 bedroom apartment" is a count and is
+  // masked; the second sentence is what keeps the post a room offer.
+  expect(kind("", "I have a private 2 bedroom apartment available for rent. Each bedroom costs 6500 DKK/month.")).toBe("room_offer");
+  // "1 room" without a dwelling behind it is the room itself.
+  expect(kind("", "I have 1 room for short term period. 15th of September to 28th of September. 3000dkk.")).toBe("room_offer");
+  // A stated room size IS the model reading a room; its answer stands.
+  expect(kind("Lejlighed til leje", "Jeg udlejer min lejlighed på 61 m².", 16)).toBe("room_offer");
 });
