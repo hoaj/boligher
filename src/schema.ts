@@ -261,7 +261,7 @@ export const listingSchema = z.object({
  * than inferred.
  */
 export type ExtractedListing = z.infer<typeof listingSchema> & {
-  amenities?: Array<"balcony" | "washing_machine" | "dishwasher">;
+  amenities?: Array<"balcony" | "terrace" | "washing_machine" | "dishwasher">;
 };
 
 /**

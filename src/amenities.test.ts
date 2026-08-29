@@ -24,4 +24,9 @@ test("only a named facility is a candidate", () => {
   // A French balcony still MENTIONS a balcony — the filter's job is only to
   // find the subject. Whether it counts is the judge's call, and it says no.
   expect(mentions("2-værelses lejlighed med fransk altan")).toEqual(["balcony"]);
+  // Altan and terrasse are separate subjects now, so neither answers for the
+  // other. A post naming both raises both, and the judge picks.
+  expect(mentions("Lejligheden er 68 m2 med egen terrasse")).toEqual(["terrace"]);
+  expect(mentions("Stor altan og en terrasse mod gården")).toEqual(["balcony", "terrace"]);
+  expect(mentions("Hyggelig 1-værelses med tagterrasse")).toEqual(["terrace"]);
 });
