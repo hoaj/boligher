@@ -474,7 +474,9 @@ The boards start under the photo carousel, which does not change, and their
 facts table is abridged — a real opslag rarely fills all 25 rows. The order is
 the same on a phone, so no mobile board was drawn.
 
-What the Abonnement design proposes (drawn 2026-08-29, NOT built). Mail about
+The Abonnement design (drawn 2026-08-29) is **built on the card rail** and
+deployed the same day; MobilePay through Vipps is the half that is still only
+drawn. Mail about
 new listings becomes the one thing on boligher that costs money: 14 days, then
 50 kr. a month. The whole model is **one column** — `users.mail_paid_until` —
 because "is this account in its trial" and "has this account paid" are the same
@@ -567,6 +569,26 @@ mail goes through the shell" is a rule with no exception to remember — but kee
 its Danish literals rather than moving into the dictionary, the same call the
 four admin pages make. None of the five carries `List-Unsubscribe`: only the
 digest is something you asked to keep receiving.
+
+**What shipped, and where it differs from the boards.** The columns, the
+trial, the digest gate, the lapse mail, the last-three-days footer, the
+checkout, the webhook, the portal, cancelling and undoing it, the upgrade page,
+the subscription page, the row on the account, the paused strip on the front
+page and `/handelsbetingelser` are all live. Two deliberate departures. The
+lapse mail does **not** name the search the way `Abo-mail` draws it: with
+several saved searches it cannot point at one, so it states the count alone and
+stays one string instead of two. And the upgrade page carries **no count of
+what was missed** during a pause — that number is a listings scan per saved
+search, which is exactly the scan #214 deleted; the count in the mail is
+different, being `agent_notified`, which is what was actually sent.
+
+Two switches guard it, and neither is drawn on the boards because both are
+about deployment rather than about the screen. `MAIL_PAYWALL` on the worker is
+what starts charging: without it the clock does not start, the digest does not
+gate and the lapse mail does not send, so shipping the code before payment
+works cannot take anyone's mail away. And a deployed container refuses to run
+on a `sk_test_` key at all, so the live site can never sell through a sandbox.
+Both are written up in `CLAUDE.md`.
 
 **Three widths, and only one of them is a real difference.** The account's
 `main` is a 560px column centred at every width, so the upgrade page is the
