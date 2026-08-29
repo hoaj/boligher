@@ -34,6 +34,7 @@ import { listingOg, ogListing, OG_BLOCK } from "./og";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
+  EMAIL_MAX,
   MANUAL_CAP,
   adminSetStatus,
   createManualListing,
@@ -494,7 +495,14 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
   const body = await jsonBody(request);
   if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
 
-  const email = typeof body.email === "string" ? body.email.trim() : "";
+  // Length-bounded before it becomes a brake key, the same rule /api/rapport
+  // bounds its id on. looksLikeEmail() refuses anything longer — but login
+  // deliberately validates nothing before braking, so the cut has to be here
+  // too: the counter is an in-process Map that sheds nothing until it holds
+  // 5.000 entries, so an unbounded key lets one unauthenticated sender park a
+  // megabyte per request. Measured: 200 such requests park 192 MB, and the
+  // first sweep is ~5 GB away.
+  const email = typeof body.email === "string" ? body.email.trim().slice(0, EMAIL_MAX) : "";
   // Never trimmed: a trailing space is a character the user typed.
   const password = typeof body.password === "string" ? body.password : "";
   // Keyed on the ADDRESS and never on the IP: nothing in this app can trust a
