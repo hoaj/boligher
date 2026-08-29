@@ -20,7 +20,7 @@ import {
 } from "../auth";
 import { displayAgentName, uniqueAgentName } from "../agent-name";
 import { escapeHtml, mailPage, sendMail } from "../mail";
-import { listingOg, OG_BLOCK } from "./og";
+import { listingOg, ogListing, OG_BLOCK } from "./og";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -2082,7 +2082,7 @@ async function handle(request: Request): Promise<Response> {
     } catch {
       // A malformed escape is not an id. The generic tags answer for it.
     }
-    const listing = id ? await listingById(id) : null;
+    const listing = await ogListing(id, listingById);
     // Three listings get the generic card, and each would otherwise be a lie:
     // one that does not exist, an inactive manual listing (the page shows a
     // tombstone), and one whose every Facebook copy has been deleted.

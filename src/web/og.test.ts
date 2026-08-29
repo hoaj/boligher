@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { listingOg, OG_BLOCK } from "./og";
+import { listingOg, ogListing, OG_BLOCK } from "./og";
 
 /**
  * The share card a crawler reads. Everything here fails silently in
@@ -80,4 +80,36 @@ test("a landlord's quotation marks cannot end the attribute", () => {
 
 test("the id is escaped into og:url", () => {
   expect(tagOf(listingOg(room, "a b/c"), "og:url")).toBe("https://boligher.dk/opslag/a%20b%2Fc");
+});
+
+/**
+ * The lid. Every case here is a page that must still render — the card is the
+ * thing allowed to degrade, never the shell around it.
+ */
+
+test("a lookup that answers is passed straight through", async () => {
+  expect(await ogListing("1", async () => ({ id: "1" }))).toEqual({ id: "1" });
+});
+
+test("a lookup slower than the lid gives up rather than holding the page", async () => {
+  const slow = () => new Promise<{ id: string }>((resolve) => setTimeout(resolve, 5_000));
+  const started = performance.now();
+  expect(await ogListing("1", slow, 30)).toBeNull();
+  expect(performance.now() - started).toBeLessThan(1_000);
+});
+
+test("a lookup that throws serves the generic card, not a 500", async () => {
+  const dead = async () => {
+    throw new Error("Idle timeout reached after 20s");
+  };
+  expect(await ogListing("1", dead)).toBeNull();
+});
+
+test("no id is no lookup at all", async () => {
+  let called = false;
+  await ogListing("", async () => {
+    called = true;
+    return null;
+  });
+  expect(called).toBe(false);
 });
