@@ -43,10 +43,14 @@ group("clustering gates on the Vesterbro pair", () => {
     expect(sameSet(nums(DRAFT), nums(REWRITE))).toBe(true);
   });
 
-  test("word Jaccard alone still fails — containment is what merges the pair", () => {
+  // At the old 0.75 bar this pair scored 0.64 and only containment merged it.
+  // The Vanløse case below lowered the bar to 0.5, so word overlap now carries
+  // it on its own; containment is what still reaches the Valby shape, where a
+  // draft is reposted with four lines added and scores 0.46.
+  test("both same-author gates now agree on the pair", () => {
     const a = wordSet(normalizeText(DRAFT));
     const b = wordSet(normalizeText(REWRITE));
-    expect(jaccard(a, b)).toBeLessThan(AUTHOR_SIMILARITY_THRESHOLD);
+    expect(jaccard(a, b)).toBeGreaterThanOrEqual(AUTHOR_SIMILARITY_THRESHOLD);
     expect(containedRewrite(a, b)).toBe(true);
   });
 
@@ -61,6 +65,36 @@ group("clustering gates on the Vesterbro pair", () => {
     const a = wordSet(normalizeText("Værelse Vesterbro 5000"));
     const b = wordSet(normalizeText("Lyst værelse i hjertet af Vesterbro, 5000 kr om måneden"));
     expect(containedRewrite(a, b)).toBe(false);
+  });
+});
+
+// The Vanløse case, 2026-08-29: one author cross-posted a flat to four groups,
+// retyped the same sentence in a different word order and posted it to the same
+// four groups two minutes later. Verbatim from posts 10165888784973653 and
+// 10165888791778653 — two cards for two rooms in one flat.
+const VANLOSE_FIRST =
+  "Lejlighed\nJeg har en 3 værelses lejlighed hvor jeg lejer 2 af værelserne og den ligger i Vanløse ved mermere info skriv endelig";
+const VANLOSE_RETYPE =
+  "Lejlighed\nJeg har en 3 værelses lejlighed i Vanløse hvor 2 af værelserne er til leje skriv for mere info";
+
+group("clustering gates on the Vanløse pair", () => {
+  test("a word-order retype clears the word bar and keeps its fingerprint", () => {
+    const a = wordSet(normalizeText(VANLOSE_FIRST));
+    const b = wordSet(normalizeText(VANLOSE_RETYPE));
+    expect(sameSet(nums(VANLOSE_FIRST), nums(VANLOSE_RETYPE))).toBe(true);
+    expect(jaccard(a, b)).toBeGreaterThanOrEqual(AUTHOR_SIMILARITY_THRESHOLD);
+    // Neither of the other same-author gates can see this pair: the retype
+    // shares no 5-gram past the first line, containment falls short on the
+    // reordered words, and two numbers are nowhere near sameByNumbers' floor.
+    expect(containedRewrite(a, b)).toBe(false);
+    expect(sameByNumbers(nums(VANLOSE_FIRST), nums(VANLOSE_RETYPE))).toBe(false);
+  });
+
+  test("the bar stays above the agency band it was measured against", () => {
+    // Two of Rent a Room Copenhagen's own ads score 0.467 with an identical
+    // fingerprint — the template's phone number and zone carry it, and only
+    // the offering differs. Below that line the gate starts hiding real homes.
+    expect(AUTHOR_SIMILARITY_THRESHOLD).toBeGreaterThan(0.467);
   });
 });
 

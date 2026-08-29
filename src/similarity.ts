@@ -12,8 +12,27 @@ export const SIMILARITY_THRESHOLD = 0.6;
  * 5-grams (the Sydhavn case: the same one-month sublet cross-posted to four
  * groups with only the date changed scored 0.33). Word overlap barely moves
  * on such an edit, so the same-author rule reads it instead.
+ *
+ * The bar is 0.5 because a rewrite is not an edit. The Vanløse case,
+ * 2026-08-29: one author cross-posted a flat to four groups, retyped the same
+ * sentence in a different word order two minutes later and posted it to the
+ * same four groups. Nothing but the order changed — "3 værelses lejlighed i
+ * Vanløse hvor 2 af værelserne er til leje" against "3 værelses lejlighed hvor
+ * jeg lejer 2 af værelserne og den ligger i Vanløse" — and it scored 0.54,
+ * showing the same two rooms as two cards.
+ *
+ * Measured over 120 days: of the 969 same-author pairs the other rules leave
+ * unmerged, five authors clear 0.5 with an identical fingerprint and all five
+ * are one home written twice (a word-order retype, two rewrites, a translation
+ * pair, and a rækkehus posted twice under the same boligsiden URL). They sit at
+ * 0.50, 0.54, 0.61, 0.65 and 0.67. The floor is where it is because the next
+ * pair down is 0.467 — two of Rent a Room Copenhagen's own ads, where the
+ * template's phone number and zone make the fingerprints match and only the
+ * offering differs. Below that, at 0.435, come the same author's two cleaning
+ * adverts. The fingerprint cannot separate an agency's product line, so the
+ * word bar has to.
  */
-export const AUTHOR_SIMILARITY_THRESHOLD = 0.75;
+export const AUTHOR_SIMILARITY_THRESHOLD = 0.5;
 
 export function wordSet(normalized: string): Set<string> {
   return new Set(normalized.split(" ").filter(Boolean));
@@ -21,8 +40,10 @@ export function wordSet(normalized: string): Set<string> {
 
 /** Whether the smaller word set is (nearly) contained in the larger. A first
  * draft rewritten five minutes later fails Jaccard on the added lines alone —
- * the Vesterbro case: a 7-word draft whose every word survived into the
- * 11-word rewrite scored 0.64 against the 0.75 bar. Containment barely moves
+ * the Valby case: a draft posted with its "**Facebook-opslag (Dansk)**" header
+ * still on it, then reposted three minutes later with the rent, the deposit
+ * and two more lines added, scores 0.46 even against the lowered word bar.
+ * Every word of the draft survives into the rewrite. Containment barely moves
  * on additions, so it reads the draft⊂rewrite shape Jaccard cannot. The floor
  * keeps a degenerate three-word post from being "contained" in half the
  * corpus; the caller still demands an identical numeric fingerprint, which is
