@@ -457,7 +457,7 @@ const T = {
     updatedLabel: "Opdateret",
     readTime: "læsetid ca. {n} min.",
     shortLabel: "Det korte svar:",
-    shortBody: "du kan bruge hele siden uden konto, og så gemmer vi ingenting om dig. Opretter du en konto, gemmer vi din mailadresse, dit sprog og de søgninger, du selv gemmer. Ingen sporing, ingen annoncer.",
+    shortBody: "du kan bruge hele siden uden konto, og så gemmer vi ingenting om dig. Opretter du en konto, gemmer vi din mailadresse, dit sprog og de søgninger, du selv gemmer. Vi tæller besøg, men kan ikke se hvem du er. Ingen sporing, ingen annoncer.",
     tocTitle: "Indhold",
 
     lead: "boligher samler boligopslag fra offentlige Facebook-grupper i Storkøbenhavn og lader dig filtrere dem. Opretter du en konto, kan du gemme søgninger og lægge dine egne lejemål op. Her står, hvilke oplysninger vi behandler, og hvorfor.",
@@ -475,7 +475,7 @@ const T = {
     cookieDt: "Cookies og lokal lagring",
     cookieDd: "Bruger du siden uden at logge ind, sætter vi ingen cookies. Logger du ind, sætter vi to nødvendige: én der holder dig logget ind i 90 dage med en tilfældig sessionsnøgle, og én der beskytter selve login-forløbet og udløber efter ti minutter. Din browser gemmer desuden dit tema, dit sprog, de filtre du sidst brugte og din plads på listen. Det bliver i din browser og sendes aldrig til os. Der er ingen sporings- eller analysecookies og ingen annoncering.",
     statsDt: "Besøgsstatistik",
-    statsDd: "Vi måler hvor meget siden bliver brugt med Cloudflare Web Analytics. Det sætter ingen cookies og gemmer intet på din enhed, og der er ingen identifikator der følger dig fra side til side eller fra besøg til besøg — vi kan altså ikke se, at to sidevisninger er den samme person. Der registreres hvilken side der blev åbnet, hvilken side du eventuelt kom fra, din browser- og enhedstype og hvilket land forespørgslen kom fra. Landet udledes af din IP-adresse, og adressen selv indgår ikke i statistikken. Vi bruger tallene til at se, om siden bliver brugt, og hvilke sider der virker — ikke til at genkende nogen og aldrig til annoncering.",
+    statsDd: "Vi bruger Cloudflare Web Analytics til at tælle besøg. Det sætter ingen cookies og gemmer intet på din enhed, og ingen identifikator følger dig fra side til side eller fra besøg til besøg. Vi kan altså ikke se, at to sidevisninger kommer fra den samme person. Cloudflare noterer hvilken side du åbnede, hvor du eventuelt kom fra, hvilken browser og enhed du bruger, og hvilket land forespørgslen kom fra. Landet regner Cloudflare ud fra din IP-adresse, men selve adressen ender ikke i statistikken. Vi bruger tallene til at se, om nogen bruger siden, og hvilke sider de finder frem til. Ikke til at genkende nogen, og aldrig til annoncering.",
 
     sharingTitle: "Hvem vi deler oplysninger med",
     sharingLede: "Vi sælger ikke dine oplysninger. Vi bruger disse databehandlere til at drive siden:",
@@ -511,7 +511,7 @@ const T = {
     updatedLabel: "Updated",
     readTime: "about {n} min. read",
     shortLabel: "The short answer:",
-    shortBody: "you can use the whole site without an account, and then we store nothing about you. If you create an account, we store your email address, your language and the searches you save yourself. No tracking, no ads.",
+    shortBody: "you can use the whole site without an account, and then we store nothing about you. If you create an account, we store your email address, your language and the searches you save yourself. We count visits, but cannot see who you are. No tracking, no ads.",
     tocTitle: "Contents",
 
     lead: "boligher collects housing posts from public Facebook groups in greater Copenhagen and lets you filter them. With an account you can save searches and post listings of your own. This page says what information we process, and why.",
@@ -529,7 +529,7 @@ const T = {
     cookieDt: "Cookies and local storage",
     cookieDd: "If you use the site without signing in, we set no cookies. If you sign in we set two strictly necessary ones: a random session key that keeps you signed in for 90 days, and one that protects the sign-in round trip and expires after ten minutes. Your browser also stores your theme, your language, the filters you last used and your place in the list. That stays in your browser and is never sent to us. There are no tracking or analytics cookies and no advertising.",
     statsDt: "Visitor statistics",
-    statsDd: "We measure how much the site is used with Cloudflare Web Analytics. It sets no cookies and stores nothing on your device, and there is no identifier that follows you from page to page or from visit to visit — so we cannot tell that two page views are the same person. What is recorded is which page was opened, which page you arrived from, your browser and device type, and which country the request came from. The country is derived from your IP address, and the address itself is not part of the statistics. We use the numbers to see whether the site is being used and which pages work — not to recognise anyone, and never for advertising.",
+    statsDd: "We use Cloudflare Web Analytics to count visits. It sets no cookies and stores nothing on your device, and no identifier follows you from page to page or from visit to visit. So we cannot tell that two page views come from the same person. Cloudflare records which page you opened, where you came from if anywhere, which browser and device you use, and which country the request came from. Cloudflare works the country out from your IP address, but the address itself never enters the statistics. We use the numbers to see whether anyone uses the site, and which pages they find. Not to recognise anyone, and never for advertising.",
 
     sharingTitle: "Who we share information with",
     sharingLede: "We do not sell your information. We use these data processors to run the site:",
@@ -652,6 +652,6 @@ new ResizeObserver(() => {
 <!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
-<script type="module" src="/cookies.js?v=ck2"></script>
+<script type="module" src="/cookies.js?v=ck3"></script>
 </body>
 </html>
