@@ -1,0 +1,359 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .legend { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .fieldset { padding: 8px 14px 12px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .flabel { font-size: 13px; color: #666b64; }
+    .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #666b64; }
+    .box { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; font-size: 16px; color: #1c1e1c; box-sizing: border-box; }
+    .box.empty { color: #70746e; }
+    .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 12px 6px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; font-size: 14px; cursor: pointer; }
+    .tile.on { padding: 11px 5px; border: 2px solid #2e6b4f; background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 12px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; font-size: 14px; cursor: pointer; }
+    .opt::before { content: ""; width: 16px; height: 16px; border: 1.5px solid #878d85; border-radius: 50%; flex: none; box-sizing: border-box; }
+    .opt.on { padding: 9px 11px; border: 2px solid #2e6b4f; background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .opt.on::before { border-color: #2e6b4f; background: #2e6b4f; box-shadow: inset 0 0 0 3px #eaf0eb; }
+    .chip { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; font-size: 13px; cursor: pointer; }
+    .chip.on { padding: 0 13px; border: 2px solid #2e6b4f; background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tilecard { display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff }
+    .tk { display: block; font-size: 11px; line-height: 1.4; color: #70746e }
+    .tv { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em }
+    .pchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; line-height: 1.5 }
+  </style>
+</helmet>
+<div style="width: 1240px; background: #f5f5f2; box-sizing: border-box">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 12px 28px; background: #ffffff; border-bottom: 1px solid #e4e6e2">
+    <svg viewBox="0 0 32 32" fill="none" style="width: 24px; height: 24px; flex: none">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/>
+    </svg>
+    <span style="font-size: 19px; font-weight: 600; letter-spacing: -0.025em"><span style="color: #2e6b4f">bo</span>lig<span style="color: #2e6b4f">her</span></span>
+    <span style="margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: #f5f5f2">
+      <span style="display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; color: #666b64; font-size: 13px; cursor: pointer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 17px; height: 17px"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+        Lejemål
+      </span>
+      <span style="display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; color: #666b64; font-size: 13px; cursor: pointer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 17px; height: 17px"><path d="M3 17.5 9 11l4 4 7.5-8.5"/></svg>
+        Prisudvikling
+      </span>
+    </span>
+    <span style="display: inline-flex; gap: 8px; align-items: center; padding-left: 12px; border-left: 1px solid #e4e6e2">
+      <span style="display: inline-flex; align-items: center; height: 32px; padding: 3px 10px; font-size: 13px; color: #1c1e1c; box-sizing: border-box">Opret lejemål</span>
+      <span style="display: inline-flex; align-items: center; height: 32px; padding: 3px 10px; font-size: 13px; color: #666b64; cursor: pointer; box-sizing: border-box">Konto</span>
+    </span>
+  </div>
+  <div style="padding: 24px 28px 40px; display: flex; gap: 24px; box-sizing: border-box">
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <h1 style="margin: 0 0 4px; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Opret lejemål</h1>
+        <p style="margin: 0; font-size: 14px; color: #666b64">Intet er et krav, og intet gemmes før du trykker Udgiv.</p>
+      </div>
+
+      <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid #2e6b4f; border-radius: 12px; background: #eaf0eb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px; flex: none; margin-top: 2px"><path d="m4.5 12.5 5 5 10-11"/></svg>
+        <div style="flex: 1 1 auto; min-width: 0">
+          <p style="margin: 0 0 2px; font-size: 14px; font-weight: 600; color: #2e6b4f">Læst af AI — tjek felterne herunder</p>
+          <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #1c1e1c">værelse, Nørrebro, 14 kvm, 5.800 kr., lejeren vælger møblering, 1. oktober 2026. Vi kan have læst forkert; ret bare det, der er galt.</p>
+        </div>
+        <button style="flex: none; padding: 6px 12px; min-height: 36px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 13px; cursor: pointer">Ret teksten</button>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Hvad udlejer du?</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <span class="tile on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 22px; height: 22px"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>
+            Et værelse
+          </span>
+          <span class="tile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 22px; height: 22px"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>
+            En hel bolig
+          </span>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Boligtype</p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <span class="opt on">Lejlighed</span>
+          <span class="opt">Hus</span>
+          <span class="opt">Anneks</span>
+          <span class="opt">Kollektiv</span>
+          <span class="opt">Kollegium</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <div class="fieldset">
+          <p class="legend" style="margin: 0 0 8px">Område</p>
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Bydel eller kommune</span>
+            <div class="box">Nørrebro</div>
+          </div>
+        </div>
+        <div class="fieldset">
+          <p class="legend" style="margin: 0 0 8px">Størrelse</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <div style="display: grid; gap: 5px">
+              <span class="flabel">Værelset</span>
+              <div class="box" style="font-variant-numeric: tabular-nums">14 kvm</div>
+            </div>
+            <div style="display: grid; gap: 5px">
+              <span class="flabel">Hele boligen</span>
+              <div class="box empty">Ikke oplyst</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Husleje</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Pr. måned</span>
+            <div class="box" style="font-variant-numeric: tabular-nums">5.800 kr.</div>
+          </div>
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Faste udgifter oveni</span>
+            <div style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; border: 1px solid #e4e6e2; border-radius: 8px; background: #f5f5f2; font-size: 14px; color: #666b64">Varme og vand er inkluderet</div>
+          </div>
+        </div>
+        <p class="hint">Teksten sagde "inkl. varme og vand", så der er ingen udgift at lægge oveni.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <div class="fieldset">
+          <p class="legend" style="margin: 0 0 8px">Depositum og forudbetalt leje</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <div style="display: grid; gap: 5px">
+              <span class="flabel">Depositum</span>
+              <div class="box" style="font-variant-numeric: tabular-nums">2 måneder</div>
+            </div>
+            <div style="display: grid; gap: 5px">
+              <span class="flabel">Forudbetalt leje</span>
+              <div class="box empty">Ikke oplyst</div>
+            </div>
+          </div>
+        </div>
+        <div class="fieldset">
+          <p class="legend" style="margin: 0 0 8px">CPR-registrering</p>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <span class="opt on">Ja</span>
+            <span class="opt">Nej</span>
+            <span class="opt">Vil ikke oplyse</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Lejeperiode</p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px">
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Ledig fra</span>
+            <div class="box" style="font-variant-numeric: tabular-nums">1. oktober 2026</div>
+          </div>
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Mindst</span>
+            <div class="box" style="font-variant-numeric: tabular-nums">6 måneder</div>
+          </div>
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Højst</span>
+            <div class="box empty">Ikke oplyst</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <span class="opt on">Tidsbegrænset</span>
+          <span class="opt">Ubegrænset</span>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Møblering</p>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <span class="opt">Møbleret</span>
+          <span class="opt">Delvist møbleret</span>
+          <span class="opt">Umøbleret</span>
+          <span class="opt on">Lejeren vælger</span>
+          <span class="opt">Vil ikke oplyse</span>
+        </div>
+        <p class="hint">"Møbleret hvis du vil have det" er ikke det samme som møbleret — derfor "lejeren vælger".</p>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Regler (valgfrit)</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span class="chip on">Ikke ryger indendørs</span>
+          <span class="chip on">Ingen kæledyr</span>
+          <span class="chip">Ingen børn</span>
+          <span class="chip">Børn velkomne</span>
+          <span class="chip">Kæledyr velkomne</span>
+          <span class="chip">Ikke par</span>
+          <span class="chip">Par velkomne</span>
+        </div>
+        <p class="hint">Kun de regler teksten faktisk nævner er sat på. Vi gætter aldrig en regel du ikke har skrevet.</p>
+      </div>
+
+      <div style="padding: 8px 14px 14px; border: 1px solid #7a5c12; border-radius: 12px; background: #fbf3dd">
+        <p class="legend" style="margin: 0 0 8px; color: #7a5c12">Billeder</p>
+        <div style="display: flex; align-items: center; gap: 14px">
+          <div style="flex: none; width: 108px; height: 72px; border: 1px dashed #7a5c12; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #ffffff">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#7a5c12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width: 22px; height: 22px"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10.5" r="1.6"/><path d="m4 17 5-4.5 4.5 4 3-2.5L20 18"/></svg>
+          </div>
+          <div style="flex: 1 1 auto; min-width: 0">
+            <p style="margin: 0 0 6px; font-size: 14px; color: #1c1e1c">Billeder er det ene, en tekst aldrig kan give os.</p>
+            <button style="padding: 8px 14px; min-height: 44px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Vælg billeder</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Lejemålet</p>
+        <div style="display: grid; gap: 5px; margin-bottom: 10px">
+          <span class="flabel">Overskrift</span>
+          <div class="box">Værelse i 4-værelses lejlighed på Nørrebro</div>
+        </div>
+        <div style="display: grid; gap: 5px">
+          <span class="flabel">Beskrivelse</span>
+          <div style="min-height: 150px; padding: 12px 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; font: 16px/1.55 ui-serif, 'New York', Georgia, 'Times New Roman', serif">Vi er tre der bor i en 4-værelses lejlighed på Stefansgade, og vi mangler en ny roomie. Værelset er på ca. 14 kvm med eget skab og skrivebord, og det er møbleret hvis du vil have det.<br><br>Husleje 5.800 kr. om måneden inkl. varme og vand. Depositum svarer til 2 måneders leje. Du kan blive CPR-registreret på adressen.<br><br>Vi ryger ikke indendørs, og vi har desværre ikke plads til kæledyr. Fremleje er minimum 6 måneder.<br><br>Skriv eller ring på 20 45 88 12.</div>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <p class="hint" style="flex: 1">Din egen tekst, ordret. Den står på opslagssiden som du skrev den.</p>
+          <span style="font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums; margin-top: 8px">486 / 10.000</span>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <p class="legend" style="margin: 0 0 8px">Kontakt</p>
+        <p style="margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: #666b64">Mindst én måde at nå dig på. Uden den kan ingen svare på opslaget.</p>
+        <div style="display: flex; align-items: center; gap: 9px; padding: 9px 0; font-size: 14px">
+          <span style="width: 18px; height: 18px; border: 2px solid #2e6b4f; border-radius: 4px; background: #2e6b4f; display: inline-flex; align-items: center; justify-content: center; flex: none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px"><path d="m4.5 12.5 5 5 10-11"/></svg>
+          </span>
+          Lejere kan skrive til mig gennem boligher
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px">
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Mail</span>
+            <div class="box empty">Ikke oplyst</div>
+          </div>
+          <div style="display: grid; gap: 5px">
+            <span class="flabel">Telefon</span>
+            <div class="box" style="font-variant-numeric: tabular-nums">20 45 88 12</div>
+          </div>
+        </div>
+        <p class="hint">Nummeret stod i din tekst. Vi tager kun et nummer eller en mail teksten selv beder folk skrive til.</p>
+      </div>
+    </div>
+
+    <div style="flex: none; width: 340px; display: flex; flex-direction: column; gap: 14px">
+      <p class="legend" style="margin: 0">I listen</p>
+      <div style="border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); overflow: hidden">
+        <div style="position: relative; aspect-ratio: 3 / 2; background: #eaf0eb; border-bottom: 1px solid #e4e6e2; display: flex; align-items: center; justify-content: center">
+          <span style="font-size: 13px; color: #666b64; border: 1px dashed #878d85; border-radius: 8px; padding: 8px 14px">+ Tilføj fotos</span>
+          <span style="position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px">
+            <span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55)">
+              <svg viewBox="0 0 32 32" fill="none" style="width: 12px; height: 12px"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#ffffff"/></svg>
+            </span>
+            <span style="padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px">Værelse</span>
+          </span>
+        </div>
+        <div style="display: grid; gap: 4px; padding: 10px 13px 12px">
+          <h3 style="margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em">Værelse i 4-værelses lejlighed på Nørrebro</h3>
+          <div style="display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums">
+            <span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">5.800 kr.</span>
+            <span style="font-size: 13px; color: #666b64">14 kvm værelse</span>
+          </div>
+          <div style="display: flex; align-items: baseline; font-size: 12px; color: #70746e; white-space: nowrap; overflow: hidden">
+            <span style="color: #666b64">Nørrebro</span>
+            <span style="flex: 1 0 14px; text-align: center; color: #878d85; font-size: 16px; line-height: 1">·</span>
+            <span>klar 1. okt.</span>
+            <span style="flex: 1 0 14px; text-align: center; color: #878d85; font-size: 16px; line-height: 1">·</span>
+            <span>i dag</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="legend" style="margin: 6px 0 0">På opslagssiden</p>
+      <div style="background: #f5f5f2; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+        <div>
+          <h2 style="margin: 0 0 4px; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Værelse i 4-værelses lejlighed på Nørrebro</h2>
+          <p style="margin: 0; font-size: 13px; color: #70746e">Nørrebro <span style="color: #878d85">·</span> i dag</p>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+          <div class="tilecard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; flex: none; margin-top: 1px"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>
+            <span style="min-width: 0"><span class="tk">Boligform</span><span class="tv">Værelse i lejlighed</span></span>
+          </div>
+          <div class="tilecard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; flex: none; margin-top: 1px"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 15c.6.8 1.5 1.2 2.5 1.2 1.7 0 3-1 3-2.4 0-2.8-5.6-1.6-5.6-4.3 0-1.3 1.2-2.2 2.6-2.2.9 0 1.8.4 2.4 1"/></svg>
+            <span style="min-width: 0"><span class="tk">Husleje</span><span class="tv" style="font-variant-numeric: tabular-nums">5.800 kr.</span></span>
+          </div>
+          <div class="tilecard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; flex: none; margin-top: 1px"><path d="M4 4h16v16H4Z"/><path d="m8 16 8-8M8 11V8h3M16 13v3h-3"/></svg>
+            <span style="min-width: 0"><span class="tk">Størrelse</span><span class="tv" style="font-variant-numeric: tabular-nums">14 kvm</span></span>
+          </div>
+          <div class="tilecard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; flex: none; margin-top: 1px"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+            <span style="min-width: 0"><span class="tk">Indflytning</span><span class="tv" style="font-variant-numeric: tabular-nums">1. oktober 2026</span></span>
+          </div>
+          <div class="tilecard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; flex: none; margin-top: 1px"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>
+            <span style="min-width: 0"><span class="tk">Lejeperiode</span><span class="tv">Mindst 6 mdr.</span></span>
+          </div>
+          <div class="tilecard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; flex: none; margin-top: 1px"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            <span style="min-width: 0"><span class="tk">Område</span><span class="tv">Nørrebro</span></span>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span class="pchip"><svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; flex: none"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>lejeren vælger møblering</span>
+          <span class="pchip"><svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; flex: none"><path d="m4.5 12.5 5 5 10-11"/></svg>CPR-registrering mulig</span>
+          <span class="pchip"><svg viewBox="0 0 24 24" fill="none" stroke="#666b64" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; flex: none"><path d="M6.5 3.5h11v17h-11Z"/><path d="M10.5 17.5h3"/></svg>Kontakt på 20 45 88 12</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+          <p style="flex-basis: 100%; margin: 0; font-size: 13px; color: #666b64">Udlejeren har lagt lejemålet op her på boligher.</p>
+          <span style="display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 17px; height: 17px"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Skriv til udlejeren</span>
+        </div>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 16px 18px">
+        <p class="legend" style="margin: 0 0 4px">Vigtigt at have med</p>
+        <p style="margin: 0 0 10px; font-size: 13px; color: #666b64">6 af 7 — intet er et krav</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; font-size: 12px; color: #2e6b4f; font-weight: 600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width: 10px; height: 10px"><path d="m4.5 12.5 5 5 10-11"/></svg>Boligform</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; font-size: 12px; color: #2e6b4f; font-weight: 600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width: 10px; height: 10px"><path d="m4.5 12.5 5 5 10-11"/></svg>Husleje</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; font-size: 12px; color: #2e6b4f; font-weight: 600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width: 10px; height: 10px"><path d="m4.5 12.5 5 5 10-11"/></svg>Område</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; font-size: 12px; color: #2e6b4f; font-weight: 600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width: 10px; height: 10px"><path d="m4.5 12.5 5 5 10-11"/></svg>Størrelse</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; font-size: 12px; color: #2e6b4f; font-weight: 600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width: 10px; height: 10px"><path d="m4.5 12.5 5 5 10-11"/></svg>Indflytning</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; font-size: 12px; color: #2e6b4f; font-weight: 600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width: 10px; height: 10px"><path d="m4.5 12.5 5 5 10-11"/></svg>Lejeperiode</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #7a5c12; border-radius: 999px; background: #fbf3dd; font-size: 12px; color: #7a5c12">Fotos</span>
+        </div>
+      </div>
+
+      <button style="padding: 10px 14px; min-height: 48px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Udgiv opslag</button>
+      <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #7a5c12">Der mangler fotos — du kan udgive alligevel.</p>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

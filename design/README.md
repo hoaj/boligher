@@ -11,7 +11,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Gemte søgninger, Filtre, Beskeder, Forside. One canvas because every page is drawn out of the
+lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -69,7 +69,52 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Forside-desktop.dc.html` | The proposal: the two views are menu items, marked with the site's own `aria-current` underline |
 | `Forside-tablet.dc.html` | 834px — the burger tier, wordmark restored, three columns, bar on the bottom edge |
 | `Forside-mobil.dc.html` | 390px — today, the proposal, and the burger menu open |
+| `Indsaet-flow.dc.html` | The proposal's workflow: one paste field over the form that already exists, plus what it deletes, what it costs and the two open decisions |
+| `Indsaet-start.dc.html` | The page as it opens: the paste field, the "eller"-rule, the form beginning under it |
+| `Indsaet-udfyldt.dc.html` | After the read — every fieldset prefilled, one "Læst af AI" strip instead of a chip per fieldset, photos the only ochre field, the preview populated |
+| `Indsaet-tilstande.dc.html` | Four states: reading (10-20 s), could not read, too short/too long, too many attempts |
+| `Indsaet-mobil.dc.html` | 390px — the page opening, reading, and read |
 | `canvas.json` | Pages, board layout and the canvas notes |
+
+What the Opret · indsæt design proposes (drawn 2026-08-29, NOT built): the chat
+comes out and the landlord's own ad text goes in. One field above the form that
+already exists — paste, and the fields below fill in; do not paste, and you fill
+them in yourself. There is no mode, no toggle, and no scripted question queue,
+because the form IS the fallback and it has never needed a model.
+
+The observation it rests on: the landlord has usually written the ad already —
+it was going into a Facebook group. The chat asked them to say all of it a
+second time, one sentence per turn. It is also the cheaper shape: ONE model call
+per listing against two per turn, and `draftFromText` is called VERBATIM, the
+proven prompt+schema pair the scraper uses — the same reason `samtale.ts` rides
+it rather than a bespoke schema.
+
+Five things the boards fix, each of them a rule this repo already holds:
+
+- **One promise, one place** (the `Opret-tekstcut` rule). After a paste every
+  field is model-filled, so a per-fieldset "udfyldt af AI" chip on fourteen
+  fieldsets is noise. It is said ONCE, in a strip above the form, with the list
+  of what was read.
+- **The pasted text becomes the beskrivelse whether or not the read succeeds**,
+  so a failed read costs the landlord nothing and a provider outage is never
+  lost work.
+- **Photos are the one thing a text can never give.** That fieldset is the only
+  ochre one on the page — a state, not an error, which is how ochre is used
+  everywhere else here.
+- **A hand-edited field outranks a landing extraction.** Already the rule in
+  `opret.html` ("any field write that does not come from the pending extraction
+  must invalidate it"); the design just makes it visible by leaving the form
+  live during the 10-20 s read.
+- **Under 80 characters there is no call at all**, and the 10/hour and 200/hour
+  brakes on `/api/mine/udkast` get their own state instead of a silent failure.
+
+Two decisions to settle before any of it is built, both drawn on
+`Indsaet-flow`: whether the chat goes entirely (proposal: yes — one way in is
+easier to explain than two, and the chat costs two calls, a daily turn lid, a
+fallback flow and a mode switch to do what the form does for free), and whether
+pasting starts the read by itself (proposal: yes, but only while the form is
+untouched). `Opret-*` stays on its own page as the shipped screen to read the
+proposal against.
 
 Decisions the Opret design fixed (do not re-litigate in code): no field blocks
 publishing except contact (mail or phone — the server's existing rule); missing
