@@ -87,7 +87,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-forslag.dc.html` | The proposal: a hidden preheader, so the inbox snippet carries the top listing instead of repeating the subject |
 | `Straks-idag.dc.html` | The panel as it stood the day the mail became immediate, with the two things that stopped being true marked |
 | `Straks-panel.dc.html` | The same panel corrected: the bell's state, and a badge that counts the last day |
-| `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states, and the hub row's summed badge |
+| `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states it actually has |
 | `Straks-ord.dc.html` | Three wordings for the on-state, each in situ with its case and its cost |
 | `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
 | `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
@@ -100,10 +100,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
 | `Abo-tablet.dc.html` | 834px — the account, the upgrade page, and the one thing that changes shape: the saved searches as a full-width bottom sheet |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
+| `Abo-udloeb.dc.html` | The proposal: the date shown at every place the bell can be switched on, in both states |
 | `Brugere-idag.dc.html` | The admin shell as it ships: four tabs, none of which counts accounts, and the classes the new page reuses unchanged |
 | `Brugere-oversigt.dc.html` | The proposal at the real scale — six accounts — where the table IS the overview and the chart is nearly empty on purpose |
 | `Brugere-vokset.dc.html` | The same page at 340 accounts: what growth adds (search, paging, the login breakdown) and what deliberately stays put |
-| `Mails-oversigt.dc.html` | Every mail boligher sends: trigger, recipient, subject, and which of them had a design |
+| `Mails-oversigt.dc.html` | Every mail boligher sends — seven of them, all through `mailPage()`: trigger, recipient, subject, and which of them had a design |
 | `Mails-idag.dc.html` | The five plain ones as they go out today — one bare `<div>`, a client-blue link, no mark, no width |
 | `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
 | `Mails-konto.dc.html` | Bekræft konto, nulstil adgangskode, bekræft mailadresse — one shape, three ledes |
@@ -112,6 +113,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Priser-fordeling.dc.html` | The other fane over the same rows: the histogram, the four percentile rules, and the one sentence left under it |
 | `Priser-mobil.dc.html` | 390px — both faner, and the three things the phone exposed: the dead sort, the daily series merged onto weeks, the axis carrying the number alone |
 | `Priser-tilstande.dc.html` | The four cases with no curve to draw, and the fifth that belongs on `Sheets` |
+| `Brugere-abonnement.dc.html` | The proposal: who pays, who is in a trial, who lapsed, and the MRR that follows |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
@@ -692,6 +694,24 @@ curve — and the same rule fixed a real defect on the fordeling, where a median
 near the low end printed "2.000 kr." and "7.000 kr." straight through each
 other. The median is placed first there now and the ends give way to it, the
 same order the percentile labels above the bars already used.
+
+**The boards were audited against the code on 2026-08-29, and eight were wrong.**
+Worth knowing what kind of wrong, because the same drift will happen again. Two
+boards contradicted each other about the same component — one drew a paused foot
+on the saved-search card and wrote the rule out as a decision, the other said
+there were three states and no fourth; the code sided with the second, so the
+first is marked as a proposal until it is built. `Abo-status` drew the exact
+wording that had been replaced an hour earlier ("Fornyes" for "Næste betaling"),
+four long month names the site never writes, and eight string keys that do not
+exist. `Mails-oversigt` — the register of what gets sent — counted six mails and
+four call sites when there were seven and five, and left out the one that asks
+for money. And `Komponenter` still drew the filled "N nye" counter that #214
+deleted.
+
+The lesson is the one already in this file, sharpened: a board that names a
+string must name a key that exists, and a board that draws a screen must draw
+the states the code has. When a board wants to argue for something not built, it
+says so on the board — `Brugere-abonnement` and `Abo-udloeb` both do.
 
 ## Editing
 

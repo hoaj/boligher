@@ -12,139 +12,185 @@
     body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
     p { margin: 0; }
     h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
     .cap { font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
     .note { font-size: 13px; line-height: 1.55; color: #666b64; }
-    .hint { font-size: 13px; line-height: 1.5; color: #666b64; }
     .strong { color: #1c1e1c; font-weight: 600; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; }
     .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    /* Siden selv: .stack, .subhead, .box, .nav-row, .fine og .btn er kopieret fra public/konto.html */
+    .page { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .subhead { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; }
+    .subhead.ok { border-color: #2e6b4f; background: #eaf0eb; }
+    .subhead.warn { border-color: #7a5c12; background: #fbf3dd; color: #7a5c12; }
+    .subhead .row { display: flex; align-items: center; gap: 8px; }
+    .subhead p { font-size: 15px; line-height: 1.5; }
+    .fine { font-size: 13px; line-height: 1.5; color: #666b64; }
     .box { display: flex; flex-direction: column; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; overflow: hidden; }
     .box > * + * { border-top: 1px solid #e4e6e2; }
+    /* Ingen chevron: navRow() tegner den kun p&#229; en r&#230;kke med href, og de tre her er knapper. */
     .nav-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; font-size: 15px; }
-    .nav-row .ic { flex: none; color: #2e6b4f; display: inline-flex; }
+    .nav-row .ic { flex: none; width: 20px; height: 20px; color: #666b64; }
     .nav-row .rl { flex: 1 1 auto; min-width: 0; }
-    .nav-row .rv { font-size: 13px; color: #70746e; font-variant-numeric: tabular-nums; }
-    .nav-row .chev { flex: none; color: #878d85; display: inline-flex; }
-    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: #e4e6e2; color: #666b64; font-size: 13px; font-weight: 600; }
+    .nav-row.danger-row .rl, .nav-row.danger-row .ic { color: #b3383d; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: #e4e6e2; color: #666b64; font-size: 13px; font-weight: 600; line-height: 1.4; }
     .pill.ok { background: #eaf0eb; color: #2e6b4f; }
     .pill.warn { background: #fbf3dd; color: #7a5c12; }
-    .pill.bad { background: #f7e3e3; color: #b3383d; }
     .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; font-size: 15px; font-weight: 600; }
-    .btn.primary { border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; font-size: 15px; font-weight: 600; }
+    .btn.primary { min-height: 48px; border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
     .btn.danger { border-color: #b3383d; background: #b3383d; color: #ffffff; }
-    .head { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; }
   </style>
 </helmet>
 
-<div style="width: 1240px; height: 1080px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+<div style="width: 1240px; height: 1480px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
 
   <div style="display: flex; flex-direction: column; gap: 6px;">
     <p class="board">/konto?abonnement=1 &#183; fire tilstande og opsigelsen</p>
-    <p class="note" style="max-width: 100ch;">Siden svarer p&#229; tre sp&#248;rgsm&#229;l og ikke flere: virker mailen, hvorn&#229;r tr&#230;kkes der igen, og hvordan slipper jeg ud. For en kortkunde ligger kvitteringer, kortskift og momsnummer i Stripes kundeportal, som vi linker til i stedet for at bygge om. For en MobilePay-kunde findes den portal ikke, og siden viser kun det, der faktisk kan g&#248;res.</p>
+    <p class="note" style="max-width: 100ch;">Siden svarer p&#229; tre sp&#248;rgsm&#229;l og ikke flere: virker mailen, hvorn&#229;r tr&#230;kkes der igen, og hvordan slipper jeg ud. Kvitteringer, kortskift og momsnummer ligger i Stripes kundeportal, som begge de to f&#248;rste r&#230;kker &#229;bner. Tilstand 1, 2 og 4 er tegnet efter <span class="mono">renderSubscription()</span>, som den st&#229;r; tilstand 3 er MobilePay-skinnen og er kun tegnet.</p>
   </div>
 
   <div style="display: flex; gap: 16px; align-items: flex-start;">
 
     <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 10px;">
       <p class="cap">1 &#183; Aktivt</p>
-      <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px;">
+      <div class="page">
         <h1 style="font-size: 20px;">Abonnement</h1>
-        <div class="head" style="border: 1px solid #2e6b4f; background: #eaf0eb;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span class="pill ok">Aktivt</span>
-            <span class="hint" style="color: #33513f;">50 kr./md.</span>
+        <div class="stack">
+          <div class="subhead ok">
+            <div class="row">
+              <span class="pill ok">Aktivt</span>
+              <span class="fine">50 kr. om m&#229;neden</span>
+            </div>
+            <p>N&#230;ste betaling 12. okt. Betalt med kort, der ender p&#229; 4242.</p>
           </div>
-          <p style="font-size: 14px; color: #1c1e1c;">Fornyes <span class="strong">12. oktober</span>. Betalt med kort, der ender p&#229; 4242.</p>
+          <div class="box">
+            <div class="nav-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+              <span class="rl">Skift betalingskort</span>
+            </div>
+            <div class="nav-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/></svg></span>
+              <span class="rl">Se kvitteringer</span>
+            </div>
+            <div class="nav-row danger-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+              <span class="rl">Sig abonnementet op</span>
+            </div>
+          </div>
+          <p class="fine">De to f&#248;rste r&#230;kker &#229;bner Stripes side. Opsigelsen bliver her.</p>
         </div>
-        <div class="box">
-          <div class="nav-row">
-            <span class="rl">Skift betalingskort</span>
-            <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
-          </div>
-          <div class="nav-row">
-            <span class="rl">Se kvitteringer</span>
-            <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
-          </div>
-          <div class="nav-row">
-            <span class="rl" style="color: #b3383d;">Sig abonnementet op</span>
-            <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
-          </div>
-        </div>
-        <p class="hint">De to f&#248;rste r&#230;kker &#229;bner Stripes portal. Opsigelsen bliver her, p&#229; dansk.</p>
       </div>
+      <p class="note">Datoen er br&#248;dtekst og ikke noget fremh&#230;vet: <span class="mono">subRenews</span> og <span class="mono">subCard</span> st&#229;r som &#233;n s&#230;tning i &#233;t afsnit. R&#230;kkerne har ingen chevron, fordi <span class="mono">navRow()</span> kun tegner den p&#229; en r&#230;kke, der er et link &#8212; disse tre er knapper.</p>
     </div>
 
     <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 10px;">
       <p class="cap">2 &#183; Opsagt, men l&#248;ber perioden ud</p>
-      <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px;">
+      <div class="page">
         <h1 style="font-size: 20px;">Abonnement</h1>
-        <div class="head" style="border: 1px solid #e4e6e2; background: #f5f5f2;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span class="pill">Opsagt</span>
+        <div class="stack">
+          <div class="subhead">
+            <div class="row">
+              <span class="pill">Opsagt</span>
+            </div>
+            <p>Mailen virker til og med 12. okt. S&#248;gningerne bliver liggende.</p>
           </div>
-          <p style="font-size: 14px;">Mailen virker til og med <span class="strong">12. oktober</span>. S&#248;gningerne bliver liggende.</p>
-        </div>
-        <span class="btn primary" style="width: 100%;">Fortryd opsigelsen</span>
-        <p class="hint">Ingen dialog p&#229; fortrydelsen. Den giver noget tilbage, og der er kun dialog p&#229; det, der tager noget v&#230;k.</p>
-        <div style="height: 1px; background: #e4e6e2;"></div>
-        <p class="cap">3 &#183; Betalt med MobilePay</p>
-        <div class="head" style="border: 1px solid #2e6b4f; background: #eaf0eb;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span class="pill ok">Aktivt</span>
-            <span class="hint" style="color: #33513f;">MobilePay</span>
+          <span class="btn primary" style="width: 100%;">Fortryd opsigelsen</span>
+          <div class="box">
+            <div class="nav-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+              <span class="rl">Skift betalingskort</span>
+            </div>
+            <div class="nav-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/></svg></span>
+              <span class="rl">Se kvitteringer</span>
+            </div>
           </div>
-          <p style="font-size: 14px; color: #1c1e1c;">Fornyes <span class="strong">12. oktober</span>. Aftalen st&#229;r ogs&#229; i din MobilePay-app.</p>
+          <p class="fine">De to f&#248;rste r&#230;kker &#229;bner Stripes side. Opsigelsen bliver her.</p>
         </div>
-        <div class="box">
-          <div class="nav-row">
-            <span class="rl" style="color: #b3383d;">Sig abonnementet op</span>
-            <span class="chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
-          </div>
-        </div>
-        <p class="hint">Ingen kundeportal her: Vipps har ingen, og aftalen kan ogs&#229; stoppes i MobilePay-appen. Derfor kun den ene r&#230;kke, og opsigelsen kalder <span class="mono">Recurring API</span> selv.</p>
       </div>
+      <p class="note">Kun opsigelsesr&#230;kken falder v&#230;k. Portalr&#230;kkerne bliver, for kortet skal stadig kunne skiftes i den periode, der er betalt for, og fodnoten er den samme streng i alle tre byggede tilstande. Ingen dialog p&#229; fortrydelsen: den giver noget tilbage, og der er kun dialog p&#229; det, der tager noget v&#230;k.</p>
     </div>
 
     <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 10px;">
       <p class="cap">4 &#183; Betalingen gik ikke igennem</p>
-      <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px;">
+      <div class="page">
         <h1 style="font-size: 20px;">Abonnement</h1>
-        <div class="head" style="border: 1px solid #7a5c12; background: #fbf3dd;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span class="pill warn">Betaling mangler</span>
+        <div class="stack">
+          <div class="subhead warn">
+            <div class="row">
+              <span class="pill warn">Betaling mangler</span>
+            </div>
+            <p>Vi kunne ikke tr&#230;kke de 50 kr. Mailen k&#248;rer stadig, mens vi pr&#248;ver igen.</p>
           </div>
-          <p style="font-size: 14px; color: #6b5a2e;">Vi kunne ikke tr&#230;kke de 50 kr. Mailen k&#248;rer stadig, mens vi pr&#248;ver igen.</p>
+          <div class="box">
+            <div class="nav-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+              <span class="rl">Skift betalingskort</span>
+            </div>
+            <div class="nav-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/></svg></span>
+              <span class="rl">Se kvitteringer</span>
+            </div>
+            <div class="nav-row danger-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+              <span class="rl">Sig abonnementet op</span>
+            </div>
+          </div>
+          <p class="fine">De to f&#248;rste r&#230;kker &#229;bner Stripes side. Opsigelsen bliver her.</p>
         </div>
-        <span class="btn primary" style="width: 100%;">Skift betalingskort</span>
-        <p class="hint">Stripe pr&#248;ver igen efter sin egen plan og skriver selv undervejs. Vi bygger hverken k&#248; eller rykkermail. <span class="mono">mail_paid_until</span> st&#229;r allerede en m&#229;ned frem, s&#229; mailen k&#248;rer, mens der pr&#248;ves, og l&#248;ber ud, hvis alle fors&#248;g fejler. S&#229; er det pausetilstanden.</p>
       </div>
+      <p class="note">Samme tre r&#230;kker som i den aktive tilstand: okker er en tilstand og ikke en fejl, og der er ikke andet at g&#248;re end at skifte kortet. Stripe pr&#248;ver igen efter sin egen plan og skriver selv undervejs; vi bygger hverken k&#248; eller rykkermail. <span class="mono">mail_paid_until</span> st&#229;r allerede en m&#229;ned frem, s&#229; mailen k&#248;rer, mens der pr&#248;ves, og l&#248;ber ud, hvis alle fors&#248;g fejler. S&#229; er det pausetilstanden.</p>
     </div>
 
   </div>
 
   <div style="display: flex; gap: 16px; align-items: flex-start;">
 
-    <div style="flex: none; width: 420px; display: flex; flex-direction: column; gap: 10px;">
+    <div style="flex: none; width: 440px; display: flex; flex-direction: column; gap: 10px;">
       <p class="cap">Opsigelsen &#8212; sitets egen bekr&#230;ftelsesdialog</p>
-      <div style="padding: 20px; background: rgba(20, 24, 21, 0.28); border-radius: 12px;">
-        <div style="padding: 18px; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); display: flex; flex-direction: column; gap: 12px;">
-          <p style="font-size: 18px; font-weight: 600; letter-spacing: -0.01em;">Sig abonnementet op?</p>
-          <p class="note">Mailen virker til og med 12. oktober. S&#248;gningerne bliver liggende.</p>
-          <div style="display: flex; gap: 8px; justify-content: flex-end;">
-            <span class="btn">Behold</span>
+      <div style="padding: 20px; background: rgba(20, 24, 20, 0.45); border-radius: 12px;">
+        <div style="padding: 20px; background: #ffffff; border: 1px solid #878d85; border-radius: 20px; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05); display: flex; flex-direction: column; gap: 8px;">
+          <h2>Sig abonnementet op?</h2>
+          <p style="font-size: 15px; line-height: 1.55; color: #666b64;">Mailen virker til og med 12. okt. Dine gemte s&#248;gninger bliver liggende.</p>
+          <div style="display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px;">
+            <span class="btn">Annuller</span>
             <span class="btn danger">Sig op</span>
           </div>
         </div>
       </div>
+      <p class="note">Native <span class="mono">&lt;dialog&gt;</span>: toplag, fokusf&#230;lde og Esc er browserens. Venstre knap er sitets f&#230;lles <span class="mono">cancel</span> og hedder derfor &#8222;Annuller&#8220;.</p>
+
+      <p class="cap" style="margin-top: 6px;">3 &#183; Betalt med MobilePay &#183; kun tegnet, ikke bygget</p>
+      <div class="page">
+        <h1 style="font-size: 20px;">Abonnement</h1>
+        <div class="stack">
+          <div class="subhead ok">
+            <div class="row">
+              <span class="pill ok">Aktivt</span>
+              <span class="fine">MobilePay</span>
+            </div>
+            <p>N&#230;ste betaling 12. okt. Aftalen st&#229;r ogs&#229; i din MobilePay-app.</p>
+          </div>
+          <div class="box">
+            <div class="nav-row danger-row">
+              <span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+              <span class="rl">Sig abonnementet op</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Forslag, ikke kode. Vipps har ingen kundeportal, og aftalen kan ogs&#229; stoppes i MobilePay-appen: derfor kun den ene r&#230;kke, ingen fodnote om Stripe, og opsigelsen skal kalde <span class="mono">Recurring API</span> selv. Linjen om aftalen i appen findes ikke som streng endnu.</p>
     </div>
 
     <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px;">
       <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
         <p class="note"><span class="strong">Opsigelsen er &#233;t klik og ingen labyrint.</span> Ingen &#8222;er du sikker&#8220; nummer to, intet tilbud om rabat p&#229; vejen ud, ingen mailadresse man skal skrive til. Det er kravet i loven, og det er ogs&#229; det, der g&#248;r det i orden at v&#230;re diskret om prisen p&#229; vej ind.</p>
         <p class="note"><span class="strong">Opsagt sletter ikke noget.</span> <span class="mono">agents</span> r&#248;res ikke, klokkerne bliver st&#229;ende, og n&#229;r perioden er ude, er kontoen i pausetilstanden. Samme tilstand som en pr&#248;veperiode, der l&#248;b ud, og samme vej tilbage.</p>
-        <p class="note"><span class="strong">Kvitteringer bygger vi ikke.</span> Stripe sender sin egen kvitteringsmail og har en side med dem alle sammen; MobilePay kvitterer i appen. En kopi hos os ville v&#230;re et regnskab, der kan komme ud af trit med det rigtige.</p>
-        <p class="note">Nye str&#230;nge, begge sprog: <span class="mono">subTitle</span>, <span class="mono">subActive</span>, <span class="mono">subRenews</span>, <span class="mono">subCardEnding</span>, <span class="mono">subCancelled</span>, <span class="mono">subRunsUntil</span>, <span class="mono">subResume</span>, <span class="mono">subPastDue</span>, <span class="mono">subFixCard</span>, <span class="mono">subReceipts</span>, <span class="mono">subCancel</span>, <span class="mono">subCancelAsk</span>, <span class="mono">subCancelButton</span>, <span class="mono">subMobilePay</span>, <span class="mono">subMobilePayNote</span>.</p>
+        <p class="note"><span class="strong">Kvitteringer bygger vi ikke.</span> Stripe sender sin egen kvitteringsmail og har en side med dem alle sammen; MobilePay kvitterer i appen. En kopi hos os ville v&#230;re et regnskab, der kan komme ud af trit med det rigtige. Derfor g&#229;r b&#229;de &#8222;Skift betalingskort&#8220; og &#8222;Se kvitteringer&#8220; til det samme endepunkt, <span class="mono">/api/abonnement/portal</span>.</p>
+        <p class="note"><span class="strong">Prisen st&#229;r to steder p&#229; siden.</span> I den aktive korttilstand, hvor der allerede er betalt, og ved &#8222;Betaling mangler&#8220;, hvor bel&#248;bet er det, der ikke kunne tr&#230;kkes. Ingen nedt&#230;lling nogen af stederne: kun datoen og en s&#230;tning om, hvad datoen betyder.</p>
+        <p class="note">Str&#230;ngene p&#229; de tegnede tilstande, begge sprog: <span class="mono">subscriptionRow</span>, <span class="mono">subActivePill</span>, <span class="mono">subRenews</span>, <span class="mono">subCard</span>, <span class="mono">subCancelledPill</span>, <span class="mono">subRunsUntil</span>, <span class="mono">subResume</span>, <span class="mono">subPastDuePill</span>, <span class="mono">subPastDueBody</span>, <span class="mono">subFixCard</span>, <span class="mono">subReceipts</span>, <span class="mono">subCancel</span>, <span class="mono">subCancelTitle</span>, <span class="mono">subCancelBody</span>, <span class="mono">subCancelButton</span>, <span class="mono">subPortalNote</span>. Prislinjen ved &#8222;Aktivt&#8220; er <span class="mono">money()</span> plus <span class="mono">upgradePer</span> fra opgraderingssiden, og bel&#248;bet i <span class="mono">subPastDueBody</span> kommer samme sted fra. Datoen er <span class="mono">shortDate()</span> &#8212; &#8222;12. okt.&#8220; &#8212; og <span class="mono">t()</span> sluger det ene af de to punktummer. MobilePay-kortets str&#230;nge findes ikke.</p>
       </div>
     </div>
 

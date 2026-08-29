@@ -1,0 +1,302 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { width: 1240px; height: 1952px; padding: 28px 32px 36px; }
+    .lede { max-width: 880px; margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: #666b64; }
+    .lede b { color: #1c1e1c; }
+    .lede code, .notes code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; }
+
+    .shell { border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; overflow: hidden; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .top { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 10px 28px; border-bottom: 1px solid #e4e6e2; background: #ffffff; }
+    .wm { display: flex; align-items: center; gap: 7px; padding: 4px 2px; font-size: 19px; line-height: 1; font-weight: 600; letter-spacing: -0.025em; }
+    .wm svg { flex: none; width: 24px; height: 24px; }
+    .hdrnote { margin-left: auto; font-size: 13px; color: #70746e; }
+    .tabs { display: flex; gap: 4px; }
+    .tab { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: #666b64; white-space: nowrap; }
+    .tab.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tab svg { width: 16px; height: 16px; flex: none; }
+    /* Green, not red — admin.css says so in its own comment: a queue count is
+       an active control, and --danger here means an action that cannot be undone. */
+    .tabbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+
+    .body { padding: 20px 16px 22px; }
+    .pagehead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+    .pagehead h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+    .pagehead .hint { font-size: 13px; line-height: 1.5; color: #70746e; }
+
+    .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg b { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; font-weight: 600; color: #666b64; }
+    .seg b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .kn { min-height: 28px; font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kn small { font-size: 14px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .kl { font-size: 13px; line-height: 1.4; color: #666b64; }
+
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+
+    /* A step below the four account tiles on purpose: the strip answers a
+       different question and must not read as figures five to eight. */
+    .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); margin-bottom: 16px; }
+    .strip > div { display: flex; flex-direction: column; gap: 3px; padding: 13px 16px; border-left: 1px solid #e4e6e2; }
+    .strip > div:first-child { border-left: 0; }
+    .strip .kn { min-height: 26px; font-size: 21px; }
+
+    .panel { border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); margin-bottom: 16px; }
+    .panel-head { display: flex; align-items: center; gap: 8px 12px; padding: 13px 16px 11px; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    .panel-head .side { margin-left: auto; font-size: 13px; color: #70746e; font-variant-numeric: tabular-nums; }
+    .panel-body { padding: 0 16px 16px; }
+
+    .omitted { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 16px; border: 1px dashed #e4e6e2; border-radius: 12px; font-size: 13px; color: #70746e; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { padding: 8px 16px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; white-space: nowrap; }
+    td { padding: 10px 16px; border-bottom: 1px solid #e4e6e2; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .mail { font-weight: 500; }
+    .sub { display: block; font-size: 12px; color: #70746e; }
+    /* The one new column, tinted only on this board so it can be told from the
+       six that do not change. */
+    .new { background: #fcfcfb; white-space: nowrap; }
+    th.new { color: #1c1e1c; }
+    .none { color: #70746e; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .pill-ok { background: #eaf0eb; color: #0f7a4c; }
+    .pill-mute { background: #f5f5f2; color: #666b64; box-shadow: inset 0 0 0 1px #e4e6e2; }
+    .pill-warn { background: #fbf3dd; color: #7a5c12; }
+    /* Filled rather than outlined, so the state column reads straight down
+       without colliding with the outlined labels in Login. */
+    .pill-trial { background: #e4e6e2; color: #1c1e1c; }
+    .dots { display: inline-flex; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #e4e6e2; }
+    .dot.on { background: #2e6b4f; }
+
+    .expr { padding: 12px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .expr div { display: flex; gap: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.95; }
+    .expr b { flex: none; width: 92px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 600; }
+    .expr span { color: #666b64; }
+
+    .notes { margin-top: 20px; }
+    .notes h3 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin-bottom: 7px; font-size: 13.5px; line-height: 1.6; color: #666b64; }
+    .notes li b { color: #1c1e1c; }
+  </style>
+</helmet>
+
+<div class="wrap">
+  <p class="lede"><b>Samme side, &#233;n s&#248;jle mere.</b> Da mail om nye lejem&#229;l blev det ene der koster penge, holdt brugeroversigten op med at kunne svare p&#229; det eneste nye sp&#248;rgsm&#229;l der findes: hvem betaler. S&#248;jlen <b>Mail</b> giver hver konto sin tilstand, og fire tal over tabellen l&#230;gger dem sammen. <b>Ikke bygget endnu:</b> tabellen har seks s&#248;jler i dag. Alt andet er u&#230;ndret &#8212; samme kolonner i samme r&#230;kkef&#248;lge, og m&#229;lene taget af <code>admin.css</code> som siden faktisk k&#248;rer p&#229;. Tegnet ved ti konti, s&#229; de fire tal er en opt&#230;lling man kan efterregne i r&#230;kkerne selv. Mailadresserne er opdigtede; boardet er offentligt.</p>
+
+  <div class="shell">
+    <div class="top">
+      <span class="wm">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg>
+        Admin
+      </span>
+      <div class="tabs">
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
+          Forbrug
+        </span>
+        <span class="tab on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/></svg>
+          Brugere
+        </span>
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+          Indhentning
+        </span>
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6.5A1.5 1.5 0 0 1 5.5 5H10l1.6 2H19a1 1 0 0 1 1 1v11"/><path d="M4 19h16"/></svg>
+          Grupper <span class="tabbadge">2</span>
+        </span>
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z"/><path d="M9.5 12.2 11.3 14l3.4-3.6"/></svg>
+          Moderation
+        </span>
+      </div>
+      <span class="hdrnote">Kun dansk &#183; &#233;n operat&#248;r</span>
+    </div>
+
+    <div class="body">
+      <div class="pagehead">
+        <h1>Brugere</h1>
+        <span class="hint">Konti, ikke bes&#248;gende. Perioden g&#230;lder kurven; de fire tal er hele tiden.</span>
+      </div>
+
+      <div class="picks">
+        <div class="seg"><b>I dag</b><b>7 dage</b><b>14 dage</b><b class="on">30 dage</b><b>90 dage</b></div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span class="kn">10</span><span class="kl">Konti i alt</span></div>
+        <div class="kpi"><span class="kn">9 <small>af 10</small></span><span class="kl">Bekr&#230;ftet mail</span></div>
+        <div class="kpi"><span class="kn">7</span><span class="kl">Aktive seneste 7 dage</span></div>
+        <div class="kpi"><span class="kn">9 <small>af 10</small></span><span class="kl">Har gjort noget</span></div>
+      </div>
+
+      <div class="omitted">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#70746e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 17px; height: 17px; flex: none"><path d="M4 19h16"/><path d="M6 19v-6"/><path d="M11 19V8"/><path d="M16 19v-9"/></svg>
+        Nye konti pr. dag &#8212; u&#230;ndret, og udeladt p&#229; dette board.
+      </div>
+
+      <p class="cap">Mail om nye lejem&#229;l</p>
+      <div class="strip">
+        <div><span class="kn">3</span><span class="kl">I pr&#248;veperiode</span></div>
+        <div><span class="kn">2</span><span class="kl">Betaler</span></div>
+        <div><span class="kn">2</span><span class="kl">Udl&#248;bet</span></div>
+        <div><span class="kn">100 <small>kr./md.</small></span><span class="kl">MRR, inkl. moms</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Alle konti</h2>
+          <span class="side">10</span>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Oprettet</th>
+                <th>Konto</th>
+                <th>Login</th>
+                <th>Sidst set</th>
+                <th>Rolle</th>
+                <th>Aktivitet</th>
+                <th class="new">Mail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>6. okt.</td>
+                <td><span class="mail">lea.frost@example.dk</span><span class="sub">Lea Frost</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>I dag<span class="sub">08:41</span></td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt s&#248;gning</span></td>
+                <td class="new"><span class="pill pill-trial">Pr&#248;ve &#183; 8 dage</span></td>
+              </tr>
+              <tr>
+                <td>2. okt.</td>
+                <td><span class="mail">tobias.wulff@example.dk</span><span class="sub">Tobias Wulff</span></td>
+                <td><span class="pill pill-mute">Adgangskode</span></td>
+                <td>I dag<span class="sub">10:52</span></td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">2 gemte s&#248;gninger</span></td>
+                <td class="new"><span class="pill pill-trial">Pr&#248;ve &#183; 2 dage</span></td>
+              </tr>
+              <tr>
+                <td>28. sep.</td>
+                <td><span class="mail">maria.holst@example.dk</span><span class="sub">Maria Holst</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>9. okt.</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt s&#248;gning</span></td>
+                <td class="new"><span class="pill pill-warn">Udl&#248;bet</span></td>
+              </tr>
+              <tr>
+                <td>21. sep.</td>
+                <td><span class="mail">rasmus@example.net</span><span class="sub"><span class="pill pill-warn">Mail ikke bekr&#230;ftet</span></span></td>
+                <td><span class="pill pill-mute">Adgangskode</span></td>
+                <td>22. sep.</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">ingenting endnu</span></td>
+                <td class="new none">&#8212;</td>
+              </tr>
+              <tr>
+                <td>14. sep.</td>
+                <td><span class="mail">nadia.p@example.com</span><span class="sub">Nadia Poulsen</span></td>
+                <td><span class="pill pill-mute">Facebook</span></td>
+                <td>I g&#229;r</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt s&#248;gning</span></td>
+                <td class="new"><span class="pill pill-trial">Pr&#248;ve &#183; 11 dage</span></td>
+              </tr>
+              <tr>
+                <td>12. sep.</td>
+                <td><span class="mail">sofie.b@example.dk</span><span class="sub">Sofie Bruun</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>I dag<span class="sub">09:12</span></td>
+                <td>Udlejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot on"></i><i class="dot on"></i></span> <span class="sub" style="display:inline">1 lejem&#229;l &#183; 4 beskeder</span></td>
+                <td class="new none">&#8212;</td>
+              </tr>
+              <tr>
+                <td>30. aug.</td>
+                <td><span class="mail">j.sorensen@example.dk</span><span class="sub">Jonas S&#248;rensen</span></td>
+                <td><span class="pill pill-mute">Facebook</span></td>
+                <td>1. okt.</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt s&#248;gning</span></td>
+                <td class="new"><span class="pill pill-warn">Udl&#248;bet</span></td>
+              </tr>
+              <tr>
+                <td>22. aug.</td>
+                <td><span class="mail">mikkel.dahl@example.dk</span><span class="sub">Mikkel Dahl</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>I dag<span class="sub">11:04</span></td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot on"></i></span> <span class="sub" style="display:inline">2 gemte s&#248;gninger &#183; 1 besked</span></td>
+                <td class="new"><span class="pill pill-ok">Betaler</span></td>
+              </tr>
+              <tr>
+                <td>18. aug.</td>
+                <td><span class="mail">anne.k@example.com</span><span class="sub">Anne Kj&#230;r</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>5. okt.</td>
+                <td>Udlejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot on"></i><i class="dot on"></i></span> <span class="sub" style="display:inline">1 lejem&#229;l &#183; 2 beskeder</span></td>
+                <td class="new none">&#8212;</td>
+              </tr>
+              <tr>
+                <td>12. aug.</td>
+                <td><span class="mail">lars.h@example.dk</span><span class="sub">Lars Holm</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>I g&#229;r</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">3 gemte s&#248;gninger</span></td>
+                <td class="new"><span class="pill pill-ok">Betaler</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="cap">Hvad hver tilstand er</p>
+      <div class="expr">
+        <div><b>Betaler</b><span>stripe_customer_id IS NOT NULL AND mail_paid_until &gt; now()</span></div>
+        <div><b>Pr&#248;ve</b><span>stripe_customer_id IS NULL AND mail_paid_until &gt; now()</span></div>
+        <div><b>Udl&#248;bet</b><span>mail_paid_until IS NOT NULL AND mail_paid_until &lt;= now()</span></div>
+        <div><b>&#8212;</b><span>mail_paid_until IS NULL</span></div>
+      </div>
+
+      <div class="notes">
+        <h3>Noter</h3>
+        <ul>
+          <li><b>De fire tilstande deler konti imellem sig; ingen konto kan st&#229; i to.</b> Tallet i pr&#248;vepillen er dage tilbage, rundet op, s&#229; den sidste dag l&#230;ser "1 dag" og aldrig "0 dage". Den dag MobilePay-skinnen lander, bliver <b>Betaler</b> til <code>stripe_customer_id IS NOT NULL OR vipps_agreement_id IS NOT NULL</code> &#8212; den anden s&#248;jle findes ikke endnu. Uden <code>MAIL_PAYWALL</code> p&#229; workeren starter uret aldrig, og s&#229; st&#229;r alle ti konti som "&#8212;"; boardet tegner verdenen efter at den kontakt er sl&#229;et til.</li>
+          <li><b>MRR er antal betalende gange 50 kr.</b> Det er inklusive moms: tallet er hvad kunderne tr&#230;kkes, ikke oms&#230;tning. Moms og Stripes gebyr skal af, f&#248;r det bliver til penge til os, og derfor st&#229;r der "inkl. moms" p&#229; etiketten frem for "oms&#230;tning".</li>
+          <li><b>Tallet hentes ikke fra Stripe.</b> &#201;n s&#248;jle i vores egen base er billigere &#8212; ingen API-kald pr. sideindl&#230;sning, ingen ny fejlkilde n&#229;r Stripe er nede &#8212; og den kan ikke v&#230;re uenig med den betalingsmur sitet faktisk h&#229;ndh&#230;ver: digesten sp&#248;rger kun <code>mail_paid_until &gt; now()</code>.</li>
+          <li><b>Pillen st&#229;r ved siden af Aktivitet, fordi pr&#248;ven starter ved den f&#248;rste gemte s&#248;gning med mail sl&#229;et til</b> &#8212; ikke ved oprettelsen. Derfor er "&#8212;" ikke en ubrugt konto (Sofie har et lejem&#229;l og fire beskeder), og derfor er "Pr&#248;ve &#183; 11 dage" p&#229; en konto oprettet 14. september ingen fejl.</li>
+          <li><b>Ochre er en tilstand.</b> "Udl&#248;bet" bliver ikke r&#248;d: kontoen er p&#229; pause, s&#248;gningerne ligger der, klokkerne st&#229;r som de stod, og kun mailen st&#229;r stille. En opsagt betaler ender i samme tilstand som en udl&#248;bet pr&#248;veperiode, fordi det ogs&#229; er det digesten ser.</li>
+          <li><b>Ingen nye s&#248;jler i basen og ingen ny foresp&#248;rgsel.</b> Tre <code>count(*) FILTER (&#8230;)</code> mere i det totals-udtryk <code>userOverview()</code> allerede k&#248;rer &#8212; MRR er den midterste gange 50 og koster ingen foresp&#248;rgsel &#8212; og <code>mail_paid_until</code> plus <code>stripe_customer_id IS NOT NULL</code> med i r&#230;kkeforesp&#248;rgslen. Ny CSS er &#233;n klasse, <code>.pill-trial</code>. At prisen st&#229;r her, bryder ikke diskretionsreglen: den g&#230;lder det brugeren ser, og admin har &#233;n operat&#248;r, som selv har sat prisen.</li>
+          <li><b>Stadig ingen handlinger p&#229; r&#230;kkerne.</b> Ingen "giv en m&#229;ned", ingen "opsig for brugeren". Siden t&#230;ller og viser; opsigelsen h&#248;rer hjemme p&#229; <code>/konto?abonnement=1</code>, hvor sp&#248;rgsm&#229;let stilles p&#229; dansk.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

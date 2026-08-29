@@ -28,10 +28,12 @@
     .item-foot.warn { background: #fbf3dd; color: #7a5c12; }
     .more { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: #666b64; }
     .meta { font-size: 13px; color: #70746e; }
-    .row { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; border-top: 1px solid #e4e6e2; }
+    .row { display: flex; align-items: flex-start; gap: 6px; padding: 8px 8px 12px 14px; border-top: 1px solid #e4e6e2; }
     .name { font-size: 15px; font-weight: 600; }
     .crits { display: flex; flex-wrap: wrap; gap: 4px; }
     .crit { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
+    .now-crit { display: flex; flex-wrap: wrap; gap: 4px; }
+    .now-chip { padding: 0 7px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
     .iconbtn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: #666b64; }
     .iconbtn.on { background: #eaf0eb; color: #2e6b4f; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font-size: 14px; font-weight: 600; }
@@ -43,7 +45,10 @@
   <div style="display: flex; gap: 28px; align-items: flex-start;">
 
     <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 12px;">
-      <p class="board">/konto?gemte=1 &#183; mailen st&#229;r stille</p>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <p class="board">/konto?gemte=1 &#183; mailen st&#229;r stille</p>
+        <span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: #fbf3dd; color: #7a5c12; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">Forslag &#183; ikke bygget</span>
+      </div>
       <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px;">
 
         <div class="item">
@@ -58,7 +63,7 @@
           </div>
           <div class="item-foot warn">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
-            <span class="ft">Mailen er p&#229; pause. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til</span></span>
+            <span class="ft">Mailen er p&#229; pause. Dine s&#248;gninger virker som f&#248;r. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til</span></span>
             <span class="meta" style="color: #7a5c12;">Gemt 4. sep.</span>
           </div>
         </div>
@@ -81,12 +86,13 @@
         </div>
 
       </div>
+      <p class="note"><span class="strong">Den ochre fod findes ikke i koden.</span> <span class="mono">agentItem()</span> i konto.html har tre fodtilstande &#8212; mail til, afventer bekr&#230;ftelse, ingen mail &#8212; og ingen pausegren. Alt til venstre her er tegnet, ikke bygget; strimlen til h&#248;jre er.</p>
       <p class="note"><span class="strong">Foden er stedet, mailtilstanden altid har st&#229;et.</span> Den gr&#248;nne &#8222;Mail med det samme&#8220; bliver ochre og siger, hvad der g&#230;lder nu. R&#230;kke to har selv slukket sin klokke og skifter ikke: en pause r&#248;rer ikke ved, hvad l&#230;seren selv har valgt, og n&#229;r der betales, t&#230;nder r&#230;kke &#233;t alene.</p>
     </div>
 
     <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 12px;">
       <p class="board">Forsiden &#183; samme konto</p>
-      <div style="width: 560px; height: 600px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+      <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
 
         <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
           <span style="color: #2e6b4f; display: inline-flex;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
@@ -94,12 +100,13 @@
           <span style="display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: #f5f5f2;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
         </div>
 
-        <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;">
-          <div style="display: flex; align-items: flex-start; gap: 10px; margin: 12px 14px 4px; padding: 10px 12px; border: 1px solid #7a5c12; border-radius: 8px; background: #fbf3dd;">
+        <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 20px;">
+          <div style="display: flex; align-items: flex-start; gap: 10px; margin: 12px 14px 2px; padding: 10px 12px; border: 1px solid #7a5c12; border-radius: 8px; background: #fbf3dd;">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#7a5c12" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
-            <p style="font-size: 13px; line-height: 1.5; color: #7a5c12;">Mailen er p&#229; pause. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til</span></p>
+            <p style="font-size: 13px; line-height: 1.5; color: #7a5c12;">Mailen er p&#229; pause. Dine s&#248;gninger virker som f&#248;r. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til</span></p>
           </div>
 
+          <div style="margin: 0 -8px;">
           <div class="row" style="border-top: 0;">
             <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px;">
               <span class="name">V&#230;relse i N&#248;rrebro</span>
@@ -117,18 +124,19 @@
             <span class="iconbtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
             <span class="iconbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
           </div>
+          </div>
         </div>
 
         <div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px; border-top: 1px solid #e4e6e2;">
           <div style="display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb;">
             <div style="display: flex; align-items: baseline; gap: 8px;">
-              <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din s&#248;gning nu</span>
+              <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din nuv&#230;rende s&#248;gning</span>
               <span style="font-size: 11px; font-weight: 600; color: #2e6b4f;">48 lejem&#229;l</span>
             </div>
-            <div class="crits"><span class="crit">v&#230;relse</span><span class="crit">Vesterbro</span><span class="crit">m&#248;bleret</span></div>
+            <div class="now-crit"><span class="now-chip">v&#230;relse</span><span class="now-chip">Vesterbro</span><span class="now-chip">m&#248;bleret</span></div>
           </div>
           <span class="btn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>Gem denne s&#248;gning</span>
-          <p style="font-size: 13px; line-height: 1.5; color: #666b64;">Gemmes her. Mailen er p&#229; pause.</p>
+          <p style="font-size: 13px; line-height: 1.45; color: #1c1e1c;">S&#248;gningen bliver gemt her. Mailen er p&#229; pause lige nu.</p>
         </div>
 
       </div>
@@ -144,7 +152,7 @@
     </div>
     <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
       <p class="cap">Str&#230;nge</p>
-      <p class="note">Nye, begge sprog: <span class="mono">mailPausedFoot</span>, <span class="mono">mailPausedLink</span>, <span class="mono">savedMailPaused</span> (strimlen), <span class="mono">saveMailPausedNote</span> (linjen under Gem).</p>
+      <p class="note">Bygget, begge sprog: <span class="mono">savedMailPaused</span> + <span class="mono">savedMailPausedLink</span> (strimlen, sat sammen af <span class="mono">pausedStrip()</span>) og <span class="mono">saveMailPausedNote</span> (linjen under Gem). Foden p&#229; kontoen er tegnet med de samme to strenge; den har ingen af sine egne. Den understregede halvdel er et <span class="mono">&lt;a&gt;</span> til <span class="mono">/konto?opgrader=1</span> &#8212; prisen st&#229;r f&#248;rst p&#229; den anden side.</p>
       <p class="note"><span class="strong">&#201;n gammel streng m&#229; ikke bruges her:</span> <span class="mono">saveMailNote</span> lover &#8222;Du f&#229;r en mail, s&#229; snart nye lejem&#229;l matcher&#8220;. Under en pause er den l&#248;gn, og det er forskellen mellem at v&#230;re diskret og at tage fejl af sine egne l&#248;fter. Derfor en s&#248;sterstreng frem for en betingelse inde i den gamle.</p>
       <p class="note">Efter #214 st&#229;r der ingen t&#230;lling p&#229; r&#230;kken. Pausen l&#229;ner ikke &#8222;s&#229;dan gik det dig imens&#8220; nogen steder p&#229; sitet: det tal koster en listings-scanning pr. s&#248;gning, og det var pr&#230;cis den, der blev fjernet.</p>
     </div>
