@@ -347,6 +347,27 @@ on every path. Five strings promised the old cadence and moved with it:
 `public/index.html`, `agentMailOn`/`agentMailOff` in `public/konto.html`, and
 `agentDd` in `public/privatliv.html` — both halves of each.
 
+**"N nye" counts the last 24 hours, NOT what has yet to be mailed.**
+`recentOnly` in `src/web/query.ts`, read by `/api/agents?counts=1` alone. The
+badge asked `excludeNotifiedFor` — the digest's own question — until the digest
+started running every cycle, and that basis then gave three wrong answers at
+once: **nothing** for a søgning that mails (everything is marked sent within the
+hour), a **hardcoded nothing** for one that does not (the `!row.active` early
+return existed because `agent_notified` never advances for a paused søgning, so
+the count would climb forever), and an **unbounded count** for a søgning whose
+account is not `email_verified` — the digest's WHERE skips it, so nothing is
+ever marked, and that is the state `/konto` labels "Sender, når du har bekræftet
+din mail". Reading the listing's own age answers all three with one predicate,
+no new column and no new write path, and the `!row.active` carve-out could go
+with it — a paused søgning is exactly the row where the badge is the only news
+there is. Two things it deliberately is NOT: "nyt siden du sidst kiggede", which
+needs a `last_seen_at` per søgning and a write on every panel open; and gone,
+which was the smaller diff but takes away the answer to "which of my five
+søgninger do I open". `excludeNotifiedFor` stays — the digest still needs it and
+is now its only caller. Note the predicate does NOT carry `isFresh()`'s manual
+exemption: a landlord's listing never expires, but one that has been up a month
+is not news either, so it reads `posted_at` for scraped and manual alike.
+
 **A kommune is stored as ONE `kommune=` value and expanded at query time.**
 `kommuneFor()` in `src/derive.ts` is the one map; `listingWhere()` turns
 `kommune=København` into its 14 member områder in the WHERE clause, so a gemt

@@ -843,7 +843,7 @@ const T = {
     agentsLoadFailed: "De gemte søgninger kunne ikke hentes.",
     agentsEmptyStart: "Du har ingen gemte søgninger endnu. Gem en fra filtrene på ",
     agentsEmptyEnd: ".",
-    agentDailyMail: "Daglig mail",
+    agentImmediateMail: "Mail med det samme",
     agentNoMail: "Ingen mail",
     agentPendingVerify: "Sender, når du har bekræftet din mail",
     agentSavedOn: "Gemt {date}",
@@ -1029,7 +1029,7 @@ const T = {
     agentsLoadFailed: "The saved searches could not be loaded.",
     agentsEmptyStart: "You have no saved searches yet. Save one from the filters on ",
     agentsEmptyEnd: ".",
-    agentDailyMail: "Daily mail",
+    agentImmediateMail: "Mail right away",
     agentNoMail: "No mail",
     agentPendingVerify: "Sends once you have confirmed your mail",
     agentSavedOn: "Saved {date}",
@@ -2062,7 +2062,7 @@ function agentItem(agent, user, reload) {
   const pending = agent.active && !user.emailVerified;
   const foot = el("div", `item-foot${mailing ? " ok" : pending ? " warn" : ""}`);
   foot.append(icon(agent.active ? "mail-on" : "mail-off", "sm"));
-  foot.append(el("span", "ft", pending ? t("agentPendingVerify") : t(agent.active ? "agentDailyMail" : "agentNoMail")));
+  foot.append(el("span", "ft", pending ? t("agentPendingVerify") : t(agent.active ? "agentImmediateMail" : "agentNoMail")));
   if (agent.newCount > 0) foot.append(pill("pill count", null, t("agentNewCount", { n: nf.format(agent.newCount) })));
   else if (agent.createdAt) foot.append(el("span", "item-meta", t("agentSavedOn", { date: shortDate(agent.createdAt) ?? "" })));
   item.append(foot);

@@ -1279,13 +1279,17 @@ async function handle(request: Request): Promise<Response> {
         // asks for the numbers when it opens.
         if (url.searchParams.get("counts") === "1") {
           const withCounts = await Promise.all(rows.map(async (row) => {
-            // Only for a search that mails: newCount means "not yet mailed", and a
-            // paused search never mails, so its badge would climb forever.
-            if (!row.active) return { ...agentPayload(row), newCount: 0 };
+            // "Lagt op det seneste døgn", not "endnu ikke mailet" — see
+            // recentOnly in query.ts for why that basis stopped working the day
+            // the digest started running on every cycle.
+            //
+            // It runs for a PAUSED søgning too, and that is the point: the old
+            // basis had to force those to zero, and a søgning with the mail off
+            // is exactly the one where the badge is the only news there is.
             const filters = parseFilters(new URL(`http://x/?${row.query}`));
             const { matchCount } = await queryListings(
               { ...filters, includeExpired: false, sort: "newest", offset: 0, limit: 1 },
-              { excludeNotifiedFor: row.id },
+              { recentOnly: true },
             );
             return { ...agentPayload(row), newCount: matchCount };
           }));

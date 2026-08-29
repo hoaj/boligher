@@ -500,9 +500,34 @@ export interface QueryOptions {
    * Agent id whose already-mailed listings drop out of the result set. The
    * digest diff happens in SQL rather than after the fetch, so a bump-heavy
    * cycle cannot crowd genuinely new listings out of the LIMIT window.
+   *
+   * This is the DIGEST's question — "what have I not told them about" — and it
+   * has exactly one caller. The "N nye" badge used to ask it too and must not:
+   * see recentOnly.
    */
   excludeNotifiedFor?: string;
+  /**
+   * Only listings whose cluster was posted within NEW_BADGE_HOURS. This is what
+   * the "N nye" badge counts on a gemt søgning.
+   *
+   * It counted un-mailed listings until the digest started running on every
+   * ingest cycle, and that basis then gave three wrong answers at once: nothing
+   * for a søgning that mails (everything is marked sent within the hour), a
+   * hardcoded nothing for one that does not (agent_notified never advances, so
+   * the count would climb forever), and an unbounded count for a søgning whose
+   * account is not email_verified (the digest skips it entirely, so nothing is
+   * ever marked). Reading the listing's own age answers all three, needs no new
+   * column and no new write path, and means what a reader already assumed the
+   * number meant.
+   */
+  recentOnly?: boolean;
 }
+
+/**
+ * The window "N nye" counts over. A day, so the badge agrees with the mail the
+ * reader has just been sent rather than contradicting it.
+ */
+const NEW_BADGE_HOURS = 24;
 
 /**
  * Every WHERE term a filtered view of the corpus matches on. The list and the
@@ -542,6 +567,19 @@ export function listingWhere(
     where.push(
       `NOT EXISTS (SELECT 1 FROM agent_notified an
          WHERE an.agent_id = ${bind(options.excludeNotifiedFor)} AND an.listing_group = l.listing_group)`,
+    );
+  }
+  // The cluster's newest copy, the same shape isFresh() uses and for the same
+  // reason — a bump is activity on the cluster, not on one post. No manual
+  // exemption here though: isFresh() lets a landlord's listing stand forever,
+  // but a listing that has been up for a month is not news to anybody, so this
+  // one reads posted_at for scraped and manual alike. Rolling hours rather than
+  // current_date, because "det seneste døgn" is 24 hours, not up to 48.
+  if (options.recentOnly) {
+    where.push(
+      `EXISTS (SELECT 1 FROM posts np
+         WHERE np.listing_group = l.listing_group
+           AND np.posted_at >= now() - make_interval(hours => ${bind(NEW_BADGE_HOURS)}))`,
     );
   }
 
