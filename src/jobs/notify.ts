@@ -54,9 +54,9 @@ interface AgentRow {
   email: string;
   /** The owner's own choice; null means the welcome step was skipped. */
   lang: Lang | null;
-  /** When this account's mail runs out. Never null here: the digest's own
-   *  WHERE demands a date in the future. */
-  mail_paid_until: string;
+  /** When this account's mail runs out. null only while the paywall is off,
+   *  which is the one case the digest does not ask about the date at all. */
+  mail_paid_until: string | null;
   /** Whether a payment method is behind that date. It is what keeps the
    *  last-three-days footer off a subscriber, whose period end is three days
    *  away every single month. */
@@ -302,9 +302,15 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
   const cta = n === 1 ? t(lang, "digestCtaOne") : t(lang, "digestCtaMany", { n });
   // A paying account is never told its mail is ending: its period end is three
   // days away every month, and the line would arrive twelve times a year.
+  // A missing date is not "ending now": with the paywall off there is nothing
+  // to warn about, and new Date(null) is 1970, which would put the line on
+  // every mail with a date nobody recognises.
+  const endsOn =
+    PAYWALL && !agent.paying && agent.mail_paid_until !== null ? agent.mail_paid_until : null;
   const endingSoon =
-    !agent.paying &&
-    new Date(agent.mail_paid_until).getTime() - Date.now() <= ENDING_SOON_DAYS * 86_400_000;
+    endsOn !== null &&
+    new Date(endsOn).getTime() - Date.now() <= ENDING_SOON_DAYS * 86_400_000;
+  const endsOnText = endsOn === null ? "" : shortDate(endsOn.slice(0, 10), lang);
 
   // The mark is the wordmark alone: an inline SVG does not render in Gmail, and
   // a bitmap would be one more absolute asset to keep alive for years of
@@ -379,7 +385,7 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
       ? section(
           "16px 28px 16px",
           `<div style="font-size: 12px; line-height: 1.55; color: ${HEX.warn};">` +
-            `<strong>${escapeHtml(t(lang, "digestEndsOn", { date: shortDate(agent.mail_paid_until.slice(0, 10), lang) }))}</strong> ` +
+            `<strong>${escapeHtml(t(lang, "digestEndsOn", { date: endsOnText }))}</strong> ` +
             `<a href="${escapeHtml(`${PUBLIC_ORIGIN}/konto?opgrader=1`)}" style="color: ${HEX.warn}; font-weight: 600;">${escapeHtml(t(lang, "digestKeep"))}</a></div>`,
           ` border-top: 1px solid ${HEX.warnLine}; background: ${HEX.warnBg};`,
         )
@@ -413,7 +419,7 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
     `\n${textRows}${textMore}\n\n` +
     `${cta}: ${matchUrl}\n\n` +
     (endingSoon
-      ? `${t(lang, "digestEndsOn", { date: shortDate(agent.mail_paid_until.slice(0, 10), lang) })} ` +
+      ? `${t(lang, "digestEndsOn", { date: endsOnText })} ` +
         `${t(lang, "digestKeep")}: ${PUBLIC_ORIGIN}/konto?opgrader=1\n\n`
       : "") +
     `${t(lang, "digestWhy", { name: agent.name })}\n` +
@@ -435,6 +441,22 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
 /** How long the mail runs before it has to be paid for. */
 const TRIAL_DAYS = 14;
 
+/**
+ * The switch that turns the paywall on, and the reason it exists.
+ *
+ * Without it, deploying this code before the payment routes have their keys
+ * would start every account's fourteen days and then, a fortnight later, take
+ * the mail away from everyone with nothing to buy it back with. The worst
+ * outcome this feature has, caused by a deploy order rather than by a bug.
+ *
+ * So the clock does not start, the digest does not gate, and the lapse mail
+ * does not send until MAIL_PAYWALL is set on the worker. Flip it the day
+ * /konto?opgrader=1 can actually take money. It is deliberately its own flag
+ * and not a Stripe key: the worker never calls Stripe, and a container that
+ * happens to carry a key is not the same statement as "we are charging now".
+ */
+const PAYWALL = process.env.MAIL_PAYWALL === "1";
+
 /** The digest's footer says the date in its last three days, once the mail is
  *  close enough that stopping would otherwise look like a broken site. */
 const ENDING_SOON_DAYS = 3;
@@ -453,6 +475,7 @@ const ENDING_SOON_DAYS = 3;
  * a trial that runs while nothing can arrive is a trial spent on our mistake.
  */
 async function startTrials(): Promise<number> {
+  if (!PAYWALL) return 0;
   const rows = await sql<Array<{ id: string }>>`
     UPDATE users u
     SET mail_paid_until = now() + ${`${TRIAL_DAYS} days`}::interval
@@ -476,7 +499,7 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
     FROM agents a
     JOIN users u ON u.id = a.user_id
     WHERE a.active AND u.email_verified AND u.email IS NOT NULL
-      AND u.mail_paid_until > now()
+      AND (${!PAYWALL} OR u.mail_paid_until > now())
     ORDER BY a.created_at`;
 
   let sent = 0;
@@ -553,6 +576,7 @@ async function runDigests(): Promise<{ sent: number; failed: number }> {
  * scan #214 deleted.
  */
 async function runLapseMails(): Promise<{ sent: number; failed: number }> {
+  if (!PAYWALL) return { sent: 0, failed: 0 };
   const rows = await sql<Array<{ id: string; email: string; lang: Lang | null; n: number }>>`
     SELECT u.id, u.email, u.lang,
            (SELECT count(*)::int

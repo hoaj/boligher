@@ -130,7 +130,14 @@ export interface Subscription {
 
 function shape(sub: any): Subscription {
   const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? null;
-  const card = sub.default_payment_method?.card ?? null;
+  // A subscription usually has NO default payment method of its own: Checkout
+  // stores the card on the customer, and Stripe falls back to it when charging.
+  // Reading only the subscription's own field names no card on the account
+  // page for almost everyone — measured, not guessed.
+  const card =
+    sub.default_payment_method?.card ??
+    sub.customer?.invoice_settings?.default_payment_method?.card ??
+    null;
   return {
     id: sub.id,
     status: sub.status,
@@ -141,16 +148,14 @@ function shape(sub: any): Subscription {
   };
 }
 
-export async function getSubscription(id: string): Promise<Subscription> {
-  return shape(await call("GET", `subscriptions/${id}?expand[]=default_payment_method`));
-}
-
 /** The newest subscription on a customer, whatever its state — a cancelled one
  *  still has to be nameable on the account page until its period runs out. */
 export async function latestSubscription(customerId: string): Promise<Subscription | null> {
   const list = await call(
     "GET",
-    `subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1&expand[]=data.default_payment_method`,
+    `subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=1` +
+      `&expand[]=data.default_payment_method` +
+      `&expand[]=data.customer.invoice_settings.default_payment_method`,
   );
   const sub = list.data?.[0];
   return sub ? shape(sub) : null;
@@ -160,7 +165,13 @@ export async function latestSubscription(customerId: string): Promise<Subscripti
  *  and taking it away early would be keeping money for nothing. */
 export async function setCancelAtPeriodEnd(id: string, cancel: boolean): Promise<Subscription> {
   return shape(
-    await call("POST", `subscriptions/${id}`, { cancel_at_period_end: cancel ? "true" : "false" }),
+    await call("POST", `subscriptions/${id}`, {
+      cancel_at_period_end: cancel ? "true" : "false",
+      // Same expands as the read, so one Subscription shape means one thing
+      // wherever it comes from.
+      "expand[0]": "default_payment_method",
+      "expand[1]": "customer.invoice_settings.default_payment_method",
+    }),
   );
 }
 
