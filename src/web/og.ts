@@ -23,6 +23,50 @@ import { t } from "../i18n";
  */
 export const OG_BLOCK = /<!-- og:start -->[\s\S]*?<!-- og:slut -->/;
 
+/**
+ * The lookup behind the card, with a lid on it.
+ *
+ * The card is worth a database read; the page is not worth losing for one.
+ * Before this route read the database at all, a cold or busy Postgres cost
+ * only the page's own XHR — which the shell reports on its own, in words, over
+ * a rendered page. Wired straight in, the first request to a just-started
+ * container answered 502 instead: `[web] GET /opslag/…: Idle timeout reached
+ * after 20s`, the sql client's own 20 s giving up, seen in production on
+ * 2026-08-29 minutes after the deploy.
+ *
+ * So: a lid an order of magnitude over the measured query, and any failure
+ * serves the generic tags. A crawler that hits that window gets the site's own
+ * card and comes back; a reader gets the page, which is the point.
+ *
+ * The lookup is passed in rather than imported: ./query pulls in ../db/pg,
+ * which exits the process when DATABASE_URL is unset, and this file is the one
+ * half of the route a test can reach.
+ */
+export const OG_LOOKUP_MS = 1500;
+
+export async function ogListing<T>(
+  id: string,
+  lookup: (id: string) => Promise<T>,
+  ms: number = OG_LOOKUP_MS,
+): Promise<T | null> {
+  if (!id) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      lookup(id),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]);
+  } catch {
+    // A crawler-only nicety must never be an error the reader sees.
+    return null;
+  } finally {
+    // Or a slow route would hold a timer per request for its whole lid.
+    clearTimeout(timer);
+  }
+}
+
 const str = (value: unknown) => (typeof value === "string" && value ? value : null);
 const num = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
