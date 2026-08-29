@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { amenitiesIn, derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -306,28 +306,4 @@ test("a room stays a room, however the post counts the flat", () => {
   expect(kind("", "Jeg fremlejer mit kollegieværelse på Nørrebro fra 1. oktober.")).toBe("room_offer");
   expect(kind("", "Vi udlejer vores gæsteværelse i lejligheden på Amager.")).toBe("room_offer");
   expect(kind("", "Ledigt enkeltværelse i vores lejlighed på Vesterbro.")).toBe("room_offer");
-});
-
-/**
- * Facilities, pinned on the real posts each case came from. The first is the
- * one a bare pattern got wrong: "opvaskemaskine" contains "vaskemaskine", so
- * every dishwasher was also handing out a washing machine.
- */
-test("a facility is read only where the post names it", () => {
-  expect(amenitiesIn("Køkken med opvaskemaskine, spisebord og sofa.")).toEqual(["dishwasher"]);
-  expect(amenitiesIn("Lejligheden har: * Vaskemaskine * Opvaskemaskine")).toEqual(["washing_machine", "dishwasher"]);
-  expect(amenitiesIn("Stor altan med aftensol.")).toEqual(["balcony"]);
-  expect(amenitiesIn("a large bathroom with a washing machine and a kitchen with a dishwasher")).toEqual([
-    "washing_machine",
-    "dishwasher",
-  ]);
-  // Nothing named, nothing claimed — the whole requirement.
-  expect(amenitiesIn("Værelset er 12 kvm og koster 7.000 kr. inkl. el og internet.")).toEqual([]);
-  // The corpus's one real denial.
-  expect(amenitiesIn("Fælles toilet og bad - Køkken uden opvaskemaskine")).toEqual([]);
-  expect(amenitiesIn("Der er desværre ingen altan.")).toEqual([]);
-  // A negation belonging to an earlier clause must not eat the promise.
-  expect(amenitiesIn("Vi har ikke husdyr, men der er altan.")).toEqual(["balcony"]);
-  // A denial in one place does not erase a promise made in another.
-  expect(amenitiesIn("Køkken uden opvaskemaskine. Der er dog opvaskemaskine i fælleshuset.")).toEqual(["dishwasher"]);
 });

@@ -2,6 +2,7 @@ import { generateObject } from "ai";
 import { derive, repairContact, repairNeighborhood, repairRecordType, repairRestrictions } from "./derive";
 import { MODEL_ID, model } from "./llm";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
+import { judgeAmenities } from "./amenities";
 import { describe, mapLimit, providerNeverAnswered, withRetry } from "./runner";
 import { listingSchema } from "./schema";
 import { pendingExtractions, saveExtractionFailure, saveListing, textHash } from "./store";
@@ -60,6 +61,13 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
         repairContact(repairRestrictions(repairNeighborhood(object), candidate.text)),
         candidate.text,
       );
+      // A second, UNCONSTRAINED call — never a field on listingSchema, which
+      // was probed and stalls (see the note on ExtractedListing). It runs after
+      // the extraction rather than beside it so a post the model could not read
+      // at all costs nothing extra, and it is skipped entirely for the ~40% of
+      // posts that name no facility. It never throws: an absent chip is the
+      // same thing the page shows for a post that mentions nothing.
+      listing.amenities = await judgeAmenities(candidate.text);
       // The listing's own date, not the bump's: the asap verdict compares
       // available_from against the day the listing was actually written.
       const derived = derive(listing, candidate.text, candidate.listed_at ?? candidate.posted_at);

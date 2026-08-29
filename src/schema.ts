@@ -248,7 +248,21 @@ export const listingSchema = z.object({
   warnings: z.array(z.enum(WARNINGS)).describe("Model-observable doubt only."),
 });
 
-export type ExtractedListing = z.infer<typeof listingSchema>;
+/**
+ * `amenities` is stored beside the model's answer but is deliberately NOT part
+ * of `listingSchema`, so it never reaches the structured call.
+ *
+ * Probed on the real pair the day it shipped: SYSTEM_PROMPT + buildUserPrompt +
+ * listingSchema answered 3 of 4 posts in 10-15 s, while the same schema with one
+ * `amenities` enum array added answered 1 of 4 and timed out on the other three.
+ * That is the constrained-decoding stall CLAUDE.md documents, reproduced. The
+ * field is filled by its own unconstrained call instead — see judgeAmenities()
+ * in src/amenities.ts — which is why the type is written by hand here rather
+ * than inferred.
+ */
+export type ExtractedListing = z.infer<typeof listingSchema> & {
+  amenities?: Array<"balcony" | "washing_machine" | "dishwasher">;
+};
 
 /**
  * Bump when the schema, the prompt, or the extraction model changes materially,
