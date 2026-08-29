@@ -15,24 +15,28 @@
     .note b { color: #1c1e1c; font-weight: 600; }
     .lbl { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #1c1e1c; }
     .lbl span { font-weight: 400; color: #666b64; }
-    .frame { padding: 16px 20px 18px; border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; }
+    .frame { padding: 14px 18px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; }
     .frame.on { border-color: #2e6b4f; }
+    .stack { display: grid; gap: 16px; }
 
     /* Verbatim from public/index.html: .filterbar, .fb-search, .fb-circle,
-       .fb-badge, .listhead, .summary, .sort-group. */
-    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 0; margin: 0 0 12px; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; }
+       .fb-badge, .listhead, .summary, .sort-group. Every bar below is drawn at
+       a REAL viewport's inner width — 1148px here, 805px where it says 861 —
+       because narrower than that the count ellipsises, and a drawing that
+       truncates the line argues against the thing it proposes. */
+    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 0; margin: 0; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; }
     .fbs { flex: 1 1 0; min-width: 110px; max-width: 320px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #70746e; font-size: 16px; }
     .fbs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fbc { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
     .fbc.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
     .fbb { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #f5f5f2; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
-    .lh { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+    .lh { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; }
     .sum { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 13px; color: #666b64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sum b { color: #1c1e1c; font-weight: 600; font-variant-numeric: tabular-nums; }
     /* The proposal, and its whole diff: the count is a bar item held to its own
        width, so the order keeps the right end, and it takes a little more air
-       than the 8px the three round controls are spaced by. A hairline was drawn
-       here first and cut: --line over the count's own 20px is invisible on --bg,
+       than the 8px the round controls are spaced by. A hairline was drawn here
+       first and cut: --line over the count's own 20px is invisible on --bg,
        where the bar's full-width bottom border in the same colour is not. */
     .bar .sum { flex: 0 1 auto; margin-left: 6px; }
     .sortg { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto; color: #666b64; font-size: 13px; }
@@ -40,27 +44,40 @@
     .sortg .car { display: inline-block; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #666b64; }
     .sortg .dir { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; }
 
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 12px; }
     .card { overflow: hidden; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
-    .card .th { height: 54px; background: linear-gradient(135deg, #d8e2d8 0%, #eaf0eb 55%, #f0ede4 100%); border-bottom: 1px solid #e4e6e2; }
-    .card .cb { padding: 10px 13px 12px; }
-    .card .ct { margin: 0 0 6px; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card .th { height: 36px; background: linear-gradient(135deg, #d8e2d8 0%, #eaf0eb 55%, #f0ede4 100%); border-bottom: 1px solid #e4e6e2; }
+    .card .cb { padding: 9px 13px 11px; }
+    .card .ct { margin: 0 0 5px; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .card .kr { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
-    /* The row plus its air, drawn rather than claimed. */
-    .gain { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 12px; color: #2e6b4f; }
+    /* Measured rather than claimed: the count's own 20px line and .listhead's
+       12px of air below it. */
+    .gain { display: flex; align-items: center; gap: 8px; margin: 11px 0 0; font-size: 12px; color: #2e6b4f; }
     .gain i { display: inline-block; width: 26px; height: 0; border-top: 2px dashed #2e6b4f; font-style: normal; }
+    .rule { margin: 11px 0 0; font-size: 13px; line-height: 1.5; color: #666b64; }
+    .rule b { color: #1c1e1c; font-weight: 600; }
+
+    /* The phone, at 390. Header and the sticky row are painted as the two bands
+       that stay put; the card slides under the second one. */
+    .ph { width: 292px; border: 1px solid #e4e6e2; border-radius: 14px; overflow: hidden; background: #f5f5f2; }
+    .ph-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: #ffffff; border-bottom: 1px solid #e4e6e2; font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
+    .ph-head i { font-style: normal; color: #666b64; }
+    .ph-stick { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; font-size: 12px; color: #666b64; }
+    .ph-stick b { color: #1c1e1c; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ph-body { padding: 10px 12px 0; }
+    .ph-cut { height: 26px; background: linear-gradient(#ffffff, rgba(255,255,255,0)); margin-top: -18px; position: relative; }
   </style>
 </helmet>
-<div style="width:1240px;height:1120px;overflow:hidden;background:#f5f5f2;padding:26px 28px">
+<div style="width:1240px;height:1420px;overflow:hidden;background:#f5f5f2;padding:24px 28px">
 
   <p class="cap">Forside &#183; t&#230;llingen i v&#230;rkt&#248;jslinjen</p>
-  <p class="note" style="max-width:900px;margin-bottom:20px">Over 861px st&#229;r t&#230;llingen alene p&#229; en r&#230;kke, mens linjen ovenover er halvtom: s&#248;gefeltet, de tre knapper og sorteringen bruger under det halve. Den flytter op i linjen, med lidt mere luft foran end knapperne har mellem sig &#8212; <b>til venstre det, der handler p&#229; s&#248;gningen; til h&#248;jre det, der kom ud af den.</b> Telefonen er ur&#248;rt: der sidder linjen fast i bunden og har ingen plads.</p>
+  <p class="note" style="max-width:980px;margin-bottom:16px">Over 861px st&#229;r t&#230;llingen alene p&#229; en r&#230;kke, mens linjen ovenover bruger under det halve af sin bredde. Den flytter op i linjen, med lidt mere luft foran end knapperne har mellem sig &#8212; <b>til venstre det, der handler p&#229; s&#248;gningen; til h&#248;jre det, der kom ud af den.</b> Under 861px, hvor linjen sidder fast i bunden og ikke har plads, bliver r&#230;kken hvor den er og bliver <b>sticky under headeren</b>: en r&#230;kke, der siger hvad der er p&#229; sk&#230;rmen, skal v&#230;re p&#229; sk&#230;rmen hele vejen ned.</p>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+  <div class="stack">
 
     <div class="frame">
-      <p class="lbl">I dag <span>&#8212; to r&#230;kker</span></p>
+      <p class="lbl">I dag <span>&#8212; to r&#230;kker over kortene</span></p>
       <div class="bar">
         <span class="fbs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>fx N&#248;rrebro, 2200, v&#230;relse</span></span>
         <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span class="fbb">3</span></span>
@@ -73,7 +90,7 @@
         <div class="card"><div class="th"></div><div class="cb"><p class="ct">Lyst v&#230;relse p&#229; N&#248;rrebro</p><p class="kr">5.800 kr.</p></div></div>
         <div class="card"><div class="th"></div><div class="cb"><p class="ct">3-v&#230;relses p&#229; Amager</p><p class="kr">11.000 kr.</p></div></div>
         <div class="card"><div class="th"></div><div class="cb"><p class="ct">V&#230;relse p&#229; Frederiksberg</p><p class="kr">4.950 kr.</p></div></div>
-        <div class="card"><div class="th"></div><div class="cb"><p class="ct">M&#248;bleret 2-v&#230;relses</p><p class="kr">9.400 kr.</p></div></div>
+        <div class="card"><div class="th"></div><div class="cb"><p class="ct">M&#248;bleret 2-v&#230;relses i Sydhavnen</p><p class="kr">9.400 kr.</p></div></div>
       </div>
     </div>
 
@@ -91,39 +108,73 @@
         <div class="card"><div class="th"></div><div class="cb"><p class="ct">Lyst v&#230;relse p&#229; N&#248;rrebro</p><p class="kr">5.800 kr.</p></div></div>
         <div class="card"><div class="th"></div><div class="cb"><p class="ct">3-v&#230;relses p&#229; Amager</p><p class="kr">11.000 kr.</p></div></div>
         <div class="card"><div class="th"></div><div class="cb"><p class="ct">V&#230;relse p&#229; Frederiksberg</p><p class="kr">4.950 kr.</p></div></div>
-        <div class="card"><div class="th"></div><div class="cb"><p class="ct">M&#248;bleret 2-v&#230;relses</p><p class="kr">9.400 kr.</p></div></div>
+        <div class="card"><div class="th"></div><div class="cb"><p class="ct">M&#248;bleret 2-v&#230;relses i Sydhavnen</p><p class="kr">9.400 kr.</p></div></div>
       </div>
-      <p class="gain"><i></i>Kortene begynder 32px h&#248;jere &#8212; r&#230;kken og dens 12px luft</p>
+      <p class="gain"><i></i>Kortene begynder 32px h&#248;jere &#8212; t&#230;llingens egen linje og r&#230;kkens 12px luft</p>
     </div>
 
-  </div>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
-
     <div class="frame">
-      <p class="lbl">Smalleste desktop <span>&#8212; 861px, hvor r&#230;kken begynder</span></p>
+      <p class="lbl">Linjen er ogs&#229; kvitteringen <span>&#8212; samme node, samme plads</span></p>
       <div class="bar">
         <span class="fbs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>fx N&#248;rrebro, 2200, v&#230;relse</span></span>
         <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span class="fbb">3</span></span>
-        <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg><span class="fbb">2</span></span>
-        <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
-        <p class="sum">viser de f&#248;rste <b>500</b> lejem&#229;l fra de sidste 7 dage</p>
-        <span class="sortg"><span class="fld">Husleje<span class="car"></span></span><span class="dir"><svg viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:14px"><path d="M3.75 12.25V1.75"/><path d="M1.25 4.25 3.75 1.75l2.5 2.5"/><path d="M8.75 2.75h1.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h5.5"/></svg></span></span>
+        <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg><span class="fbb">3</span></span>
+        <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span>
+        <p class="sum">S&#248;gningen er gemt. Du f&#229;r mail, s&#229; snart nye lejem&#229;l matcher.</p>
+        <span class="sortg"><span class="fld">Dato<span class="car"></span></span><span class="dir"><svg viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:14px"><path d="M3.75 1.75v10.5"/><path d="M1.25 9.75 3.75 12.25l2.5-2.5"/><path d="M8.75 2.75h5.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h1.5"/></svg></span></span>
       </div>
-      <p class="note">S&#248;gefeltet er linjens eneste elastiske felt og giver plads f&#248;rst; t&#230;llingen holder sin egen bredde. Den l&#230;ngste af de fem s&#230;tninger st&#229;r ubeskaaret her, s&#229; ellipsen i <b>.summary</b> bliver liggende som v&#230;rn og ikke som noget nogen ser.</p>
+      <p class="rule"><b>#summary</b> er ikke kun t&#230;llingen: klokkens kvittering, en fejlet sletning og et fejlet &#8220;Hent flere&#8221; skriver alle her. &#201;n node med <b>aria-live="polite"</b>, s&#229; en besked bliver l&#230;st op &#233;n gang og st&#229;r der, hvor l&#230;seren allerede kigger &#8212; derfor ingen toast, og derfor skal r&#230;kken v&#230;re p&#229; sk&#230;rmen p&#229; alle bredder.</p>
     </div>
 
-    <div class="frame">
-      <p class="lbl">Prisudvikling <span>&#8212; t&#230;llingen bliver nede</span></p>
-      <div class="bar">
-        <span class="fbs" style="max-width:240px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>fx N&#248;rrebro, 2200</span></span>
-        <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span class="fbb">3</span></span>
-        <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg><span class="fbb">2</span></span>
-        <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+    <div style="display:grid;grid-template-columns:1fr 316px;gap:16px;align-items:start">
+
+      <div class="stack">
+
+      <div class="frame">
+        <p class="lbl">Smalleste desktop <span>&#8212; 861px, hvor tieren begynder</span></p>
+        <div style="width:805px">
+          <div class="bar">
+            <span class="fbs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>fx N&#248;rrebro, 2200, v&#230;relse</span></span>
+            <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span class="fbb">3</span></span>
+            <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg><span class="fbb">2</span></span>
+            <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+            <p class="sum">S&#248;gningen er gemt. Du f&#229;r mail, s&#229; snart nye lejem&#229;l matcher.</p>
+            <span class="sortg"><span class="fld">Husleje<span class="car"></span></span><span class="dir"><svg viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:14px"><path d="M3.75 12.25V1.75"/><path d="M1.25 4.25 3.75 1.75l2.5 2.5"/><path d="M8.75 2.75h1.5"/><path d="M8.75 7h3.5"/><path d="M8.75 11.25h5.5"/></svg></span></span>
+          </div>
+        </div>
+        <p class="rule">805px indhold i en 861px browser, og den l&#230;ngste linje r&#230;kken kan komme til at holde. S&#248;gefeltet er det eneste elastiske felt og giver plads f&#248;rst &#8212; det g&#229;r fra 320 til 190px, kvitteringen f&#229;r sine 371 og sorteringen holder h&#248;jre kant. M&#229;lt, ikke gættet. Ellipsen i <b>.summary</b> bliver liggende som v&#230;rn, ikke som noget nogen ser.</p>
       </div>
-      <div class="lh" style="margin-bottom:14px"><p class="sum" style="white-space:normal;overflow:visible"><b>Bygger p&#229;</b> 48 lejem&#229;l med pris i perioden. Kurven ser l&#230;ngere tilbage end listen. Den t&#230;ller ogs&#229; lejem&#229;l, der er udl&#248;bet eller faldet ud af de sidste 7 dage.</p></div>
-      <p class="note">Her er t&#230;llingen to s&#230;tninger og ikke en frase, s&#229; den bliver p&#229; sin egen r&#230;kke og m&#229; bryde. Sorteringen er allerede skjult p&#229; denne visning: <b>filterParams()</b> sletter <b>sort</b>, f&#248;r den sp&#248;rger <b>/api/prices</b>.</p>
+
+      <div class="frame">
+        <p class="lbl">Prisudvikling <span>&#8212; t&#230;llingen bliver nede, ogs&#229; p&#229; desktop</span></p>
+        <div class="bar">
+          <span class="fbs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>fx N&#248;rrebro, 2200, v&#230;relse</span></span>
+          <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:18px;height:18px"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span class="fbb">3</span></span>
+          <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg><span class="fbb">2</span></span>
+          <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+        </div>
+        <div class="lh"><p class="sum" style="white-space:normal;overflow:visible"><b>Baseret p&#229; dine aktuelle filtre:</b> 25 lejem&#229;l med pris i perioden. Udl&#248;bne lejem&#229;l t&#230;ller med.</p></div>
+        <p class="rule">T&#230;llingen er to s&#230;tninger og ikke en frase, s&#229; den bliver p&#229; sin egen r&#230;kke og m&#229; bryde &#8212; <b>setView()</b> kalder <b>seatRow()</b> netop derfor. Sorteringen er allerede skjult her: <b>filterParams()</b> sletter <b>sort</b>, f&#248;r den sp&#248;rger <b>/api/prices</b>.</p>
+      </div>
+
+      </div>
+
+      <div class="frame">
+        <p class="lbl">Telefon <span>&#8212; 390px</span></p>
+        <div class="ph">
+          <div class="ph-head"><span><i>bo</i>lig<i>her</i></span><span style="color:#666b64">&#9776;</span></div>
+          <div class="ph-stick"><span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>154 lejem&#229;l</b> fra de sidste 7 dage</span><span style="flex:none;color:#666b64">Dato &#9662;</span></div>
+          <div class="ph-body">
+            <div class="card"><div class="th" style="height:30px"></div><div class="cb"><p class="ct">V&#230;relse p&#229; 20 kvm</p><p class="kr">7.900 kr.</p></div></div>
+            <div class="card" style="margin-top:12px"><div class="th" style="height:30px"></div><div class="cb"><p class="ct">V&#230;relse p&#229; 12 kvm</p><p class="kr">4.200 kr.</p></div></div>
+          </div>
+          <div class="ph-cut"></div>
+        </div>
+        <p class="rule">Linjen sidder fast i bunden her, s&#229; r&#230;kken bliver hvor den er og bliver sticky under headeren. <b>--bg</b> og en hairline af samme grund som linjen har dem: kortene skal synligt g&#229; <b>under</b> r&#230;kken. z-index 16 &#8212; under headeren (20) og under sheetets scrim (24).</p>
+      </div>
+
     </div>
+
 
   </div>
 

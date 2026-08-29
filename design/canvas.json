@@ -55,6 +55,10 @@
     {
       "id": "page-priser",
       "name": "Prisudvikling"
+    },
+    {
+      "id": "page-klokke",
+      "name": "Gem søgning · klokken"
     }
   ],
   "artboards": [
@@ -494,7 +498,7 @@
       "x": 2720,
       "y": 0,
       "w": 1240,
-      "h": 1120
+      "h": 1420
     },
     {
       "file": "Indsaet-flow.dc.html",
@@ -852,6 +856,69 @@
       "y": 0,
       "w": 1240,
       "h": 1952
+    },
+    {
+      "file": "Klokke-idag.dc.html",
+      "title": "Klokken · I dag: to ikoner om det samme",
+      "page": "page-klokke",
+      "x": 0,
+      "y": 0,
+      "w": 1160,
+      "h": 800
+    },
+    {
+      "file": "Klokke-bar.dc.html",
+      "title": "Klokken · Én knap, fire tilstande",
+      "page": "page-klokke",
+      "x": 1280,
+      "y": 0,
+      "w": 1160,
+      "h": 900
+    },
+    {
+      "file": "Klokke-gem.dc.html",
+      "title": "Klokken · Gem søgningen",
+      "page": "page-klokke",
+      "x": 0,
+      "y": 1040,
+      "w": 640,
+      "h": 724
+    },
+    {
+      "file": "Klokke-gemt.dc.html",
+      "title": "Klokken · Én gemt søgning",
+      "page": "page-klokke",
+      "x": 760,
+      "y": 1040,
+      "w": 640,
+      "h": 724
+    },
+    {
+      "file": "Klokke-liste.dc.html",
+      "title": "Klokken · Listen, et niveau under",
+      "page": "page-klokke",
+      "x": 1520,
+      "y": 1040,
+      "w": 640,
+      "h": 724
+    },
+    {
+      "file": "Klokke-mobil.dc.html",
+      "title": "Klokken · Telefon",
+      "page": "page-klokke",
+      "x": 2280,
+      "y": 1040,
+      "w": 940,
+      "h": 924
+    },
+    {
+      "file": "Klokke-flow.dc.html",
+      "title": "Klokken · Én modal, tre visninger",
+      "page": "page-klokke",
+      "x": 0,
+      "y": 2104,
+      "w": 1160,
+      "h": 760
     }
   ],
   "annotations": [
@@ -1158,10 +1225,26 @@
       "y": 3180,
       "w": 340,
       "text": "KLOKKEN I VÆRKTØJSLINJEN (tegnet og bygget 2026-08-29)\nEn fjerde kontrol i .filterbar, efter bogmærket. Bogmærket åbner listen over gemte søgninger; klokken svarer på ét spørgsmål — får jeg mail om det, der står på skærmen — og gemmer søgningen først, hvis den ikke allerede er gemt.\n\n\"Gemt, mail fra\" og \"ikke gemt endnu\" ser ens ud med vilje: begge betyder ingen mail om det her, og ét tryk retter begge.\n\nIngen ny beslutning om intet-filtreret og logget-ud: klokken genbruger dem, modalens Gem-knap allerede traf — Filtre-menuen åbnes, og login er en omvej med opretagent=1, ikke et afslag."
+    },
+    {
+      "id": "klokke-nyt",
+      "page": "page-klokke",
+      "x": 0,
+      "y": -300,
+      "w": 1160,
+      "text": "OPGAVEN\nFolk kan ikke se forskel på tre ting: hvad er mine aktuelle filtre, ser jeg på en gemt søgning, og får jeg mail om den. Fire kontroller i bjælken, og to af dem handler om gemte søgninger.\n\nFORSLAGET\nBogmærket forsvinder. Klokken er den ene knap om gemte søgninger, og den åbner en modal i stedet for at handle i stilhed: her er søgningen, her er navnet, her er mailen — gem. At gemme en søgning ER at slå mailen til, og det står som et flueben man kan tage af, ikke som en skjult sideeffekt."
+    },
+    {
+      "id": "klokke-beslutninger",
+      "page": "page-klokke",
+      "x": 1280,
+      "y": -300,
+      "w": 1160,
+      "text": "FIRE BESLUTNINGER\n1. Klokken har intet tal. Antallet af gemte søgninger er ikke en tilstand ved den søgning, man står i — det tal står inde i modalen, hvor listen er.\n2. \"Gemt, mail fra\" får sit eget udseende (grøn kant, ingen fyld). I dag ser den ud præcis som \"ikke gemt\", og de to er ikke det samme.\n3. En anvendt gemt søgning står forrest i pillerækken med sit navn og sin klokke. Det er svaret på \"ser jeg på en gemt søgning\".\n4. Rækkens ⋯-menu forsvinder. Omdøb, ret filtrene og slet flytter ind i søgningens egen visning, som pilen åbner."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-forside"
+    "page": "page-klokke"
   }
 }
