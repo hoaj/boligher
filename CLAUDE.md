@@ -323,6 +323,35 @@ own structured data, clustering re-keys their post into a Facebook cluster and
 orphans its `user_listings` row, or rederive clobbers their explicit boligtype
 with text regexes.
 
+**`#summary` is the page's status line, not just a count — and it is on screen
+at every width.** It carries "312 lejemål fra de sidste 7 dage" most of the
+time, and it is also where `pressBell()` prints "Søgningen er gemt…", where a
+failed delete and a failed "Hent flere" print, and where any future receipt for
+something the reader just did belongs. There is no toast on this page and none
+is wanted: `#summary` is one node with `aria-live="polite"`, so a message
+written there is announced once and read in the place the reader is already
+looking. Three things hold that together and each was a real decision.
+
+- **`seatRow()` owns where it sits, and it is never cloned.** Above 861px the
+  node is MOVED into `#filterBar` beside the order, and `.listhead` — whose
+  whole content those two are — is hidden, because an empty flex row still
+  spends its 12px. Below 861px the bar is fixed to the phone's bottom edge and
+  has no room, so both sit in `.listhead`, which is `position: sticky` under
+  the header there (2026-08-29, on request): a row that says what is on screen
+  has to be on screen the whole way down the list, which is the same argument
+  the bar makes above 861px. A second `#summary` would be a second live region
+  announcing the same sentence twice.
+- **Prisudvikling is the one desktop case that keeps the row.** Its count is
+  two sentences rather than a phrase, and `body.view-priser .summary` lets it
+  wrap; a bar item that may take three lines is not a bar. That is the only
+  reason `setView()` calls `seatRow()`.
+- **In the bar it is `flex: 0 1 auto`, never `1 1 auto`.** The søgefelt is the
+  row's elastic item; a growing count would eat the slack `.sort-group`'s own
+  `margin-left: auto` needs to hold the right end. Measured at 861px, the
+  narrowest desktop: the 60-character bell receipt renders unclipped, the field
+  giving way from 320px to 190px, and the ellipsis in `.summary` stays a guard
+  rather than something anyone sees.
+
 **The filter surface is pills and sheets, and the panel is a hidden host.**
 `<aside id="filters">` is `display: none` at every width now: it is where the
 eleven `<fieldset data-group="…">` live, and `openSheet(key)` **moves** the one
