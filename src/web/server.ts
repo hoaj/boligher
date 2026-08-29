@@ -2,7 +2,7 @@ import { describe, sha256Hex, tooManyAttempts } from "../runner";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor } from "../admin";
+import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
 import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS } from "../config";
 import {
   PASSWORD_BUSY,
@@ -862,6 +862,17 @@ async function handle(request: Request): Promise<Response> {
         request,
         noStore,
       );
+    }
+    if (url.pathname === "/api/admin/brugere") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
+      }
+      // 30 days rather than the usual 7: the daily series is the only windowed
+      // thing here, and a week of signups on a site this size is often nothing
+      // at all to draw.
+      const { from, to } = parsePeriod(url, 30);
+      const overview = await userOverview(from, to);
+      return json({ ...overview, period: { from, to } }, request, noStore);
     }
     if (url.pathname === "/api/admin/moderation") {
       if (request.method !== "GET" && request.method !== "HEAD") {
@@ -1905,7 +1916,7 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/forbrug") {
     return Response.redirect(`${origin}/admin/forbrug${url.search}`, 308);
   }
-  for (const page of ["forbrug", "indhentning", "grupper", "moderation"]) {
+  for (const page of ["forbrug", "brugere", "indhentning", "grupper", "moderation"]) {
     if (url.pathname === `/admin/${page}`) {
       const shell = await serveStatic(`/admin/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;

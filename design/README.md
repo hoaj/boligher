@@ -95,12 +95,35 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
 | `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
+| `Brugere-idag.dc.html` | The admin shell as it ships: four tabs, none of which counts accounts, and the classes the new page reuses unchanged |
+| `Brugere-oversigt.dc.html` | The proposal at the real scale — six accounts — where the table IS the overview and the chart is nearly empty on purpose |
+| `Brugere-vokset.dc.html` | The same page at 340 accounts: what growth adds (search, paging, the login breakdown) and what deliberately stays put |
 | `Mails-oversigt.dc.html` | Every mail boligher sends: trigger, recipient, subject, and which of them had a design |
 | `Mails-idag.dc.html` | The five plain ones as they go out today — one bare `<div>`, a client-blue link, no mark, no width |
 | `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
 | `Mails-konto.dc.html` | Bekræft konto, nulstil adgangskode, bekræft mailadresse — one shape, three ledes |
 | `Mails-besked.dc.html` | The new-message mail with its serif quote, and the internal moderation alert |
 | `canvas.json` | Pages, board layout and the canvas notes |
+
+**Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
+against the real number, which was SIX accounts. That is the whole design
+decision and the reason to read the boards before changing it: at six, the
+table is the overview — you take it in at a glance — and a chart over six dots
+claims a trend that does not exist. The chart is drawn nearly empty on purpose,
+as a promise that the page holds when there are more, and `Brugere-vokset` is
+that promise drawn out at 340.
+
+Four figures, and only the fourth is interesting: accounts, verified mail,
+active in 7 days, and HAS DONE SOMETHING — saved a search, posted a listing or
+sent a message. An account that only signed up has not used the site yet; it
+was 1 of 6. The four are all-time while the period bar bounds the daily series
+alone, because "how many users are there" is not a period question.
+
+Three things wait for growth and are named on the boards so they are not built
+early: a search field, paging on the table, and a login-method panel (at six
+accounts you read that off the Login column). The page counts and shows; it
+never changes an account. Deletion stays a manual act on the user's own
+request, which is what the privacy policy promises.
 
 What the Opret · indsæt design fixed (drawn and BUILT 2026-08-29): the chat
 came out and the landlord's own ad text goes in. One field above the form that
