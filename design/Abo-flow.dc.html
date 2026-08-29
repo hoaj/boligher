@@ -65,7 +65,7 @@
     </div>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
       <p class="note"><span class="strong">&#201;t felt, fordi det er &#233;t sp&#248;rgsm&#229;l.</span> Har kontoen mail til og med i dag? Pr&#248;veperiode og abonnement er samme sp&#248;rgsm&#229;l stillet af to grunde, s&#229; de er samme kolonne. Digesten f&#229;r &#233;n ny betingelse og ikke mere: <span class="mono">u.mail_paid_until &gt; now()</span>.</p>
-      <p class="note">Ingen <span class="mono">is_trialing</span>, ingen <span class="mono">plan</span>, ingen status-enum der kan komme ud af trit med det, Stripe mener. To ekstra kolonner d&#230;kker resten: <span class="mono">stripe_customer_id</span> (kundeportalen skal kunne finde kunden igen) og <span class="mono">mail_lapse_mailed_at</span> (udl&#248;bsmailen sendes &#233;n gang, ikke seksten gange i d&#248;gnet).</p>
+      <p class="note">Ingen <span class="mono">is_trialing</span>, ingen <span class="mono">plan</span>, ingen status-enum der kan komme ud af trit med det, udbyderen mener. Tre ekstra kolonner d&#230;kker resten: <span class="mono">stripe_customer_id</span> og <span class="mono">vipps_agreement_id</span> (hvem har aftalen, og hvor siges der op) samt <span class="mono">mail_lapse_mailed_at</span> (udl&#248;bsmailen sendes &#233;n gang, ikke seksten gange i d&#248;gnet).</p>
       <p class="note"><span class="mono">agents.active</span> betyder u&#230;ndret <span class="strong">brugerens egen klokke</span> &#8212; ikke om kontoen kan maile. De to akser blandes aldrig: en pause m&#229; ikke slukke klokker, for s&#229; ville en betaling ikke t&#230;nde dem igen.</p>
     </div>
   </div>
@@ -99,21 +99,22 @@
   </div>
 
   <div class="sec">
-    <h2>Betalingsveje &#8212; og den ene beslutning, der skal træffes</h2>
+    <h2>To udbydere, én pris, ét felt</h2>
     <div style="display: flex; gap: 12px;">
       <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
-        <p style="font-size: 14px; font-weight: 600;">Kort og Apple&#160;Pay &#8594; rigtigt abonnement</p>
-        <p class="note">Stripe Checkout i <span class="mono">mode: subscription</span>. Apple Pay og Google Pay er kort-wallets og dukker op af sig selv i Checkout p&#229; de enheder, der har dem &#8212; ingen ekstra integration, ingen ekstra knap at tegne. Fornyer sig selv, til den siges op.</p>
+        <p style="font-size: 14px; font-weight: 600;">Kort, Apple&#160;Pay og Google&#160;Pay &#8594; Stripe</p>
+        <p class="note">Stripe Checkout i <span class="mono">mode: subscription</span>. De to wallets er kort og dukker op af sig selv i Checkout p&#229; de enheder, der har dem, s&#229; der er hverken en integration eller en knap mere at tegne. Fornyer sig selv, til den siges op.</p>
       </div>
-      <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
-        <p style="font-size: 14px; font-weight: 600; color: #7a5c12;">MobilePay &#8594; k&#248;ber en periode</p>
-        <p class="note"><span class="strong">Stripes MobilePay kan ikke tr&#230;kke gentagne betalinger.</span> Metoden er engangs, og dokumentationen svarer &#8222;Recurring payments: No&#8220;. Derfor k&#248;ber MobilePay <span class="strong">1, 3 eller 12 m&#229;neder p&#229; &#233;n gang</span> i <span class="mono">mode: payment</span>, og webhooken skubber det samme felt frem.</p>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">MobilePay &#8594; Vipps&#160;MobilePay</p>
+        <p class="note">En aftale gennem <span class="mono">Recurring API</span>, direkte eller gennem Quickpay. Kunden godkender aftalen i MobilePay-appen &#233;n gang, og derefter tr&#230;kkes de 50 kr. hver m&#229;ned p&#229; samme m&#229;de som et kort. <span class="strong">Stripes egen MobilePay kan ikke det her</span> og er derfor ikke i spil: den er engangs, og dokumentationen svarer &#8222;Recurring payments: No&#8220;.</p>
       </div>
     </div>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
-      <p class="note"><span class="strong">Beslutningen:</span> &#233;n udbyder og en h&#229;ndfornyelse for MobilePay-folk (det, der er tegnet her), eller <span class="strong">to udbydere</span> &#8212; Stripe til kort og Vipps&#160;MobilePays egen <span class="mono">Recurring API</span>, direkte eller gennem Quickpay, til en rigtig MobilePay-aftale. Nummer to giver &#230;gte MobilePay-abonnement og koster en integration mere, et webhook-s&#230;t mere og en aftale mere at v&#230;re i.</p>
-      <p class="note">Forslaget er nummer &#233;t, indtil tallene siger andet: bygget p&#229; &#233;n gang, &#233;n kvittering, &#233;n kundeportal, og MobilePay virker fra dag &#233;t. Opgraderingsvejen st&#229;r &#229;ben, fordi begge veje ender i samme felt &#8212; <span class="mono">mail_paid_until</span> ved ikke, hvem der har taget imod pengene.</p>
-      <p class="note"><span class="strong">Hvad det koster os:</span> 50 kr. inkl. moms er 40 kr. til os. Stripes kortgebyr ligger p&#229; omkring 2,50 kr. af den betaling. MobilePay oveni: et transaktionsgebyr <span class="strong">plus 35 kr. om m&#229;neden fast</span> for danske virksomheder, uanset om nogen bruger det &#8212; s&#229; MobilePay tjener sig selv hjem ved omtrent &#233;n ekstra abonnent om m&#229;neden.</p>
+      <p class="note"><span class="strong">To udbydere &#230;ndrer ingenting i modellen.</span> Begge skriver <span class="mono">mail_paid_until</span>, og feltet ved ikke, hvem der tog imod pengene. Det, der skal vides, ligger i to nullable id-kolonner: <span class="mono">stripe_customer_id</span> og <span class="mono">vipps_agreement_id</span>. Hvilken der er sat, er svaret p&#229; &#8222;hvor siges der op&#8220; &#8212; ingen udbyder-enum, som kan komme ud af trit med virkeligheden.</p>
+      <p class="note"><span class="strong">Prisen er den samme p&#229; begge veje, og det er en beslutning.</span> Et gebyr, der er forskelligt, ville v&#230;re en grund til at foretr&#230;kke den ene knap, og den slags h&#248;rer ikke hjemme p&#229; en side med &#233;t produkt. 50 kr. inkl. moms er 40 kr. til os; Stripes kortgebyr er omkring 2,50 kr. af den betaling. MobilePays faste m&#229;nedsgebyr for danske virksomheder (35 kr.) f&#248;lger MobilePay og ikke udbyderen, s&#229; det skal med i regnestykket uanset hvilken vej der v&#230;lges. Vipps&#8217; egen transaktionspris skal tjekkes hos dem, f&#248;r tallet her kan skrives f&#230;rdigt.</p>
+      <p class="note"><span class="strong">Stripe f&#248;rst, MobilePay bagefter.</span> Kortvejen kan bygges og v&#230;re live, mens aftalen med Vipps&#160;MobilePay er under godkendelse. Opgraderingssiden f&#229;r bare sin anden knap den dag, aftalen er p&#229; plads, og alt andet i modellen st&#229;r allerede.</p>
+    </div>
     </div>
   </div>
 
@@ -128,7 +129,7 @@
   <div class="sec">
     <h2>Hvad det rører ved, når det skal bygges</h2>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
-      <p class="note"><span class="mono">src/db/pg.ts</span> tre kolonner &#183; <span class="mono">src/jobs/notify.ts</span> &#233;n betingelse i digesten, udl&#248;bsmailen, fodlinjen &#183; <span class="mono">src/i18n.ts</span> mailstrengene i begge halvdele &#183; <span class="mono">src/web/server.ts</span> checkout-ruten, webhooken, portalruten, og <span class="mono">/api/me</span> f&#229;r <span class="mono">mailPaidUntil</span> &#183; <span class="mono">public/konto.html</span> r&#230;kken, opgraderingssiden, abonnementssiden &#183; <span class="mono">public/index.html</span> den ene note i gem-sheeten &#183; <span class="mono">public/privatliv.html</span> Stripe som databehandler.</p>
+      <p class="note"><span class="mono">src/db/pg.ts</span> fire kolonner &#183; <span class="mono">src/jobs/notify.ts</span> &#233;n betingelse i digesten, udl&#248;bsmailen, fodlinjen &#183; <span class="mono">src/i18n.ts</span> mailstrengene i begge halvdele &#183; <span class="mono">src/web/server.ts</span> to checkout-ruter, to webhooks, portalruten, og <span class="mono">/api/me</span> f&#229;r <span class="mono">mailPaidUntil</span> &#183; <span class="mono">public/konto.html</span> r&#230;kken, opgraderingssiden, abonnementssiden &#183; <span class="mono">public/index.html</span> den ene note i gem-sheeten &#183; <span class="mono">public/privatliv.html</span> Stripe som databehandler.</p>
       <p class="note"><span class="strong">Og en side, der ikke findes i dag: handelsbetingelser.</span> Et abonnement til forbrugere skal have pris inkl. moms, betalingsinterval, at det l&#248;ber til det siges op, hvordan man siger op, og fortrydelsesretten &#8212; med den s&#230;dvanlige linje om, at ydelsen begynder straks. Det er &#233;n side i samme form som <span class="mono">privatliv.html</span>, og den skal ligge, f&#248;r den f&#248;rste krone tages imod.</p>
     </div>
   </div>

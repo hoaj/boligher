@@ -464,28 +464,37 @@ can be billed out of is discretion; a promise we don't keep would be something
 else. `agents.active` keeps meaning the reader's own bell — a pause must never
 switch bells off, or paying would not switch them back on.
 
-**Stripe's MobilePay cannot take a recurring payment** — the method is
-single-use and Stripe's own documentation answers "Recurring payments: No" — so
-the design splits the rails: card and Apple Pay are a real subscription in
-`mode: subscription`, and MobilePay buys 1, 3 or 12 months in `mode: payment`,
-pushing the same field forward. Both ends land in `mail_paid_until`, which does
-not know who took the money. **This is the one decision to settle before
-anything is built**: live with a hand-renewal for MobilePay (what is drawn), or
-put Vipps MobilePay's own Recurring API beside Stripe and pay for a second
-integration. Worth knowing either way: MobilePay costs a fixed 35 kr. a month
-for Danish businesses on top of per-transaction fees, so it pays for itself at
-roughly one extra subscriber.
+**One price, two providers.** 50 kr. a month, and nothing else to choose.
+Card, Apple Pay and Google Pay are a Stripe subscription (`mode: subscription`;
+both wallets are cards and appear in Checkout on their own). MobilePay is an
+agreement through Vipps MobilePay's own `Recurring API`, approved once in the
+MobilePay app and charged monthly after that. **Stripe's MobilePay cannot do
+this** — it is single-use, and their documentation answers "Recurring payments:
+No" — which is why the second provider exists at all. The 1/3/12-month picker
+an earlier draft carried was only a way around that limitation, and it went out
+with the limitation.
 
-**One new mail, not two.** The lapse mail is the only one, and its argument is a
-measurement we already have — "det blev til 14 lejemål" is the count in
-`agent_notified` for the fourteen days, so a trial that delivered nothing sends
-nothing. The warning before expiry rides the digest's own footer for the last
-three days rather than being a second price mail to someone who did not ask. The
-MobilePay reminder is the third mail and goes only to people who have already
-paid, which makes it service rather than a sales pitch. All three sit on
-`Abo-mail` and not on the Agentmail page, the same way the Beskeder notification
-mail sits on `Beskeder-tilstande`: a feature's own mail is read beside the
-feature.
+Two providers change nothing in the model: both write `mail_paid_until`, and
+what has to be known sits in two nullable id columns, `stripe_customer_id` and
+`vipps_agreement_id`. Which one is set answers "where is this cancelled" — no
+provider enum to drift. The price is deliberately identical on both rails; a
+different fee would be a reason to prefer one button, and that has no place on
+a page with one product. Build order is Stripe first: the card rail can be live
+while the Vipps agreement is still being approved, and the upgrade page simply
+gains its second button on the day it lands. MobilePay's fixed 35 kr. monthly
+fee for Danish businesses follows MobilePay rather than the provider, so it is
+in the sum either way.
+
+**One new mail and one new footer line.** The lapse mail is the only new mail,
+and its argument is a measurement we already have — "det blev til 14 lejemål"
+is the count in `agent_notified` for the fourteen days, so a trial that
+delivered nothing sends nothing. The warning before expiry rides the digest's
+own footer for the last three days rather than being a second price mail to
+someone who did not ask. A MobilePay agreement renews itself like a card, so
+there is no period to warn about and no third mail; a failed charge ends where
+a failed card charge ends, in the paused state. Both sit on `Abo-mail` and not
+on the Agentmail page, the same way the Beskeder notification mail sits on
+`Beskeder-tilstande`: a feature's own mail is read beside the feature.
 
 **One page that does not exist yet has to, before the first krone:**
 handelsbetingelser — price including VAT, the interval, that it runs until
