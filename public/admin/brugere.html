@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>boligher — brugere</title>
+<link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
+     i OS-temaet først og skifter så. /konto skriver værdien. -->
+<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
+<link rel="stylesheet" href="/admin/admin.css?v=adm11">
+</head>
+<body>
+
+<main>
+  <div id="board" hidden>
+    <div class="pagehead">
+      <h1>Brugere</h1>
+      <span class="hint">Konti, ikke besøgende. Perioden gælder kurven; de fire tal er hele tiden.</span>
+      <div class="picks" id="periodbar" role="group" aria-label="Periode"></div>
+    </div>
+
+    <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Nye konti pr. dag</h2>
+        <span class="side" id="chart-side"></span>
+      </div>
+      <div class="panel-body">
+        <div id="chart" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Alle konti</h2>
+        <span class="side" id="table-side"></span>
+      </div>
+      <div class="tablewrap"><table id="users-table"></table></div>
+    </section>
+  </div>
+</main>
+
+<style>
+  /* Adressen er den kolonne man leder efter, så den bærer vægten; navnet og
+     et eventuelt mærke står under den i sin egen linje. */
+  .kn small { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--faint); }
+  #users-table .who { min-width: 220px; }
+  #users-table .who b { font-weight: 500; }
+  /* Navn og et eventuelt advarselsmærke deler anden linje frem for at udelukke
+     hinanden: en ubekræftet Facebook-konto har altid et navn. */
+  #users-table .who .sub { display: flex; align-items: center; gap: 8px; }
+  #users-table .sub { display: block; font-size: 12px; color: var(--faint); }
+  #users-table td { vertical-align: middle; }
+  /* Tre prikker: gemt søgning, lejemål, besked. Prikkerne er en optælling man
+     kan skimme lodret ned gennem tabellen; teksten ved siden af er svaret. */
+  .acts { display: inline-flex; align-items: center; gap: 8px; }
+  .dots { display: inline-flex; gap: 4px; }
+  .dots i { width: 7px; height: 7px; border-radius: 999px; background: var(--line); }
+  .dots i.on { background: var(--accent); }
+  .logins { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+</style>
+
+<script type="module">
+  import {
+    adminPage, el, $, dayFmt, clockFmt, dayKey, int, svgEl, topRoundedPath, tooltip, periodBar,
+  } from "/admin/admin.js?v=adm11";
+
+  const LOGIN_LABEL = { google: "Google", facebook: "Facebook", password: "Adgangskode" };
+  const ROLE_LABEL = { lejer: "Lejer", udlejer: "Udlejer" };
+
+  /* Dansk flertal, skrevet ud frem for en s-regel: "lejemål" er ens i begge
+     tal, og de tre ord er alt siden nogensinde skal bøje. */
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function activityText(user) {
+    const parts = [];
+    if (user.agents) parts.push(plural(user.agents, "gemt søgning", "gemte søgninger"));
+    if (user.listings) parts.push(plural(user.listings, "lejemål", "lejemål"));
+    if (user.messages) parts.push(plural(user.messages, "besked", "beskeder"));
+    return parts.length ? parts.join(" · ") : "ingenting endnu";
+  }
+
+  /* Sidst set læses vandret gennem tabellen, så i dag og i går får ord frem
+     for en dato man selv skal regne på. */
+  function lastSeen(iso) {
+    if (!iso) return el("span", { class: "sub", text: "aldrig" });
+    const when = new Date(iso);
+    const key = dayKey(when);
+    const today = dayKey(new Date());
+    const yesterday = dayKey(new Date(Date.now() - 86_400_000));
+    if (key === today) return el("span", {}, ["I dag", el("span", { class: "sub", text: clockFmt.format(when) })]);
+    if (key === yesterday) return el("span", { text: "I går" });
+    return el("span", { text: dayFmt.format(when) });
+  }
+
+  function drawChart(daily, period) {
+    const host = $("#chart");
+    host.textContent = "";
+
+    // Hver dag i perioden får en søjle, også de tomme: uden dem tegner tre
+    // spredte tilmeldinger sig som tre nabodage.
+    const byDay = new Map(daily.map((row) => [row.day, row.n]));
+    const days = [];
+    for (let t = Date.parse(period.from); t <= Date.parse(period.to); t += 86_400_000) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      days.push({ day, n: byDay.get(day) ?? 0 });
+    }
+    if (!days.length) return;
+
+    const W = 720, H = 190;
+    const m = { top: 10, right: 8, bottom: 26, left: 34 };
+    const plotW = W - m.left - m.right;
+    const plotH = H - m.top - m.bottom;
+
+    const max = Math.max(...days.map((d) => d.n));
+    const step = max > 4 ? Math.ceil(max / 4) : 1;
+    const yMax = Math.max(step, Math.ceil(max / step) * step);
+    const y = (v) => m.top + plotH * (1 - v / yMax);
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      role: "img",
+      "aria-label": `Nye konti pr. dag. ${days.reduce((s, d) => s + d.n, 0)} i perioden.`,
+    });
+
+    for (let v = 0; v <= yMax; v += step) {
+      svg.append(svgEl("line", {
+        x1: m.left, x2: W - m.right, y1: y(v), y2: y(v),
+        stroke: "var(--line)", "stroke-width": v === 0 ? 1.5 : 1,
+      }));
+      const tick = svgEl("text", {
+        x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end",
+        "font-size": 11, fill: "var(--faint)", style: "font-variant-numeric: tabular-nums",
+      });
+      tick.textContent = String(v);
+      svg.append(tick);
+    }
+
+    const band = plotW / days.length;
+    const barW = Math.min(24, Math.max(3, band * 0.6));
+    for (const [i, entry] of days.entries()) {
+      const x = m.left + band * i + (band - barW) / 2;
+      // En tom dag får en grundlinje frem for ingenting: den viser at dagen
+      // blev målt og gav nul, hvilket er sidens hyppigste svar.
+      const h = entry.n ? Math.max(2, plotH - (y(entry.n) - m.top)) : 2;
+      const bar = svgEl("path", {
+        d: topRoundedPath(x, m.top + plotH - h, barW, h, 3),
+        fill: entry.n ? "var(--g1)" : "var(--line)",
+      });
+      const label = `${dayFmt.format(new Date(`${entry.day}T12:00:00`))}: ${plural(entry.n, "ny konto", "nye konti")}`;
+      bar.addEventListener("pointerenter", (event) => tooltip.show(event, el("span", { text: label })));
+      bar.addEventListener("pointermove", (event) => tooltip.move(event));
+      bar.addEventListener("pointerleave", () => tooltip.hide());
+      svg.append(bar);
+    }
+
+    // Kun første og sidste dag får en etikette; datoerne står i tooltippet, og
+    // tredive stemplede dage under en 720-bred akse kan ikke læses.
+    for (const [i, at] of [[0, "start"], [days.length - 1, "end"]]) {
+      const text = svgEl("text", {
+        x: m.left + band * i + band / 2, y: H - 8,
+        "text-anchor": at === "start" ? "start" : "end",
+        "font-size": 11, fill: "var(--faint)",
+      });
+      text.textContent = dayFmt.format(new Date(`${days[i].day}T12:00:00`));
+      svg.append(text);
+    }
+
+    host.append(svg);
+  }
+
+  function drawTable(users) {
+    const table = $("#users-table");
+    table.textContent = "";
+    if (!users.length) {
+      table.append(el("caption", { class: "empty", text: "Ingen konti endnu." }));
+      return;
+    }
+
+    table.append(el("thead", {}, [
+      el("tr", {}, ["Oprettet", "Konto", "Login", "Sidst set", "Rolle", "Aktivitet"].map(
+        (label) => el("th", { text: label }))),
+    ]));
+
+    table.append(el("tbody", {}, users.map((user) => {
+      const marks = [user.agents, user.listings, user.messages];
+      return el("tr", {}, [
+        el("td", { text: dayFmt.format(new Date(user.createdAt)) }),
+        el("td", { class: "who" }, [
+          el("b", { text: user.email ?? "(ingen adresse)" }),
+          el("span", { class: "sub" }, [
+            ...(user.name ? [el("span", { text: user.name })] : []),
+            ...(user.emailVerified ? [] : [el("span", { class: "pill pill-warn", text: "Mail ikke bekræftet" })]),
+          ]),
+        ]),
+        el("td", {}, [
+          el("span", { class: "logins" }, user.logins.length
+            ? user.logins.map((name) => el("span", { class: "pill pill-mute", text: LOGIN_LABEL[name] ?? name }))
+            : [el("span", { class: "sub", text: "ingen" })]),
+        ]),
+        el("td", {}, [lastSeen(user.lastLoginAt)]),
+        el("td", { text: ROLE_LABEL[user.role] ?? "—" }),
+        el("td", {}, [
+          el("span", { class: "acts" }, [
+            el("span", { class: "dots", title: "Gemt søgning · lejemål · besked" },
+              marks.map((n) => el("i", n ? { class: "on" } : {}))),
+            el("span", { class: "sub", style: "display: inline", text: activityText(user) }),
+          ]),
+        ]),
+      ]);
+    })));
+  }
+
+  const bar = periodBar($("#periodbar"), (from, to) => load(from, to));
+  let current = null;
+
+  function render(data) {
+    bar.set(data.period);
+
+    $("#kpis").replaceChildren(...[
+      { n: int(data.total), label: "Konti i alt" },
+      { n: int(data.verified), of: data.total, label: "Bekræftet mail" },
+      { n: int(data.active7), label: "Aktive seneste 7 dage" },
+      { n: int(data.didSomething), of: data.total, label: "Har gjort noget" },
+    ].map(({ n, of, label }) =>
+      el("div", { class: "kpi" }, [
+        el("span", { class: "kn" }, of === undefined
+          ? [n]
+          : [n, el("small", { text: ` af ${int(of)}` })]),
+        el("span", { class: "kl", text: label }),
+      ])));
+
+    const span = (Date.parse(data.period.to) - Date.parse(data.period.from)) / 86_400_000 + 1;
+    $("#chart-side").textContent = `${plural(data.newInPeriod, "ny konto", "nye konti")} på ${span} dage`;
+    $("#table-side").textContent = data.shown < data.total
+      ? `viser ${int(data.shown)} af ${int(data.total)}`
+      : int(data.total);
+
+    drawChart(data.daily, data.period);
+    drawTable(data.users);
+  }
+
+  // adminPage kalder onLoad synkront under opbygningen, så load() kan ikke nå
+  // den konstant kaldet returnerer. Nøglen kommer med ind i onLoad netop derfor.
+  let api = null;
+
+  async function load(from, to) {
+    const query = from && to ? `?from=${from}&to=${to}` : "";
+    const data = await api(`/api/admin/brugere${query}`);
+    if (!data) return false;
+    current = data;
+    render(data);
+    return true;
+  }
+
+  adminPage({
+    current: "brugere",
+    onLoad: (adminApi) => {
+      api = adminApi;
+      return load();
+    },
+  });
+
+  // Kurven er tegnet i faste 720 enheder og skalerer med sin viewBox, så kun
+  // tabellen behøver noget ved en ændring af bredden. Den behøver ingenting.
+  addEventListener("resize", () => { if (current) drawChart(current.daily, current.period); });
+</script>
+
+</body>
+</html>

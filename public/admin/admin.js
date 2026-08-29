@@ -5,11 +5,14 @@
 
 const KEY_STORE = "boligher-admin-key";
 
-/* Tab order is the operator's own reading order: what it cost, what came in,
-   which groups it came from, what still needs a human. `badge` marks the two
-   tabs that carry a queue count — see setBadge below. */
+/* Tab order is the operator's own reading order: what it cost, who is using
+   it, what came in, which groups it came from, what still needs a human.
+   Brugere sits second rather than in the pipeline run because it is not part
+   of the pipeline — it is the other half of "is this worth running".
+   `badge` marks the two tabs that carry a queue count — see setBadge below. */
 export const PAGES = [
   { page: "forbrug", label: "Forbrug", icon: "money" },
+  { page: "brugere", label: "Brugere", icon: "users" },
   { page: "indhentning", label: "Indhentning", icon: "download" },
   { page: "grupper", label: "Grupper", icon: "folder", badge: true },
   { page: "moderation", label: "Moderation", icon: "shield", badge: true },
@@ -24,6 +27,10 @@ const ICONS = {
     ["circle", { cx: 12, cy: 12, r: 8.5 }],
     ["path", { d: "M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2" }],
     ["path", { d: "M12 6.4v11.2" }],
+  ],
+  users: [
+    ["circle", { cx: 12, cy: 8, r: 3.6 }],
+    ["path", { d: "M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5" }],
   ],
   download: [
     ["path", { d: "M12 3v12" }],
