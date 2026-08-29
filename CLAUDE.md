@@ -467,6 +467,35 @@ on them agreeing: a name built from a chip spelling that only one file has
 would be de-duplicated on one page and doubled on the other. Add a filter to
 both, or to neither.
 
+**No native dialog is left on the site, and none may come back.**
+`window.confirm` went first (`<dialog class="confirm">` on both pages);
+`window.prompt` and the last two `window.alert` calls went with the inline
+rename. The reasons are the same three every time: the box is painted by the
+browser and cannot take a single token from `tokens.css`, it is prefixed with
+"boligher.dk says", and Safari offers to mute it for the rest of the tab — which
+would silence a delete warning. A prompt has a fourth: it stands at the top of
+the screen with nothing on it to say WHICH row it is about.
+
+The rename field replaces the row's pick button rather than sitting inside it —
+a button may not contain a field, and `.saved-pick::after` is stretched over the
+whole row, so a caret click would land on the button underneath. Three things
+that are easy to get wrong here:
+
+- **Escape needs a guard in `sheetEl`'s handler**, beside the ones the ⋯ menu
+  and Søg's forslag already have. That listener CAPTURES, so a field's own
+  bubble-phase Escape never runs: without the guard one press reverted nothing
+  and closed the modal instead.
+- **Blur commits, and disabling the field fires blur.** The `done` flag is what
+  keeps `field.disabled = true` from posting the same name twice.
+- **The row's bell and ⋯ are `disabled` while editing.** Either one re-renders
+  the row from the agent, which would take the caret and the draft with it.
+
+An error goes where the thing that failed is: at the field for a refused rename
+(the field keeps what was typed — re-opening a prompt with the old value back is
+where the work is lost), under the list for a failed *Dupliker* (there is no row
+to point at), and in `#summary` for the editbar's Gem, which is the aria-live
+line a failed delete already writes to.
+
 **Nothing filtered is not a refusal.** The Gem button used to disable itself and
 say why — a dead end whose one remedy was a press away. It is that press now:
 "Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene" makes.

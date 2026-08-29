@@ -45,6 +45,8 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Gemte-filtre.dc.html` | Where "Ret filtrene" lands: the Filtre modal with the søgning applied |
 | `Gemte-tom.dc.html` | No saved søgninger yet |
 | `Gemte-ingenfiltre.dc.html` | Nothing filtered yet: the foot's button opens Filtre instead of standing dead |
+| `Gemte-omdoeb.dc.html` | Omdøb in the row itself, with the row's three states and what replaces the two `alert`s |
+| `Gemte-omdoebmobil.dc.html` | 390px — the same field with the keyboard up, and why the sheet does not ride off the screen |
 | `Gemte-loggetud.dc.html` | Logged out |
 | `Filtre-idag.dc.html` | The Filtre menu as it ships, scrolled to the bottom so the Visning row's 56-character value is readable |
 | `Filtre-menu.dc.html` | The proposal: Søg on top, eleven groups under three captions, chips instead of a truncated sentence |
@@ -242,6 +244,20 @@ not re-deriving:
 - One rider on the name: the applied row is tinted `--accent-soft`, which is
   the chips' own fill, so on that row alone they take the panel's ground or the
   pills dissolve into the tint.
+- **Omdøb happens in the row, and no native dialog is left on the site**
+  (`Gemte-omdoeb`, drawn and built 2026-08-29). `window.prompt` put the field at
+  the top of the screen under "boligher.dk says", in the browser's own font,
+  with nothing on it to say which søgning was being renamed — and Safari offers
+  to silence it for the rest of the tab. The name is edited where it stands: the
+  field is the name's own box, same 15px/600 so nothing jumps, with the criteria
+  still under it. Enter saves, Escape reverts, a click outside saves. On the
+  phone it is the same field and the keyboard raises itself; the sheet already
+  handles that with `inset: auto 0 var(--kb)` and a height that subtracts the
+  same value, written for Område's søgefelt. The keyboard-hint line is desktop
+  only — Enter and Esc are not keys on a touch keyboard, and the line would cost
+  the row that has to stay visible above it. The two remaining `window.alert`
+  calls went with it: a refused rename shows at the field, a failed *Dupliker*
+  under the list.
 - **Nothing filtered is not a refusal.** The Gem button used to disable itself
   and say why — a dead end whose one remedy was a press away. It is that press
   now: "Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene"

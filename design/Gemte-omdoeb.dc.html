@@ -1,0 +1,176 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .ic { flex: none; display: inline-flex; }
+    .crit { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
+    .iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: none; color: #666b64; cursor: pointer; }
+    .iconbtn.on { background: #eaf0eb; color: #2e6b4f; }
+    .iconbtn.dim { opacity: 0.4; }
+    .row { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 8px 8px 10px 14px; border-top: 1px solid #e4e6e2; }
+    .row:first-child { border-top: 0; }
+    .pick { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .crits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .name { font-size: 15px; font-weight: 600; color: #1c1e1c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .now { padding: 0 7px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
+    /* The field is the name's own box, and the site's field frame around it.
+       16px and not the name's 15: anything smaller makes iOS Safari zoom the
+       page on focus, so every field on the site sits on that floor. */
+    .rename {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid #878d85;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #1c1e1c;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      outline: 2px solid #2e6b4f;
+      outline-offset: 2px;
+    }
+    .sel { background: #cfe0d4; }
+    .hint { font-size: 12px; color: #70746e; }
+    .hint kbd { padding: 1px 5px; border: 1px solid #d3d5d0; border-bottom-width: 2px; border-radius: 4px; background: #f5f5f2; font: inherit; font-size: 11px; color: #35513f; }
+    .msg { display: flex; align-items: flex-start; gap: 7px; margin: 8px 14px 0; padding: 8px 10px; border-radius: 8px; background: #f7e3e3; color: #b3383d; font-size: 13px; line-height: 1.45; }
+    .msg svg { flex: none; margin-top: 1px; }
+    .spec { display: flex; flex-direction: column; gap: 6px; }
+    .spec > .box { border: 1px solid #e4e6e2; border-radius: 10px; background: #ffffff; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .fix { display: flex; gap: 10px; }
+    .fix h3 { margin: 0 0 3px; font-size: 13px; font-weight: 700; color: #2e6b4f; }
+    .fix p { margin: 0; font-size: 13px; line-height: 1.5; color: #35513f; }
+    .mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 760px; display: flex; align-items: flex-start; gap: 40px; padding: 40px; background: #f5f5f2;">
+
+  <div style="flex: none; width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+
+    <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
+      <span class="ic" style="color: #2e6b4f;">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+      </span>
+      <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c;">Gemte s&#248;gninger</h2>
+      <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <ul style="flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 6px; list-style: none;">
+      <li class="row" style="background: #f5f5f2; border-radius: 8px;">
+        <span class="pick">
+          <span class="rename"><span class="sel">V&#230;relse i K&#248;benhavn m.fl.</span></span>
+          <span class="crits">
+            <span class="crit">Frederiksberg</span>
+          </span>
+          <span class="hint"><kbd>Enter</kbd> gemmer &#183; <kbd>Esc</kbd> fortryder</span>
+        </span>
+        <button class="iconbtn on dim" title="Mail med det samme"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
+        <button class="iconbtn dim" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
+      </li>
+      <li class="row">
+        <span class="pick">
+          <span class="name">V&#230;relse i N&#248;rrebro</span>
+          <span class="crits">
+            <span class="crit">6-12 mdr.</span>
+            <span class="crit">maks. 8.000 kr.</span>
+          </span>
+        </span>
+        <button class="iconbtn on" title="Mail med det samme"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></button>
+        <button class="iconbtn" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
+      </li>
+      <li class="row">
+        <span class="pick">
+          <span class="name">Til Sofie</span>
+          <span class="crits">
+            <span class="crit">lejlighed</span>
+            <span class="crit">Amager Vest</span>
+            <span class="crit">2 v&#230;relser</span>
+            <span class="crit">maks. 12.000 kr.</span>
+          </span>
+        </span>
+        <button class="iconbtn" title="Ingen mail"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"></path><path d="M6 9c0 6-2.5 7-2.5 7h13"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path><path d="m3 3 18 18"></path></svg></button>
+        <button class="iconbtn" title="Flere handlinger"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="18.5" r="1.7"></circle></svg></button>
+      </li>
+    </ul>
+
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2;">
+      <div style="display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb;">
+        <div style="display: flex; align-items: baseline; gap: 8px;">
+          <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din nuv&#230;rende s&#248;gning</span>
+          <span style="flex: none; font-size: 11px; font-weight: 600; color: #2e6b4f; font-variant-numeric: tabular-nums;">48 lejem&#229;l</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+          <span class="now">v&#230;relse</span>
+          <span class="now">N&#248;rrebro</span>
+          <span class="now">maks. 8.000 kr.</span>
+        </div>
+      </div>
+      <button style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><path d="M12 7v6"></path><path d="M9 10h6"></path></svg>
+        <span>Gem denne s&#248;gning</span>
+      </button>
+    </div>
+
+  </div>
+
+  <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+
+    <div>
+      <p class="cap">Omd&#248;b</p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #666b64;">Navnet rettes d&#233;r, hvor det st&#229;r. Feltet er navnets egen boks &#8212; samme 15px/600, s&#229; intet hopper, n&#229;r det kommer frem &#8212; og kriterierne bliver st&#229;ende under det, s&#229; man kan se hvilken s&#248;gning man d&#248;ber om.</p>
+    </div>
+
+    <div class="fix">
+      <div>
+        <h3>Ingen <code>window.prompt</code></h3>
+        <p>Den native boks st&#229;r &#248;verst p&#229; sk&#230;rmen med &#8222;boligher.dk says&#8220; over sig, i browserens font, l&#229;ngt fra den r&#230;kke den handler om &#8212; og Safari tilbyder at lukke munden p&#229; den for resten af fanen. Den kan hverken tage sitets tokens eller vise, hvad man er ved at navngive.</p>
+      </div>
+    </div>
+
+    <div>
+      <p class="cap">R&#230;kkens tre tilstande</p>
+      <div class="spec">
+        <div class="box" style="padding: 8px 10px 10px 14px;">
+          <span class="name">V&#230;relse i K&#248;benhavn m.fl.</span>
+          <div class="crits" style="margin-top: 5px;"><span class="crit">Frederiksberg</span></div>
+        </div>
+        <div class="box" style="padding: 8px 10px 10px 14px; background: #f5f5f2;">
+          <span class="rename" style="display: block;"><span class="sel">V&#230;relse i K&#248;benhavn m.fl.</span></span>
+          <div class="crits" style="margin-top: 5px;"><span class="crit">Frederiksberg</span></div>
+          <div class="hint" style="margin-top: 5px;"><kbd>Enter</kbd> gemmer &#183; <kbd>Esc</kbd> fortryder</div>
+        </div>
+        <div class="box" style="padding: 8px 10px 10px 14px;">
+          <span class="rename" style="display: block; border-color: #b3383d; outline-color: #b3383d;">Til Sofie</span>
+          <div class="msg" style="margin: 8px 0 0;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16.2h.01"></path></svg>
+            <span>Du har allerede en s&#248;gning, der hedder det.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fix">
+      <div>
+        <h3>Fejlen st&#229;r ved feltet, ikke i en <code>alert</code></h3>
+        <p>De to tilbageblevne <code>window.alert</code> &#8212; en afvist omd&#248;bning og et fejlet <em>Dupliker</em> &#8212; bliver til &#233;n linje: ved r&#230;kken, n&#229;r det er r&#230;kken, der fejlede, og under listen, n&#229;r der ikke er nogen r&#230;kke endnu. Feltet bliver st&#229;ende med det, man skrev.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
