@@ -3958,9 +3958,9 @@ const T = {
     nounPeriod: "periode",
     basisOne: "{n} lejemål med pris",
     basisMany: "{n} lejemål med pris",
-    chartHead: "Gns. husleje · dine filtre",
+    chartHead: "Gns. husleje",
     priceChangeOver: "{pct} på {n} dage",
-    noteBasisPeriod: "{basis} i perioden.",
+    noteBasisPeriod: "Baseret på dine aktuelle filtre: {basis} i perioden.",
     chartAria: "Husleje pr. {bucket} fra {first} til {last}. Gennemsnittet går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
     noPricesTitle: "Ingen priser i perioden",
     noPricesBody: "Ingen af lejemålene i din søgning oplyser en pris mellem de to datoer.",
@@ -3970,18 +3970,17 @@ const T = {
     onePointBody: "{when}: {avg} i gennemsnit, ud af {basis}. Vælg en længere periode for at se en udvikling.",
     tipAverage: "Gennemsnit",
     chartRead: "{when}: gennemsnit {avg}, {count}.",
-    noteBeyondList: "Kurven ser længere tilbage end listen. Den tæller også lejemål, der er udløbet eller faldet ud af den seneste uge.",
-    noteExpired: "Kurven tæller også lejemål, der er udløbet, og som listen derfor ikke viser.",
+    noteBeyondList: "Perioden rækker længere tilbage end listen, og udløbne lejemål tæller med.",
+    noteExpired: "Udløbne lejemål tæller med.",
     noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
     tableCaption: "Husleje: gennemsnit pr. periode",
     thAverage: "Gennemsnit",
     chartModeAria: "Hvad grafen viser",
     modeTrend: "Udvikling",
     modeDist: "Fordeling",
-    distHead: "Prisniveau · dine filtre",
+    distHead: "Prisniveau",
     distMiddleHalf: "midterste halvdel {lo}–{hi}",
     pctLabel: "{p} %",
-    distMiddle: "Medianen er {p50}, og halvdelen af lejemålene ligger mellem {p25} og {p75} om måneden.",
     distTail: "Hver tiende koster over {p90} om måneden.",
     distAria: "Fordeling af huslejer i perioden, bygger på {basis}. Medianen er {p50}, og halvdelen ligger mellem {p25} og {p75} om måneden. Tallene står også i tabellen under grafen.",
     distTableCaption: "Antal lejemål pr. prisspænd",
@@ -4335,9 +4334,9 @@ const T = {
     nounPeriod: "period",
     basisOne: "{n} listing with a price",
     basisMany: "{n} listings with a price",
-    chartHead: "Avg. rent · your filters",
+    chartHead: "Avg. rent",
     priceChangeOver: "{pct} over {n} days",
-    noteBasisPeriod: "{basis} in the period.",
+    noteBasisPeriod: "Based on your current filters: {basis} in the period.",
     chartAria: "Rent per {bucket} from {first} to {last}. The average goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
     noPricesTitle: "No prices in the period",
     noPricesBody: "None of the listings in your search state a price between the two dates.",
@@ -4347,18 +4346,17 @@ const T = {
     onePointBody: "{when}: {avg} on average, out of {basis}. Choose a longer period to see a trend.",
     tipAverage: "Average",
     chartRead: "{when}: average {avg}, {count}.",
-    noteBeyondList: "The curve reaches further back than the list. It also counts listings that have expired or dropped out of the last week.",
-    noteExpired: "The curve also counts listings that have expired and that the list therefore does not show.",
+    noteBeyondList: "The period reaches further back than the list, and expired listings are counted too.",
+    noteExpired: "Expired listings are counted too.",
     noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
     tableCaption: "Rent: average per period",
     thAverage: "Average",
     chartModeAria: "What the chart shows",
     modeTrend: "Trend",
     modeDist: "Distribution",
-    distHead: "Price level · your filters",
+    distHead: "Price level",
     distMiddleHalf: "middle half {lo}–{hi}",
     pctLabel: "{p}%",
-    distMiddle: "The median is {p50}, and half the listings sit between {p25} and {p75} a month.",
     distTail: "One in ten costs more than {p90} a month.",
     distAria: "Distribution of rents in the period, based on {basis}. The median is {p50}, and half sit between {p25} and {p75} a month. The figures are also in the table below the chart.",
     distTableCaption: "Listings per price band",
@@ -8055,11 +8053,12 @@ function drawDistribution(panel, plot, width) {
 
   plot.append(svg);
 
-  // The two sentences the picture is evidence for, in the same place the
-  // curve's own forbehold stands.
-  const said = t("distMiddle", { p25: nf.format(p25), p75: kr(p75), p50: kr(p50) })
-    + (p90 ? ` ${t("distTail", { p90: kr(p90) })}` : "");
-  panel.append(el("p", "hint", said));
+  // Only the tail is written out. The median and the middle half are already
+  // the two figures in the head and the rules over the bars, so a sentence
+  // repeating them was the same reading twice; p90 is the one percentile no
+  // label prints a kroner figure for. The full sentence stays in distAria, so
+  // nothing is lost to a reader the svg is only a label to.
+  if (p90) panel.append(el("p", "hint", t("distTail", { p90: kr(p90) })));
 
   // The numbers themselves, for anyone the svg is only an aria-label to. Same
   // shape as the curve's table: .sr-only on a WRAPPER, never on the table, or a
