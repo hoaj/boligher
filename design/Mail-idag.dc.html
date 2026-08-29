@@ -1,0 +1,189 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    /* Mailen selv. Hver vaerdi er skrevet af fra src/jobs/notify.ts - HEX-objektet
+       og de fem section()-kald - ikke fra tokens.css: en mail har ingen custom
+       properties, saa de to holdes i trit i haanden. */
+    .mail { width: 600px; background: #ffffff; border: 1px solid #e4e6e2; box-sizing: border-box; }
+    .row { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid #e4e6e2; }
+    .row:last-child { border-bottom: 0; }
+    .title { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: #2e6b4f; text-decoration: none; }
+    .price { padding-top: 4px; font-size: 17px; font-weight: 600; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .meta { padding-top: 4px; font-size: 13px; line-height: 1.5; color: #70746e; }
+    .foot-line { font-size: 12px; line-height: 1.55; color: #70746e; }
+    .foot-line a { color: #2e6b4f; }
+    .anat { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
+    .anat dt { margin: 0; font-size: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #1c1e1c; }
+    .anat dd { margin: 0; font-size: 13px; line-height: 1.45; color: #666b64; }
+    .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(28,30,28,0.12); vertical-align: -1px; margin-right: 6px; }
+  </style>
+</helmet>
+<div style="width: 1240px; height: 1140px; padding: 36px 40px; display: flex; flex-direction: column; gap: 24px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Mailen, som den sendes</h1>
+    <p class="note" style="max-width: 880px">Mailen går ud på den cyklus, der hentede opslaget — seksten gange i døgnet, så et match er mailet inden for en time. Afduplikeringen er per lejemål, ikke per døgn: en cyklus uden noget nyt til en søgning sender ingenting til den søgning. Alt herunder er tegnet af <span class="mono">sendDigest()</span> i <span class="mono">src/jobs/notify.ts</span>; boardet dokumenterer, det bestemmer ikke.</p>
+  </div>
+
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div style="flex: none; width: 600px; display: flex; flex-direction: column; gap: 22px">
+
+      <div>
+        <p class="cap">I indbakken</p>
+        <div style="display: flex; gap: 12px; padding: 14px 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px">
+          <div style="flex: none; width: 34px; height: 34px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center">b</div>
+          <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <span style="flex: 1 1 auto; font-size: 14px; font-weight: 600">Boligher</span>
+              <span style="flex: none; font-size: 12px; color: #70746e">14.06</span>
+            </div>
+            <div style="font-size: 14px; font-weight: 600; line-height: 1.4">3 nye lejemål i din gemte søgning "Værelse på Nørrebro"</div>
+            <div style="font-size: 13px; line-height: 1.45; color: #70746e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">boligher — 3 nye lejemål — i din søgning “Værelse på Nørrebro” — værelse, Nørrebro +2, 6-12 mdr., maks. 8.0…</div>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 8px">Uddraget er klientens eget: den tager den første tekst i kroppen. I dag er det mærket og derefter overskriften, som gentager emnefeltet ord for ord — se <strong style="color: #1c1e1c">Forslag</strong>.</p>
+      </div>
+
+      <div>
+        <p class="cap">Mailen · 600 px</p>
+        <div style="padding: 24px 12px; background: #f5f5f2; border: 1px dashed #d5d8d2; border-radius: 12px; display: flex; justify-content: center">
+          <div class="mail">
+
+            <div style="padding: 22px 28px 18px; border-bottom: 1px solid #e4e6e2">
+              <span style="font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: #1c1e1c"><span style="color: #2e6b4f">bo</span>lig<span style="color: #2e6b4f">her</span></span>
+            </div>
+
+            <div style="padding: 26px 28px 8px">
+              <div style="font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums">3 nye lejemål</div>
+              <div style="padding-top: 4px; font-size: 14px; line-height: 1.55; color: #666b64">i din søgning <strong style="color: #1c1e1c">“Værelse på Nørrebro”</strong> — værelse, Nørrebro +2, 6-12 mdr., maks. 8.000 kr., mindst 15 kvm</div>
+            </div>
+
+            <div style="padding: 6px 28px 0">
+
+              <div class="row">
+                <div style="flex: none; width: 108px; height: 80px; border-radius: 8px; overflow: hidden">
+                  <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                    <rect width="108" height="80" fill="#c7cfc6"/>
+                    <rect x="0" y="46" width="108" height="34" fill="#b9c2b8"/>
+                    <rect x="14" y="14" width="34" height="32" fill="#dde2db"/>
+                    <rect x="60" y="22" width="30" height="24" fill="#d3d9d1"/>
+                    <rect x="26" y="52" width="18" height="28" fill="#aab4a9"/>
+                  </svg>
+                </div>
+                <div style="flex: 1 1 auto; min-width: 0">
+                  <a href="#opslag" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+                  <div class="price">6.500 kr.</div>
+                  <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div style="flex: none; width: 108px; height: 80px; border-radius: 8px; overflow: hidden">
+                  <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                    <rect width="108" height="80" fill="#c9d0cb"/>
+                    <rect x="0" y="0" width="108" height="30" fill="#d7dcd6"/>
+                    <rect x="8" y="34" width="42" height="46" fill="#bcc4be"/>
+                    <rect x="58" y="30" width="42" height="50" fill="#b2bbb4"/>
+                    <rect x="18" y="44" width="22" height="16" fill="#e2e6e0"/>
+                  </svg>
+                </div>
+                <div style="flex: 1 1 auto; min-width: 0">
+                  <a href="#opslag" class="title">Fremleje af 2-værelses ved Sortedams Sø</a>
+                  <div class="price">9.200 kr.</div>
+                  <div class="meta">54 kvm · Østerbro · ledig 1. okt.</div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div style="flex: none; width: 108px; height: 80px; border-radius: 8px; background: #eaf0eb"></div>
+                <div style="flex: 1 1 auto; min-width: 0">
+                  <a href="#opslag" class="title">Værelse i delelejlighed på Ryesgade — kun for studerende</a>
+                  <div style="padding-top: 4px; font-size: 15px; color: #666b64">Ingen pris fundet</div>
+                  <div class="meta">Nørrebro</div>
+                </div>
+              </div>
+
+            </div>
+
+            <div style="padding: 22px 28px 26px">
+              <div style="background: #2e6b4f; border-radius: 999px; text-align: center">
+                <span style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: #ffffff">Se alle 3 på boligher</span>
+              </div>
+            </div>
+
+            <div style="padding: 20px 28px 24px; border-top: 1px solid #e4e6e2; background: #f5f5f2">
+              <div class="foot-line">Du får denne mail, fordi du har gemt søgningen "Værelse på Nørrebro" med mail slået til. Vi sender, så snart der er noget nyt — og kun så.</div>
+              <div class="foot-line" style="padding-top: 8px"><a href="#afmeld">Slå mailen fra for denne søgning</a> &nbsp;·&nbsp; <a href="#konto">Alle mine søgninger</a> &nbsp;·&nbsp; <a href="#privatliv">Privatliv</a></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+
+      <div>
+        <p class="cap">Paletten er hex, ikke tokens</p>
+        <dl class="anat">
+          <dt><span class="sw" style="background: #f5f5f2"></span>#f5f5f2</dt><dd>--bg · fladen bag mailen, og fodens</dd>
+          <dt><span class="sw" style="background: #ffffff"></span>#ffffff</dt><dd>--panel · selve kolonnen</dd>
+          <dt><span class="sw" style="background: #1c1e1c"></span>#1c1e1c</dt><dd>--ink · overskrift, pris, søgningens navn</dd>
+          <dt><span class="sw" style="background: #666b64"></span>#666b64</dt><dd>--muted · kriterielinjen og «Ingen pris fundet»</dd>
+          <dt><span class="sw" style="background: #70746e"></span>#70746e</dt><dd>--faint · metalinjen og hele foden</dd>
+          <dt><span class="sw" style="background: #e4e6e2"></span>#e4e6e2</dt><dd>--line · rammen og rækkeskellene</dd>
+          <dt><span class="sw" style="background: #2e6b4f"></span>#2e6b4f</dt><dd>--accent · titler, knap, fodlinks</dd>
+          <dt><span class="sw" style="background: #eaf0eb"></span>#eaf0eb</dt><dd>--accent-soft · pladsen hvor fotoet mangler</dd>
+        </dl>
+        <p class="note" style="margin-top: 10px">Mailen har hverken stylesheet eller custom properties, så <span class="mono">HEX</span> i <span class="mono">notify.ts</span> er en håndholdt kopi af <span class="mono">tokens.css</span>. Flytter accenten dér, flytter den ikke her af sig selv.</p>
+      </div>
+
+      <div>
+        <p class="cap">Målene</p>
+        <dl class="anat">
+          <dt>600 px</dt><dd>kolonnen, med <span class="mono">max-width: 100%</span> derunder</dd>
+          <dt>28 px</dt><dd>sidemargen i hvert bånd</dd>
+          <dt>108 × 80</dt><dd>fotoet, radius 8. Begge mål står på taggen, så en klient med billeder slået fra beholder rækkehøjden</dd>
+          <dt>112 px</dt><dd>rækken, fordi fotoet er højere end de tre tekstlinjer — 16 px luft over og under</dd>
+          <dt>22 · 17 · 15</dt><dd>overskrift · pris · titel og knap</dd>
+          <dt>14 · 13 · 12</dt><dd>kriterier · meta · fod</dd>
+        </dl>
+      </div>
+
+      <div>
+        <p class="cap">Fire ting boardet ikke kan vise</p>
+        <p class="note"><strong style="color: #1c1e1c">Kun lys.</strong> Mailen erklærer <span class="mono">color-scheme: light</span> og holder rigtige tekstfarver på lyse flader. Mørk tilstand kan ikke styres på tværs af klienter, så den bliver ikke tegnet — den bliver undgået.</p>
+        <p class="note" style="margin-top: 8px"><strong style="color: #1c1e1c">Højst 20 rækker.</strong> Forespørgslen henter op til 200; resten bliver til ét «…og N mere»-link over knappen. Alle 200 markeres som sendt, ikke kun de viste — rækkeloftet er kun præsentation.</p>
+        <p class="note" style="margin-top: 8px"><strong style="color: #1c1e1c">Sproget er kontoens.</strong> <span class="mono">users.lang</span>, ikke <span class="mono">Accept-Language</span>: der er ingen forespørgsel at læse et sprog ud af, og kontoen har været igennem velkomstskridtet.</p>
+        <p class="note" style="margin-top: 8px"><strong style="color: #1c1e1c">Afmeld står to steder.</strong> Først af de tre fodlinks, og som <span class="mono">List-Unsubscribe</span> med ét klik i klientens eget hoved. En let udmelding er billigere end en spamanmeldelse, som rammer alt der sendes fra domænet.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -11,7 +11,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside. One canvas because every page is drawn out of the
+lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -74,6 +74,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Indsaet-udfyldt.dc.html` | After the read — every fieldset prefilled, one "Læst af AI" strip instead of a chip per fieldset, photos the only ochre field, the preview populated |
 | `Indsaet-tilstande.dc.html` | Four states: reading (10-20 s), could not read, too short/too long, too many attempts |
 | `Indsaet-mobil.dc.html` | 390px — the page opening, reading, and read |
+| `Mail-idag.dc.html` | The agent digest as it is sent: the inbox row, the 600px column, the palette as literal hex, the measurements |
+| `Mail-raekke.dc.html` | The listing row's five cases — full, no photo, no price, asap, a title that wraps — and where its three lines come from |
+| `Mail-tilstande.dc.html` | One listing, more than twenty, a search with no criteria, English |
+| `Mail-mobil.dc.html` | 390px — what a 188px text column does to the row |
+| `Mail-forslag.dc.html` | The proposal: a hidden preheader, so the inbox snippet carries the top listing instead of repeating the subject |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 What the Opret · indsæt design proposes (drawn 2026-08-29, NOT built): the chat
@@ -246,6 +251,34 @@ one rule covers both seats. Measured at 390px the count is 198px and the order
 under ~332px they still split — and the order then holds the right end of its
 own line. `Forside-mobil`'s leftmost phone is today's two-line, left-aligned
 version, for comparison. Nothing else below the header changes.
+
+The Agentmail page is mostly the OTHER kind (drawn 2026-08-29). Four of its
+five boards document what `sendDigest()` in `src/jobs/notify.ts` already sends
+— this mail had never been drawn, so nobody could look at it without provoking
+one — and only the fifth proposes anything. Two things it is worth having on a
+board rather than in a comment. The mail's palette is **literal hex, not
+tokens**: a mail has no stylesheet and no custom properties, so `HEX` in
+`notify.ts` is a hand-kept copy of `tokens.css` and the two only stay in step
+because someone remembers. And the promise in the footer — *vi sender, så snart
+der er noget nyt — og kun så* — is a description of the code rather than a claim
+beside it: `runNotify()` runs on every one of the sixteen cycles, right after
+extraction, and `agent_notified` is excluded inside the query, so a cycle with
+nothing new for a søgning sends that søgning nothing. Its cost is named on the
+board: a broad søgning can get several mails in a day, and there is no cap.
+
+**The one proposal is a preheader** (`Mail-forslag`, NOT built). A mail client
+builds its inbox snippet from the first text in the body, and the first text
+here is the wordmark and then the heading — which repeats the subject line word
+for word, so on a phone the whole snippet is spent before anything new is said.
+A hidden `<div>` ahead of everything else, carrying the top listing's title and
+rent plus the existing `digestMore` string, spends it on the one thing the
+subject cannot say. It needs **no new dictionary key** — title, rent and "…og N
+mere" are already composed for the text part of the same mail — and it changes
+nothing about what the mail shows once opened. The one failure mode is a client
+that ignores `display: none` and shows the line twice, which is why it wants a
+look in a real inbox before it goes out. Deliberately NOT proposed: the
+criteria line, which runs to four lines on a phone at five criteria and is a
+separate decision.
 
 ## Editing
 
