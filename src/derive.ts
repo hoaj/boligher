@@ -214,6 +214,49 @@ export const isHolidayLet = (title: string, postText: string) =>
   HOLIDAY_LET_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
 
 /**
+ * A home that is being SOLD is not a home to rent, and the model classifies one
+ * as a perfectly good home_offer — it is an offer, just not a rentable one. The
+ * prompt has told it since the first draft that "Real andelsboliger cost six to
+ * seven figures and are not_housing for this index" and it still answered
+ * room_offer for a 1,4 mio. kr. andel, putting the asking price in `deposit` and
+ * the boligydelse in `rent`. Same verdict as the three rules above: the model
+ * will not be argued out of the direction of a post, so it is dropped at the
+ * scope gate. Measured over 813 in-scope listings this moves 5, every one of
+ * them a home for sale.
+ *
+ * FULL TEXT, unlike the swap, holiday and wanted rules. Those three announce
+ * themselves in the first breath; a sale does not have to. The post this was
+ * written for opens "Haves: Andelsbolig ✨ / Ønskes: lejebolig … i Odense" and
+ * only says "Jeg sælger derfor min andelslejlighed" six paragraphs down, past
+ * any subject window.
+ *
+ * THE RENT CLAUSE IS WHAT MAKES THE FULL TEXT SAFE, and it is a measured false
+ * positive rather than caution: "Lejligheden er til salg, så der må ikke males"
+ * is a real Gentofte short-let at 12.500 kr/md whose flat happens to be on the
+ * market, and it is word-for-word the same claim as "Jeg har min studio til
+ * salg". Only the rest of the post separates them. Two more in-scope rows carry
+ * an incidental "sælger" and are kept by the same clause.
+ *
+ * The sale list holds verbs and the two price fields an andel sale prints
+ * ("Andelsværdi: 2.017.292,10 kr.", "Samlet maksimalpris"), which no rental ever
+ * does — 2 matches corpus-wide, both sales. Words merely implying ownership were
+ * measured and dropped: `ejerforening` alone took a Vanløse kollektiv with it.
+ */
+const SALE_RE =
+  /(?<!\p{L})(s(æ|ae)lge[rs]?|s(æ|ae)lges|salgs\p{L}*|til\s+salg|for\s+sale|andelsv(æ|ae)rdi|maksimalpris)(?!\p{L})/iu;
+
+/** Any wording that prices or offers the home as a tenancy. */
+const RENT_WORD_RE =
+  /(?<!\p{L})(husleje\p{L}*|udlej\p{L}*|fremlej\p{L}*|lejes\s+ud|til\s+leje|for\s+rent|monthly\s+rent|rent\s+is|rent\s+per)(?!\p{L})/iu;
+
+// Deliberately not scrub()ed: scrub disambiguates BUILDING nouns, and this rule
+// reads verbs. Testing what was measured beats testing a rewritten string.
+export const isForSale = (title: string, postText: string) => {
+  const t = `${title}\n${postText}`;
+  return SALE_RE.test(t) && !RENT_WORD_RE.test(t);
+};
+
+/**
  * A wanted-ad read as an offer. The model is told to classify on the subject of
  * søger and not the verb — it is the prompt's first rule and the schema field's
  * own description — and it still returns room_offer for a post whose every line
@@ -748,6 +791,7 @@ export function derive(listing: ExtractedListing, postText: string, listedAt: st
     !warnings.includes("home_not_yet_built") &&
     !isHousingSwap(listing.title ?? "", postText) &&
     !isHolidayLet(listing.title ?? "", postText) &&
+    !isForSale(listing.title ?? "", postText) &&
     !isWantedAd(listing.title ?? "", postText)
       ? 1
       : 0;
