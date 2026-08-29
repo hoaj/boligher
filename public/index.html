@@ -2429,6 +2429,14 @@
      is the GRID's rule — there the line is a phrase in a row of controls — and
      it would render this as "48 lejemål med pris i perio…". */
   body.view-priser .summary { white-space: normal; overflow: visible; text-overflow: clip; }
+  /* The order has nothing to order here: filterParams() deletes `sort` before
+     it asks /api/prices, so the control reordered nothing on this view while
+     standing in the count line's row — on a phone that is where .sort-group
+     lives, and 110px of it wrapped the two sentences beside it into a ragged
+     three-line block around a dead control. Hidden, not removed: the select
+     keeps its value, currentParams() keeps writing it, and the reader's order
+     is still there when they switch back to Lejemål. */
+  body.view-priser .sort-group { display: none; }
   body.view-priser .listhead { margin-bottom: 18px; }
 
   /* The one frame the admin pages use (.panel in public/admin/admin.css) — the
@@ -7421,18 +7429,27 @@ const svgEl = (tag, attrs) => {
  * so a month bucket is not the 1st of that month and a week bucket is not that
  * Monday — printing the bare date would claim a measurement that was never taken.
  */
+/* The bucket the CURVE IS DRAWN AT, which is not always the one the payload
+   carries: coarsen() merges points that this screen cannot hold apart. Derived
+   per render and never written back onto `series`, so a rotation into a wider
+   window redraws at the payload's own resolution. Every reader of the bucket
+   goes through here, which is what keeps the axis, the tooltip, the table and
+   the aria noun saying the same word. */
+let drawnBucket = null;
+const bucketOf = () => drawnBucket ?? series?.bucket;
+
 function bucketLabel(date) {
-  if (series?.bucket === "month") {
+  if (bucketOf() === "month") {
     const parsed = parseDay(date);
     return parsed ? monthFmt.format(parsed) : date;
   }
   const text = shortDate(date) ?? date;
-  return series?.bucket === "week" ? t("bucketWeek", { date: text }) : text;
+  return bucketOf() === "week" ? t("bucketWeek", { date: text }) : text;
 }
 
 /** The axis has no room for "ugen fra"; the tooltip on the point says it. */
 const axisLabel = (date) =>
-  series?.bucket === "month" ? bucketLabel(date) : (shortDate(date) ?? date);
+  bucketOf() === "month" ? bucketLabel(date) : (shortDate(date) ?? date);
 
 /**
  * Which bucket a date is, counted from the period's start. It places the point
@@ -7448,8 +7465,8 @@ function bucketIndex(date) {
   if (!start || !at) return 0;
   // Rounded: a DST changeover makes one of these spans 23 or 25 hours long.
   const days = Math.round((at - start) / DAY);
-  if (series.bucket === "day") return days;
-  if (series.bucket === "week") return Math.round(days / 7);
+  if (bucketOf() === "day") return days;
+  if (bucketOf() === "week") return Math.round(days / 7);
   return (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth());
 }
 
@@ -7523,7 +7540,7 @@ const beyondList = () => (Date.parse(chartToday()) - Date.parse(series.from)) / 
 
 /** What one point covers, as a noun the captions can take. */
 const bucketNoun = () =>
-  t(({ day: "nounDay", week: "nounWeek", month: "nounMonth" })[series.bucket] ?? "nounPeriod");
+  t(({ day: "nounDay", week: "nounWeek", month: "nounMonth" })[bucketOf()] ?? "nounPeriod");
 
 /**
  * The one figure the curve is evidence for, and the one thing a reader opens
@@ -7593,10 +7610,16 @@ function priceHead(points = []) {
     head.append(figure);
     return head;
   }
-  const first = points[0];
-  const last = points[points.length - 1];
+  // The PAYLOAD's buckets, not the drawn ones. coarsen() merges points to fit
+  // the screen, and a number must not change because the window did: reading
+  // the drawn series here had the same link showing +7,9 % on a desktop and
+  // -8,8 % on a phone, off the same rows. The curve may be redrawn at a coarser
+  // resolution; what the badge measures may not.
+  const measured = Array.isArray(series.points) ? series.points : [];
+  const first = measured[0] ?? points[0];
+  const last = measured[measured.length - 1] ?? points[points.length - 1];
   figure.append(el("span", "price-avg", kr(series.period.avg)));
-  if (first.avg && last.avg !== first.avg) {
+  if (first?.avg && last.avg !== first.avg) {
     const move = (last.avg - first.avg) / first.avg;
     const days = Math.round((Date.parse(series.to) - Date.parse(series.from)) / DAY) + 1;
     const badge = el("span", `price-change ${move > 0 ? "up" : "down"}`);
@@ -7606,6 +7629,91 @@ function priceHead(points = []) {
   }
   head.append(figure);
   return head;
+}
+
+/* The gap two points need before a reader can take a value off one of them.
+   The same number the markers use: below it they are suppressed, which is the
+   tell that the series has outrun its box rather than a decision of its own. */
+const MIN_POINT_GAP = 14;
+const BUCKET_DAYS = { day: 1, week: 7, month: 30 };
+const BUCKET_LADDER = ["day", "week", "month"];
+
+/**
+ * One step of the ladder: the points regrouped onto `bucket`, each group's
+ * average WEIGHTED BY ITS OWN n. That makes it the true mean of those rows
+ * rather than a mean of means — the same rule the period figure above the curve
+ * is computed by, and for the same reason: a day carrying one opslag must not
+ * weigh as much as a day carrying forty.
+ *
+ * The group's date is the start of its slot counted from `series.from`, which
+ * is the arithmetic bucketIndex already does — so a merged point lands on the
+ * axis exactly where its slot is, and "ugen fra 23. aug." means the seven days
+ * from the 23rd rather than an ISO week that may begin before the period does.
+ */
+function mergeTo(points, bucket) {
+  const start = parseDay(series.from);
+  if (!start) return points;
+  const groups = new Map();
+  for (const point of points) {
+    const at = parseDay(point.date);
+    if (!at) continue;
+    const offset = Math.round((at - start) / DAY);
+    const slot = bucket === "month"
+      ? (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth())
+      : Math.floor(offset / 7);
+    const group = groups.get(slot) ?? { slot, sum: 0, n: 0 };
+    group.sum += point.avg * point.n;
+    group.n += point.n;
+    groups.set(slot, group);
+  }
+  const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return [...groups.values()]
+    .filter((group) => group.n > 0)
+    .sort((a, b) => a.slot - b.slot)
+    .map((group) => {
+      const at = bucket === "month"
+        ? new Date(start.getFullYear(), start.getMonth() + group.slot, 1)
+        : new Date(start.getFullYear(), start.getMonth(), start.getDate() + group.slot * 7);
+      return { date: iso(at), avg: group.sum / group.n, n: group.n };
+    });
+}
+
+/**
+ * The payload's bucket is chosen from the DATA's span — a year of it would be
+ * 365 points — and the server cannot know how wide the curve will be drawn. On
+ * a 1144px desktop plot "30 dage" is thirty daily means 36px apart; on a 236px
+ * phone plot the same thirty sit 8px apart, under the gap the markers need and
+ * well under what anyone can read a value off. It draws as a seismograph, which
+ * is the one thing a price DEVELOPMENT must not look like.
+ *
+ * So the last step is here, where the width is finally known: walk the same
+ * ladder the server walks until the points have room. Snapping to that ladder
+ * rather than merging into groups of two or three is what keeps the label
+ * honest — "ugen fra 25. aug." is a bucket the reader already has a name for.
+ *
+ * Nothing is smoothed and nothing is dropped: every row still counts, in a
+ * wider bucket. The basis under the graph is unchanged, and so is the figure
+ * above it, which never came from the buckets in the first place.
+ */
+function coarsen(points, plotWidth) {
+  drawnBucket = null;
+  const from = parseDay(series?.from);
+  const to = parseDay(series?.to);
+  if (points.length < 3 || !(plotWidth > 0) || !from || !to) return points;
+  let at = BUCKET_LADDER.indexOf(series.bucket);
+  if (at < 0) return points;
+  // The track the points are spread over: the plot less its two gutters.
+  const track = plotWidth - 82;
+  const window = Math.round((to - from) / DAY) + 1;
+  let out = points;
+  while (at < BUCKET_LADDER.length - 1) {
+    const slots = Math.max(1, Math.round(window / BUCKET_DAYS[BUCKET_LADDER[at]]));
+    if (track / slots >= MIN_POINT_GAP) break;
+    at += 1;
+    out = mergeTo(out, BUCKET_LADDER[at]);
+  }
+  if (BUCKET_LADDER[at] !== series.bucket) drawnBucket = BUCKET_LADDER[at];
+  return out;
 }
 
 /**
@@ -7624,7 +7732,16 @@ function renderChart() {
   // the page along with the card it was standing in — and the states that draw
   // no card are exactly the ones where a longer period is what to reach for.
   chartEl.insertBefore(pricePresetsEl, chartBoxEl);
-  const points = Array.isArray(series.points) ? series.points : [];
+  // Merged onto a coarser bucket when this screen cannot hold the payload's
+  // points apart — see coarsen(). Decided off the BOX, because the plot is not
+  // in the page yet: it is the panel's 40px of horizontal padding narrower, and
+  // a threshold does not need the exact pixel. It happens here, above the
+  // guards, so the one-point notice, the badge, the thinness note and the table
+  // all read the series that is actually drawn.
+  const points = coarsen(
+    Array.isArray(series.points) ? series.points : [],
+    chartBoxEl.clientWidth - 40,
+  );
 
   // No span at all means the filters match no opslag whatsoever, which is the
   // grid's empty state word for word — including what to relax first.
@@ -7687,8 +7804,13 @@ function renderChart() {
   const width = Math.round(plot.clientWidth);
   if (!width) return;
   const height = Math.min(340, Math.max(220, Math.round(width * 0.45)));
-  // 68px of left gutter is what "12.000 kr." needs at 11.5px, right-aligned.
-  const pad = { top: 16, right: 14, bottom: 30, left: 68 };
+  // 68px of left gutter is what "12.000 kr." needs at 11.5px, right-aligned —
+  // 6% of a desktop plot and a FIFTH of the 318px one a 390px phone gives, spent
+  // repeating a unit the figure above the curve states in 30px type. Under the
+  // width where that is affordable the axis carries the number alone, which is
+  // 20px back for the curve and four fewer "kr." on the screen.
+  const tightAxis = width < 520;
+  const pad = { top: 16, right: 14, bottom: 30, left: tightAxis ? 48 : 68 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -7735,7 +7857,7 @@ function renderChart() {
     const label = svgEl("text", {
       x: pad.left - 8, y: gy + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--muted)",
     });
-    label.textContent = kr(value);
+    label.textContent = tightAxis ? nf.format(value) : kr(value);
     svg.append(label);
   }
 
@@ -8083,11 +8205,26 @@ function drawDistribution(panel, plot, width) {
 
   // The kroner axis: the two ends of the drawn band plus the median under its
   // own rule, which is the least that says what the bars are measured in.
-  for (const [value, anchor] of [[lo, "start"], [p50, "middle"], [hi, "end"]]) {
+  //
+  // The MEDIAN is placed first and the ends give way to it, the same order and
+  // the same reason as the percentile labels above. A distribution whose median
+  // sits near the low end — which is most of them, rents being skewed right —
+  // put "2.000 kr." and "7.000 kr." in the same 70px of a 274px phone axis and
+  // printed them straight through each other. One number missing beats two on
+  // top of each other, and the one that survives is the one with a rule under it.
+  //
+  // On a narrow card the unit goes too: the figure above the bars states it in
+  // 30px type, the same trade the curve's own y axis makes.
+  const tightAxis = width < 520;
+  const axisPlaced = [];
+  for (const [value, anchor] of [[p50, "middle"], [lo, "start"], [hi, "end"]]) {
+    const px = x(value);
+    if (axisPlaced.some((at) => Math.abs(at - px) < (tightAxis ? 60 : 86))) continue;
+    axisPlaced.push(px);
     const label = svgEl("text", {
-      x: x(value), y: height - 12, "text-anchor": anchor, "font-size": 11.5, fill: "var(--muted)",
+      x: px, y: height - 12, "text-anchor": anchor, "font-size": 11.5, fill: "var(--muted)",
     });
-    label.textContent = kr(value);
+    label.textContent = tightAxis ? nf.format(value) : kr(value);
     svg.append(label);
   }
 
