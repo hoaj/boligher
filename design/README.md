@@ -11,7 +11,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
-lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail. One canvas because every page is drawn out of the
+lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
+Mail med det samme. One canvas because every page is drawn out of the
 same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -80,6 +81,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-tilstande.dc.html` | One listing, more than twenty, a search with no criteria, English |
 | `Mail-mobil.dc.html` | 390px — what a 188px text column does to the row |
 | `Mail-forslag.dc.html` | The proposal: a hidden preheader, so the inbox snippet carries the top listing instead of repeating the subject |
+| `Straks-idag.dc.html` | The panel as it stood the day the mail became immediate, with the two things that stopped being true marked |
+| `Straks-panel.dc.html` | The same panel corrected: the bell's state, and a badge that counts the last day |
+| `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states, and the hub row's summed badge |
+| `Straks-ord.dc.html` | Three wordings for the on-state, each in situ with its case and its cost |
+| `Straks-tael.dc.html` | What "N nye" counts: one basis, three wrong answers, and the one predicate that fixes all three |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 What the Opret · indsæt design proposes (drawn 2026-08-29, NOT built): the chat
@@ -302,6 +308,34 @@ that ignores `display: none` and shows the line twice, which is why it wants a
 look in a real inbox before it goes out. Deliberately NOT proposed: the
 criteria line, which runs to four lines on a phone at five criteria and is a
 separate decision.
+
+**Mail med det samme** (drawn 2026-08-29, after the digest moved out of the
+`dailyJobs` gate). The mail went from once a night to every ingest cycle, and
+two things on Gemte søgninger did not survive it.
+
+- **The bell's state said "Daglig mail".** The icon carries no visible text, so
+  that string IS the row's state to a screen reader, and it promised a cadence
+  that no longer exists. It becomes **"Mail med det samme"** / "Mail right
+  away"; the off state stays "Ingen mail". `Straks-ord` draws the two rejected
+  alternatives beside it: "Mail straks" is parallel with "Ingen mail" but reads
+  like an office memo, and a bare "Mail" is shortest but drops the promise the
+  change just bought. The ⋯-menu keeps "Slå mail til" / "Slå mail fra" — that is
+  the ACTION, and the foot is the STATE.
+- **The "N nye" badge became dead UI.** It counted matches an agent had not been
+  mailed about, and the digest now marks everything sent within the hour. One
+  basis, three wrong answers, all drawn on `Straks-tael`: nothing for a søgning
+  that mails, a hardcoded nothing for one that does not (`agent_notified` never
+  advances, so it would climb forever), and an unbounded count for a søgning
+  whose account is not `email_verified` — the digest skips it, so nothing is
+  ever marked. The badge now counts what was **posted in the last 24 hours**:
+  one predicate in `/api/agents?counts=1`, no new column, no new write path, and
+  it means what a reader already assumed it meant. It runs for a paused søgning
+  too, which is where it is worth most — no mail is telling you.
+
+Rejected: deleting the badge (smallest diff, but it is still the answer to
+"which of my five søgninger do I open"), and "new since you last looked", which
+needs a `last_seen_at` per søgning and a write every time the panel opens — new
+state for a badge.
 
 ## Editing
 
