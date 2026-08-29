@@ -1,0 +1,218 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+    .phone { width: 390px; flex: none; height: 812px; overflow: hidden; background: #f5f5f2; border: 1px solid #878d85; border-radius: 20px; }
+    .ph-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #e4e6e2; }
+    .wm { display: inline-flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 600; letter-spacing: -0.025em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .burger { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 17px; color: #1c1e1c; }
+
+    .sum { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .sum strong { color: #1c1e1c; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .panel { padding: 20px 20px 22px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .phead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
+    .phead h2 { flex: 1 1 12ch; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .seg { flex: none; display: flex; gap: 6px; }
+    .seg span { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #666b64; font-size: 13px; font-weight: 600; }
+    .seg span.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .figure { flex: 1 0 100%; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+    .avg { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .chg { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #7a5c12; font-variant-numeric: tabular-nums; }
+    .chg svg { flex: none; width: 14px; height: 14px; }
+    .band { font-size: 13px; font-weight: 600; color: #666b64; font-variant-numeric: tabular-nums; }
+    .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #666b64; }
+
+    /* The period bar wraps on a phone; it is the same 34px pills. */
+    .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .picks .p { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #666b64; font-size: 13px; font-weight: 600; }
+    .picks .p.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .picks .d { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 13px; }
+    .picks .d svg { width: 15px; height: 15px; color: #666b64; }
+    .picks .dash { color: #70746e; }
+
+    /* The fixed bottom bar the phone tier puts the search controls on. */
+    .fbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 10px 14px 16px; background: #ffffff; border-top: 1px solid #e4e6e2; }
+    .fbs { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #70746e; font-size: 16px; }
+    .fbc { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .fbc.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .fbb { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #ffffff; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .note b { color: #1c1e1c; }
+    .tag { display: inline-block; margin: 0 0 10px; padding: 3px 9px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  </style>
+</helmet>
+
+<div style="width: 1300px; height: 940px; overflow: hidden; background: #f5f5f2; padding: 28px; display: flex; gap: 28px;">
+
+  <!-- ============ Udvikling, 390px ============ -->
+  <div class="phone" style="position: relative;">
+    <div class="ph-head">
+      <span class="wm">
+        <svg viewBox="0 0 32 32" fill="none" style="width: 22px; height: 22px; flex: none;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg>
+        <span><i>bo</i>lig<i>her</i></span>
+      </span>
+      <span class="burger">&#9776;</span>
+    </div>
+
+    <div style="padding: 16px 14px 0;">
+      <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 96 lejem&#229;l med pris i perioden. Perioden r&#230;kker l&#230;ngere tilbage end listen, og udl&#248;bne lejem&#229;l t&#230;ller med.</p>
+
+      <div class="panel">
+        <div class="phead">
+          <h2>Gns. husleje</h2>
+          <span class="seg"><span class="on">Udvikling</span><span>Fordeling</span></span>
+          <span class="figure">
+            <span class="avg">8.340 kr.</span>
+            <span class="chg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 10 11l4 4 6-7"/><path d="M15 8h5v5"/></svg>
+              <span>+3,3 % p&#229; 30 dage</span>
+            </span>
+          </span>
+        </div>
+
+        <svg viewBox="0 0 322 220" style="display: block; width: 322px; height: 220px;">
+          <line x1="68" x2="308" y1="164.9" y2="164.9" stroke="#e4e6e2"/>
+          <text x="60" y="168.9" text-anchor="end" font-size="11.5" fill="#666b64">8.200 kr.</text>
+          <line x1="68" x2="308" y1="123.6" y2="123.6" stroke="#e4e6e2"/>
+          <text x="60" y="127.6" text-anchor="end" font-size="11.5" fill="#666b64">8.300 kr.</text>
+          <line x1="68" x2="308" y1="82.4" y2="82.4" stroke="#e4e6e2"/>
+          <text x="60" y="86.4" text-anchor="end" font-size="11.5" fill="#666b64">8.400 kr.</text>
+          <line x1="68" x2="308" y1="41.1" y2="41.1" stroke="#e4e6e2"/>
+          <text x="60" y="45.1" text-anchor="end" font-size="11.5" fill="#666b64">8.500 kr.</text>
+
+          <text x="68" y="210" text-anchor="start" font-size="11.5" fill="#666b64">3. aug.</text>
+          <text x="188" y="210" text-anchor="middle" font-size="11.5" fill="#666b64">17. aug.</text>
+          <text x="308" y="210" text-anchor="end" font-size="11.5" fill="#666b64">31. aug.</text>
+
+          <path d="M68 173.2L128 107.1L188 140.1L248 32.8L308 61.7"
+                fill="none" stroke="#0f6d45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="68" cy="173.2" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="128" cy="107.1" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="188" cy="140.1" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="248" cy="32.8" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="308" cy="61.7" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+        </svg>
+
+        <div class="picks">
+          <span class="p">7 dage</span><span class="p">14 dage</span><span class="p on">30 dage</span><span class="p">90 dage</span>
+          <span class="d"><span>3. aug.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <span class="dash">&#8211;</span>
+          <span class="d"><span>1. sep.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fbar">
+      <span class="fbs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width: 17px; height: 17px; flex: none;"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <span>fx N&#248;rrebro, 2200</span>
+      </span>
+      <span class="fbc on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width: 18px; height: 18px;"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+        <span class="fbb">3</span>
+      </span>
+      <span class="fbc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>
+      </span>
+    </div>
+  </div>
+
+  <!-- ============ Fordeling, 390px ============ -->
+  <div class="phone" style="position: relative;">
+    <div class="ph-head">
+      <span class="wm">
+        <svg viewBox="0 0 32 32" fill="none" style="width: 22px; height: 22px; flex: none;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg>
+        <span><i>bo</i>lig<i>her</i></span>
+      </span>
+      <span class="burger">&#9776;</span>
+    </div>
+
+    <div style="padding: 16px 14px 0;">
+      <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 96 lejem&#229;l med pris i perioden. Perioden r&#230;kker l&#230;ngere tilbage end listen, og udl&#248;bne lejem&#229;l t&#230;ller med.</p>
+
+      <div class="panel">
+        <div class="phead">
+          <h2>Prisniveau</h2>
+          <span class="seg"><span>Udvikling</span><span class="on">Fordeling</span></span>
+          <span class="figure">
+            <span class="avg">8.200 kr.</span>
+            <span class="band">midterste halvdel 6.900&#8211;9.800 kr.</span>
+          </span>
+        </div>
+
+        <svg viewBox="0 0 322 260" style="display: block; width: 322px; height: 260px;">
+          <line x1="34" x2="308" y1="157.9" y2="157.9" stroke="#e4e6e2"/>
+          <text x="26" y="161.9" text-anchor="end" font-size="11.5" fill="#666b64">10</text>
+          <line x1="34" x2="308" y1="99.8" y2="99.8" stroke="#e4e6e2"/>
+          <text x="26" y="103.8" text-anchor="end" font-size="11.5" fill="#666b64">20</text>
+          <line x1="34" x2="308" y1="41.6" y2="41.6" stroke="#e4e6e2"/>
+          <text x="26" y="45.6" text-anchor="end" font-size="11.5" fill="#666b64">30</text>
+
+          <rect x="35" y="169.5" width="37.1" height="46.5" rx="3" fill="#dde7df"/>
+          <rect x="74.1" y="47.4" width="37.1" height="168.6" rx="3" fill="#4a9c73"/>
+          <rect x="113.3" y="30" width="37.1" height="186" rx="3" fill="#4a9c73"/>
+          <rect x="152.4" y="128.8" width="37.1" height="87.2" rx="3" fill="#dde7df"/>
+          <rect x="191.6" y="175.3" width="37.1" height="40.7" rx="3" fill="#dde7df"/>
+          <rect x="230.7" y="198.6" width="37.1" height="17.4" rx="3" fill="#dde7df"/>
+          <rect x="269.9" y="204.4" width="37.1" height="11.6" rx="3" fill="#dde7df"/>
+
+          <line x1="116.2" x2="116.2" y1="24" y2="216" stroke="#1c1e1c" stroke-width="2"/>
+          <text x="116.2" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1e1c">50 %</text>
+          <!-- 25 % keeps its rule and loses its LABEL: 25.4px from the median,
+               under the 30px the label loop demands. Median first, so it is
+               always the quartile that gives way. -->
+          <line x1="90.8" x2="90.8" y1="24" y2="216" stroke="#1c1e1c" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="147.5" x2="147.5" y1="24" y2="216" stroke="#1c1e1c" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <text x="147.5" y="18" text-anchor="middle" font-size="11" font-weight="500" fill="#666b64">75 %</text>
+          <line x1="198.4" x2="198.4" y1="24" y2="216" stroke="#1c1e1c" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <text x="198.4" y="18" text-anchor="middle" font-size="11" font-weight="500" fill="#666b64">90 %</text>
+
+          <text x="34" y="248" text-anchor="start" font-size="11.5" fill="#666b64">4.000 kr.</text>
+          <text x="116.2" y="248" text-anchor="middle" font-size="11.5" fill="#666b64">8.200 kr.</text>
+          <text x="308" y="248" text-anchor="end" font-size="11.5" fill="#666b64">18.000 kr.</text>
+        </svg>
+
+        <p class="hint">Hver tiende koster over 12.400 kr. om m&#229;neden.</p>
+
+        <div class="picks">
+          <span class="p">7 dage</span><span class="p">14 dage</span><span class="p on">30 dage</span><span class="p">90 dage</span>
+          <span class="d"><span>3. aug.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <span class="dash">&#8211;</span>
+          <span class="d"><span>1. sep.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ rail ============ -->
+  <div style="width: 396px; flex: none; padding: 4px 0 0 4px;">
+    <span class="tag">390 px</span>
+    <p class="cap">Hvad telefonen &#230;ndrer</p>
+    <p class="note"><b>Ikke overskriften.</b> &#8220;Gns. husleje&#8221; er 12 tegn, og de to piller er 176 px &#8212; de bliver p&#229; samme r&#230;kke i et kort p&#229; 322 px. Det er hele grunden til at <b>flex-wrap</b> st&#229;r p&#229; hovedet og ikke en media query: r&#230;kken bryder selv, den dag en overskrift bliver l&#230;ngere.</p>
+
+    <p class="note"><b>T&#230;llelinjen bryder til fire linjer</b>, og det er meningen. <b>body.view-priser</b> l&#248;fter listens <b>nowrap</b> og ellipsis &#8212; uden det ville linjen st&#229; som &#8220;96 lejem&#229;l med pris i perio&#8230;&#8221;. Det fede st&#229;r f&#248;rst, s&#229; kvalifikationen l&#230;ses selv n&#229;r resten l&#248;ber videre.</p>
+
+    <p class="note"><b>25 %-etiketten falder v&#230;k</b> p&#229; fordelingen. De to markeringer st&#229;r 25 px fra hinanden, under de 30 px l&#248;kken kr&#230;ver, og medianen tegnes f&#248;rst &#8212; s&#229; det er altid kvartilen der viger, aldrig medianen. Stregen bliver st&#229;ende; kun tallet g&#229;r.</p>
+
+    <p class="note"><b>Periodev&#230;lgeren bryder til to r&#230;kker</b> under kurven. Den st&#229;r i foden af det kort, den omtegner &#8212; perioden er en egenskab ved kurven, ikke et panel over den.</p>
+
+    <p class="note" style="margin-bottom: 0;"><b>Filterlinjen er fastl&#229;st til bundkanten</b>, hvor tommelen allerede er. Kurven har ingen &#8220;Vis N lejem&#229;l&#8221;-knap at t&#230;lle op til: filtrene omtegner grafen, og grafen t&#230;ller r&#230;kker det tal ikke d&#230;kker. Derfor hedder knappen i arket <b>Vis prisudvikling</b> og b&#230;rer intet tal.</p>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

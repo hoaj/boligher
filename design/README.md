@@ -12,7 +12,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme, Abonnement, Mails. One canvas because every page is
+Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling. One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -106,6 +106,10 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
 | `Mails-konto.dc.html` | Bekræft konto, nulstil adgangskode, bekræft mailadresse — one shape, three ledes |
 | `Mails-besked.dc.html` | The new-message mail with its serif quote, and the internal moderation alert |
+| `Priser-udvikling.dc.html` | Prisudvikling as it ships, desktop: the count line with its ink qualifier, the curve, the period bar in the card's foot — with the copy before and after in the rail |
+| `Priser-fordeling.dc.html` | The other fane over the same rows: the histogram, the four percentile rules, and the one sentence left under it |
+| `Priser-mobil.dc.html` | 390px — both faner, the count line wrapping to four lines, and the 25 % label giving way to the median |
+| `Priser-tilstande.dc.html` | The four cases with no curve to draw, and the fifth that belongs on `Sheets` |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
@@ -581,6 +585,37 @@ nye opslag seksten gange i døgnet") became the claim alone. The one place that
 keeps its full sentence is the small print under the button, because the
 withdrawal right and the Stripe hand-off are the two things a reader is
 entitled to see before paying.
+
+**Prisudvikling** (drawn 2026-08-29, documenting what shipped the same day).
+The page had no board at all until now, and the boards were drawn out of the
+copy pass rather than before it — so they document, they do not propose.
+
+The rule the pass applied: **each figure is printed once, in the one place it
+belongs.** The card's caption carried "· dine filtre" while the line directly
+above it counted the basis, and the fordeling's paragraph wrote out the median
+and the middle half in words when both already stand as figures in the head and
+as rules over the bars. What is left says the basis once, above the card:
+"**Baseret på dine aktuelle filtre:** 96 lejemål med pris i perioden."
+
+**The qualifier is the half set in ink**, because it is what the line is for —
+these figures are the reader's own filters, not the market. It takes
+`.summary strong`, a rule the stylesheet already carried for the list's own
+count, so the bold cost no new CSS. `noteBasisPeriod` was split in two
+(`basisPrefix` plus the count) so the bold half can be its own `<strong>`;
+`paintSummary()` composes the two nodes rather than reaching for `innerHTML`.
+
+Three things deliberately kept. `noteThin` stays because it is about the
+POINTS rather than the period, and it only appears under five per point.
+The empty states keep their full wording — they are the only thing on screen
+when they show. And `distAria` keeps the whole distribution sentence, so a
+screen reader still gets what the eye reads off the figure.
+
+The states board draws four cases and names the fifth: when the filters match
+nothing at all, the card draws the GRID's own empty state word for word, which
+is on `Sheets`. The one difference is that the curve is handed
+`activeFilters()` rather than the default suggestions — the usual last
+suggestion is "slå Vis udløbne lejemål til", and the price series has no expiry
+gate to relax, so that tick would fire no request and change nothing.
 
 ## Editing
 
