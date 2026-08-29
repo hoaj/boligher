@@ -350,3 +350,129 @@ export async function groupPeriod(from: string, to: string): Promise<GroupPeriod
   }
   return { groups: [...byUrl.values()], paidFrom };
 }
+
+
+/* ---------- /admin/brugere ---------- */
+
+export type UserRow = {
+  id: string;
+  email: string | null;
+  emailVerified: boolean;
+  name: string | null;
+  role: string | null;
+  createdAt: string;
+  lastLoginAt: string | null;
+  /** 'google' | 'facebook' from auth_identities, plus 'password' when a hash is set. */
+  logins: string[];
+  agents: number;
+  listings: number;
+  messages: number;
+};
+
+export type UserOverview = {
+  total: number;
+  verified: number;
+  active7: number;
+  /** Saved a search, created a listing or sent a message — an account that has used the site. */
+  didSomething: number;
+  newInPeriod: number;
+  daily: Array<{ day: string; n: number }>;
+  users: UserRow[];
+  /** users is capped; this says whether anything was left out. */
+  shown: number;
+};
+
+/** One page's worth of accounts. Not paginated — see LIST_CAP. */
+const LIST_CAP = 200;
+
+/**
+ * Accounts, their logins and what each one has actually done.
+ *
+ * The four headline figures are ALL-TIME on purpose: "how many users are
+ * there" is not a period question, and a total that moved with the period bar
+ * would answer a question nobody asked. The period bounds the daily series and
+ * newInPeriod alone, which is the one genuinely windowed thing on the page.
+ *
+ * didSomething is the only interesting figure of the four. An account that
+ * signed up and never saved a search, posted a listing or wrote a message has
+ * not used the site for anything yet, and at this size that is most of them.
+ */
+export async function userOverview(from: string, to: string): Promise<UserOverview> {
+  // A day here is a Danish day, the same bucket parsePeriod bounds by and
+  // ingestRuns groups on — otherwise a preset lights up on a window the answer
+  // does not cover.
+  const [totals] = await sql<
+    Array<{ total: number; verified: number; active7: number; did_something: number }>
+  >`
+    SELECT count(*)::int AS total,
+           count(*) FILTER (WHERE email_verified)::int AS verified,
+           count(*) FILTER (WHERE last_login_at > now() - interval '7 days')::int AS active7,
+           count(*) FILTER (
+             WHERE EXISTS (SELECT 1 FROM agents a WHERE a.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM user_listings ul WHERE ul.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = u.id)
+           )::int AS did_something
+      FROM users u`;
+
+  const daily = await sql<Array<{ day: string; n: number }>>`
+    SELECT ((created_at AT TIME ZONE 'Europe/Copenhagen')::date)::text AS day,
+           count(*)::int AS n
+      FROM users
+     WHERE (created_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
+     GROUP BY 1
+     ORDER BY 1`;
+
+  const rows = await sql<
+    Array<{
+      id: string;
+      email: string | null;
+      email_verified: boolean;
+      name: string | null;
+      role: string | null;
+      created_at: Date;
+      last_login_at: Date | null;
+      has_password: boolean;
+      providers: string[] | null;
+      agents: number;
+      listings: number;
+      messages: number;
+    }>
+  >`
+    SELECT u.id, u.email, u.email_verified, u.name, u.role, u.created_at, u.last_login_at,
+           (u.password_hash IS NOT NULL) AS has_password,
+           ai.providers,
+           COALESCE(ag.n, 0)::int AS agents,
+           COALESCE(ul.n, 0)::int AS listings,
+           COALESCE(ms.n, 0)::int AS messages
+      FROM users u
+      LEFT JOIN (SELECT user_id, array_agg(provider ORDER BY provider) AS providers
+                   FROM auth_identities GROUP BY user_id) ai ON ai.user_id = u.id
+      LEFT JOIN (SELECT user_id, count(*) AS n FROM agents GROUP BY user_id) ag ON ag.user_id = u.id
+      LEFT JOIN (SELECT user_id, count(*) AS n FROM user_listings GROUP BY user_id) ul ON ul.user_id = u.id
+      LEFT JOIN (SELECT sender_id, count(*) AS n FROM messages GROUP BY sender_id) ms ON ms.sender_id = u.id
+     ORDER BY u.created_at DESC
+     LIMIT ${LIST_CAP}`;
+
+  return {
+    total: totals?.total ?? 0,
+    verified: totals?.verified ?? 0,
+    active7: totals?.active7 ?? 0,
+    didSomething: totals?.did_something ?? 0,
+    newInPeriod: daily.reduce((sum, row) => sum + row.n, 0),
+    daily,
+    shown: rows.length,
+    users: rows.map((row) => ({
+      id: row.id,
+      email: row.email,
+      emailVerified: row.email_verified,
+      name: row.name,
+      role: row.role,
+      createdAt: row.created_at.toISOString(),
+      lastLoginAt: row.last_login_at ? row.last_login_at.toISOString() : null,
+      logins: [...(row.providers ?? []), ...(row.has_password ? ["password"] : [])],
+      agents: row.agents,
+      listings: row.listings,
+      messages: row.messages,
+    })),
+  };
+}

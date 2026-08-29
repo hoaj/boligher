@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .lead { margin: 0; font-size: 14px; line-height: 1.55; color: #666b64; }
+    /* The mail's own stack, literal — a mail cannot read a custom property. */
+    .mail { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    .band { position: relative; }
+    .tag { position: absolute; top: 8px; right: -13px; transform: translateX(100%); padding: 1px 7px; border-radius: 999px; background: #1c1e1c; color: #ffffff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .m { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 4px 12px; }
+    .m dt { font-size: 12px; font-weight: 600; color: #1c1e1c; }
+    .m dd { margin: 0; font-size: 12px; line-height: 1.5; color: #666b64; }
+    .note { padding: 12px 14px; border: 1px solid #e4e6e2; border-radius: 8px; background: #ffffff; }
+    .note h4 { margin: 0 0 3px; font-size: 13px; font-weight: 700; color: #1c1e1c; }
+    .note p { margin: 0; font-size: 13px; line-height: 1.5; color: #666b64; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</helmet>
+<div style="width: 1240px; height: 880px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
+
+  <div>
+    <p class="cap">Skallen — én for alle seks</p>
+    <p class="lead">Agentmailen har allerede den her form. Den bliver løftet ud i <code>src/mail.ts</code>, så resten låner den i stedet for at få en kopi hver.</p>
+  </div>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: 96px;">
+
+    <div style="flex: none; width: 600px; background: #ffffff; border: 1px solid #e4e6e2;" class="mail">
+      <div class="band" style="padding: 22px 28px 18px; border-bottom: 1px solid #e4e6e2;">
+        <span class="tag">Mærket · 22/28/18</span>
+        <span style="font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: #1c1e1c;"><span style="color: #2e6b4f;">bo</span>lig<span style="color: #2e6b4f;">her</span></span>
+      </div>
+
+      <div class="band" style="padding: 26px 28px 8px;">
+        <span class="tag">Leden · 17px/600</span>
+        <div style="font-size: 17px; font-weight: 600; line-height: 1.4; color: #1c1e1c;">Der er oprettet en konto på boligher med denne mailadresse.</div>
+        <div style="padding-top: 8px; font-size: 15px; line-height: 1.55; color: #666b64;">Tryk på knappen for at bekræfte adressen og tage kontoen i brug.</div>
+      </div>
+
+      <div class="band" style="padding: 22px 28px 26px;">
+        <span class="tag">Knappen · 44px høj</span>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#2e6b4f" style="border-radius: 999px;">
+            <span style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: #ffffff;">Bekræft min konto</span>
+          </td>
+        </tr></table>
+      </div>
+
+      <div class="band" style="padding: 20px 28px 24px; border-top: 1px solid #e4e6e2; background: #f5f5f2;">
+        <span class="tag">Foden · 12px</span>
+        <div style="font-size: 12px; line-height: 1.55; color: #70746e;">Linket virker i 24 timer. Har du ikke selv oprettet kontoen, behøver du ikke gøre noget. Kontoen kan ikke bruges, før adressen er bekræftet.</div>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+      <dl class="m">
+        <dt>Kolonnen</dt><dd>600px, midtstillet, <code>max-width: 100%</code>. Uden om den: <code>#f5f5f2</code>, 24px 12px.</dd>
+        <dt>Panelet</dt><dd><code>#ffffff</code>, 1px <code>#e4e6e2</code>. Ingen radius — Outlooks Word-motor tegner den ikke alligevel.</dd>
+        <dt>Skrift</dt><dd>Sidens egen stak, literal. Ingen webfont, altså ingen forespørgsel ud af indbakken.</dd>
+        <dt>Knappen</dt><dd><code>bgcolor</code> på en <code>&lt;td&gt;</code>, ikke CSS-baggrund, og teksten er et <code>display: block</code>-anker — så hele fladen er trykbar, også i Outlook.</dd>
+        <dt>Farver</dt><dd>Literal hex, kopieret fra <code>tokens.css</code>. En mail kan ikke læse en custom property, så de to holdes i takt i hånden.</dd>
+        <dt>Mørk tilstand</dt><dd><code>color-scheme: light</code>. Klienternes egen invertering kan ikke styres, så mailen siger sin grund og holder rigtige farver på lyse flader.</dd>
+      </dl>
+
+      <div class="note">
+        <h4>Ingen synlig URL under knappen</h4>
+        <p>Fristelsen er &bdquo;virker knappen ikke? kopiér linket&ldquo;. Men <code>text/plain</code>-delen bærer allerede den rå adresse, og enhver klient, der ikke kan tegne knappen, falder tilbage på netop den del. En rå URL i kroppen ville kun gøre mailen mere lig det, den skal skelnes fra.</p>
+      </div>
+
+      <div class="note">
+        <h4>Leden er ikke en overskrift</h4>
+        <p>Agentmailen har en overskrift, fordi dens emnefelt siger noget andet (&bdquo;… i din gemte søgning X&ldquo;). Her ville en overskrift gentage emnefeltet ord for ord, så den første sætning er selve indholdet, sat 17px.</p>
+      </div>
+
+      <div class="note">
+        <h4>Mærket er tekst, ikke et billede</h4>
+        <p>To grønne stavelser i et <code>&lt;span&gt;</code>. En inline-SVG tegnes ikke i Gmail, og en bitmap ville være endnu en absolut fil, der skal holdes i live i årevis af arkiveret post.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

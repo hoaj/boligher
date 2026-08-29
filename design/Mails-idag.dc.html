@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .lead { margin: 0; max-width: 900px; font-size: 14px; line-height: 1.55; color: #666b64; }
+    /* The client window: a plain white canvas, because that is all these mails give it. */
+    .client { display: flex; flex-direction: column; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 10px; overflow: hidden; }
+    .bar { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #e4e6e2; background: #f5f5f2; }
+    .bar .s { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; color: #1c1e1c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar .f { flex: none; font-size: 11px; color: #70746e; }
+    /* Exactly what mailShell() emits — system-ui, 1.5, and nothing else. */
+    .shell { padding: 16px 14px; font-family: system-ui, sans-serif; line-height: 1.5; font-size: 16px; color: #000000; }
+    .shell p { margin: 0 0 16px; }
+    .shell p:last-child { margin-bottom: 0; }
+    .shell a { color: #1a0dab; text-decoration: underline; }
+    .shell blockquote { margin: 0 0 16px; padding: 8px 14px; border-left: 2px solid #e4e6e2; color: #666b64; font-style: italic; }
+    .shell .small { color: #70746e; font-size: 13px; }
+    .fault { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid #e2d5a8; border-radius: 8px; background: #fbf3dd; }
+    .fault h3 { margin: 0 0 3px; font-size: 13px; font-weight: 700; color: #7a5c12; }
+    .fault p { margin: 0; font-size: 13px; line-height: 1.5; color: #5f4a10; }
+    .dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 999px; background: #7a5c12; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</helmet>
+<div style="width: 1240px; height: 840px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
+
+  <div>
+    <p class="cap">Som de sendes i dag</p>
+    <p class="lead">Alle fem går gennem den samme <code>mailShell()</code> — ét <code>&lt;div&gt;</code> med <code>font-family: system-ui</code> og <code>line-height: 1.5</code>. Der er ingen bredde, intet mærke, ingen knap og ingen fod. Gengivet her på den hvide flade, klienten selv giver dem.</p>
+  </div>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;">
+
+    <div class="client">
+      <div class="bar"><span class="s">Bekræft din konto på boligher</span><span class="f">09.02</span></div>
+      <div class="shell">
+        <p>Der er oprettet en konto på boligher med denne mailadresse.</p>
+        <p>Tryk på linket for at bekræfte adressen og tage kontoen i brug:</p>
+        <p><a href="#">Bekræft min konto</a></p>
+        <p>Linket virker i 24 timer. Har du ikke selv oprettet kontoen, behøver du ikke gøre noget. Kontoen kan ikke bruges, før adressen er bekræftet.</p>
+      </div>
+    </div>
+
+    <div class="client">
+      <div class="bar"><span class="s">Nulstil din adgangskode på boligher</span><span class="f">09.02</span></div>
+      <div class="shell">
+        <p>Tryk på linket for at vælge en ny adgangskode til din boligher-konto:</p>
+        <p><a href="#">Vælg ny adgangskode</a></p>
+        <p>Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen. Din adgangskode er uændret.</p>
+      </div>
+    </div>
+
+    <div class="client">
+      <div class="bar"><span class="s">Ny besked om 2-værelses på Amagerbrogade</span><span class="f">09.02</span></div>
+      <div class="shell">
+        <p>Sofie Lindqvist har skrevet til dig om 2-værelses på Amagerbrogade.</p>
+        <blockquote>Kan jeg komme og se den på lørdag?</blockquote>
+        <p><a href="#">Svar på boligher</a></p>
+        <p class="small">Du får denne mail, fordi nogen har skrevet til dig om et lejemål på boligher. Svar på siden — der sendes ikke en mail for hver besked, kun når en samtale har noget nyt, du ikke har set.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;">
+    <div class="fault">
+      <span class="dot"></span>
+      <div>
+        <h3>Linket er klientens blå</h3>
+        <p>Ankeret har ingen farve, så det tegnes med klientens standard. Det er det eneste sted på boligher, hvor et link ikke er københavnergrønt — og det er linjen, hele mailen handler om.</p>
+      </div>
+    </div>
+    <div class="fault">
+      <span class="dot"></span>
+      <div>
+        <h3>Ingen afsender at genkende</h3>
+        <p>Mærket står kun i emnefeltet og i Fra-navnet. En mail, der beder om en adgangskode og ikke ligner afsenderen, er præcis den, man er blevet lært at lade være med at trykke på.</p>
+      </div>
+    </div>
+    <div class="fault">
+      <span class="dot"></span>
+      <div>
+        <h3>Fuld bredde, uden lid</h3>
+        <p>Uden en 600px-kolonne løber teksten så bredt, som ruden er. På en åben rude på en skærm bliver foden på fire linjer til én meget lang.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

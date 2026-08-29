@@ -351,12 +351,23 @@ export function repairContact<T extends ExtractedListing>(listing: T): T {
  * "2 badeværelser" and "Bright 3-Room in Amager" measure the dwelling, so they
  * are masked out before the search below — the way scrub() spends "åbent hus"
  * before the hus rules read it.
+ *
+ * SOVEVÆRELSE belongs here beside badeværelse, and leaving it out is what let
+ * the reported Frederiksberg flat through: "Lejligheden indeholder: 1
+ * soveværelser, Lys stue, Køkken, Badeværelse" is the inventory of a
+ * 2-værelses flat let whole, every værelse in it masked except that one, and
+ * the bare stem then read a room on offer out of the home's own bedroom. It is
+ * the corpus's last unmasked decoy compound: 66 soveværelse against 230
+ * badeværelse, and every other prefix — kollegie-, gæste-, par-, pendler-,
+ * kælder-, enkelt- — genuinely does offer a room and must keep its veto.
+ * English "bedroom" deliberately does NOT join it, because "each bedroom costs
+ * 6500 DKK/month" is how a flat let one room at a time prices itself.
  */
 const maskRoomCounts = (s: string) =>
   s
     .toLowerCase()
     .replace(/https?:\/\/\S+/g, " ")
-    .replace(/bade?værelse\w*|bath\s?-?rooms?|(living|dining|laundry|utility)\s*-?\s*rooms?/g, " ")
+    .replace(/(bade?|sove)værelse\w*|bath\s?-?rooms?|(living|dining|laundry|utility)\s*-?\s*rooms?/g, " ")
     // Danish counts the dwelling in the plural or in the -s adjective:
     // "4 værelser", "3-værelses", "min 2 værelses lejlighed". The SINGULAR is
     // left alone on purpose — "jeg udlejer et værelse i min lejlighed" is an

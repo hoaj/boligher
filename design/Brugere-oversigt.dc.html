@@ -1,0 +1,237 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { padding: 28px 32px 36px; }
+    .lede { max-width: 780px; margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: #666b64; }
+    .lede b { color: #1c1e1c; }
+
+    .shell { border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; overflow: hidden; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .top { display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 16px; border-bottom: 1px solid #e4e6e2; background: #ffffff; }
+    .wm { display: inline-flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 600; letter-spacing: -0.025em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .wm span { padding-left: 8px; margin-left: 2px; border-left: 1px solid #e4e6e2; font-size: 13px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .tabs { display: flex; gap: 4px; }
+    .tab { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    .tab.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tab.new { box-shadow: inset 0 0 0 1px #2e6b4f; }
+    .tab svg { width: 17px; height: 17px; flex: none; }
+    .tabbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #b3383d; color: #ffffff; font-size: 11px; font-weight: 600; }
+
+    .body { padding: 20px 16px 22px; }
+    .pagehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 16px; }
+    .pagehead h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+    .pagehead .hint { font-size: 13px; line-height: 1.5; color: #70746e; }
+
+    .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg b { display: inline-flex; align-items: center; height: 34px; padding: 0 13px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; font-weight: 600; color: #666b64; }
+    .seg b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .kn { min-height: 28px; font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kn small { font-size: 14px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .kl { font-size: 13px; line-height: 1.4; color: #666b64; }
+
+    .panel { border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); margin-bottom: 16px; }
+    .panel-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #e4e6e2; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    .panel-head .side { margin-left: auto; font-size: 13px; color: #70746e; font-variant-numeric: tabular-nums; }
+    .panel-body { padding: 14px 16px 16px; }
+
+    .chart { position: relative; height: 132px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 20px; border-bottom: 1px solid #e4e6e2; }
+    .chart i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: #2a78d6; display: block; }
+    .chart i.z { background: #e4e6e2; }
+    .xax { display: flex; justify-content: space-between; padding-top: 7px; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { padding: 0 12px 9px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; border-bottom: 1px solid #e4e6e2; white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid #e4e6e2; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mail { font-weight: 500; }
+    .sub { display: block; font-size: 12px; color: #70746e; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .pill-ok { background: #eaf0eb; color: #0f7a4c; }
+    .pill-mute { background: #f5f5f2; color: #666b64; box-shadow: inset 0 0 0 1px #e4e6e2; }
+    .pill-warn { background: #fbf3dd; color: #7a5c12; }
+    .dots { display: inline-flex; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #e4e6e2; }
+    .dot.on { background: #2e6b4f; }
+
+    .callout { display: flex; gap: 10px; margin-top: 6px; padding: 13px 15px; border: 1px solid #e4e6e2; border-left: 3px solid #2e6b4f; border-radius: 10px; background: #ffffff; font-size: 13.5px; line-height: 1.6; }
+    .callout.warn { border-left-color: #7a5c12; background: #fbf3dd; }
+    .callout b { display: block; margin-bottom: 3px; }
+    .notes { margin-top: 20px; }
+    .notes h3 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin-bottom: 7px; font-size: 13.5px; line-height: 1.6; color: #666b64; }
+    .notes li b { color: #1c1e1c; }
+  </style>
+</helmet>
+
+<div class="wrap">
+  <p class="lede"><b>Forslaget, tegnet på de rigtige tal: seks konti.</b> Det er hele brugerbasen den 29. august 2026. Ved den størrelse er tabellen oversigten — man læser den på ét blik, og ethvert diagram over seks prikker foregiver en tendens der ikke findes. Siden er bygget så den også holder ved 340, se nabo-boardet. Mailadresserne her er opdigtede; boardet er offentligt.</p>
+
+  <div class="shell">
+    <div class="top">
+      <span class="wm"><i>&#9679;</i>boligher<span>admin</span></span>
+      <div class="tabs">
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"/><path d="M12 6.4v11.2"/></svg>
+          Forbrug
+        </span>
+        <span class="tab on new">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/></svg>
+          Brugere
+        </span>
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+          Indhentning
+        </span>
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h9A1.5 1.5 0 0 1 21 10v7.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
+          Grupper <span class="tabbadge">3</span>
+        </span>
+        <span class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v6c0 4-3 7-7 8.5C8 19 5 16 5 12V6z"/></svg>
+          Moderation <span class="tabbadge">1</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="pagehead">
+        <h1>Brugere</h1>
+        <span class="hint">Konti, ikke besøgende. Hvem der er logget ind og hvad de har brugt kontoen til.</span>
+      </div>
+
+      <div class="picks">
+        <div class="seg"><b>I dag</b><b>7 dage</b><b>14 dage</b><b class="on">30 dage</b><b>90 dage</b></div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span class="kn">6</span><span class="kl">Konti i alt</span></div>
+        <div class="kpi"><span class="kn">5 <small>af 6</small></span><span class="kl">Bekræftet mail</span></div>
+        <div class="kpi"><span class="kn">2</span><span class="kl">Aktive seneste 7 dage</span></div>
+        <div class="kpi"><span class="kn">1 <small>af 6</small></span><span class="kl">Har gjort noget</span></div>
+      </div>
+
+      <div class="callout">
+        <div><b>"Har gjort noget" er sidens ene interessante tal.</b> Det tæller en konto der har gemt en søgning, oprettet et lejemål eller skrevet en besked. En konto der kun er oprettet har ikke brugt siden til noget endnu. Fem af seks står der.</div>
+      </div>
+
+      <div class="panel" style="margin-top: 16px">
+        <div class="panel-head">
+          <h2>Nye konti pr. dag</h2>
+          <span class="side">6 på 30 dage</span>
+        </div>
+        <div class="panel-body">
+          <div class="chart">
+            <i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i>
+            <i style="height:100%"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i style="height:50%"></i><i class="z" style="height:2px"></i><i style="height:50%"></i><i style="height:50%"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i style="height:50%"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i><i class="z" style="height:2px"></i>
+          </div>
+          <div class="xax"><span>31. juli</span><span>7. aug.</span><span>14. aug.</span><span>21. aug.</span><span>29. aug.</span></div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <div><b>Diagrammet er næsten tomt, og det skal det være.</b> Seks søjler på tredive dage. Det er den ærlige tegning af seks konti, og det er derfor tabellen står under den og ikke omvendt: ved denne størrelse er listen svaret, og kurven er kun et løfte om at den holder når der kommer flere.</div>
+      </div>
+
+      <div class="panel" style="margin-top: 16px">
+        <div class="panel-head">
+          <h2>Alle konti</h2>
+          <span class="side">6</span>
+        </div>
+        <div class="panel-body" style="padding: 4px 4px 6px">
+          <table>
+            <thead>
+              <tr>
+                <th>Oprettet</th>
+                <th>Konto</th>
+                <th>Login</th>
+                <th>Sidst set</th>
+                <th>Rolle</th>
+                <th>Aktivitet</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>22. aug.</td>
+                <td><span class="mail">mikkel.dahl@example.dk</span><span class="sub">Mikkel Dahl</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>I dag<span class="sub">11:04</span></td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot on" title="Gemt søgning"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt søgning</span></td>
+              </tr>
+              <tr>
+                <td>18. aug.</td>
+                <td><span class="mail">anne.k@example.com</span><span class="sub">Anne Kjær</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>27. aug.</td>
+                <td>Udlejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">ingenting endnu</span></td>
+              </tr>
+              <tr>
+                <td>17. aug.</td>
+                <td><span class="mail">j.sorensen@example.dk</span><span class="sub">Jonas Sørensen</span></td>
+                <td><span class="pill pill-mute">Facebook</span></td>
+                <td>24. aug.</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">ingenting endnu</span></td>
+              </tr>
+              <tr>
+                <td>15. aug.</td>
+                <td><span class="mail">rasmus@example.net</span><span class="sub"><span class="pill pill-warn">Mail ikke bekræftet</span></span></td>
+                <td><span class="pill pill-mute">Adgangskode</span></td>
+                <td>19. aug.</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">ingenting endnu</span></td>
+              </tr>
+              <tr>
+                <td>12. aug.</td>
+                <td><span class="mail">sofie.b@example.dk</span><span class="sub">Sofie Bruun</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>I går</td>
+                <td>Udlejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">ingenting endnu</span></td>
+              </tr>
+              <tr>
+                <td>12. aug.</td>
+                <td><span class="mail">lars.h@example.dk</span><span class="sub">Lars Holm</span></td>
+                <td><span class="pill pill-mute">Google</span></td>
+                <td>21. aug.</td>
+                <td>Lejer</td>
+                <td><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">ingenting endnu</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="notes">
+        <h3>Hvad der bevidst ikke er her</h3>
+        <ul>
+          <li><b>Ingen fordeling af login-metode som eget panel.</b> Google 5, Facebook 1, adgangskode 1. Tre tal man læser direkte af Login-søjlen. Bygges den dag tabellen ikke længere kan vises hel, altså sammen med sideinddelingen.</li>
+          <li><b>Ingen fastholdelse, ingen kohorter, ingen kurve over aktive pr. uge.</b> To aktive brugere kan ikke danne en kurve. Det er ikke en forenkling, det er den eneste ærlige tegning af tallet.</li>
+          <li><b>Ingen sammenligning med sidste periode.</b> "+2 mod forrige 30 dage" på et grundtal på fire er støj i procentform.</li>
+          <li><b>Ingen handlinger på rækkerne.</b> Ingen slet, ingen udgiv-som, ingen log ind som. Siden tæller og viser; den ændrer ikke konti. Sletning sker på brugerens egen anmodning, gennem mailadressen i privatlivspolitikken, og skal blive ved at være en bevidst manuel handling.</li>
+          <li><b>Adressen står ubeskyttet i tabellen.</b> Det er med vilje: panelet har kun én operatør, som i forvejen er dataansvarlig, og en oversigt over konti uden adresser kan man ikke bruge til noget. Nøglen på /admin er det der beskytter den.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

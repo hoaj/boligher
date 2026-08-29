@@ -1,6 +1,6 @@
 import { migrate, sql } from "../db/pg";
 import { describe } from "../runner";
-import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
+import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
 // src/i18n.ts and not src/web/server.ts: importing the server here would start
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
@@ -39,27 +39,12 @@ const DF: Record<Lang, Intl.DateTimeFormat> = {
   en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }),
 };
 
-/**
- * Mail is not the web. No stylesheet, no custom properties, no flex or grid a
- * client can be trusted with — so every colour here is the literal hex of the
- * token it stands for in public/tokens.css, and spacing is table padding
- * rather than gap. The two have to be kept in step by hand.
- */
-const HEX = {
-  ink: "#1c1e1c",
-  muted: "#666b64",
-  faint: "#70746e",
-  line: "#e4e6e2",
-  bg: "#f5f5f2",
-  panel: "#ffffff",
-  accent: "#2e6b4f",
-  accentSoft: "#eaf0eb",
-} as const;
-
-// Single quotes inside: this string is interpolated into a double-quoted HTML
-// attribute. The stack is the site's own — no webfont, and no request.
-const FONT =
-  "font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;";
+// The palette and the stack live in src/mail.ts, where the other five mails
+// read them too. This file had the only copy until they were drawn; a second
+// one is how the family drifts apart, since the hex is already kept in step
+// with tokens.css by hand.
+const HEX = MAIL_HEX;
+const FONT = MAIL_FONT;
 
 interface AgentRow {
   id: string;

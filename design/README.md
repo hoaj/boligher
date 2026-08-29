@@ -12,8 +12,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme, Abonnement. One canvas because every page is drawn
-out of the same tokens and the same components — Opret was a second canvas until
+Opslag, Mail med det samme, Abonnement, Mails. One canvas because every page is
+drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
 layout and the notes; a board joins a page with its `page` key, and a board
@@ -96,7 +96,35 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
 | `Abo-tablet.dc.html` | 834px — the account, the upgrade page, and the one thing that changes shape: the saved searches as a full-width bottom sheet |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
+| `Brugere-idag.dc.html` | The admin shell as it ships: four tabs, none of which counts accounts, and the classes the new page reuses unchanged |
+| `Brugere-oversigt.dc.html` | The proposal at the real scale — six accounts — where the table IS the overview and the chart is nearly empty on purpose |
+| `Brugere-vokset.dc.html` | The same page at 340 accounts: what growth adds (search, paging, the login breakdown) and what deliberately stays put |
+| `Mails-oversigt.dc.html` | Every mail boligher sends: trigger, recipient, subject, and which of them had a design |
+| `Mails-idag.dc.html` | The five plain ones as they go out today — one bare `<div>`, a client-blue link, no mark, no width |
+| `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
+| `Mails-konto.dc.html` | Bekræft konto, nulstil adgangskode, bekræft mailadresse — one shape, three ledes |
+| `Mails-besked.dc.html` | The new-message mail with its serif quote, and the internal moderation alert |
 | `canvas.json` | Pages, board layout and the canvas notes |
+
+**Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
+against the real number, which was SIX accounts. That is the whole design
+decision and the reason to read the boards before changing it: at six, the
+table is the overview — you take it in at a glance — and a chart over six dots
+claims a trend that does not exist. The chart is drawn nearly empty on purpose,
+as a promise that the page holds when there are more, and `Brugere-vokset` is
+that promise drawn out at 340.
+
+Four figures, and only the fourth is interesting: accounts, verified mail,
+active in 7 days, and HAS DONE SOMETHING — saved a search, posted a listing or
+sent a message. An account that only signed up has not used the site yet; it
+was 1 of 6. The four are all-time while the period bar bounds the daily series
+alone, because "how many users are there" is not a period question.
+
+Three things wait for growth and are named on the boards so they are not built
+early: a search field, paging on the table, and a login-method panel (at six
+accounts you read that off the Login column). The page counts and shows; it
+never changes an account. Deletion stays a manual act on the user's own
+request, which is what the privacy policy promises.
 
 What the Opret · indsæt design fixed (drawn and BUILT 2026-08-29): the chat
 came out and the landlord's own ad text goes in. One field above the form that
@@ -448,6 +476,34 @@ service starting immediately. One page in the same shape as `privatliv.html`.
 Privacy also gains a paragraph naming Stripe as a processor. Cancelling is one
 click with one dialog and no retention offer on the way out; that is both the
 legal floor and what makes it fair to be quiet about the price on the way in.
+**Mails** (drawn 2026-08-29). boligher sends six mails and exactly one of them
+was designed. The agent digest is a real mail — 600px column, wordmark, accent
+button, footer band, colours as literal hex copied from `tokens.css`. The other
+five share one `mailShell()`: a `<div>` with `font-family: system-ui` and a few
+`<p>`, so the link renders in the client's default blue, the one place on
+boligher where a link is not Københavnergrøn.
+
+The digest's shell moves into `src/mail.ts` and all six go through it. Three
+decisions the boards fix:
+
+- **The lede says what happened; the button says what to do.** That is why none
+  of them repeats its own subject line, and why `signupMailAsk`, `resetMailAsk`
+  and `verifyMailAsk` are reworded — all three say "tryk på linket", and there
+  is no link to press any more. No new dictionary keys, both languages.
+- **No visible URL under the button.** The `text/plain` part already carries the
+  raw address and is exactly what a client that cannot draw the button falls
+  back to. A URL printed in the body would only make the mail look more like the
+  thing it has to be told apart from.
+- **The message mail's quote is serif**, per `tokens.css`'s own rule ("our
+  surface is sans, their words are serif"), with the rule in accent and the
+  words in `--ink`. Today it is grey behind a hairline, which puts the one thing
+  the reader does not already know *behind* the sentence introducing it.
+
+The moderation alert to `ADMIN_EMAIL` gets the shell too — one call, and "every
+mail goes through the shell" is a rule with no exception to remember — but keeps
+its Danish literals rather than moving into the dictionary, the same call the
+four admin pages make. None of the five carries `List-Unsubscribe`: only the
+digest is something you asked to keep receiving.
 
 **Three widths, and only one of them is a real difference.** The account's
 `main` is a 560px column centred at every width, so the upgrade page is the

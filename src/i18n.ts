@@ -130,20 +130,22 @@ const DA = {
   // --- mails ---
   signupMailSubject: "Bekræft din konto på boligher",
   signupMailIntro: "Der er oprettet en konto på boligher med denne mailadresse.",
-  signupMailAsk: "Tryk på linket for at bekræfte adressen og tage kontoen i brug:",
+  // Mailene har en knap nu, ikke et link i en sætning. Leden siger hvad der er
+  // sket, knappen hvad man gør — derfor gentager ingen af dem sit emnefelt.
+  signupMailAsk: "Tryk på knappen for at bekræfte adressen og tage kontoen i brug.",
   signupMailCta: "Bekræft min konto",
   signupMailFooter:
     "Linket virker i 24 timer. Har du ikke selv oprettet kontoen, behøver du ikke gøre noget. Kontoen kan ikke bruges, før adressen er bekræftet.",
 
   resetMailSubject: "Nulstil din adgangskode på boligher",
-  resetMailAsk: "Tryk på linket for at vælge en ny adgangskode til din boligher-konto:",
+  resetMailAsk: "Der er bedt om en ny adgangskode til din boligher-konto.",
   resetMailCta: "Vælg ny adgangskode",
   resetMailFooter:
     "Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen. Din adgangskode er uændret.",
 
   verifyMailSubject: "Bekræft din mailadresse på boligher",
   verifyMailHello: "Hej{name},",
-  verifyMailAsk: "Tryk på linket for at bekræfte din mailadresse på boligher:",
+  verifyMailAsk: "Du har tilføjet denne adresse til din boligher-konto.",
   verifyMailCta: "Bekræft mailadresse",
   verifyMailFooter: "Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.",
 
@@ -320,20 +322,20 @@ const EN: Partial<Record<Key, string>> = {
 
   signupMailSubject: "Confirm your boligher account",
   signupMailIntro: "An account was created on boligher with this email address.",
-  signupMailAsk: "Follow the link to confirm the address and start using the account:",
+  signupMailAsk: "Press the button to confirm the address and start using the account.",
   signupMailCta: "Confirm my account",
   signupMailFooter:
     "The link works for 24 hours. If you did not create the account yourself, do nothing. The account cannot be used until the address is confirmed.",
 
   resetMailSubject: "Reset your boligher password",
-  resetMailAsk: "Follow the link to choose a new password for your boligher account:",
+  resetMailAsk: "A new password has been requested for your boligher account.",
   resetMailCta: "Choose a new password",
   resetMailFooter:
     "The link works for one hour. If you did not ask to reset it, ignore this mail. Your password is unchanged.",
 
   verifyMailSubject: "Confirm your email address on boligher",
   verifyMailHello: "Hi{name},",
-  verifyMailAsk: "Follow the link to confirm your email address on boligher:",
+  verifyMailAsk: "You have added this address to your boligher account.",
   verifyMailCta: "Confirm email address",
   verifyMailFooter: "The link works for 24 hours. If you did not ask for this mail, ignore it.",
 
