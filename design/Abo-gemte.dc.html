@@ -20,28 +20,25 @@
     .item { display: flex; flex-direction: column; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
     .item-top { display: flex; gap: 12px; padding: 12px; }
     .item-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-    .item-title { display: flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+    .item-title { display: flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { padding: 3px 10px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 13px; font-weight: 600; line-height: 1.4; }
     .item-foot { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid #e4e6e2; border-radius: 0 0 12px 12px; font-size: 13px; line-height: 1.45; color: #666b64; }
     .item-foot .ft { flex: 1 1 auto; min-width: 0; }
-    .item-foot.ok { color: #2e6b4f; }
     .item-foot.warn { background: #fbf3dd; color: #7a5c12; }
-    .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: #e4e6e2; color: #666b64; font-size: 13px; font-weight: 600; }
-    .pill.count { background: #2e6b4f; color: #ffffff; }
     .more { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: #666b64; }
-    .saved-item { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; border-top: 1px solid #e4e6e2; }
-    .saved-name { font-size: 15px; font-weight: 600; }
-    .saved-crit { display: flex; flex-wrap: wrap; gap: 4px; }
-    .saved-chip { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
-    .saved-new { padding: 2px 8px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+    .meta { font-size: 13px; color: #70746e; }
+    .row { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px; border-top: 1px solid #e4e6e2; }
+    .name { font-size: 15px; font-weight: 600; }
+    .crits { display: flex; flex-wrap: wrap; gap: 4px; }
+    .crit { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 600; }
     .iconbtn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: #666b64; }
     .iconbtn.on { background: #eaf0eb; color: #2e6b4f; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font-size: 14px; font-weight: 600; }
   </style>
 </helmet>
 
-<div style="width: 1240px; height: 1180px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+<div style="width: 1240px; height: 1120px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
 
   <div style="display: flex; gap: 28px; align-items: flex-start;">
 
@@ -49,50 +46,47 @@
       <p class="board">/konto?gemte=1 &#183; mailen st&#229;r stille</p>
       <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px;">
 
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-
-          <div class="item">
-            <div class="item-top">
-              <div class="item-main">
-                <span class="item-title">V&#230;relse p&#229; N&#248;rrebro under 8.000</span>
-                <div class="chips">
-                  <span class="chip">v&#230;relse</span><span class="chip">N&#248;rrebro</span><span class="chip">maks. 8.000 kr.</span><span class="chip">6-12 mdr.</span>
-                </div>
+        <div class="item">
+          <div class="item-top">
+            <div class="item-main">
+              <span class="item-title">V&#230;relse i N&#248;rrebro</span>
+              <div class="chips">
+                <span class="chip">6-12 mdr.</span><span class="chip">maks. 8.000 kr.</span>
               </div>
-              <span class="more"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
             </div>
-            <div class="item-foot warn">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
-              <span class="ft">Mailen er sat p&#229; pause. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til igen</span></span>
-              <span class="pill count">4 nye</span>
-            </div>
+            <span class="more"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
           </div>
-
-          <div class="item">
-            <div class="item-top">
-              <div class="item-main">
-                <span class="item-title">2-v&#230;relses, Amager, maks. 12.000</span>
-                <div class="chips">
-                  <span class="chip">lejlighed</span><span class="chip">Amager</span><span class="chip">maks. 12.000 kr.</span>
-                </div>
-              </div>
-              <span class="more"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
-            </div>
-            <div class="item-foot">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
-              <span class="ft">Ingen mail</span>
-              <span style="font-size: 13px; color: #70746e;">Gemt 4. sep.</span>
-            </div>
+          <div class="item-foot warn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
+            <span class="ft">Mailen er p&#229; pause. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til</span></span>
+            <span class="meta" style="color: #7a5c12;">Gemt 4. sep.</span>
           </div>
-
         </div>
+
+        <div class="item">
+          <div class="item-top">
+            <div class="item-main">
+              <span class="item-title">Til Sofie</span>
+              <div class="chips">
+                <span class="chip">lejlighed</span><span class="chip">Amager Vest</span><span class="chip">2 v&#230;relser</span><span class="chip">maks. 12.000 kr.</span>
+              </div>
+            </div>
+            <span class="more"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
+          </div>
+          <div class="item-foot">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
+            <span class="ft">Ingen mail</span>
+            <span class="meta">Gemt 4. sep.</span>
+          </div>
+        </div>
+
       </div>
-      <p class="note"><span class="strong">Foden er stedet, mailtilstanden altid har st&#229;et</span>, s&#229; det er der, pausen st&#229;r &#8212; ikke i en strimmel over listen oveni. R&#230;kke to har selv slukket sin klokke og skifter ikke: en pause p&#229; kontoen r&#248;rer ikke ved, hvad l&#230;seren selv har valgt, og n&#229;r der betales igen, t&#230;nder r&#230;kke &#233;t og ikke r&#230;kke to.</p>
+      <p class="note"><span class="strong">Foden er stedet, mailtilstanden altid har st&#229;et.</span> Den gr&#248;nne &#8222;Mail med det samme&#8220; bliver ochre og siger, hvad der g&#230;lder nu. R&#230;kke to har selv slukket sin klokke og skifter ikke: en pause r&#248;rer ikke ved, hvad l&#230;seren selv har valgt, og n&#229;r der betales, t&#230;nder r&#230;kke &#233;t alene.</p>
     </div>
 
     <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 12px;">
-      <p class="board">Forsiden &#183; gemte s&#248;gninger, samme konto</p>
-      <div style="width: 560px; height: 620px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+      <p class="board">Forsiden &#183; samme konto</p>
+      <div style="width: 560px; height: 600px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
 
         <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
           <span style="color: #2e6b4f; display: inline-flex;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
@@ -103,24 +97,25 @@
         <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;">
           <div style="display: flex; align-items: flex-start; gap: 10px; margin: 12px 14px 4px; padding: 10px 12px; border: 1px solid #7a5c12; border-radius: 8px; background: #fbf3dd;">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#7a5c12" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px;"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
-            <p style="font-size: 13px; line-height: 1.5; color: #7a5c12;">Mailen er sat p&#229; pause. Dine s&#248;gninger virker som f&#248;r. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; mailen til igen</span></p>
+            <p style="font-size: 13px; line-height: 1.5; color: #7a5c12;">Mailen er p&#229; pause. <span style="font-weight: 600; text-decoration: underline;">Sl&#229; den til</span></p>
           </div>
 
-          <div class="saved-item" style="border-top: 0;">
+          <div class="row" style="border-top: 0;">
             <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px;">
-              <span class="saved-name">V&#230;relse p&#229; N&#248;rrebro under 8.000</span>
-              <div class="saved-crit"><span class="saved-new">4 nye</span><span class="saved-chip">v&#230;relse</span><span class="saved-chip">N&#248;rrebro</span><span class="saved-chip">maks. 8.000 kr.</span></div>
+              <span class="name">V&#230;relse i N&#248;rrebro</span>
+              <div class="crits"><span class="crit">6-12 mdr.</span><span class="crit">maks. 8.000 kr.</span></div>
             </div>
-            <span class="iconbtn on"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span>
-            <span class="iconbtn"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
+            <span class="iconbtn on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span>
+            <span class="iconbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
           </div>
 
-          <div class="saved-item">
+          <div class="row">
             <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px;">
-              <div class="saved-crit"><span class="saved-chip">lejlighed</span><span class="saved-chip">Amager</span><span class="saved-chip">maks. 12.000 kr.</span></div>
+              <span class="name">Til Sofie</span>
+              <div class="crits"><span class="crit">lejlighed</span><span class="crit">Amager Vest</span><span class="crit">2 v&#230;relser</span><span class="crit">maks. 12.000 kr.</span></div>
             </div>
-            <span class="iconbtn"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
-            <span class="iconbtn"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
+            <span class="iconbtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span>
+            <span class="iconbtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></span>
           </div>
         </div>
 
@@ -130,10 +125,10 @@
               <span style="flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2e6b4f;">Din s&#248;gning nu</span>
               <span style="font-size: 11px; font-weight: 600; color: #2e6b4f;">48 lejem&#229;l</span>
             </div>
-            <div class="saved-crit"><span class="saved-chip">v&#230;relse</span><span class="saved-chip">Vesterbro</span><span class="saved-chip">m&#248;bleret</span></div>
+            <div class="crits"><span class="crit">v&#230;relse</span><span class="crit">Vesterbro</span><span class="crit">m&#248;bleret</span></div>
           </div>
           <span class="btn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>Gem denne s&#248;gning</span>
-          <p style="font-size: 13px; line-height: 1.5; color: #666b64;">S&#248;gningen bliver gemt her. Mailen st&#229;r stille lige nu.</p>
+          <p style="font-size: 13px; line-height: 1.5; color: #666b64;">Gemmes her. Mailen er p&#229; pause.</p>
         </div>
 
       </div>
@@ -144,15 +139,14 @@
   <div style="display: flex; gap: 16px; align-items: flex-start;">
     <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
       <p class="cap">Reglen bag de to former</p>
-      <p class="note"><span class="strong">Kontoens tilstand siges &#233;t sted pr. sk&#230;rm.</span> P&#229; kontolisten har hver r&#230;kke en fod, hvor mailtilstanden altid har st&#229;et &#8212; s&#229; den skifter der. I forsidens modal er r&#230;kken &#233;n etage h&#248;j og har ingen fod, s&#229; linjen st&#229;r &#233;n gang &#248;verst. To former, samme regel; ikke b&#229;de strimmel og fodlinje samme sted.</p>
-      <p class="note"><span class="strong">Klokken skifter ikke udseende under pausen.</span> Den betyder, hvad l&#230;seren har valgt &#8212; og det er den, der bestemmer, hvad der t&#230;ndes igen den dag, der betales. En gr&#229; klokke ville v&#230;re et andet sp&#248;rgsm&#229;l stillet med samme kontrol.</p>
-      <p class="note"><span class="strong">&#8222;4 nye&#8220; bliver st&#229;ende.</span> T&#230;llingen er ikke mailen &#8212; den er, hvad s&#248;gningen har fanget, siden man sidst kiggede, og den er sand hele vejen igennem pausen. Den er samtidig det bedste argument for at betale, og vi beh&#248;ver ikke skrive et eneste ord om det.</p>
+      <p class="note"><span class="strong">Kontoens tilstand siges &#233;t sted pr. sk&#230;rm.</span> P&#229; kontolisten har hver r&#230;kke en fod, s&#229; den skifter der. I modalen er r&#230;kken &#233;n etage h&#248;j og har ingen fod, s&#229; linjen st&#229;r &#233;n gang &#248;verst. Aldrig b&#229;de strimmel og fodlinje samme sted.</p>
+      <p class="note"><span class="strong">Klokken skifter ikke udseende under pausen.</span> Den betyder, hvad l&#230;seren har valgt, og det er den, der bestemmer, hvad der t&#230;ndes den dag, der betales. En gr&#229; klokke ville v&#230;re et andet sp&#248;rgsm&#229;l stillet med samme kontrol.</p>
     </div>
     <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
       <p class="cap">Str&#230;nge</p>
-      <p class="note">Nye, begge sprog: <span class="mono">mailPausedFoot</span> (&#8222;Mailen er sat p&#229; pause&#8220;), <span class="mono">mailPausedLink</span> (&#8222;Sl&#229; den til igen&#8220;), <span class="mono">savedMailPaused</span> (modalens strimmel), <span class="mono">saveMailPausedNote</span> (linjen under Gem).</p>
-      <p class="note"><span class="strong">&#201;n gammel streng m&#229; ikke bruges her:</span> <span class="mono">saveMailNote</span> lover &#8222;Du f&#229;r en mail, s&#229; snart nye lejem&#229;l matcher&#8220;. Under en pause er den l&#248;gn, og det er hele forskellen mellem at v&#230;re diskret og at tage fejl af sine egne l&#248;fter. Derfor en s&#248;sterstreng frem for en betingelse inde i den gamle.</p>
-      <p class="note">Set undervejs, ikke rettet her: <span class="mono">agentDailyMail</span> hedder stadig &#8222;Daglig mail&#8220;, selvom digesten har k&#248;rt hver time siden 29. august. Den fod bliver alligevel r&#248;rt, n&#229;r pausetilstanden bygges &#8212; det er billigste sted at rette det.</p>
+      <p class="note">Nye, begge sprog: <span class="mono">mailPausedFoot</span>, <span class="mono">mailPausedLink</span>, <span class="mono">savedMailPaused</span> (strimlen), <span class="mono">saveMailPausedNote</span> (linjen under Gem).</p>
+      <p class="note"><span class="strong">&#201;n gammel streng m&#229; ikke bruges her:</span> <span class="mono">saveMailNote</span> lover &#8222;Du f&#229;r en mail, s&#229; snart nye lejem&#229;l matcher&#8220;. Under en pause er den l&#248;gn, og det er forskellen mellem at v&#230;re diskret og at tage fejl af sine egne l&#248;fter. Derfor en s&#248;sterstreng frem for en betingelse inde i den gamle.</p>
+      <p class="note">Efter #214 st&#229;r der ingen t&#230;lling p&#229; r&#230;kken. Pausen l&#229;ner ikke &#8222;s&#229;dan gik det dig imens&#8220; nogen steder p&#229; sitet: det tal koster en listings-scanning pr. s&#248;gning, og det var pr&#230;cis den, der blev fjernet.</p>
     </div>
   </div>
 

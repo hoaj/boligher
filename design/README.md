@@ -94,6 +94,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-status.dc.html` | `/konto?abonnement=1` — active, cancelled, past due, a MobilePay period, and the cancel dialog |
 | `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
 | `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
+| `Abo-tablet.dc.html` | 834px — the account, the upgrade page, and the one thing that changes shape: the saved searches as a full-width bottom sheet |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
@@ -447,6 +448,24 @@ service starting immediately. One page in the same shape as `privatliv.html`.
 Privacy also gains a paragraph naming Stripe as a processor. Cancelling is one
 click with one dialog and no retention offer on the way out; that is both the
 legal floor and what makes it fair to be quiet about the price on the way in.
+
+**Three widths, and only one of them is a real difference.** The account's
+`main` is a 560px column centred at every width, so the upgrade page is the
+same column on a desktop and on an 834px tablet, with more air around it. The
+site's own 861px breakpoint is what actually changes: below it the header is
+the burger tier, and the saved-searches sheet stops being a 560px modal and
+becomes a full-width bottom sheet. That is why the ochre pause strip is one
+line, tested at 834px where it has the most room to sprawl. Mail has no tablet
+layout at all, being one 600px column on every screen. Nothing here needs new
+CSS; `Abo-tablet` exists to show that the existing rules hold.
+
+**The copy is deliberately short.** The upgrade page carries three ticks of
+two or three words each, a price, and a date. Everything that used to explain
+itself in a sentence ("Mail inden for en time, ikke næste morgen — vi henter
+nye opslag seksten gange i døgnet") became the claim alone. The one place that
+keeps its full sentence is the small print under the button, because the
+withdrawal right and the Stripe hand-off are the two things a reader is
+entitled to see before paying.
 
 ## Editing
 
