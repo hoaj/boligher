@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    .flag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #fbf3dd; color: #7a5c12; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .inbox { display: flex; gap: 12px; padding: 14px 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; box-sizing: border-box; }
+    .av { flex: none; width: 34px; height: 34px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .from { font-size: 14px; font-weight: 600; }
+    .subj { font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .snip { font-size: 13px; line-height: 1.45; color: #70746e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .snip b { font-weight: 600; color: #1c1e1c; }
+    .code { margin: 0; padding: 14px 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; line-height: 1.7; color: #1c1e1c; white-space: pre; overflow-x: auto; }
+    .code em { font-style: normal; color: #70746e; }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 860px; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Forslag: linjen under emnefeltet</h1>
+      <span class="flag">tegnet, ikke bygget</span>
+    </div>
+    <p class="note" style="max-width: 880px">Én ting, ét sted. Klienten samler uddraget op fra den første tekst i kroppen, og den første tekst i kroppen er mærket og derefter overskriften — som siger det samme som emnefeltet. Mailen bruger altså sin ene gratis linje på at gentage sig selv.</p>
+  </div>
+
+  <div style="display: flex; gap: 36px; align-items: flex-start">
+
+    <div style="flex: none; width: 620px; display: flex; flex-direction: column; gap: 20px">
+
+      <div>
+        <p class="cap">I dag</p>
+        <div class="inbox">
+          <div class="av">b</div>
+          <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <span class="from" style="flex: 1 1 auto">Boligher</span>
+              <span style="flex: none; font-size: 12px; color: #70746e">14.06</span>
+            </div>
+            <div class="subj">3 nye lejemål i din gemte søgning "Værelse på Nørrebro"</div>
+            <div class="snip">boligher — <b>3 nye lejemål</b> — i din søgning “Værelse på Nørrebro” — værelse, Nørrebro +2, 6-12 mdr.…</div>
+          </div>
+        </div>
+        <div style="margin-top: 10px; width: 340px">
+          <div class="inbox" style="padding: 12px 14px">
+            <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <div class="subj" style="font-size: 13px">3 nye lejemål i din gemte søgning …</div>
+              <div class="snip" style="font-size: 12px">boligher — <b>3 nye lejemål</b> — i din søgning …</div>
+            </div>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 8px">På telefonen er hele uddraget brugt, før noget nyt er sagt: navnet på afsenderen, tallet man allerede har læst, og indledningen på et søgenavn man selv har skrevet.</p>
+      </div>
+
+      <div>
+        <p class="cap">Med preheader</p>
+        <div class="inbox">
+          <div class="av">b</div>
+          <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <span class="from" style="flex: 1 1 auto">Boligher</span>
+              <span style="flex: none; font-size: 12px; color: #70746e">14.06</span>
+            </div>
+            <div class="subj">3 nye lejemål i din gemte søgning "Værelse på Nørrebro"</div>
+            <div class="snip"><b>Lyst værelse i kollektiv på Nørrebro — 6.500 kr.</b> · …og 2 mere</div>
+          </div>
+        </div>
+        <div style="margin-top: 10px; width: 340px">
+          <div class="inbox" style="padding: 12px 14px">
+            <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <div class="subj" style="font-size: 13px">3 nye lejemål i din gemte søgning …</div>
+              <div class="snip" style="font-size: 12px"><b>Lyst værelse i kollektiv på Nør…</b></div>
+            </div>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 8px">Emnefeltet siger, hvor mange og hvorfra. Uddraget siger, hvad det øverste er, og hvad det koster. To linjer, to oplysninger — og prisen er den ene ting, der oftest afgør, om mailen bliver åbnet nu eller i aften.</p>
+      </div>
+
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+
+      <div>
+        <p class="cap">Ændringen</p>
+        <pre class="code">const preheader =
+  `${titleOf(first, lang)} — ${rent}` +
+  (n > 1 ? ` · ${t(lang, "digestMore",
+              { n: n - 1 })}` : "");
+
+<em>// Skjult foran alt andet, med usynlig udfyldning
+// bagefter, så klienten ikke også trækker
+// mærket med ind i uddraget.</em>
+`&lt;div style="display: none; max-height: 0;
+   overflow: hidden; mso-hide: all;"&gt;` +
+  escapeHtml(preheader) +
+  "&amp;#8199;&amp;#65279;".repeat(40) +
+`&lt;/div&gt;`</pre>
+      </div>
+
+      <div>
+        <p class="cap">Hvad det koster</p>
+        <p class="note"><strong style="color: #1c1e1c">Ingen ny streng i ordbogen.</strong> Titlen, prisen og «…og N mere» findes allerede og bruges allerede i tekstdelen af den samme mail. Ved ét lejemål falder halen væk af sig selv, og linjen er bare titel og pris.</p>
+        <p class="note" style="margin-top: 8px"><strong style="color: #1c1e1c">Ingen ny beslutning om, hvad der er øverst.</strong> Preheaderen læser den første række i listen, og listen er allerede sorteret nyeste først.</p>
+        <p class="note" style="margin-top: 8px"><strong style="color: #1c1e1c">Uden pris:</strong> «Ingen pris fundet» — samme streng som rækken. Det er stadig mere end en gentagelse af emnefeltet.</p>
+      </div>
+
+      <div>
+        <p class="cap">Risikoen, sagt højt</p>
+        <p class="note">En klient, der ignorerer <span class="mono">display: none</span>, viser linjen som en dublet øverst i mailen. Gmail, Apple Mail og Outlooks Word-motor gør ikke — den sidste netop på grund af <span class="mono">mso-hide</span> — men det er den ene fejltilstand, og den bør ses i en rigtig indbakke, før det sendes til nogen.</p>
+        <p class="note" style="margin-top: 8px">Tekstdelen af mailen skal <em>ikke</em> have preheaderen. Den ville stå som en gentagen linje øverst for enhver, der læser ren tekst, og der findes intet uddrag at fylde ud.</p>
+      </div>
+
+      <div>
+        <p class="cap">Hvad forslaget ikke rører</p>
+        <p class="note">Emnefeltet, overskriften, kriterielinjen, rækkerne, knappen og foden står som de står. Kriterielinjen er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon — men det er en anden beslutning og et andet board.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

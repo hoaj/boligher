@@ -27,6 +27,10 @@
     {
       "id": "page-indsaet",
       "name": "Opret · indsæt"
+    },
+    {
+      "id": "page-mail",
+      "name": "Agentmail"
     }
   ],
   "artboards": [
@@ -485,6 +489,51 @@
       "y": 2240,
       "w": 1330,
       "h": 980
+    },
+    {
+      "file": "Mail-idag.dc.html",
+      "title": "Agentmail · Som den sendes",
+      "page": "page-mail",
+      "x": 0,
+      "y": 0,
+      "w": 1240,
+      "h": 1140
+    },
+    {
+      "file": "Mail-raekke.dc.html",
+      "title": "Agentmail · Rækken, anatomi",
+      "page": "page-mail",
+      "x": 1360,
+      "y": 0,
+      "w": 1160,
+      "h": 1000
+    },
+    {
+      "file": "Mail-tilstande.dc.html",
+      "title": "Agentmail · Fire tilstande",
+      "page": "page-mail",
+      "x": 0,
+      "y": 1260,
+      "w": 1360,
+      "h": 1120
+    },
+    {
+      "file": "Mail-mobil.dc.html",
+      "title": "Agentmail · Telefon — 390px",
+      "page": "page-mail",
+      "x": 1480,
+      "y": 1260,
+      "w": 1000,
+      "h": 1180
+    },
+    {
+      "file": "Mail-forslag.dc.html",
+      "title": "Agentmail · Forslag — linjen under emnefeltet",
+      "page": "page-mail",
+      "x": 0,
+      "y": 2560,
+      "w": 1160,
+      "h": 860
     }
   ],
   "annotations": [
@@ -679,10 +728,26 @@
       "y": 2020,
       "w": 420,
       "text": "SORTERINGEN BLIVER I HØJRE SIDE\nPå desktop flytter seatSortGroup() rækkefølgen ind i baren, hvor .filterbar .sort-group { margin-left: auto } stiller den i højre ende. Under 861px bliver den i .listhead — og står i venstre side under tællingen, fordi .summary får flex-basis: 100% og skubber den ned på en linje for sig.\nHer står den i højre ende på alle bredder: .summary mister sin 100%-basis, og .listhead .sort-group får den samme margin-left: auto som baren allerede bruger — én regel, stavet ens de to steder rækken kan stå.\nMålt ved 390px fylder tællingen 198px og sorteringen 88px, så de deler én linje med 62px til overs. flex-wrap: wrap bliver stående, så de stadig deler sig under ~332px — og der lander sorteringen i højre ende af sin egen linje i stedet for i venstre.\nTelefonen yderst til venstre viser i dag: to linjer, sorteringen til venstre."
+    },
+    {
+      "id": "mail-ramme",
+      "page": "page-mail",
+      "x": 2600,
+      "y": 0,
+      "w": 400,
+      "text": "RAMMEN\nMailen er sitets eneste uopfordrede henvendelse, og hele dens berettigelse står i én sætning nederst i den: vi sender, så snart der er noget nyt — og kun så. Tre ting i koden holder den sætning; den er ikke et løfte, tekstforfatteren har givet på egen hånd.\n\nSÅ SNART: runNotify() kører på hver af de seksten cyklusser i døgnet, ikke bag dailyJobs-porten, og ligger lige efter udtrækningen — den cyklus, der hentede opslaget, er det første øjeblik vi ved, det findes. Fotoprunen blev bag porten; kun mailen flyttede (#194).\n\nKUN SÅ: afduplikeringen er per LEJEMÅL, ikke per døgn. queryListings(excludeNotifiedFor) fjerner alt der står i agent_notified, inde i SQL'en, og en ny søgning sås med hele det nuværende korpus ved oprettelsen. En cyklus uden noget nyt til en søgning sender ingenting til den søgning — der findes ingen «ingen nye i dag»-mail.\n\nPRISEN, SAGT HØJT: en bred søgning kan nu få flere mails på en dag, hvor den før fik én. Der er ikke sat noget loft. Skulle det blive nødvendigt, hører det hjemme i runDigests() som en grænse på agents.last_run_at, som jobbet allerede skriver på hver vej ud.\n\nUbekræftet adresse springes over, den fejler ikke — og én agent, der går galt, koster ikke de andre deres mail."
+    },
+    {
+      "id": "mail-forslag-note",
+      "page": "page-mail",
+      "x": 1280,
+      "y": 2560,
+      "w": 420,
+      "text": "FORSLAGET — én ændring, ikke en omtegning\nEn skjult preheader som mailens første element, så indbakkens uddrag bærer det øverste lejemål og dets pris i stedet for at gentage emnefeltet ord for ord.\n\nIngen ny nøgle i ordbogen: titel, pris og «…og N mere» findes allerede og bruges allerede i tekstdelen af den samme mail. Ingen ny beslutning om, hvad der er øverst. Intet ændrer sig i det, mailen viser, når den åbnes.\n\nDen skal ses i en rigtig indbakke, før den sendes til nogen: den ene fejltilstand er en klient, der ignorerer display: none og viser linjen som en dublet øverst.\n\nAlt andet står. Kriterielinjen er den næste, der er værd at se på — ved fem kriterier fylder den fire linjer på en telefon — men det er en anden beslutning."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-gemte"
+    "page": "page-mail"
   }
 }

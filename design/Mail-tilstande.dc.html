@@ -1,0 +1,174 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    a:hover { color: #1c1e1c; }
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    /* Udsnit af mailen: hoved, overskriftsblok, én række, knap. Foden er
+       uændret i alle fire tilstande og er derfor klippet fra. */
+    .mail { width: 600px; background: #ffffff; border: 1px solid #e4e6e2; border-bottom: 1px dashed #cfd3cc; box-sizing: border-box; }
+    .brand { padding: 22px 28px 18px; border-bottom: 1px solid #e4e6e2; }
+    .wm { font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: #1c1e1c; }
+    .wm i { font-style: normal; color: #2e6b4f; }
+    .head { padding: 26px 28px 8px; }
+    .h { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .sub { padding-top: 4px; font-size: 14px; line-height: 1.55; color: #666b64; }
+    .sub strong { color: #1c1e1c; }
+    .rows { padding: 6px 28px 0; }
+    .row { display: flex; gap: 14px; padding: 16px 0; }
+    .thumb { flex: none; width: 108px; height: 80px; border-radius: 8px; overflow: hidden; }
+    .title { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: #2e6b4f; text-decoration: none; }
+    .price { padding-top: 4px; font-size: 17px; font-weight: 600; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .meta { padding-top: 4px; font-size: 13px; line-height: 1.5; color: #70746e; }
+    .more { padding: 0 28px 4px; font-size: 13px; }
+    .cta { padding: 22px 28px 26px; }
+    .cta > div { background: #2e6b4f; border-radius: 999px; text-align: center; }
+    .cta span { display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: #ffffff; }
+  </style>
+</helmet>
+<div style="width: 1360px; height: 1120px; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Fire tilstande</h1>
+    <p class="note" style="margin: 0; max-width: 900px">Kun toppen er tegnet: hoved, overskriftsblok, første række og knappen. Foden med afmeld-linjerne er ens i alle fire, og rækkerne er ens fra nummer to og ned.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 40px">
+
+    <div>
+      <p class="cap">Ét lejemål — overskrift og knap står i ental</p>
+      <div class="mail">
+        <div class="brand"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="head">
+          <div class="h">1 nyt lejemål</div>
+          <div class="sub">i din søgning <strong>“Værelse på Nørrebro”</strong> — værelse, Nørrebro +2, 6-12 mdr., maks. 8.000 kr., mindst 15 kvm</div>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <div class="thumb">
+              <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                <rect width="108" height="80" fill="#c7cfc6"/>
+                <rect x="0" y="46" width="108" height="34" fill="#b9c2b8"/>
+                <rect x="14" y="14" width="34" height="32" fill="#dde2db"/>
+                <rect x="60" y="22" width="30" height="24" fill="#d3d9d1"/>
+              </svg>
+            </div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+              <div class="price">6.500 kr.</div>
+              <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+            </div>
+          </div>
+        </div>
+        <div class="cta"><div><span>Se lejemålet på boligher</span></div></div>
+      </div>
+      <p class="note">Emnefeltet bøjer med: «1 nyt lejemål i din gemte søgning …». Tre strenge skifter, ikke ét tal i en fast sætning.</p>
+    </div>
+
+    <div>
+      <p class="cap">Flere end tyve — resten bliver ét link</p>
+      <div class="mail">
+        <div class="brand"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="head">
+          <div class="h">27 nye lejemål</div>
+          <div class="sub">i din søgning <strong>“Alt under 12.000”</strong> — maks. 12.000 kr.</div>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <div class="thumb">
+              <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                <rect width="108" height="80" fill="#c9d0cb"/>
+                <rect x="0" y="0" width="108" height="30" fill="#d7dcd6"/>
+                <rect x="8" y="34" width="42" height="46" fill="#bcc4be"/>
+                <rect x="58" y="30" width="42" height="50" fill="#b2bbb4"/>
+              </svg>
+            </div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Fremleje af 2-værelses ved Sortedams Sø</a>
+              <div class="price">9.200 kr.</div>
+              <div class="meta">54 kvm · Østerbro · ledig 1. okt.</div>
+            </div>
+          </div>
+          <div style="padding: 0 0 6px; border-top: 1px solid #e4e6e2; margin-top: -1px"></div>
+        </div>
+        <div class="more"><a href="#alle">…og 7 mere</a></div>
+        <div class="cta"><div><span>Se alle 27 på boligher</span></div></div>
+      </div>
+      <p class="note">Tyve rækker er loftet. Linket bærer den gemte søgnings egen forespørgselsstreng, så listen på sitet står med præcis de filtre, mailen blev sendt på. Alle 27 markeres som sendt — også de syv, ingen har set.</p>
+    </div>
+
+    <div>
+      <p class="cap">Søgning uden kriterier</p>
+      <div class="mail">
+        <div class="brand"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="head">
+          <div class="h">4 nye lejemål</div>
+          <div class="sub">i din søgning <strong>“Alt i København”</strong></div>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <div class="thumb" style="background: #eaf0eb"></div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Værelse i delelejlighed på Ryesgade</a>
+              <div style="padding-top: 4px; font-size: 15px; color: #666b64">Ingen pris fundet</div>
+              <div class="meta">Nørrebro</div>
+            </div>
+          </div>
+        </div>
+        <div class="cta"><div><span>Se alle 4 på boligher</span></div></div>
+      </div>
+      <p class="note">Gemmer man den ufiltrerede liste, er der ingen kriterier at skrive, og tankestregen falder væk med dem. Navnet står alene — og det er så det eneste, der forklarer mailen. Navngivningen i «Gem søgning» bærer hele vægten her.</p>
+    </div>
+
+    <div>
+      <p class="cap">Engelsk — kontoens sprog, ikke browserens</p>
+      <div class="mail">
+        <div class="brand"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="head">
+          <div class="h">3 new listings</div>
+          <div class="sub">in your search <strong>“Room in Nørrebro”</strong> — room, Nørrebro +2, 6-12 months, at most 8,000 kr., at least 15 sqm</div>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <div class="thumb">
+              <svg viewBox="0 0 108 80" style="display: block; width: 108px; height: 80px" aria-hidden="true">
+                <rect width="108" height="80" fill="#c7cfc6"/>
+                <rect x="0" y="46" width="108" height="34" fill="#b9c2b8"/>
+                <rect x="14" y="14" width="34" height="32" fill="#dde2db"/>
+                <rect x="60" y="22" width="30" height="24" fill="#d3d9d1"/>
+              </svg>
+            </div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#opslag" class="title">Bright room in shared flat, Nørrebro</a>
+              <div class="price">6,500 kr.</div>
+              <div class="meta">16 sqm · Nørrebro · available 1 Sep</div>
+            </div>
+          </div>
+        </div>
+        <div class="cta"><div><span>See all 3 on boligher</span></div></div>
+      </div>
+      <p class="note">Tusindtalsskillet følger mailens sprog, ikke containerens: «6.500 kr.» er 6,5 kr. for en engelsk læser. Områdenavne og lejemålets titel er derimod udlejerens egne ord og oversættes ikke.</p>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
