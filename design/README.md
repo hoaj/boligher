@@ -94,6 +94,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-status.dc.html` | `/konto?abonnement=1` — active, cancelled, past due, a MobilePay period, and the cancel dialog |
 | `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
 | `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
+| `Abo-tablet.dc.html` | 834px — the account, the upgrade page, and the one thing that changes shape: the saved searches as a full-width bottom sheet |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
 | `Brugere-idag.dc.html` | The admin shell as it ships: four tabs, none of which counts accounts, and the classes the new page reuses unchanged |
 | `Brugere-oversigt.dc.html` | The proposal at the real scale — six accounts — where the table IS the overview and the chart is nearly empty on purpose |
@@ -503,6 +504,24 @@ mail goes through the shell" is a rule with no exception to remember — but kee
 its Danish literals rather than moving into the dictionary, the same call the
 four admin pages make. None of the five carries `List-Unsubscribe`: only the
 digest is something you asked to keep receiving.
+
+**Three widths, and only one of them is a real difference.** The account's
+`main` is a 560px column centred at every width, so the upgrade page is the
+same column on a desktop and on an 834px tablet, with more air around it. The
+site's own 861px breakpoint is what actually changes: below it the header is
+the burger tier, and the saved-searches sheet stops being a 560px modal and
+becomes a full-width bottom sheet. That is why the ochre pause strip is one
+line, tested at 834px where it has the most room to sprawl. Mail has no tablet
+layout at all, being one 600px column on every screen. Nothing here needs new
+CSS; `Abo-tablet` exists to show that the existing rules hold.
+
+**The copy is deliberately short.** The upgrade page carries three ticks of
+two or three words each, a price, and a date. Everything that used to explain
+itself in a sentence ("Mail inden for en time, ikke næste morgen — vi henter
+nye opslag seksten gange i døgnet") became the claim alone. The one place that
+keeps its full sentence is the small print under the button, because the
+withdrawal right and the Stripe hand-off are the two things a reader is
+entitled to see before paying.
 
 ## Editing
 

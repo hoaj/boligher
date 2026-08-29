@@ -25,37 +25,36 @@
     .mail p { font-size: 13px; line-height: 1.6; }
     .mail .muted { color: #666b64; }
     .cta { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 13px; font-weight: 600; }
-    .cta.plain { background: #ffffff; border: 1px solid #878d85; color: #1c1e1c; }
     .foot { padding: 14px 16px; border-top: 1px solid #e4e6e2; font-size: 11px; line-height: 1.6; color: #70746e; }
     .lnk { color: #2e6b4f; font-weight: 600; }
   </style>
 </helmet>
 
-<div style="width: 1240px; height: 1180px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+<div style="width: 1240px; height: 1080px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
 
   <div style="display: flex; flex-direction: column; gap: 6px;">
     <p class="board">Mailene &#183; det ene sted prisen bliver sagt uopfordret</p>
-    <p class="note" style="max-width: 104ch;">Mail er ikke web: ingen stylesheet, ingen custom properties, ingen flex &#8212; hver farve er den literale hex af sit token, og afstand er padding i en tabel. Formen her er digestens, som allerede findes i <span class="mono">src/jobs/notify.ts</span>.</p>
+    <p class="note" style="max-width: 104ch;">Formen er digestens, som allerede findes i <span class="mono">sendDigest()</span>: &#233;n 600px spalte, literal hex i stedet for tokens, padding i en tabel i stedet for gap. Spalten er den samme p&#229; alle sk&#230;rme, s&#229; en mail har ikke et tablet-layout &#8212; kun det, telefonen g&#248;r ved den, og det st&#229;r p&#229; <span class="mono">Mail-mobil</span>.</p>
   </div>
 
   <div style="display: flex; gap: 18px; align-items: flex-start;">
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
-      <p class="cap">1 &#183; Udl&#248;bsmailen &#8212; sendes &#233;n gang</p>
+      <p class="cap">1 &#183; Udl&#248;bsmailen, sendes &#233;n gang</p>
       <div class="mail">
         <div class="subj">
           <b>Mailen om nye lejem&#229;l er sat p&#229; pause</b>
           <span>Boligher &lt;ingen-svar@boligher.dk&gt;</span>
         </div>
         <div class="body">
-          <p>De sidste fjorten dage har vi skrevet til dig, hver gang et nyt lejem&#229;l matchede din gemte s&#248;gning <strong>V&#230;relse p&#229; N&#248;rrebro under 8.000</strong>.</p>
-          <p style="padding: 12px 14px; border-radius: 8px; background: #eaf0eb; color: #2e6b4f; font-weight: 600;">Det blev til 14 lejem&#229;l &#8212; det seneste i g&#229;r kl. 18.</p>
-          <p>Fra i dag holder vi pause. Vil du have mailen igen, koster den <strong>50 kr. om m&#229;neden</strong>. Det er det eneste p&#229; boligher, der koster penge.</p>
-          <span class="cta">Forts&#230;t med mail &#183; 50 kr./md.</span>
-          <p class="muted">Dine gemte s&#248;gninger bliver liggende, og du kan bruge boligher pr&#230;cis som f&#248;r. Du f&#229;r bare ikke besked, n&#229;r der kommer noget nyt.</p>
+          <p style="padding: 12px 14px; border-radius: 8px; background: #eaf0eb; color: #2e6b4f; font-weight: 600;">14 lejem&#229;l p&#229; fjorten dage</p>
+          <p>S&#229; mange gange skrev vi om <strong>V&#230;relse i N&#248;rrebro</strong>. Fra i dag holder vi pause.</p>
+          <p>Mailen koster <strong>50 kr. om m&#229;neden</strong>.</p>
+          <span class="cta">Forts&#230;t med mail</span>
+          <p class="muted">Dine s&#248;gninger bliver liggende. Du f&#229;r bare ikke besked.</p>
         </div>
         <div class="foot">
-          Du f&#229;r denne mail &#233;n gang, fordi du har brugt mailen om nye lejem&#229;l. Vi skriver ikke igen.<br>
+          Vi skriver ikke igen om det her.<br>
           <span class="lnk">Mine gemte s&#248;gninger</span> &#183; <span class="lnk">Privatliv</span>
         </div>
       </div>
@@ -65,13 +64,13 @@
       <p class="cap">2 &#183; Digestens fod, de sidste tre dage</p>
       <div class="mail">
         <div class="subj">
-          <b>3 nye lejem&#229;l i din gemte s&#248;gning &#8222;V&#230;relse p&#229; N&#248;rrebro under 8.000&#8220;</b>
+          <b>3 nye lejem&#229;l i V&#230;relse i N&#248;rrebro</b>
           <span>Boligher &lt;ingen-svar@boligher.dk&gt;</span>
         </div>
-        <div class="body" style="gap: 8px;">
+        <div class="body" style="gap: 10px;">
           <p style="font-size: 17px; font-weight: 600;">3 nye lejem&#229;l</p>
-          <p class="muted">i din s&#248;gning <strong style="color: #1c1e1c;">V&#230;relse p&#229; N&#248;rrebro under 8.000</strong></p>
-          <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0;">
+          <p class="muted">i din s&#248;gning <strong style="color: #1c1e1c;">V&#230;relse i N&#248;rrebro</strong></p>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
             <div style="display: flex; gap: 10px; align-items: center;">
               <span style="flex: none; width: 56px; height: 42px; border-radius: 6px; background: #eaf0eb;"></span>
               <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -90,39 +89,38 @@
           <span class="cta">Se alle 3 p&#229; boligher</span>
         </div>
         <div class="foot" style="background: #fbf3dd; border-top-color: #7a5c12; color: #6b5a2e;">
-          <span style="color: #7a5c12; font-weight: 700;">Mailen om nye lejem&#229;l virker til og med 12. september.</span> <span class="lnk" style="color: #7a5c12;">Behold den</span>
+          <span style="color: #7a5c12; font-weight: 700;">Mailen virker til og med 12. september.</span> <span class="lnk" style="color: #7a5c12;">Behold den</span>
         </div>
         <div class="foot">
-          Du f&#229;r denne mail, fordi du har gemt s&#248;gningen &#8222;V&#230;relse p&#229; N&#248;rrebro under 8.000&#8220; med mail sl&#229;et til. Vi sender, s&#229; snart der er noget nyt &#8212; og kun s&#229;.<br>
-          <span class="lnk">Alle mine s&#248;gninger</span> &#183; <span class="lnk">Privatliv</span> &#183; <span class="lnk">Sl&#229; mailen fra for denne s&#248;gning</span>
+          Du f&#229;r denne mail, fordi du har gemt s&#248;gningen med mail sl&#229;et til.<br>
+          <span class="lnk">Alle mine s&#248;gninger</span> &#183; <span class="lnk">Privatliv</span> &#183; <span class="lnk">Sl&#229; mailen fra</span>
         </div>
       </div>
-      <p class="note" style="width: 372px;"><span class="strong">Varslet er en linje i en mail, der allerede er p&#229; vej</span> &#8212; ikke en mail mere. Den n&#230;vner ingen pris; den n&#230;vner en dato og en vej hen til den.</p>
+      <p class="note" style="width: 372px;">To linjer, ikke en mail mere. Den n&#230;vner en dato og en vej hen til den, ingen pris.</p>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
       <p class="cap">3 &#183; MobilePay-perioden l&#248;ber ud</p>
       <div class="mail">
         <div class="subj">
-          <b>Din mail om nye lejem&#229;l l&#248;ber ud 12. december</b>
+          <b>Din mail l&#248;ber ud 12. december</b>
           <span>Boligher &lt;ingen-svar@boligher.dk&gt;</span>
         </div>
         <div class="body">
-          <p>Du betalte for tre m&#229;neder med MobilePay. De l&#248;ber ud <strong>om en uge</strong>, den 12. december.</p>
-          <p>MobilePay kan ikke tr&#230;kke automatisk, s&#229; den fornyer sig ikke selv. Vil du forts&#230;tte, tager det ét tryk.</p>
+          <p>Du betalte for tre m&#229;neder med MobilePay. Perioden slutter <strong>om en uge</strong>.</p>
           <span class="cta">Forl&#230;ng med MobilePay</span>
-          <p class="muted">Du kan ogs&#229; skifte til kort og lade den forny sig selv. Samme pris.</p>
+          <p class="muted">Eller skift til kort, s&#229; fornyer den sig selv. Samme pris.</p>
         </div>
         <div class="foot">
-          Vi skriver &#233;n gang, en uge f&#248;r. Sker der ingenting, holder mailen bare op &#8212; dine gemte s&#248;gninger bliver liggende.<br>
+          Vi skriver &#233;n gang, en uge f&#248;r. Sker der ingenting, holder mailen op.<br>
           <span class="lnk">Mit abonnement</span> &#183; <span class="lnk">Privatliv</span>
         </div>
       </div>
 
-      <p class="cap" style="margin-top: 6px;">4 &#183; Kvitteringen &#8212; ikke vores</p>
+      <p class="cap" style="margin-top: 6px;">4 &#183; Kvitteringen, ikke vores</p>
       <div style="width: 372px; border: 1px dashed #878d85; border-radius: 12px; background: #eeefeb; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;">
         <p style="font-size: 13px; font-weight: 600;">Receipt from boligher &#183; 50,00 kr.</p>
-        <p class="note">Stripe sender den selv, med moms, dato og et link til alle kvitteringer. Vi bygger ikke en kopi: et regnskab, der kan komme ud af trit med det rigtige, er v&#230;rre end ingen.</p>
+        <p class="note">Stripe sender den selv, med moms, dato og alle tidligere kvitteringer. En kopi hos os ville v&#230;re et regnskab, der kan komme ud af trit med det rigtige.</p>
       </div>
     </div>
 
@@ -131,15 +129,15 @@
   <div style="display: flex; gap: 16px; align-items: flex-start;">
     <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
       <p class="cap">Hvorfor udl&#248;bsmailen ser s&#229;dan ud</p>
-      <p class="note"><span class="strong">Tallet er m&#229;lt, ikke skrevet.</span> &#8222;14 lejem&#229;l&#8220; er t&#230;llingen i <span class="mono">agent_notified</span> for de fjorten dage &#8212; det, vi rent faktisk sendte. Det er hele argumentet, og det beh&#248;ver ingen tillægsord. Er tallet 0, sendes mailen ikke: s&#229; har vi ikke leveret noget at s&#230;lge.</p>
-      <p class="note"><span class="strong">Ingen hastv&#230;rk.</span> Ingen nedt&#230;lling, intet &#8222;sidste chance&#8220;, ingen rabat der udl&#248;ber. Pausen er ikke et tab, der skal genoprettes i dag &#8212; den, der betaler i n&#230;ste uge, f&#229;r n&#248;jagtig det samme.</p>
-      <p class="note"><span class="strong">Intet afmeldingslink</span>, fordi der kun er &#233;n mail. <span class="mono">mail_lapse_mailed_at</span> er l&#248;ftet: cronen k&#248;rer seksten gange i d&#248;gnet, og den her g&#229;r ud &#233;n gang i en kontos levetid. Digesten beholder sit <span class="mono">List-Unsubscribe</span> og sit eget afmeldingslink u&#230;ndret.</p>
+      <p class="note"><span class="strong">Tallet er m&#229;lt, ikke skrevet.</span> &#8222;14 lejem&#229;l&#8220; er t&#230;llingen i <span class="mono">agent_notified</span> for de fjorten dage, alts&#229; hvad vi rent faktisk sendte. Det er hele argumentet. Er tallet 0, sendes mailen ikke: s&#229; har vi ikke leveret noget at s&#230;lge.</p>
+      <p class="note"><span class="strong">Ingen hastv&#230;rk.</span> Ingen nedt&#230;lling, intet &#8222;sidste chance&#8220;, ingen rabat der udl&#248;ber. Den, der betaler i n&#230;ste uge, f&#229;r n&#248;jagtig det samme.</p>
+      <p class="note"><span class="strong">Intet afmeldingslink</span>, fordi der kun er &#233;n mail. <span class="mono">mail_lapse_mailed_at</span> er hele beskyttelsen: cronen k&#248;rer seksten gange i d&#248;gnet, og den her g&#229;r ud &#233;n gang i en kontos levetid. Digesten beholder sit <span class="mono">List-Unsubscribe</span>.</p>
     </div>
     <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
       <p class="cap">Str&#230;nge og mekanik</p>
-      <p class="note">Nye n&#248;gler i <span class="mono">src/i18n.ts</span>, begge halvdele: <span class="mono">lapseSubject</span>, <span class="mono">lapseLede</span>, <span class="mono">lapseCount</span>, <span class="mono">lapsePrice</span>, <span class="mono">lapseCta</span>, <span class="mono">lapseKeep</span>, <span class="mono">lapseFoot</span> &#183; <span class="mono">digestEndsOn</span>, <span class="mono">digestKeep</span> &#183; <span class="mono">mpExpirySubject</span>, <span class="mono">mpExpiryLede</span>, <span class="mono">mpExpiryCta</span>, <span class="mono">mpExpiryFoot</span>.</p>
-      <p class="note">Sproget er kontoens eget (<span class="mono">users.lang</span>), som digesten &#8212; ikke <span class="mono">Accept-Language</span>. Der er ingen foresp&#248;rgsel at l&#230;se et header af, og personen har for l&#230;ngst v&#230;ret gennem velkomsttrinnet.</p>
-      <p class="note">Alle tre mails sendes fra <span class="mono">runDigests()</span>s eget sted i cyklussen &#8212; efter udtr&#230;kket, i sin egen try/catch. En d&#248;d mailudbyder m&#229; aldrig v&#230;lte en k&#248;rsel, der allerede har gemt opslag.</p>
+      <p class="note">Nye n&#248;gler i <span class="mono">src/i18n.ts</span>, begge halvdele: <span class="mono">lapseSubject</span>, <span class="mono">lapseCount</span>, <span class="mono">lapseLede</span>, <span class="mono">lapsePrice</span>, <span class="mono">lapseCta</span>, <span class="mono">lapseKeep</span>, <span class="mono">lapseFoot</span> &#183; <span class="mono">digestEndsOn</span>, <span class="mono">digestKeep</span> &#183; <span class="mono">mpExpirySubject</span>, <span class="mono">mpExpiryLede</span>, <span class="mono">mpExpiryCta</span>, <span class="mono">mpExpirySwitch</span>, <span class="mono">mpExpiryFoot</span>.</p>
+      <p class="note">S&#248;gningen kaldes det samme som r&#230;kken, der gemte den: <span class="mono">displayAgentName()</span> fra <span class="mono">src/agent-name.ts</span>, som digesten allerede bruger efter #214.</p>
+      <p class="note">Sproget er kontoens eget (<span class="mono">users.lang</span>), som digesten. Der er ingen foresp&#248;rgsel at l&#230;se et <span class="mono">Accept-Language</span> af. Alle tre mails sendes fra <span class="mono">runDigests()</span>s plads i cyklussen, i sin egen try/catch: en d&#248;d mailudbyder m&#229; ikke v&#230;lte en k&#248;rsel, der har gemt opslag.</p>
     </div>
   </div>
 
