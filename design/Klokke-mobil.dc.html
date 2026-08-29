@@ -49,6 +49,9 @@
     .tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #2e6b4f; border-radius: 6px; background: #2e6b4f; color: #ffffff; }
     .go { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; }
     .quiet { flex: none; min-height: 44px; display: inline-flex; align-items: center; color: #2e6b4f; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .promise { display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; border-radius: 8px; background: #eaf0eb; }
+    .promise-mark { flex: none; display: inline-flex; color: #2e6b4f; margin-top: 1px; }
+    .promise p { margin: 0; font-size: 12px; line-height: 1.45; color: #2e6b4f; }
     .link { color: #2e6b4f; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
     .pickrow { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
     .pickrow.on { background: #eaf0eb; color: #2e6b4f; }
@@ -131,7 +134,7 @@
       <div class="grip"></div>
       <div class="shead">
         <span style="flex: none; display: inline-flex; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
-        <h2>Gem s&#248;gningen</h2>
+        <h2>F&#229; mail om denne s&#248;gning</h2>
         <span class="sx"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span>
       </div>
       <div class="sbody">
@@ -150,21 +153,21 @@
           <p class="lab">Navn</p>
           <input class="field" value="V&#230;relse i N&#248;rrebro">
         </div>
-        <div>
-          <label class="check">
-            <span class="tick"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
-            <span>Send mig en mail, n&#229;r nye lejem&#229;l matcher</span>
-          </label>
+        <div class="promise">
+          <span class="promise-mark"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+          <p>Vi skriver, s&#229; snart et nyt lejem&#229;l matcher. S&#248;gningen bliver gemt.</p>
         </div>
       </div>
       <div class="sfoot">
-        <span class="go">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
-          <span>Gem s&#248;gningen</span>
+        <span style="display: grid; gap: 8px; width: 100%;">
+          <span class="go">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+            <span>Sl&#229; mail til</span>
+          </span>
         </span>
       </div>
     </div>
-    <span class="cap">Klokken: gem den, du st&#229;r i</span>
+    <span class="cap">Klokken: sl&#229; mail til for den, du st&#229;r i</span>
   </div>
 
 </div>

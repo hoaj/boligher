@@ -940,6 +940,21 @@
     color: var(--faint);
   }
   .save-form .field input { font-weight: 600; }
+  /* What the press promises, where the tick used to ask. Tinted rather than
+     plain: it is the one thing on this surface that is not a control, and the
+     accent ground is what says it belongs to the button below it. */
+  .promise {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .promise-mark { flex: none; display: inline-flex; margin-top: 1px; }
+  .promise-mark svg { width: 17px; height: 17px; }
+  .promise p { margin: 0; font-size: 13px; line-height: 1.45; }
 
   /* ---------- active filters ---------- */
 
@@ -3347,13 +3362,17 @@
         </svg>
         <span class="fb-badge" id="filterBadge" hidden></span>
       </button>
-      <!-- Your gemte søgninger, and the one home they have. It never moves:
-           a control that comes and goes is a bar that changes shape under the
-           thumb, so the bell beside it is the one that appears and the bookmark
-           is the one that stays. The badge is how many you have. No
-           popovertarget and no aria-expanded — a dialog trigger is not a
-           disclosure. -->
-      <button type="button" class="fb-circle" id="agentSave"
+      <!-- Three icons, and not one of them stands there out of habit: each is
+           on the bar exactly while its own thing is undone. The bookmark is
+           your gemte søgninger and arrives with the first one, because a button
+           that opens an empty list is a dead end. The two beside it are offers:
+           the bookmark with a plus while the søgning on screen is not saved,
+           and the bell while there is no mail about it. When both are answered
+           the bar is three controls again.
+
+           No popovertarget and no aria-expanded on any of them: a dialog
+           trigger is not a disclosure. -->
+      <button type="button" class="fb-circle" id="agentSave" hidden
               aria-label="Gemte søgninger" data-t-aria="savedSearches">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -3361,19 +3380,32 @@
         </svg>
         <span class="fb-badge" id="savedBadge" hidden></span>
       </button>
+      <!-- Save the søgning on screen. Same mark as the collection with a plus
+           on it, because that is literally what the press does: add this one to
+           it. A star or a third glyph would be a new word for the same thing.
+           Gone the moment the søgning is saved — you cannot save it twice. -->
+      <button type="button" class="fb-circle bell-offer" id="agentAdd" hidden
+              aria-label="Gem søgningen" data-t-aria="saveSearchTitle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>
+          <path d="M12 8.5v5"/><path d="M9.5 11h5"/>
+        </svg>
+      </button>
       <!-- One offer, not two states. The bell is on the bar while there is a
            søgning on screen nobody mails about, and gone the moment there is —
            so a reader never has to tell a lit bell from an unlit one, which is
-           the distinction that could not be seen. Hidden in the markup, because
-           an unfiltered first paint has nothing to offer and a button that
-           blinks away is worse than one that arrives.
+           the distinction that could not be seen. Its press asks one question
+           either way: an unsaved søgning is created with the mail on, one that
+           exists just has the mail turned on. Hidden in the markup, because an
+           unfiltered first paint has nothing to offer.
 
            No data-t-aria, deliberately, though every other label on this bar
            has one: paintChrome() stamps that key on every view switch, and it
            would put the wrong one back. setLang() ends in load(), which reaches
-           syncBell the same way a filter change does. -->
+           syncOffers the same way a filter change does. -->
       <button type="button" class="fb-circle bell-offer" id="agentBell" hidden
-              aria-label="Gem søgningen">
+              aria-label="Få mail om denne søgning">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/>
@@ -3742,13 +3774,24 @@ const T = {
     editedSuffix: "ændret",
     leaveSaved: "Forlad den gemte søgning",
     saveSearchTitle: "Gem søgningen",
+    /* Klokkens egen flade: rubrikken, løftet og knappen stiller det samme
+       spørgsmål, og at søgningen bliver gemt er følgen af svaret. */
+    saveMailTitle: "Få mail om denne søgning",
+    savePromise: "Vi skriver, så snart et nyt lejemål matcher det her. Søgningen bliver gemt, så du kan finde den frem igen.",
+    mailOn: "Slå mail til",
+    mailPromiseOn: "Vi skriver, så snart et nyt lejemål matcher den her søgning.",
+    mailTurnedOn: "Mailen er slået til. Vi skriver, så snart nye lejemål matcher.",
+    mailPendingVerify: "Mailen er slået til. Den sender, når din adresse er bekræftet.",
+    loginAndSave: "Log ind og gem",
+    bellSaveAndMail: "Gem søgningen og få mail om den",
+    bellMailOn: "Slå mail til for denne søgning",
+    loginAndMail: "Log ind og slå mail til",
     nameLabel: "Navn",
     nameDrafting: "Finder et navn…",
     /* Filtermenuens store knap, mens en søgning er ved at blive gemt: den
        fører tilbage til formularen i stedet for at lukke modalen. */
     applyToSearch: "Opdater søgningen",
     saveMailTick: "Send mig en mail, når nye lejemål matcher",
-    loginAndSave: "Log ind og gem",
     searchUpdated: "Ændringerne er gemt.",
     searchDeleted: "Søgningen er slettet.",
     bellSavedNoMail: "Søgningen er gemt.",
@@ -3820,7 +3863,6 @@ const T = {
     quickShared: "Kollektiv",
     filters: "Filtre",
     saveSearch: "Gem søgning",
-    savedPick: "Vælg en gemt søgning",
     /* Overskrifterne i filtermenuen: elleve grupper læses som tre. */
     capHome: "Boligen",
     capLease: "Lejeaftalen",
@@ -4069,13 +4111,11 @@ const T = {
     ok: "OK",
     /* Værktøjslinjens klokke. Navnet er handlingen, ikke tilstanden: det er alt,
        hvad en knap uden tekst har at sige med. */
-    bellSaveSearch: "Gem søgningen",
-    bellOpenSaved: "Åbn den gemte søgning",
     bellSaved: "Søgningen er gemt. Du får mail, så snart nye lejemål matcher.",
     bellSavedPending: "Søgningen er gemt. Mailen sender, når din adresse er bekræftet.",
     bellSavedPaused: "Søgningen er gemt. Mailen er på pause lige nu.",
     deleteSearchNamed: "Slet søgningen {name}",
-    confirmDeleteAgentBody: "Søgningen forsvinder fra bogmærket ved filtrene, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene selv bliver stående.",
+    confirmDeleteAgentBody: "Søgningen forsvinder fra dine gemte søgninger, og du får ikke flere mails om nye lejemål, der matcher. Lejemålene selv bliver stående.",
     deleteSearchFailed: "vi kunne ikke slette den gemte søgning, prøv igen",
     agentNoFilters: "En gemt søgning skal have mindst ét filter.",
     savedLoginToSee: "Log ind for at se dine gemte søgninger.",
@@ -4160,11 +4200,20 @@ const T = {
     editedSuffix: "edited",
     leaveSaved: "Leave the saved search",
     saveSearchTitle: "Save the search",
+    saveMailTitle: "Get mail about this search",
+    savePromise: "We write as soon as a new listing matches this. The search is saved, so you can find it again.",
+    mailOn: "Turn the mail on",
+    mailPromiseOn: "We write as soon as a new listing matches this search.",
+    mailTurnedOn: "The mail is on. We write as soon as new listings match.",
+    mailPendingVerify: "The mail is on. It sends once your address is confirmed.",
+    loginAndSave: "Log in and save",
+    bellSaveAndMail: "Save the search and get mail about it",
+    bellMailOn: "Turn the mail on for this search",
+    loginAndMail: "Log in and turn the mail on",
     nameLabel: "Name",
     nameDrafting: "Finding a name…",
     applyToSearch: "Update the search",
     saveMailTick: "Mail me when new listings match",
-    loginAndSave: "Log in and save",
     searchUpdated: "Your changes are saved.",
     searchDeleted: "The search is deleted.",
     bellSavedNoMail: "The search is saved.",
@@ -4227,7 +4276,6 @@ const T = {
     quickShared: "Shared living",
     filters: "Filters",
     saveSearch: "Save search",
-    savedPick: "Choose a saved search",
     capHome: "The home",
     capLease: "The tenancy",
     capList: "The list",
@@ -4463,13 +4511,11 @@ const T = {
     loginFailedTitle: "Login failed or was cancelled",
     loginFailedBody: "You were not logged in. Try again with the button at the top.",
     ok: "OK",
-    bellSaveSearch: "Save the search",
-    bellOpenSaved: "Open the saved search",
     bellSaved: "The search is saved. You get a mail as soon as new listings match.",
     bellSavedPending: "The search is saved. The mail sends once your address is confirmed.",
     bellSavedPaused: "The search is saved. Mail is paused right now.",
     deleteSearchNamed: "Delete the search {name}",
-    confirmDeleteAgentBody: "The search disappears from the bookmark next to the filters, and you get no more mail about new listings that match. The listings themselves stay.",
+    confirmDeleteAgentBody: "The search disappears from your saved searches, and you get no more mail about new listings that match. The listings themselves stay.",
     deleteSearchFailed: "we could not delete the saved search, try again",
     agentNoFilters: "A saved search needs at least one filter.",
     savedLoginToSee: "Log in to see your saved searches.",
@@ -6010,8 +6056,9 @@ function syncFilterBadge() {
    the søgning is stored: that is the bookmark's job, one line inside the
    Filtre-menu. A søgning saved with the mail off and one nobody has saved
    therefore draw the same unlit bell, and both mean the same thing here.
-   See syncBell() and pressBell(). */
+   See syncOffers(), pressAdd() and pressBell(). */
 const agentSaveEl = $("#agentSave");
+const agentAddEl = $("#agentAdd");
 const agentBellEl = $("#agentBell");
 
 /* ---------- text ---------- */
@@ -8851,7 +8898,7 @@ function renderSavedSearches() {
   }
 
   savedListEl.replaceChildren(...rows);
-  syncBell();
+  syncOffers();
   // A create, a delete or a rename all land here, and every one of them can
   // change what the picker and the Filtre-menu's row say.
   // Non-recursive: renderSavedSheet() never calls back into this.
@@ -8884,18 +8931,25 @@ function matchedSavedSearch() {
  * play/pause button does: it is what the press will do, and it is the only
  * wording an icon-only control has.
  */
-function syncBell() {
+/**
+ * Which of the three icons the bar is showing. Each stands exactly while its
+ * own thing is undone, so presence carries the whole state and no icon has to
+ * mean two things by being lit or unlit — that was the distinction nobody could
+ * see between "gemt, mail fra" and "ikke gemt".
+ *
+ * The bookmark is the collection and arrives with the first saved søgning: a
+ * button that opens an empty list is a dead end. The other two are offers, and
+ * an offer with nothing to offer is not shown.
+ */
+function syncOffers() {
   const saved = matchedSavedSearch();
-  // One appearance, not two states: the bell is on the bar while there is a
-  // søgning on screen nobody mails about, and gone the moment there is. That is
-  // the distinction a lit and an unlit bell were asked to carry and could not —
-  // "gemt, mail fra" and "ikke gemt" drew the same icon, and both of them are
-  // this one offer. Nothing filtered is the third case that needs no bell: it
-  // used to open the Filtre-menu from a control that looked like a switch.
-  const offer = Boolean(filterParams().toString()) && !saved?.active;
-  agentBellEl.hidden = !offer;
-  if (!offer) return;
-  const label = t(saved ? "bellOpenSaved" : "bellSaveSearch");
+  const filtered = Boolean(filterParams().toString());
+  agentSaveEl.hidden = !savedSearches.length;
+  // At the cap of five the offer stays: the press is what explains why it is
+  // refused, and an icon that vanished for a reason nobody stated would not.
+  agentAddEl.hidden = !filtered || Boolean(saved);
+  agentBellEl.hidden = !filtered || Boolean(saved?.active);
+  const label = t(saved ? "bellMailOn" : "bellSaveAndMail");
   agentBellEl.setAttribute("aria-label", label);
   agentBellEl.title = label;
 }
@@ -8913,10 +8967,10 @@ function syncSaved() {
   // Adopted, never dropped: leaving one is a press, and the "Ændret" state is
   // exactly a søgning the filters no longer match.
   if (!openSaved) openSaved = matchedSavedSearch();
-  // The bell reads the match rather than openSaved and settles here rather than
-  // in a listener of its own that could miss a path: this runs on every filter
-  // change through renderChips.
-  syncBell();
+  // The three icons read the match rather than openSaved and settle here rather
+  // than in listeners of their own that could miss a path: this runs on every
+  // filter change through renderChips.
+  syncOffers();
   renderSavedSearches();
 }
 
@@ -9211,7 +9265,12 @@ async function submitAgent(notify, button, status, name = "") {
  */
 function pressBell() {
   if (!filterParams().toString()) { openSheet(ALL); return; }
-  openSaveSheet();
+  openSaveSheet({ mail: true });
+}
+
+function pressAdd() {
+  if (!filterParams().toString()) { openSheet(ALL); return; }
+  openSaveSheet({ mail: false });
 }
 
 /* The three sheets that own no fieldset: the picker the Filtre-menu's top row
@@ -9226,8 +9285,9 @@ let openAgentRow = null;
 /** The SAVE form's own state, kept across a trip through the Filtre-menu:
     pressing "Ret filtrene" leaves the form and comes back to it, and a tick or
     a name typed before that press must still be there afterwards. */
-let saveNotify = true;
 let saveName = "";
+/** Which icon opened the form: the bell asks about mail, the plus does not. */
+let saveWantsMail = true;
 /** Whether the name in the field is the reader's rather than the server's
     draft. A draft is refetched when the filters change; a typed name is not
     overwritten by one. */
@@ -9303,15 +9363,20 @@ function openAgentSheet(agent) {
   showSheet(swapping);
 }
 
-/** The bell's form. A søgning that already exists is not saved twice: the bell
-    and this opener both land on its own view instead. */
-function openSaveSheet(fresh = true) {
-  const already = me ? matchedSavedSearch() : null;
-  if (already) { openAgentSheet(already); return; }
-  if (sheetKey === SAVE) { closeSheet(); return; }
-  // A press on the bell starts over; a return from the Filtre-menu does not.
-  if (fresh) { saveNotify = true; saveName = ""; saveNameEdited = false; }
-  const swapping = openOwnSheet(SAVE, { title: t("saveSearchTitle"), icon: "bell" });
+/**
+ * The one form both offers open. Which entrance was pressed decides the
+ * heading, the promise and the button; underneath, whether the søgning already
+ * exists decides POST or PATCH, and the reader never has to know which.
+ */
+function openSaveSheet({ mail = true, fresh = true } = {}) {
+  if (sheetKey === SAVE && saveWantsMail === mail) { closeSheet(); return; }
+  saveWantsMail = mail;
+  // A press on an icon starts over; a return from the Filtre-menu does not.
+  if (fresh) { saveName = ""; saveNameEdited = false; }
+  const swapping = openOwnSheet(SAVE, {
+    title: t(mail ? "saveMailTitle" : "saveSearchTitle"),
+    icon: mail ? "bell" : "bookmarkPlus",
+  });
   renderSaveSheet();
   showSheet(swapping);
 }
@@ -9534,7 +9599,7 @@ function renderSaveSheet() {
 
   const form = el("div", "save-form");
   form.append(critBox(query, false, () => {
-    filterReturn = () => openSaveSheet(false);
+    filterReturn = () => openSaveSheet({ mail: saveWantsMail, fresh: false });
     openSheet(ALL);
     renderApply();
   }));
@@ -9551,11 +9616,16 @@ function renderSaveSheet() {
   const name = document.createElement("input");
   name.type = "text";
   name.maxLength = 80;
+  // A søgning the filters already spell out keeps its own name: the press is
+  // about the mail, not about renaming it, and a draft over the top would
+  // quietly rename something the reader did not open to rename.
+  const existing = me ? matchedSavedSearch() : null;
+  if (existing && !saveNameEdited) saveName = existing.name;
   name.value = saveName;
   name.addEventListener("input", () => { saveName = name.value; saveNameEdited = true; });
   field.append(name);
   if (me) form.append(field);
-  if (me && !saveNameEdited) {
+  if (me && !existing && !saveNameEdited) {
     name.placeholder = t("nameDrafting");
     suggestName(query).then((draft) => {
       name.placeholder = "";
@@ -9570,38 +9640,83 @@ function renderSaveSheet() {
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
 
-  // Logged out is not a refusal: the søgning follows the reader through login
-  // and is stored on the way back, so the form shows what it will save and the
-  // button only changes what it says. The mail tick waits until there is an
-  // account for it to be a preference of.
-  if (me) {
-    const { row } = mailTick(saveNotify, (on) => { saveNotify = on; });
-    form.append(row, mailNote());
-  } else {
-    form.append(el("p", "agent-note", t("savedLoginLede")));
+  // Whether the account can be promised mail at all. A pause and a running
+  // trial each say something different from the ordinary case, and mailNote()
+  // already spells both; only the ordinary one gets the promise below.
+  const paused = mailPaused();
+  const special = paused || Boolean(mailTrialUntil());
+
+  // No tick here. The press on the BELL is the tick: this whole surface is the
+  // mail question, from the heading down to the button, and a checkbox in the
+  // middle of it asked the reader to answer twice. What stands in its place is
+  // the promise the press makes, including the half that used to be the
+  // heading — the søgning is stored, and that is a consequence rather than the
+  // question. Logged out is not a refusal either: the søgning follows the
+  // reader through login and is stored on the way back.
+  // The promise belongs to the bell's entrance only: the plus makes none.
+  if (!me) form.append(el("p", "agent-note", t("savedLoginLede")));
+  else if (!saveWantsMail) { /* nothing to promise */ }
+  else if (special) form.append(mailNote());
+  else {
+    const promise = el("div", "promise");
+    const mark = el("span", "promise-mark");
+    mark.append(svgIcon("bell"));
+    promise.append(mark, el("p", null, t(existing ? "mailPromiseOn" : "savePromise")));
+    form.append(promise);
   }
   sheetBodyEl.replaceChildren(form);
 
   const go = el("button", "btn primary save-go");
   go.type = "button";
-  go.append(svgIcon(me ? "bookmarkPlus" : "login"), el("span", null, t(me ? "saveSearchTitle" : "loginAndSave")));
+
+  /**
+   * One press, two calls. A søgning nobody has saved is created; one the
+   * filters already spell out only has its mail turned on. The reader is told
+   * neither: the heading asked one question and the button answers it.
+   */
   go.addEventListener("click", async () => {
     if (!me) { location.href = agentLoginUrl(); return; }
-    if (!await submitAgent(saveNotify, go, status, saveName.trim())) return;
+    if (go.dataset.busy) return;
+    let ok;
+    if (existing) {
+      go.dataset.busy = "1";
+      status.textContent = t("saving");
+      const updated = await patchSavedSearch(
+        existing,
+        { notify: saveWantsMail, name: saveName.trim() || existing.name },
+        (message) => { status.textContent = message; },
+      );
+      delete go.dataset.busy;
+      if (updated) { existing.active = updated.active; existing.name = updated.name; }
+      ok = Boolean(updated);
+    } else {
+      ok = await submitAgent(saveWantsMail, go, status, saveName.trim());
+    }
+    if (!ok) return;
     // The receipt goes in #summary, the page's own live region and the line a
     // failed delete already writes into. What it may promise depends on whether
     // mail can actually reach this account: a line saying "du får mail" to an
     // unverified address is the one thing this must not do.
     closeSheet();
-    receipt(t(!saveNotify ? "bellSavedNoMail"
-      : mailPaused() ? "bellSavedPaused"
-      : me.emailVerified ? "bellSaved" : "bellSavedPending"));
+    if (!saveWantsMail) receipt(t("bellSavedNoMail"));
+    else if (paused) receipt(t("bellSavedPaused"));
+    else if (!me.emailVerified) receipt(t(existing ? "mailPendingVerify" : "bellSavedPending"));
+    else receipt(t(existing ? "mailTurnedOn" : "bellSaved"));
   });
+
+  // Under a pause the bell's button may not say "slå mail til": the digest
+  // skips this account until the date, and the note above already says so. It
+  // still stores the søgning asking for mail, which is what makes it start on
+  // its own the day the pause lifts.
+  const label = !me ? (saveWantsMail ? "loginAndMail" : "loginAndSave")
+    : !saveWantsMail ? "saveSearchTitle"
+    : paused ? "saveSearchTitle" : "mailOn";
+  go.append(svgIcon(!me ? "login" : saveWantsMail ? "bell" : "bookmarkPlus"), el("span", null, t(label)));
 
   const foot = [go, status];
   // A søgning that asked for mail, on an account with no address at all, has
   // one more thing to do before any mail can reach it.
-  if (me && saveNotify && !me.emailVerified && !me.email) foot.push(emailCapture());
+  if (me && !me.emailVerified && !me.email) foot.push(emailCapture());
   $("#sheetSave").replaceChildren(...foot);
 }
 
@@ -9728,6 +9843,7 @@ addEventListener("pointerdown", (event) => {
   closeSuggest();
 });
 agentSaveEl.addEventListener("click", openSavedSheet);
+agentAddEl.addEventListener("click", pressAdd);
 agentBellEl.addEventListener("click", pressBell);
 
 for (const [node, chart] of [[viewListEl, false], [viewChartEl, true]]) {
