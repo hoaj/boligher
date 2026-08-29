@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isForSale, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isForSale, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairNeighborhood, repairRecordType, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -345,4 +345,29 @@ test("a room stays a room, however the post counts the flat", () => {
   expect(kind("", "Jeg fremlejer mit kollegieværelse på Nørrebro fra 1. oktober.")).toBe("room_offer");
   expect(kind("", "Vi udlejer vores gæsteværelse i lejligheden på Amager.")).toBe("room_offer");
   expect(kind("", "Ledigt enkeltværelse i vores lejlighed på Vesterbro.")).toBe("room_offer");
+});
+
+/**
+ * The neighborhood repair used to trigger only on the two spellings of silence:
+ * null and "Andet Danmark". Measured over three days in August 2026 the model
+ * had started failing a third way — a confident wrong kommune ("Køge" for a post
+ * whose every line says Kgs. Lyngby) with the right place still quoted in
+ * neighborhood_raw, which drops a real listing at the scope gate. The trigger is
+ * now any answer outside METRO, so the repair can only move a listing into
+ * scope; an answer already inside it is never touched.
+ */
+const hood = (neighborhood: string | null, raw: string | null) =>
+  repairNeighborhood({ neighborhood, neighborhood_raw: raw } as unknown as ExtractedListing).neighborhood;
+
+test("a confidently wrong kommune is repaired from the model's own quote", () => {
+  expect(hood("Køge", "Kgs. Lyngby")).toBe("Lyngby-Taarbæk");
+  expect(hood("Uden for Danmark", "Virum")).toBe("Lyngby-Taarbæk");
+  expect(hood("Andet Danmark", "Rødovre Station")).toBe("Rødovre");
+});
+
+test("the repair never overrides an answer that is already in scope", () => {
+  expect(hood("Valby", "Nørrebro")).toBe("Valby");
+  // Nothing to go on, or two places to choose between: the model's call stands.
+  expect(hood("Køge", "Ligger centralt")).toBe("Køge");
+  expect(hood("Andet Danmark", "Valby, Vanløse eller Rødovre")).toBe("Andet Danmark");
 });
