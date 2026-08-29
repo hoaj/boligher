@@ -1052,6 +1052,13 @@
     font-variant-numeric: tabular-nums;
   }
   .fb-badge[hidden] { display: none; }
+  /* inline-flex on .fb-circle outranks the UA's [hidden] rule, and the bell
+     spends most of its life hidden. */
+  .fb-circle[hidden] { display: none; }
+  /* An offer, not a set control: the accent says "there is something here",
+     and the filled ground is saved for a filter that is actually on. */
+  .bell-offer { border-color: var(--accent); color: var(--accent); }
+  .bell-offer:hover { background: var(--accent-soft); }
   .fb-reset {
     flex: none;
     /* The underline is the whole shape, so the box was only as tall as the
@@ -1069,60 +1076,64 @@
     cursor: pointer;
   }
   .fb-reset[hidden] { display: none; }
-  /* Full width, so it lands under the pills rather than beside them. */
-  .editbar { flex: 1 0 100%; }
-
-  /* The open-saved-søgning strip: the filter bar's second row, on screen
-     whenever a gemt søgning is applied. Two states in one strip. Accent while
-     the filters still spell the søgning out, because that IS what the reader
-     asked for and the colour every set control on this page carries. Ochre once
-     a tick has been changed: that is a state the reader is in rather than a
-     control they set, and the pair of buttons beside it is the way out. */
-  .editbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 0 0;
-    border-top: 1px solid var(--line);
-  }
-  .editbar[hidden] { display: none; }
-  .editbar-mark { flex: none; width: 16px; height: 16px; color: var(--warn); }
-  .editbar.is-clean .editbar-mark { color: var(--accent); }
-  .editbar-what {
-    flex: 1 1 auto;
+  /* The chip that names the open gemt søgning. It rides in the same row as the
+     count and the order — one sticky line, not two — so it is sized against
+     them: the row's 13px, a 28px pill rather than a 40px control, and a name
+     that ellipsises before the count does. Accent while the filters still spell
+     the søgning out; ochre once a tick has been changed, which is the one state
+     that asks for a press. */
+  .open-chip {
+    /* No shrink, and a cap instead: with flex-shrink the chip and the count
+       gave way together and BOTH ellipsised, which left "Mit v..." beside
+       "23 lejemål fra de sids...". The chip takes at most half the row, the
+       name ellipsises inside that, and the count absorbs the rest. */
+    flex: 0 0 auto;
+    max-width: 52%;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-    color: var(--warn);
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 3px 0 4px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
-  .editbar-what strong { color: var(--warn); }
-  .editbar.is-clean .editbar-what { color: var(--accent); font-weight: 600; }
-  .editbar-save { min-height: 40px; padding: 0 18px; }
-  /* The way out of a søgning that is still itself: it drops the filters, which
-     is what leaving one means. Only on the clean state — once there is
-     something to save, Fortryd is the honest way back and a bare ✕ beside it
-     would be a third answer to the same question. */
-  .editbar-x {
+  .open-chip[hidden] { display: none; }
+  .open-chip.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+  .open-chip-name {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .open-chip-mark { flex: none; display: inline-flex; }
+  .open-chip-name svg { flex: none; width: 14px; height: 14px; }
+  .open-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .open-chip-x {
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 22px;
+    height: 22px;
     padding: 0;
     border: 0;
     border-radius: var(--radius-pill);
-    background: none;
-    color: var(--accent);
+    background: var(--panel);
+    color: inherit;
     cursor: pointer;
   }
-  .editbar-x svg { width: 15px; height: 15px; }
-  .editbar-x:hover { background: var(--accent-soft); }
-  .editbar.is-clean #editDiscard,
-  .editbar.is-clean #editSave,
-  .editbar:not(.is-clean) .editbar-x { display: none; }
+  .open-chip-x svg { width: 11px; height: 11px; }
+  .open-chip-x:hover { color: var(--ink); }
 
   /* The way out of an empty page: one row per filter that is set, each carrying
      the number of lejemål dropping it would return. A fact, not advice — and
@@ -1584,20 +1595,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  /* The applied preset's chip carries the bookmark, so the mark that says
-     "these filters came from a gemt søgning" is the same glyph in the menu, in
-     the picker's row and on the bar's strip. Ochre once a tick below it has
-     been changed: the søgning is still the one on screen, but it is no longer
-     what is stored. */
-  .allrow-chip { display: inline-flex; align-items: center; gap: 5px; }
-  .allrow-chip svg { flex: none; width: 12px; height: 12px; color: currentColor; }
-  .allrow-chip.warn { background: var(--warn-bg); color: var(--warn); }
-  /* The preset line writes every group under it, so it stands apart from them
-     — the axis break the design system already uses, a 1px --line-strong rule
-     rather than a caption. */
-  .allrow.preset { border-bottom-color: var(--line-strong); }
-  .allrow.preset.on svg:first-child { color: var(--accent); }
-  .allrow.preset.warn svg:first-child { color: var(--warn); }
   .allrow-more {
     flex: none;
     color: var(--accent);
@@ -3348,62 +3345,58 @@
         </svg>
         <span class="fb-badge" id="filterBadge" hidden></span>
       </button>
-      <!-- The bar's one control about gemte søgninger, and it answers one
-           question: får jeg mail om det, der står på skærmen. The bookmark that
-           stood beside it is gone — hentning is a filter, so it moved into the
-           Filtre-menu as its top row, and the two icons no longer sit side by
-           side asking the reader to tell them apart.
+      <!-- Your gemte søgninger, and the one home they have. It never moves:
+           a control that comes and goes is a bar that changes shape under the
+           thumb, so the bell beside it is the one that appears and the bookmark
+           is the one that stays. The badge is how many you have. No
+           popovertarget and no aria-expanded — a dialog trigger is not a
+           disclosure. -->
+      <button type="button" class="fb-circle" id="agentSave"
+              aria-label="Gemte søgninger" data-t-aria="savedSearches">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>
+        </svg>
+        <span class="fb-badge" id="savedBadge" hidden></span>
+      </button>
+      <!-- One offer, not two states. The bell is on the bar while there is a
+           søgning on screen nobody mails about, and gone the moment there is —
+           so a reader never has to tell a lit bell from an unlit one, which is
+           the distinction that could not be seen. Hidden in the markup, because
+           an unfiltered first paint has nothing to offer and a button that
+           blinks away is worse than one that arrives.
 
-           It opens a modal rather than acting: "Gem søgningen" for a søgning
-           nobody has saved, and the søgning's own view when one exists. Its two
-           refusals are unchanged — nothing filtered opens the Filtre-menu, and
-           logged out is the login detour.
-
-           The shape and the label are written by syncBell(); the bell inlined
-           here is the unlit one, so the row is complete before the module runs.
            No data-t-aria, deliberately, though every other label on this bar
            has one: paintChrome() stamps that key on every view switch, and it
-           would put "Få mail" back over a bell that is lit. setLang() ends in
-           load(), which reaches syncBell the same way a filter change does. -->
-      <button type="button" class="fb-circle" id="agentBell" aria-label="Få mail om denne søgning">
+           would put the wrong one back. setLang() ends in load(), which reaches
+           syncBell the same way a filter change does. -->
+      <button type="button" class="fb-circle bell-offer" id="agentBell" hidden
+              aria-label="Gem søgningen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/>
-          <path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/>
+          <path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/>
+          <path d="M10.3 20a2 2 0 0 0 3.4 0"/>
         </svg>
       </button>
     </div>
 
-    <!-- The second row of the same bar, and the one place the PAGE says which
-         gemt søgning it is showing. It stands whenever one is open, in two
-         states: accent while the filters still spell it out, with the ✕ that
-         drops it, and ochre once a tick has been changed, with Fortryd and Gem.
-         Both are the same fact — you are inside a saved søgning — which is why
-         they are one strip and not two.
+    <!-- Which gemt søgning the page is showing, and the only place it says so.
+         It is a chip rather than a row of its own: seatRow() carries it with
+         the count and the order, so there is ONE sticky line at every width
+         instead of a second one under the first.
+
+         Two states, both the same fact. Accent while the filters still spell
+         the søgning out, with a ✕ that leaves it. Ochre once a tick has been
+         changed, and then the chip itself is the way on: it opens the søgning's
+         own form, where the foot says Opdater søgningen. That is the same form
+         a new søgning is saved in, which is why Fortryd and Gem are not here —
+         undoing is picking the søgning again under the bookmark, and saving is
+         the form's own button.
 
          The bookmark is the mark, never a bell: the icon says "this came from a
          gemt søgning", and whether it also mails is the bell's question at the
-         other end of the bar. Not a third fixed bar either: one bottom edge,
-         one thing under the thumb — see the bar's own comment. -->
-    <div class="editbar" id="editBar" hidden>
-      <svg class="editbar-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-        <path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/>
-      </svg>
-      <div class="editbar-what">
-        <strong id="editBarState" data-t="editedSearch">Ændret</strong>
-        <span id="editBarName"></span>
-      </div>
-      <button type="button" class="fb-reset" id="editDiscard" data-t="discardChanges">Fortryd</button>
-      <button type="button" class="btn primary editbar-save" id="editSave" data-t="saveChanges">Gem</button>
-      <button type="button" class="editbar-x" id="editDrop"
-              aria-label="Forlad den gemte søgning" data-t-aria="leaveSaved">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-             stroke-linecap="round" aria-hidden="true" focusable="false">
-          <path d="m6 6 12 12"/><path d="m18 6-12 12"/>
-        </svg>
-      </button>
-    </div>
+         other end of the bar. Built in JS beside .listhead's own two nodes; the
+         markup is only the seat. -->
 
     <!-- First visit only, and only when nothing is filtered yet: a link that
          already carries filters has answered the question this asks. localStorage
@@ -3738,13 +3731,11 @@ const T = {
     savedLoginLede: "En gemt søgning hører til din konto. Søgningen nedenfor følger med tilbage, når du er logget ind.",
     editSearchFilters: "Ret filtrene",
     deleteSearch: "Slet søgningen",
-    editedSearch: "Ændret",
     /* Filtermenuens øverste linje. Gruppens navn er ental: man vælger én, og
        den skriver alle fluebenene under sig. */
-    savedSearchGroup: "Gemt søgning",
-    savedPickOne: "Vælg blandt {n}",
     savedNoneChosen: "Ingen",
     openSearch: "Åbn {name}",
+    openSearchEdited: "Åbn {name}, som er ændret",
     /* Efter navnet på den linje, hvor filtrene ikke længere staver det gemte. */
     editedSuffix: "ændret",
     leaveSaved: "Forlad den gemte søgning",
@@ -3766,8 +3757,6 @@ const T = {
        nListings(). */
     relaxCount: "{n} lejemål",
     relaxCountPlural: "{n} lejemål",
-    saveChanges: "Gem",
-    discardChanges: "Fortryd",
     confirmDeleteAgentTitle: "Slet den gemte søgning \"{name}\"?",
     confirmDeleteAgentButton: "Slet søgning",
     rangeExact: "{from} {unit}",
@@ -4163,11 +4152,9 @@ const T = {
     savedLoginLede: "A saved search belongs to your account. The search below comes back with you once you are logged in.",
     editSearchFilters: "Edit the filters",
     deleteSearch: "Delete the search",
-    editedSearch: "Edited",
-    savedSearchGroup: "Saved search",
-    savedPickOne: "Choose one of {n}",
     savedNoneChosen: "None",
     openSearch: "Open {name}",
+    openSearchEdited: "Open {name}, which has been edited",
     editedSuffix: "edited",
     leaveSaved: "Leave the saved search",
     saveSearchTitle: "Save the search",
@@ -4184,8 +4171,6 @@ const T = {
     relaxWithout: "Without {what}",
     relaxCount: "{n} home",
     relaxCountPlural: "{n} homes",
-    saveChanges: "Save",
-    discardChanges: "Discard",
     confirmDeleteAgentTitle: "Delete the saved search \"{name}\"?",
     confirmDeleteAgentButton: "Delete search",
     rangeExact: "{from} {unit}",
@@ -5836,43 +5821,6 @@ function menuRow(group) {
   return row;
 }
 
-/**
- * The menu's top line: which gemt søgning wrote the ticks below it. Built by
- * hand rather than through groupDefs(), because it is not one of the eleven —
- * see the note at its call site in renderAllRows(). Three states, and the chip
- * carries the bookmark in all of them so the mark is learned once: none chosen,
- * one chosen, and one chosen whose filters have since been changed.
- */
-function presetRow() {
-  const dirty = Boolean(openSaved) && !sameQuery(filterParams().toString(), openSaved.query);
-  const row = el("button", `allrow preset${openSaved ? " on" : ""}${dirty ? " warn" : ""}`);
-  row.type = "button";
-  row.append(svgIcon("bookmark"), el("span", "allrow-name", t("savedSearchGroup")));
-  const vals = el("span", "allrow-vals");
-  if (openSaved) {
-    const chip = el("span", dirty ? "allrow-chip warn" : "allrow-chip");
-    chip.append(svgIcon("bookmark"));
-    // The visitor's own words, so textContent and never a sentence with a hole
-    // in it. "· ændret" is ours and joins as its own node for the same reason.
-    chip.append(el("span", null, openSaved.name + (dirty ? ` · ${t("editedSuffix")}` : "")));
-    vals.append(chip);
-  } else {
-    vals.append(el("span", "allrow-any", t("savedPickOne", { n: nf.format(savedSearches.length) })));
-  }
-  row.append(vals);
-  const chev = document.createElementNS(SVG_NS, "svg");
-  chev.setAttribute("viewBox", "0 0 24 24");
-  chev.setAttribute("fill", "none");
-  chev.setAttribute("stroke", "currentColor");
-  chev.setAttribute("stroke-width", "2.2");
-  chev.setAttribute("stroke-linecap", "round");
-  chev.setAttribute("aria-hidden", "true");
-  chev.innerHTML = '<path d="m9 6 6 6-6 6"/>';
-  chev.classList.add("allrow-chev");
-  row.append(chev);
-  row.addEventListener("click", () => openSavedSheet());
-  return row;
-}
 
 function renderAllRows() {
   if (sheetKey !== ALL) return;
@@ -5883,15 +5831,11 @@ function renderAllRows() {
     .map((section) => ({ ...section, keys: section.keys.filter((key) => key !== "rooms" || roomsVisible()) }))
     .filter((section) => section.keys.length);
   if (!sections.every((section) => section.keys.every((key) => groups.has(key)))) return;
+  // Filtre is filters and nothing else. A gemt søgning stood here for one
+  // round as the menu's top line and it read as a twelfth axis beside the
+  // eleven, which it is not: it WRITES them. It lives under the bookmark now,
+  // and choosing one simply sets the ticks these rows already show.
   const nodes = [];
-  // A gemt søgning IS a filter, so it stands in the menu with the rest — but on
-  // its own line above them, over a rule, because it is not a twelfth axis
-  // beside the eleven: it WRITES them. Only on an account that has one; the way
-  // to a first is the bell, not an empty row here. It deliberately does not
-  // reach groupDefs(): a preset narrows nothing itself, so counting it in the
-  // filter badge would read 5 for four filters, and offering it in the empty
-  // state's "uden dette filter: N" would offer a reset dressed as a relaxation.
-  if (me && savedSearches.length) nodes.push(presetRow());
   for (const section of sections) {
     if (section.cap) nodes.push(el("div", "sheet-cap", t(section.cap)));
     for (const key of section.keys) nodes.push(menuRow(groups.get(key)));
@@ -5993,17 +5937,56 @@ function sameQuery(a, b) {
   return norm(a) === norm(b);
 }
 
+/**
+ * The chip that names the open gemt søgning, built once and shown or hidden.
+ * A button, because pressing it opens that søgning — the ✕ inside it is a
+ * second button, so the two live side by side rather than nested, which HTML
+ * does not allow.
+ */
+const openChipEl = el("span", "open-chip");
+openChipEl.hidden = true;
+const openChipName = el("button", "open-chip-name");
+openChipName.type = "button";
+const openChipText = el("span", "open-chip-text");
+// The mark is written as markup rather than built with svgIcon(): this node is
+// made while the module is still evaluating, and SVG_NS is declared further
+// down. Same reason sourcePill() spells the namespace out.
+const openChipMark = el("span", "open-chip-mark");
+openChipMark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+  + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>';
+openChipName.append(openChipMark, openChipText);
+openChipName.addEventListener("click", () => { if (openSaved) openAgentSheet(openSaved); });
+const openChipDrop = el("button", "open-chip-x");
+openChipDrop.type = "button";
+openChipDrop.setAttribute("aria-label", t("leaveSaved"));
+openChipDrop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
+  + 'stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>';
+// Leaving a gemt søgning is dropping the filters it wrote: anything less would
+// leave its ticks behind under a chip that says nothing is open.
+openChipDrop.addEventListener("click", () => {
+  openSaved = null;
+  clearAll();
+  load();
+  renderChips();
+});
+openChipEl.append(openChipName, openChipDrop);
+
 function syncEditBar() {
-  const bar = $("#editBar");
-  bar.hidden = !openSaved;
-  if (!openSaved) return;
-  // Two states, one strip: the page says which gemt søgning it is showing
-  // whether or not it has been changed. The name is the visitor's own words —
-  // textContent, never a sentence with a hole in it.
+  openChipEl.hidden = !openSaved;
+  if (!openSaved) {
+    // On a phone the row still holds the count and the order; above 861px those
+    // ride in the bar, and the row folds away only when the chip is gone too.
+    seatRow();
+    return;
+  }
+  // Two states, one chip. The name is the visitor's own words: textContent,
+  // never a sentence with a hole in it, and "· ændret" joins as its own node.
   const dirty = !sameQuery(filterParams().toString(), openSaved.query);
-  bar.classList.toggle("is-clean", !dirty);
-  $("#editBarState").hidden = !dirty;
-  $("#editBarName").textContent = openSaved.name;
+  openChipEl.classList.toggle("warn", dirty);
+  openChipText.textContent = openSaved.name + (dirty ? ` \u00b7 ${t("editedSuffix")}` : "");
+  openChipName.setAttribute("aria-label", t(dirty ? "openSearchEdited" : "openSearch", { name: openSaved.name }));
+  seatRow();
 }
 
 /** The number on the gear: values, not groups — three ticks in one group are three filters. */
@@ -6022,6 +6005,7 @@ function syncFilterBadge() {
    Filtre-menu. A søgning saved with the mail off and one nobody has saved
    therefore draw the same unlit bell, and both mean the same thing here.
    See syncBell() and pressBell(). */
+const agentSaveEl = $("#agentSave");
 const agentBellEl = $("#agentBell");
 
 /* ---------- text ---------- */
@@ -8767,6 +8751,9 @@ function criteriaChips(query) {
  * its deletion live; the row itself only ever lays the søgning on the page.
  */
 function renderSavedSearches() {
+  const badge = $("#savedBadge");
+  badge.textContent = String(savedSearches.length);
+  badge.hidden = savedSearches.length === 0;
   // openSaved, not matchedSavedSearch(): the reader is inside a gemt søgning
   // until they leave it, and a changed tick does not put them somewhere else —
   // the bar's strip says "Ændret Mit værelse" at that moment, and a list that
@@ -8887,13 +8874,15 @@ function matchedSavedSearch() {
  */
 function syncBell() {
   const saved = matchedSavedSearch();
-  const on = Boolean(saved?.active);
-  agentBellEl.toggleAttribute("data-on", on);
-  agentBellEl.replaceChildren(savedIcon(on ? "#iconMailOn" : "#iconMailOff"));
-  // The fill says whether mail goes out; the name says what the press does, the
-  // way a play/pause button does, and it is the only wording an icon-only
-  // control has. The two are different questions now that the press opens a
-  // modal instead of flipping a switch.
+  // One appearance, not two states: the bell is on the bar while there is a
+  // søgning on screen nobody mails about, and gone the moment there is. That is
+  // the distinction a lit and an unlit bell were asked to carry and could not —
+  // "gemt, mail fra" and "ikke gemt" drew the same icon, and both of them are
+  // this one offer. Nothing filtered is the third case that needs no bell: it
+  // used to open the Filtre-menu from a control that looked like a switch.
+  const offer = Boolean(filterParams().toString()) && !saved?.active;
+  agentBellEl.hidden = !offer;
+  if (!offer) return;
   const label = t(saved ? "bellOpenSaved" : "bellSaveSearch");
   agentBellEl.setAttribute("aria-label", label);
   agentBellEl.title = label;
@@ -9274,8 +9263,7 @@ function openOwnSheet(key, { title, icon, back = null, backKey = "allFilters", b
 function openSavedSheet() {
   if (sheetKey === SAVED) { closeSheet(); return; }
   const swapping = openOwnSheet(SAVED, {
-    title: t("savedSearchGroup"), icon: "bookmark",
-    back: () => openSheet(ALL), backKey: "allFilters", apply: true,
+    title: t("savedSearches"), icon: "bookmark", apply: true,
   });
   renderPickerSheet();
   showSheet(swapping);
@@ -9288,7 +9276,7 @@ function openAgentSheet(agent) {
   openAgentRow = agent;
   const swapping = openOwnSheet(AGENT, {
     title: agent.name, icon: "bookmark",
-    back: () => openSavedSheet(), backKey: "savedSearchGroup", backAria: "backToSaved",
+    back: () => openSavedSheet(), backKey: "savedSearches", backAria: "backToSaved",
   });
   renderAgentSheet();
   showSheet(swapping);
@@ -9441,10 +9429,21 @@ function renderAgentSheet() {
   if (sheetBodyEl.querySelector(".save-form")) return;
   const agent = openAgentRow;
 
+  // What the form shows and what it will store is the CURRENT search when the
+  // reader is inside this søgning and has changed a tick, and the stored one
+  // otherwise. That is what makes this the same form the bell opens: one
+  // surface, and the foot names which of the two things the press does.
+  const live = openSaved === agent && !sameQuery(filterParams().toString(), agent.query);
+  const query = live ? filterParams().toString() : agent.query;
+
   const form = el("div", "save-form");
-  form.append(critBox(agent.query, true, () => {
-    applySavedSearch(agent.query, agent);
+  form.append(critBox(query, !live, () => {
+    // Not inside this søgning yet: land in it first, or "Ret filtrene" would
+    // edit whatever happened to be on screen.
+    if (openSaved !== agent) applySavedSearch(agent.query, agent);
+    filterReturn = () => openAgentSheet(agent);
     openSheet(ALL);
+    renderApply();
   }));
 
   const field = el("label", "field");
@@ -9458,7 +9457,7 @@ function renderAgentSheet() {
 
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
-  const save = el("button", "btn primary", t("saveChanges"));
+  const save = el("button", "btn primary", t("applyToSearch"));
   save.type = "button";
 
   const { row: mail, box: tick } = mailTick(agent.active, () => sync());
@@ -9466,7 +9465,7 @@ function renderAgentSheet() {
   name.addEventListener("input", () => sync());
   function sync() {
     const named = name.value.trim();
-    save.disabled = !named || (named === agent.name && tick.checked === agent.active);
+    save.disabled = !named || (!live && named === agent.name && tick.checked === agent.active);
   }
   sync();
 
@@ -9476,15 +9475,18 @@ function renderAgentSheet() {
     status.textContent = t("saving");
     const updated = await patchSavedSearch(
       agent,
-      { name: name.value.trim(), notify: tick.checked },
+      { name: name.value.trim(), notify: tick.checked, ...(live ? { query } : {}) },
       (message) => { status.textContent = message; },
     );
     delete save.dataset.busy;
     if (!updated) return;
-    // The server canonicalises the name — the cap makes it unique among five —
-    // so what lands here is its answer and never the string we sent.
+    // The server canonicalises both — the cap makes the name unique among five,
+    // and serializeFilters spells the query — so what lands here is its answer
+    // and never the strings we sent. A locally guessed query would leave the
+    // chip saying "ændret" over a søgning that had just been updated.
     agent.name = updated.name;
     agent.active = updated.active;
+    agent.query = updated.query;
     closeSheet();
     $("#summary").textContent = t("searchUpdated");
   });
@@ -9556,7 +9558,7 @@ function renderSaveSheet() {
 
   const go = el("button", "btn primary save-go");
   go.type = "button";
-  go.append(svgIcon(me ? "bookmarkPlus" : "login"), el("span", null, t(me ? "save" : "loginAndSave")));
+  go.append(svgIcon(me ? "bookmarkPlus" : "login"), el("span", null, t(me ? "saveSearchTitle" : "loginAndSave")));
   go.addEventListener("click", async () => {
     if (!me) { location.href = agentLoginUrl(); return; }
     if (!await submitAgent(saveNotify, go, status, saveName.trim())) return;
@@ -9699,39 +9701,8 @@ addEventListener("pointerdown", (event) => {
   if (suggestEl.contains(event.target) || $(".fb-search").contains(event.target)) return;
   closeSuggest();
 });
+agentSaveEl.addEventListener("click", openSavedSheet);
 agentBellEl.addEventListener("click", pressBell);
-
-$("#editDiscard").addEventListener("click", () => {
-  if (openSaved) applySavedSearch(openSaved.query, openSaved);
-});
-// Leaving a gemt søgning is dropping the filters it wrote: anything less would
-// leave its ticks behind under a bar that says nothing is open. Same press the
-// picker's "Ingen" row makes.
-$("#editDrop").addEventListener("click", () => {
-  openSaved = null;
-  clearAll();
-  load();
-  renderChips();
-});
-$("#editSave").addEventListener("click", async () => {
-  if (!openSaved) return;
-  const button = $("#editSave");
-  button.disabled = true;
-  const updated = await patchSavedSearch(
-    openSaved,
-    { query: filterParams().toString() },
-    (message) => { $("#summary").textContent = message; },
-  );
-  button.disabled = false;
-  if (!updated) return;
-  // The stored row is what the dirty check compares against, so it is the
-  // server's answer that lands here and not the string we sent: the server
-  // canonicalises, and a locally-guessed spelling would leave the bar up.
-  openSaved.query = updated.query;
-  openSaved.name = updated.name;
-  renderSavedSearches();
-  syncEditBar();
-});
 
 for (const [node, chart] of [[viewListEl, false], [viewChartEl, true]]) {
   node.addEventListener("click", () => {
@@ -9766,8 +9737,10 @@ const listHeadEl = $(".listhead");
    that reason alone. */
 function seatRow() {
   const inBar = wideFilters.matches && !chartView;
-  (inBar ? $("#filterBar") : listHeadEl).append(summaryEl, sortGroupEl);
-  listHeadEl.hidden = inBar;
+  // The chip leads: it names the søgning the count is counting, so it reads
+  // before the number rather than after it.
+  (inBar ? $("#filterBar") : listHeadEl).append(openChipEl, summaryEl, sortGroupEl);
+  listHeadEl.hidden = inBar && openChipEl.hidden;
 }
 seatRow();
 wideFilters.addEventListener("change", seatRow);
