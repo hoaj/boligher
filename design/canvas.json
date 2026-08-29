@@ -47,6 +47,10 @@
     {
       "id": "page-brugere",
       "name": "Admin · brugere"
+    },
+    {
+      "id": "page-mails",
+      "name": "Mails"
     }
   ],
   "artboards": [
@@ -694,6 +698,51 @@
       "y": 0,
       "w": 1160,
       "h": 1440
+    },
+    {
+      "file": "Mails-oversigt.dc.html",
+      "title": "Mails · Hver mail boligher sender",
+      "page": "page-mails",
+      "x": 0,
+      "y": 0,
+      "w": 1240,
+      "h": 800
+    },
+    {
+      "file": "Mails-idag.dc.html",
+      "title": "Mails · Som de sendes i dag",
+      "page": "page-mails",
+      "x": 1360,
+      "y": 0,
+      "w": 1240,
+      "h": 840
+    },
+    {
+      "file": "Mails-skal.dc.html",
+      "title": "Mails · Skallen",
+      "page": "page-mails",
+      "x": 0,
+      "y": 960,
+      "w": 1240,
+      "h": 880
+    },
+    {
+      "file": "Mails-konto.dc.html",
+      "title": "Mails · De tre kontomails",
+      "page": "page-mails",
+      "x": 1360,
+      "y": 960,
+      "w": 1960,
+      "h": 660
+    },
+    {
+      "file": "Mails-besked.dc.html",
+      "title": "Mails · Besked og intern",
+      "page": "page-mails",
+      "x": 0,
+      "y": 1960,
+      "w": 1300,
+      "h": 800
     }
   ],
   "annotations": [
@@ -952,10 +1001,26 @@
       "y": 0,
       "w": 340,
       "text": "BRUGEROVERSIGT (tegnet 2026-08-29)\n\nMalt på de rigtige tal: seks konti den dag. Det er hele designbeslutningen. Ved den størrelse ER tabellen oversigten, og et diagram over seks prikker foregiver en tendens der ikke findes — så kurven står der næsten tom, med vilje, som et løfte om at siden holder når der kommer flere.\n\nFire nøgletal: konti i alt, bekræftet mail, aktive 7 dage, har gjort noget. Det sidste er det eneste interessante: en konto der har gemt en søgning, oprettet et lejemål eller skrevet en besked. En konto der kun er oprettet har ikke brugt siden endnu. 1 af 6.\n\nTre ting kommer først med væksten og bygges ikke før: søgefelt, sideinddeling, og panelet over login-metode. Alt andet står stille — hvis de fire tal skal skiftes ud ved 340, var de forkerte ved 6.\n\nSiden tæller og viser. Den ændrer ikke konti: ingen slet, ingen log-ind-som. Sletning bliver ved at være en manuel handling på brugerens egen anmodning."
+    },
+    {
+      "id": "mails-hvorfor",
+      "page": "page-mails",
+      "x": 2720,
+      "y": 0,
+      "w": 340,
+      "text": "Agentmailen er den eneste af seks, der er bygget som en rigtig mail: 600px kolonne, mærke, knap, fod, farver som literal hex fra tokens.css.\n\nDe fem andre deler ét <div style=\"font-family: system-ui\"> med et par <p> i. Linket i dem tegnes med klientens standardblå — det eneste sted på boligher, hvor et link ikke er københavnergrønt.\n\nSkallen løftes ud i src/mail.ts, og alle seks går igennem den."
+    },
+    {
+      "id": "mails-regel",
+      "page": "page-mails",
+      "x": 3400,
+      "y": 960,
+      "w": 340,
+      "text": "Leden siger hvad der er sket; knappen siger hvad man gør.\n\nDerfor gentager ingen af mailene sit eget emnefelt, og derfor skal signupMailAsk, resetMailAsk og verifyMailAsk skrives om: alle tre siger „tryk på linket“, og der er ingen link at trykke på længere.\n\nIngen nye nøgler i ordbogen — de tre eksisterende får ny ordlyd, begge sprog."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-brugere"
+    "page": "page-mails"
   }
 }

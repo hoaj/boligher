@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .lead { margin: 0; max-width: 1000px; font-size: 14px; line-height: 1.55; color: #666b64; }
+    .mail { width: 600px; background: #ffffff; border: 1px solid #e4e6e2; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+    .mark { padding: 22px 28px 18px; border-bottom: 1px solid #e4e6e2; }
+    .wm { font-size: 19px; font-weight: 600; letter-spacing: -0.025em; color: #1c1e1c; }
+    .wm i { font-style: normal; color: #2e6b4f; }
+    .body { padding: 26px 28px 8px; }
+    .hi { font-size: 15px; line-height: 1.55; color: #666b64; }
+    .led { font-size: 17px; font-weight: 600; line-height: 1.4; color: #1c1e1c; }
+    .ask { padding-top: 8px; font-size: 15px; line-height: 1.55; color: #666b64; }
+    .cta { padding: 22px 28px 26px; }
+    .btn { display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; }
+    .foot { padding: 20px 28px 24px; border-top: 1px solid #e4e6e2; background: #f5f5f2; font-size: 12px; line-height: 1.55; color: #70746e; }
+    .subj { margin: 0 0 8px; font-size: 13px; color: #70746e; }
+    .subj b { color: #1c1e1c; font-weight: 600; }
+    .col { display: flex; flex-direction: column; gap: 10px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</helmet>
+<div style="width: 1960px; height: 660px; display: flex; flex-direction: column; gap: 20px; padding: 40px; background: #f5f5f2;">
+
+  <div>
+    <p class="cap">De tre kontomails</p>
+    <p class="lead">Samme skal, samme rækkefølge, én regel: <b>leden siger hvad der er sket, knappen siger hvad man gør</b>. Derfor gentager ingen af de tre sit eget emnefelt. Tre strenge skal skrives om — <code>signupMailAsk</code>, <code>resetMailAsk</code> og <code>verifyMailAsk</code> siger alle &bdquo;tryk på linket&ldquo;, og der er ingen link at trykke på længere. Ingen nye nøgler, begge sprog.</p>
+  </div>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: flex; gap: 80px;">
+
+    <div class="col">
+      <p class="subj">Emnefelt: <b>Bekræft din konto på boligher</b></p>
+      <div class="mail">
+        <div class="mark"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="body">
+          <div class="led">Der er oprettet en konto på boligher med denne mailadresse.</div>
+          <div class="ask">Tryk på knappen for at bekræfte adressen og tage kontoen i brug.</div>
+        </div>
+        <div class="cta">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="#2e6b4f" style="border-radius: 999px;"><span class="btn">Bekræft min konto</span></td>
+          </tr></table>
+        </div>
+        <div class="foot">Linket virker i 24 timer. Har du ikke selv oprettet kontoen, behøver du ikke gøre noget. Kontoen kan ikke bruges, før adressen er bekræftet.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="subj">Emnefelt: <b>Nulstil din adgangskode på boligher</b></p>
+      <div class="mail">
+        <div class="mark"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="body">
+          <div class="led">Der er bedt om en ny adgangskode til din boligher-konto.</div>
+        </div>
+        <div class="cta">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="#2e6b4f" style="border-radius: 999px;"><span class="btn">Vælg ny adgangskode</span></td>
+          </tr></table>
+        </div>
+        <div class="foot">Linket virker i én time. Har du ikke bedt om at nulstille, kan du se bort fra mailen. Din adgangskode er uændret.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="subj">Emnefelt: <b>Bekræft din mailadresse på boligher</b></p>
+      <div class="mail">
+        <div class="mark"><span class="wm"><i>bo</i>lig<i>her</i></span></div>
+        <div class="body">
+          <div class="hi">Hej Andreas,</div>
+          <div class="led" style="padding-top: 6px;">Du har tilføjet denne adresse til din boligher-konto.</div>
+        </div>
+        <div class="cta">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="#2e6b4f" style="border-radius: 999px;"><span class="btn">Bekræft mailadresse</span></td>
+          </tr></table>
+        </div>
+        <div class="foot">Linket virker i 24 timer. Har du ikke bedt om denne mail, kan du se bort fra den.</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

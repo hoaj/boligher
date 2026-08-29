@@ -1,6 +1,6 @@
 import { sql } from "./db/pg";
 import { newId } from "./auth";
-import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "./mail";
+import { PUBLIC_ORIGIN, mailPage, sendMail } from "./mail";
 import { t, type Lang } from "./i18n";
 import { describe } from "./runner";
 
@@ -406,9 +406,6 @@ export async function listingThreadCounts(userId: string): Promise<Record<string
   return out;
 }
 
-const mailShell = (body: string) =>
-  `<div style="font-family: system-ui, sans-serif; line-height: 1.5">${body}</div>`;
-
 /**
  * "Someone wrote to you." Sent only on the read → unread flip, and only to an
  * address the account has actually confirmed: an unverified row gets the badge
@@ -441,13 +438,17 @@ async function notify(
     await sendMail({
       to: row.email,
       subject: t(lang, "msgMailSubject", { title }),
-      html: mailShell(
-        `<p>${escapeHtml(t(lang, "msgMailIntro", { name: sender, title }))}</p>` +
-          `<blockquote style="margin: 0 0 16px; padding: 8px 14px; border-left: 2px solid #e4e6e2; color: #666b64; font-style: italic">` +
-          `${escapeHtml(quote)}</blockquote>` +
-          `<p><a href="${escapeHtml(link)}">${escapeHtml(t(lang, "msgMailCta"))}</a></p>` +
-          `<p style="color: #70746e; font-size: 13px">${escapeHtml(t(lang, "msgMailFooter"))}</p>`,
-      ),
+      // The sender's name, the listing title and the quote are all written by
+      // other people, and every one of them goes in RAW — mailPage escapes each
+      // field it is handed, so escaping here would print the entities.
+      html: mailPage({
+        lang,
+        subject: t(lang, "msgMailSubject", { title }),
+        lede: t(lang, "msgMailIntro", { name: sender, title }),
+        quote,
+        cta: { href: link, label: t(lang, "msgMailCta") },
+        footer: t(lang, "msgMailFooter"),
+      }),
       text:
         `${t(lang, "msgMailIntro", { name: sender, title })}\n\n` +
         `${quote}\n\n` +

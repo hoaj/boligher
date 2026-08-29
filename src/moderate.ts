@@ -1,7 +1,7 @@
 import { generateObject } from "ai";
 import { z } from "zod";
 import { sql } from "./db/pg";
-import { PUBLIC_ORIGIN, escapeHtml, sendMail } from "./mail";
+import { PUBLIC_ORIGIN, mailPage, sendMail } from "./mail";
 import { describe } from "./runner";
 
 /**
@@ -89,12 +89,20 @@ async function alertAdmin(): Promise<void> {
   if (!to) return;
   const link = `${PUBLIC_ORIGIN}/admin/moderation`;
   try {
+    // Danish literals rather than the dictionary, the same call the four admin
+    // pages make: one operator, and nobody reads the translation. It still goes
+    // through mailPage, because "every mail wears the shell" is a rule with no
+    // exception to remember. No footer — it would explain the site to the
+    // person who built it.
     await sendMail({
       to,
       subject: "Et opslag afventer kontrol på boligher",
-      html:
-        `<div style="font-family: system-ui, sans-serif; line-height: 1.5">` +
-        `<p>Et opslag afventer kontrol på boligher: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p></div>`,
+      html: mailPage({
+        lang: "da",
+        subject: "Et opslag afventer kontrol på boligher",
+        lede: "Et opslag afventer kontrol.",
+        cta: { href: link, label: "Åbn moderationskøen" },
+      }),
       text: `Et opslag afventer kontrol på boligher: ${link}\n`,
     });
   } catch (error) {

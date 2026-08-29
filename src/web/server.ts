@@ -19,7 +19,7 @@ import {
   type AuthUser,
 } from "../auth";
 import { displayAgentName, uniqueAgentName } from "../agent-name";
-import { escapeHtml, sendMail } from "../mail";
+import { escapeHtml, mailPage, sendMail } from "../mail";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -414,8 +414,6 @@ async function mailToken(
   return null;
 }
 
-const mailShell = (body: string) =>
-  `<div style="font-family: system-ui, sans-serif; line-height: 1.5">${body}</div>`;
 
 /**
  * Email + password, alongside the OAuth flows in src/auth.ts. Four unauthed
@@ -486,12 +484,14 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
       const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
       return {
         subject: t(lang, "signupMailSubject"),
-        html: mailShell(
-          `<p>${t(lang, "signupMailIntro")}</p>` +
-            `<p>${t(lang, "signupMailAsk")}</p>` +
-            `<p><a href="${escapeHtml(link)}">${t(lang, "signupMailCta")}</a></p>` +
-            `<p>${t(lang, "signupMailFooter")}</p>`,
-        ),
+        html: mailPage({
+          lang,
+          subject: t(lang, "signupMailSubject"),
+          lede: t(lang, "signupMailIntro"),
+          note: t(lang, "signupMailAsk"),
+          cta: { href: link, label: t(lang, "signupMailCta") },
+          footer: t(lang, "signupMailFooter"),
+        }),
         text:
           `${t(lang, "signupMailIntro")}\n\n` +
           `${t(lang, "signupMailCta")}: ${link}\n\n` +
@@ -538,12 +538,15 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
           const link = `${origin}/konto?nulstil=${encodeURIComponent(token)}`;
           return {
             subject: t(lang, "resetMailSubject"),
-            html: mailShell(
-              `<p>${t(lang, "resetMailAsk")}</p>` +
-                `<p><a href="${escapeHtml(link)}">${t(lang, "resetMailCta")}</a></p>` +
-                `<p>${t(lang, "resetMailFooter")}</p>`,
-            ),
+            html: mailPage({
+              lang,
+              subject: t(lang, "resetMailSubject"),
+              lede: t(lang, "resetMailAsk"),
+              cta: { href: link, label: t(lang, "resetMailCta") },
+              footer: t(lang, "resetMailFooter"),
+            }),
             text:
+              `${t(lang, "resetMailAsk")}\n\n` +
               `${t(lang, "resetMailCta")}: ${link}\n\n` +
               `${t(lang, "resetMailFooter")}\n`,
           };
@@ -1129,13 +1132,18 @@ async function handle(request: Request): Promise<Response> {
         const link = `${origin}/konto/bekraeft?token=${encodeURIComponent(token)}`;
         return {
           subject: t(lang, "verifyMailSubject"),
-          html: mailShell(
-            `<p>${t(lang, "verifyMailHello", { name: user.name ? ` ${escapeHtml(user.name)}` : "" })}</p>` +
-              `<p>${t(lang, "verifyMailAsk")}</p>` +
-              `<p><a href="${escapeHtml(link)}">${t(lang, "verifyMailCta")}</a></p>` +
-              `<p>${t(lang, "verifyMailFooter")}</p>`,
-          ),
+          // The name goes in RAW: mailPage escapes every field it is handed, so
+          // escaping here would print the entities.
+          html: mailPage({
+            lang,
+            subject: t(lang, "verifyMailSubject"),
+            greeting: t(lang, "verifyMailHello", { name: user.name ? ` ${user.name}` : "" }),
+            lede: t(lang, "verifyMailAsk"),
+            cta: { href: link, label: t(lang, "verifyMailCta") },
+            footer: t(lang, "verifyMailFooter"),
+          }),
           text:
+            `${t(lang, "verifyMailAsk")}\n\n` +
             `${t(lang, "verifyMailCta")}: ${link}\n\n` +
             `${t(lang, "verifyMailFooter")}\n`,
         };

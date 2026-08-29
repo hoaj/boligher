@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .cap { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .lead { margin: 0; max-width: 860px; font-size: 14px; line-height: 1.55; color: #666b64; }
+    .grid { display: grid; grid-template-columns: 210px 250px 150px minmax(0, 1fr) 190px; }
+    .grid > * { padding: 12px 14px; border-bottom: 1px solid #e4e6e2; }
+    .hd { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; background: #f5f5f2; }
+    .nm { font-size: 14px; font-weight: 600; color: #1c1e1c; }
+    .cl { font-size: 13px; line-height: 1.45; color: #666b64; }
+    .sub { font-size: 13px; line-height: 1.45; color: #1c1e1c; font-style: italic; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .ok { background: #eaf0eb; color: #2e6b4f; }
+    .no { background: #fbf3dd; color: #7a5c12; }
+    .int { background: #e4e6e2; color: #666b64; }
+    .arrow { display: block; margin-top: 5px; font-size: 12px; color: #70746e; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .note { display: flex; gap: 20px; padding: 16px 18px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .note > div { flex: 1 1 0; }
+    .note h4 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #1c1e1c; }
+    .note p { margin: 0; font-size: 13px; line-height: 1.5; color: #666b64; }
+  </style>
+</helmet>
+<div style="width: 1240px; height: 800px; display: flex; flex-direction: column; gap: 18px; padding: 40px; background: #f5f5f2;">
+
+  <div>
+    <p class="cap">Hver mail boligher sender</p>
+    <p class="lead">Seks afsendelser, fire <code>sendMail</code>-kaldesteder. Én af dem er tegnet og bygget som en rigtig mail; de øvrige fem er den samme bare <code>&lt;div style="font-family: system-ui"&gt;</code> med et par <code>&lt;p&gt;</code> i. Denne side tegner de manglende og den skal, de alle sammen skal igennem.</p>
+  </div>
+
+  <div style="border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; overflow: hidden;">
+    <div class="grid">
+      <div class="hd">Mailen</div>
+      <div class="hd">Udløses af</div>
+      <div class="hd">Til</div>
+      <div class="hd">Emnefelt</div>
+      <div class="hd">Design</div>
+
+      <div class="nm">Agentmail</div>
+      <div class="cl">Et nyt lejemål matcher en gemt søgning — hver ingest-cyklus</div>
+      <div class="cl">Lejeren</div>
+      <div class="sub">3 nye lejemål i din gemte søgning &bdquo;Værelse på Nørrebro&ldquo;</div>
+      <div><span class="pill ok">Tegnet og bygget</span><span class="arrow">Agentmail-siden. Den er skallen, de andre låner.</span></div>
+
+      <div class="nm">Bekræft din konto</div>
+      <div class="cl">Oprettelse med mail og adgangskode</div>
+      <div class="cl">Den nye konto</div>
+      <div class="sub">Bekræft din konto på boligher</div>
+      <div><span class="pill no">Utegnet</span><span class="arrow">→ skallen, med knap</span></div>
+
+      <div class="nm">Nulstil adgangskode</div>
+      <div class="cl">&bdquo;Glemt adgangskode&ldquo;</div>
+      <div class="cl">En bekræftet adresse</div>
+      <div class="sub">Nulstil din adgangskode på boligher</div>
+      <div><span class="pill no">Utegnet</span><span class="arrow">→ skallen, med knap</span></div>
+
+      <div class="nm">Bekræft mailadresse</div>
+      <div class="cl">Adressen tilføjes under Min konto</div>
+      <div class="cl">Den indtastede adresse</div>
+      <div class="sub">Bekræft din mailadresse på boligher</div>
+      <div><span class="pill no">Utegnet</span><span class="arrow">→ skallen, med knap</span></div>
+
+      <div class="nm">Ny besked</div>
+      <div class="cl">Første besked, der gør en tråd ulæst</div>
+      <div class="cl">Modtageren i tråden</div>
+      <div class="sub">Ny besked om 2-værelses på Amagerbrogade</div>
+      <div><span class="pill no">Tegnet, men ikke bygget</span><span class="arrow">Tilen på Beskeder-tilstande er drevet fra koden</span></div>
+
+      <div class="nm">Opslag afventer kontrol</div>
+      <div class="cl">Moderationen flagger et manuelt opslag</div>
+      <div class="cl"><code>ADMIN_EMAIL</code></div>
+      <div class="sub">Et opslag afventer kontrol på boligher</div>
+      <div><span class="pill int">Intern</span><span class="arrow">Får skallen alligevel — se noten</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <div>
+      <h4>Hvorfor den interne også får skallen</h4>
+      <p>Ikke fordi den skal se pæn ud for én operatør, men fordi &bdquo;hver mail går gennem skallen&ldquo; er en regel uden undtagelser at huske. Den koster ét kald. De fire admin-<em>sider</em> bliver til gengæld ved med at være dansk-kun — det er en anden regel, om oversættelse, ikke om form.</p>
+    </div>
+    <div>
+      <h4>Hvad skallen ikke får</h4>
+      <p>Ingen <code>List-Unsubscribe</code> på de fem. Kun agentmailen er noget, man har bedt om at få igen — de andre er svar på en handling, man lige har foretaget, og en afmeldingsknap på en adgangskodenulstilling er en fejl, ikke en venlighed.</p>
+    </div>
+    <div>
+      <h4>Hvad der ikke tælles med</h4>
+      <p>Advarslen om et forældet lejemål er væk sammen med udløbet den advarede om (2026-08-26), og afmeldingssiden er en side, ikke en mail. Udløbsmailen på Abonnement-siden er tegnet, men ikke bygget — den falder ind her den dag, den sendes. Resend sender intet andet fra domænet.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
