@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { verifySignature } from "./stripe";
+import { stripeConfigured, verifySignature } from "./stripe";
 
 /**
  * The signature is the whole authentication on /api/stripe/webhook: the route
@@ -49,4 +49,39 @@ test("a header with two v1 signatures passes on either, and garbage never does",
   expect(verifySignature(body, "", SECRET)).toBe(false);
   expect(verifySignature(body, `v1=${good}`, SECRET)).toBe(false);
   expect(verifySignature(body, `t=nonsense,v1=${good}`, SECRET)).toBe(false);
+});
+
+/**
+ * The other silent failure: a deployed container running on a sandbox key.
+ * It takes no money and hands a month to anyone who types 4242, and nothing on
+ * the page looks wrong while it happens.
+ */
+test("a deployed container refuses to run on a test key, a laptop does not", () => {
+  const env = { ...process.env };
+  const set = (v: Record<string, string | undefined>) => {
+    for (const [k, value] of Object.entries(v)) {
+      if (value === undefined) delete process.env[k];
+      else process.env[k] = value;
+    }
+  };
+  try {
+    set({ STRIPE_PRICE_MONTHLY: "price_x", RAILWAY_ENVIRONMENT_NAME: undefined });
+
+    set({ STRIPE_SECRET_KEY: "sk_test_abc" });
+    expect(stripeConfigured()).toBe(true); // local development, where test keys belong
+
+    set({ RAILWAY_ENVIRONMENT_NAME: "production" });
+    expect(stripeConfigured()).toBe(false); // the same key, deployed
+
+    set({ STRIPE_SECRET_KEY: "sk_live_abc" });
+    expect(stripeConfigured()).toBe(true);
+
+    set({ STRIPE_PRICE_MONTHLY: undefined });
+    expect(stripeConfigured()).toBe(false); // a key without a price sells nothing
+  } finally {
+    for (const k of ["STRIPE_SECRET_KEY", "STRIPE_PRICE_MONTHLY", "RAILWAY_ENVIRONMENT_NAME"]) {
+      if (env[k] === undefined) delete process.env[k];
+      else process.env[k] = env[k];
+    }
+  }
 });
