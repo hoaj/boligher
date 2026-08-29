@@ -52,6 +52,11 @@
      tokens.css: a token there costs a ?v= bump on every page that links it.
      This value is only the pre-JS fallback; the observer writes the real one. */
   :root { --filterbar-h: 64px; }
+  /* The same, for the count-and-order row, which is sticky below 861px and
+     therefore overhead there. Its measured height is never zero while it is on
+     screen, and the observer ignores a zero — so the value the desktop's hidden
+     row would write is the last narrow one, which nothing above 861px reads. */
+  :root { --listhead-h: 45px; }
 
   /* How much of the viewport the on-screen keyboard covers, written by the
      visualViewport listener at the foot of the module. 0 on a desktop and
@@ -2017,8 +2022,9 @@
 
   /* The skip link lands on one of these two — setView() rewrites it between
      them — and the stuck toolbar would otherwise cover the top of whichever is
-     on screen. Below 861px the toolbar is at the foot of the screen instead, so
-     only the header is in the way; the narrow block drops it out of this sum. */
+     on screen. Below 861px the toolbar is at the foot of the screen instead and
+     the count-and-order row is what sticks up here, so the narrow block swaps
+     --filterbar-h for --listhead-h rather than dropping the term. */
   #cards,
   #chart { scroll-margin-top: calc(var(--header-h) + var(--filterbar-h) + 8px); }
 
@@ -2862,9 +2868,27 @@
        that band is declared taken, so it covers the presses this page never
        sees: focus, the skip link, an #id in the address bar. */
     :root { scroll-padding-bottom: calc(var(--filterbar-h) + 12px); }
-    /* Only the header is overhead now. */
+    /* The count and the order say what is on screen, so they stay on screen —
+       the same argument the bar makes above 861px, where this row's two nodes
+       ride inside it. Here the bar is at the FOOT of the phone, so the row has
+       to hold the top on its own, and it sticks under the header the way the
+       bar does there. --bg and a bottom hairline for the reason the bar carries
+       them: the cards must visibly pass UNDER the row rather than through it.
+       z-index 16 is the bar's own — beneath the header (20) and beneath the
+       sheet's scrim (24), so a modal still covers it and no rule is needed to
+       fold it away. */
+    .listhead {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 16;
+      padding: 8px 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+    /* The bar is at the foot here, but this row is now overhead with the
+       header, so the skip link's two landings clear both. */
     #cards,
-    #chart { scroll-margin-top: calc(var(--header-h) + 8px); }
+    #chart { scroll-margin-top: calc(var(--header-h) + var(--listhead-h) + 8px); }
 
     /* Row two is the result cluster on its own, so the divider that stood in
        front of it above 861px would now be a line at the start of a row. The
@@ -3465,7 +3489,9 @@
 
     <!-- Row B: everything that came OUT of the search — the count and the order
          the list is in. This is its narrow seat: on a phone the bar is fixed to
-         the bottom edge and has no room, so both sit in the flow above the grid.
+         the bottom edge and has no room, so both sit here instead and the row
+         sticks under the header, because a row that says what is on screen has
+         to be on screen the whole way down the list.
          Above 861px seatRow() MOVES both into #filterBar and hides this row,
          which would otherwise be an empty flex box still spending its 12px —
          except on Prisudvikling, where the count is two sentences and keeps a
@@ -9758,6 +9784,7 @@ if (kbViewport) {
 }
 
 measure($(".filterbar"), "--filterbar-h");
+measure(listHeadEl, "--listhead-h");
 
 /* A link always wins: a query string carrying filters is someone's shared search
    — an agent mail sends people to exactly such a URL — and the last visit's own
