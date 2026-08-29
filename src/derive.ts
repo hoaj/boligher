@@ -317,6 +317,35 @@ export function repairRestrictions<T extends ExtractedListing>(listing: T, postT
   return kept.length === listing.restrictions.length ? listing : { ...listing, restrictions: kept };
 }
 
+/**
+ * Drop a contact the model filled with a placeholder instead of leaving null.
+ *
+ * `contact_email` and `contact_phone` are nullable strings, but the prompt
+ * teaches the word "unknown" one clause away, for `contact_method` — so the
+ * model reaches for it here too. Measured over the corpus: 3 of the 216 rows
+ * carrying a contact held the literal string "unknown" in BOTH fields, and one
+ * held "[redacted]" for an address Facebook had stripped out of the body
+ * itself. The detail page prints the value verbatim, so each one became a chip
+ * reading "Kontakt på unknown" — a channel the post never offered, on the one
+ * line a reader acts on.
+ *
+ * The test is the loosest that can only ever reject a non-contact: an address
+ * has an @, a number has a digit. Reaching for a stricter reading is the
+ * mistake here — `looksLikeEmail()` from the landlord form rejects
+ * "mathildekjeldahl03@gmail.com, mikkeline9@gmail.com", a real pair of
+ * addresses one post gave, and deleting a contact the post did state is worse
+ * than the chip being cured. Verified against all 216: exactly the 4 go.
+ *
+ * Free corpus-wide — a rederive re-checks it with no model call.
+ */
+export function repairContact<T extends ExtractedListing>(listing: T): T {
+  const email = listing.contact_email?.includes("@") ? listing.contact_email : null;
+  const phone = /\d/.test(listing.contact_phone ?? "") ? listing.contact_phone : null;
+  return email === listing.contact_email && phone === listing.contact_phone
+    ? listing
+    : { ...listing, contact_email: email, contact_phone: phone };
+}
+
 export interface Derived {
   kommune: string | null;
   rent_all_in_dkk: number | null;

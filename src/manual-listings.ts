@@ -1,7 +1,7 @@
 import { generateObject } from "ai";
 import { newId, type AuthUser } from "./auth";
 import { sql } from "./db/pg";
-import { METRO, derive, normalizeTitle, repairNeighborhood, repairRestrictions, titleFor, type Derived, type Dwelling } from "./derive";
+import { METRO, derive, normalizeTitle, repairContact, repairNeighborhood, repairRestrictions, titleFor, type Derived, type Dwelling } from "./derive";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
 import { describe } from "./runner";
 import { SCHEMA_VERSION, listingSchema, type ExtractedListing, type Neighborhood } from "./schema";
@@ -442,7 +442,7 @@ export function draftShape(listing: ExtractedListing, text: string): Draft {
   // The two repairs extraction runs before it saves. The rules audit found 114
   // of 208 stored rules with no word on the subject anywhere in the post; a
   // checkbox the landlord never ticked is that error with their name on it.
-  const repaired = repairRestrictions(repairNeighborhood(listing), text);
+  const repaired = repairContact(repairRestrictions(repairNeighborhood(listing), text));
   const derived = derive(repaired, text, null);
   return {
     ...repaired,

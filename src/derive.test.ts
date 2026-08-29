@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHousingSwap, isWantedAd, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isHousingSwap, isWantedAd, repairContact, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -242,6 +242,27 @@ test("a rule the post never raised is dropped", () => {
   expect(rules(["no_smoking_indoors"], "Smoking only on the balcony.")).toEqual(["no_smoking_indoors"]);
   // A backed rule survives next to an invented one.
   expect(rules(["no_smoking_indoors", "children_welcome"], "Der ryges ikke indendørs.")).toEqual(["no_smoking_indoors"]);
+});
+
+/** The placeholder the model writes instead of leaving the field null. */
+const contact = (contact_email: string | null, contact_phone: string | null) => {
+  const r = repairContact({ contact_email, contact_phone } as unknown as ExtractedListing);
+  return [r.contact_email, r.contact_phone];
+};
+
+test("a placeholder contact is dropped, a real one is kept", () => {
+  // The three rows that shipped a chip reading "Kontakt på unknown".
+  expect(contact("unknown", "unknown")).toEqual([null, null]);
+  // Facebook had stripped the address out of the body; the model filled the gap.
+  expect(contact("[redacted]", null)).toEqual([null, null]);
+  expect(contact("kollektivet@gmail.com", null)).toEqual(["kollektivet@gmail.com", null]);
+  expect(contact(null, "+45 20 11 11 22")).toEqual([null, "+45 20 11 11 22"]);
+  // Deliberately looser than the landlord form's looksLikeEmail(), which would
+  // delete this real pair of addresses one post gave.
+  expect(contact("mathildekjeldahl03@gmail.com, mikkeline9@gmail.com", null)).toEqual([
+    "mathildekjeldahl03@gmail.com, mikkeline9@gmail.com",
+    null,
+  ]);
 });
 
 test("a rule listed three times is listed once", () => {
