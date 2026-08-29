@@ -1,5 +1,5 @@
 import { generateObject } from "ai";
-import { derive, repairNeighborhood, repairRestrictions } from "./derive";
+import { derive, repairContact, repairNeighborhood, repairRestrictions } from "./derive";
 import { MODEL_ID, model } from "./llm";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
 import { describe, mapLimit, providerNeverAnswered, withRetry } from "./runner";
@@ -56,7 +56,7 @@ export async function extractPending(): Promise<{ ok: number; failed: number }> 
       // Repaired before save on purpose: the generated `neighborhood` column
       // and the facets read `data`, so a derive-only repair would disagree
       // with the filter panel.
-      const listing = repairRestrictions(repairNeighborhood(object), candidate.text);
+      const listing = repairContact(repairRestrictions(repairNeighborhood(object), candidate.text));
       // The listing's own date, not the bump's: the asap verdict compares
       // available_from against the day the listing was actually written.
       const derived = derive(listing, candidate.text, candidate.listed_at ?? candidate.posted_at);
