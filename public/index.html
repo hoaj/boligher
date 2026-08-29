@@ -1328,6 +1328,24 @@
      .saved-item and friends — already exists, so this is the whole of its
      stylesheet. */
   /* Nothing to list: why, and what the block below the fold is for. */
+  /* Kontoens tilstand, sagt én gang, over listen. Ochre er en tilstand og
+     aldrig en fejl her: søgningerne virker, klokkerne står som de stod. */
+  .paused-strip {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 14px 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-sm);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: var(--fs-meta);
+    line-height: 1.5;
+  }
+  .paused-strip svg { flex: none; margin-top: 2px; }
+  .paused-strip a { color: inherit; font-weight: 600; }
+
   .saved-lede {
     display: flex;
     flex-direction: column;
@@ -4008,6 +4026,12 @@ const T = {
     saveThisSearch: "Gem denne søgning",
     pickFilters: "Vælg filtre",
     saveMailNote: "Du får en mail, så snart nye lejemål matcher. Klokken ved søgningen slår den fra.",
+    /* Søsterstreng til den ovenfor. Under en pause er løftet om en mail
+       ikke sandt, og det er hele forskellen mellem at være diskret om
+       prisen og at tage fejl af sine egne løfter. */
+    saveMailPausedNote: "Søgningen bliver gemt her. Mailen er på pause lige nu.",
+    savedMailPaused: "Mailen er på pause. Dine søgninger virker som før.",
+    savedMailPausedLink: "Slå den til",
     alreadySaved: "Allerede gemt",
     save: "Gem",
     saving: "Gemmer…",
@@ -4381,6 +4405,9 @@ const T = {
     saveThisSearch: "Save this search",
     pickFilters: "Choose filters",
     saveMailNote: "You get a mail as soon as new listings match. The bell next to the search turns it off.",
+    saveMailPausedNote: "The search is saved here. Mail is paused right now.",
+    savedMailPaused: "Mail is paused. Your searches work as before.",
+    savedMailPausedLink: "Turn it on",
     alreadySaved: "Already saved",
     save: "Save",
     saving: "Saving…",
@@ -9028,6 +9055,26 @@ function openSavedSheet() {
     block in the foot survives a trip through the login page and the reader has
     no way to know it. The empty state needs no such line: the block below
     already carries its own caption. */
+/** Mail this account cannot receive right now: the date has passed and nobody
+    is paying. A trial that never started is not a pause — nothing was promised. */
+const mailPaused = () =>
+  Boolean(me) && !me.paying && Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) <= new Date();
+
+/** One line above the list, with the way back. Ochre because it is a state and
+    not an error: the searches work, the bells are as they were, only the mail
+    is standing still. */
+function pausedStrip() {
+  const box = el("div", "paused-strip");
+  box.append(savedIcon("#iconMailOff"));
+  const p = el("p");
+  p.append(t("savedMailPaused") + " ");
+  const link = el("a", null, t("savedMailPausedLink"));
+  link.href = "/konto?opgrader=1";
+  p.append(link);
+  box.append(p);
+  return box;
+}
+
 function savedLede(icon, title, lede) {
   const box = el("div", "saved-lede");
   const mark = el("span", "saved-lede-mark");
@@ -9055,8 +9102,12 @@ function renderSavedSheet() {
      form 250px tall, which put three saved søgninger below the fold of the
      thing they were saved to be one press away from. */
   if (!me) sheetBodyEl.replaceChildren(savedLede("lock", t("savedLoginToSee"), t("savedLoginLede")));
-  else if (savedSearches.length) sheetBodyEl.replaceChildren(savedListEl);
-  else sheetBodyEl.replaceChildren(savedLede("bookmark", t("savedNone")));
+  else if (savedSearches.length) {
+    // The account-level state is said ONCE per screen. On /konto each row has
+    // a foot and it changes there; here the row is one storey and has none, so
+    // the line sits above the list. Never both.
+    sheetBodyEl.replaceChildren(...(mailPaused() ? [pausedStrip()] : []), savedListEl);
+  } else sheetBodyEl.replaceChildren(savedLede("bookmark", t("savedNone")));
 
   /* 2. The foot draws the current søgning as its own block, so what the button
      saves is on screen rather than implied. criteriaChips reads the wire query
@@ -9114,7 +9165,13 @@ function renderSavedSheet() {
   // Said before the press, not discovered in the inbox. Only where the press
   // will actually save: logged out it is a detour through login first, and an
   // already-saved søgning is the bell in its own row's business.
-  const mailNote = me && query && !already ? [el("p", "agent-note", t("saveMailNote"))] : [];
+  // saveMailNote promises a mail "så snart nye lejemål matcher". Under a pause
+  // that is a lie, and being discreet about the price is only defensible while
+  // nothing we say is untrue — hence a sister string rather than a condition
+  // inside the old one.
+  const mailNote = me && query && !already
+    ? [el("p", "agent-note", t(mailPaused() ? "saveMailPausedNote" : "saveMailNote"))]
+    : [];
   foot.replaceChildren(now, go, ...mailNote, status);
   // A søgning whose bell was turned on, on an account with no address, has one
   // more thing to do before any mail can reach it.

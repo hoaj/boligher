@@ -540,6 +540,52 @@
   .confirm-body h2 { overflow-wrap: anywhere; }
   .confirm-body p { font-size: var(--fs-body); line-height: 1.55; color: var(--muted); }
   .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 8px; }
+
+  /* ---------- abonnement ---------- */
+
+  /* The one place on the site that states a price, so the figure is the size
+     of a page title and the word beside it is not. --accent-soft rather than a
+     filled panel: it lifts a number out of the page without selling it. */
+  .price {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px;
+    padding: 16px; border: 1px solid var(--accent); border-radius: var(--radius);
+    background: var(--accent-soft);
+  }
+  .price b { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.02em; }
+  .price .per { font-size: var(--fs-body); font-weight: 600; color: var(--accent); }
+  .price .vat { margin-left: auto; font-size: var(--fs-meta); color: var(--accent); }
+
+  .ticks { display: flex; flex-direction: column; gap: 10px; }
+  .tick { display: flex; align-items: center; gap: 9px; font-size: var(--fs-body); }
+  .tick .ic { flex: none; color: var(--accent); }
+
+  /* Not a logo wall: three words in the site's own field border, so the row
+     says which wallets work without borrowing anyone's brand. */
+  .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .mark {
+    display: inline-flex; align-items: center; height: 30px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    font-size: var(--fs-meta); font-weight: 600; color: var(--muted);
+  }
+  .marks .rest { margin-left: auto; font-size: var(--fs-meta); color: var(--muted); }
+
+  /* The state block at the top of /konto?abonnement=1. Ochre is a state and
+     never an error here — a payment being retried is not a broken account. */
+  .subhead {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 16px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .subhead.ok { border-color: var(--accent); background: var(--accent-soft); }
+  .subhead.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+  .subhead .row { display: flex; align-items: center; gap: 8px; }
+  .subhead p { font-size: var(--fs-body); line-height: 1.5; }
+  .fine { font-size: var(--fs-meta); line-height: 1.5; color: var(--muted); }
+  .fine a { color: var(--accent); font-weight: 600; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .btn.wide { width: 100%; }
+  /* Opsigelsen er den ene destruktive række; --danger er forbeholdt den slags. */
+  .nav-row.danger-row .rl, .nav-row.danger-row .ic { color: var(--danger); }
 </style>
 </head>
 <body>
@@ -625,6 +671,11 @@
  *   POST /api/auth/login   { email, password } -> { user } + session cookie | { error } (401 generic)
  *   POST /api/auth/reset   { email }           -> { ok } always — it confirms no account's existence
  *   POST /api/auth/reset/confirm { token, password } -> { user } + session cookie | { error } (410 spent)
+ *   GET  /api/abonnement            -> { paidUntil, paying, subscription | null, price: { amount, currency } }
+ *   POST /api/abonnement/checkout   -> { url } — Stripe's hosted page; nothing is stored on our side yet
+ *   POST /api/abonnement/portal     -> { url } — card change and receipts
+ *   POST /api/abonnement/opsig      -> { subscription } — cancel at period end
+ *   POST /api/abonnement/fortryd    -> { subscription } — undo that
  *   GET  /api/agents                -> { agents: [{ id, name, query, active, createdAt, lastRunAt }] }
  *   POST /api/agents/:id/toggle     -> { agent }
  *   POST /api/agents/:id/delete     -> { ok }
@@ -645,6 +696,8 @@
  *   ?adgangskode=1      choose or change the password, on its own; a session state,
  *                       not a token one, and it needs no server route because /konto
  *                       already serves this shell for any query string
+ *   ?opgrader=1         the offer: what the mail costs and the way to Stripe
+ *   ?abonnement=1       the subscription itself; &ok=1 is the return from Checkout
  *   ?gemte=1            the saved searches, as their own screen
  *   ?lejemaal=1         the visitor's own listings, as their own screen
  *   ?bekraeftet=1       the email-verified banner
@@ -888,6 +941,49 @@ const T = {
     /* --- kontoen --- */
     myAccount: "Konto",
     loadingAccount: "Henter din konto…",
+    /* --- abonnement ---
+       Ét sted på sitet nævner en pris uopfordret, og det er ikke her: rækken
+       hedder "Opgrader konto" og bærer hverken beløb eller nedtælling. Prisen
+       står først på den anden side af trykket. */
+    mailSectionTitle: "Mail om nye lejemål",
+    upgradeRow: "Opgrader konto",
+    subscriptionRow: "Abonnement",
+    mailPausedPill: "Mail sat på pause",
+    subActivePill: "Aktivt",
+    subLoading: "Henter…",
+    terms: "Handelsbetingelser",
+    privacy: "Privatliv",
+
+    upgradeLede: "Få besked, så snart et nyt lejemål matcher en gemt søgning.",
+    upgradePausedSince: "Mailen har stået stille siden {date}",
+    upgradePausedBody: "Dine {n} gemte søgninger ligger, hvor du lagde dem.",
+    upgradePer: "om måneden",
+    upgradeVat: "inkl. moms",
+    upgradeTick1: "Mail inden for en time",
+    upgradeTick2: "Alle dine gemte søgninger",
+    upgradeTick3: "Ingen binding",
+    upgradeGo: "Fortsæt til betaling",
+    upgradeCard: "Kort",
+    upgradeRenews: "fornyes hver måned",
+    upgradeUntil: "Du har mail til og med {date}.",
+    upgradeFine: "Betaling hos Stripe. Starter straks, fortryd inden 14 dage.",
+
+    subJustPaid: "Betalingen er modtaget. Vi henter abonnementet…",
+    subJustPaidOk: "Tak. Mailen om nye lejemål er slået til.",
+    subRenews: "Fornyes {date}.",
+    subCard: "Betalt med kort, der ender på {last4}.",
+    subCancelledPill: "Opsagt",
+    subRunsUntil: "Mailen virker til og med {date}. Søgningerne bliver liggende.",
+    subResume: "Fortryd opsigelsen",
+    subPastDuePill: "Betaling mangler",
+    subPastDueBody: "Vi kunne ikke trække de {amount}. Mailen kører stadig, mens vi prøver igen.",
+    subFixCard: "Skift betalingskort",
+    subReceipts: "Se kvitteringer",
+    subCancel: "Sig abonnementet op",
+    subCancelTitle: "Sig abonnementet op?",
+    subCancelBody: "Mailen virker til og med {date}. Dine gemte søgninger bliver liggende.",
+    subCancelButton: "Sig op",
+    subPortalNote: "De to første rækker åbner Stripes side. Opsigelsen bliver her.",
     accountLoadFailed: "Din konto kunne ikke hentes.",
     loggedIn: "Du er logget ind.",
     noEmailYet: "Ingen mailadresse",
@@ -1077,6 +1173,45 @@ const T = {
 
     myAccount: "Account",
     loadingAccount: "Loading your account…",
+    mailSectionTitle: "Mail about new listings",
+    upgradeRow: "Upgrade account",
+    subscriptionRow: "Subscription",
+    mailPausedPill: "Mail paused",
+    subActivePill: "Active",
+    subLoading: "Loading…",
+    terms: "Terms",
+    privacy: "Privacy",
+
+    upgradeLede: "Get a mail as soon as a new listing matches a saved search.",
+    upgradePausedSince: "The mail has been paused since {date}",
+    upgradePausedBody: "Your {n} saved searches are exactly where you left them.",
+    upgradePer: "a month",
+    upgradeVat: "incl. VAT",
+    upgradeTick1: "Mail within the hour",
+    upgradeTick2: "All your saved searches",
+    upgradeTick3: "No commitment",
+    upgradeGo: "Continue to payment",
+    upgradeCard: "Card",
+    upgradeRenews: "renews monthly",
+    upgradeUntil: "You have mail until {date}.",
+    upgradeFine: "Payment is handled by Stripe. Starts right away, cancel within 14 days.",
+
+    subJustPaid: "Payment received. Fetching your subscription…",
+    subJustPaidOk: "Thank you. Mail about new listings is on.",
+    subRenews: "Renews {date}.",
+    subCard: "Paid by card ending {last4}.",
+    subCancelledPill: "Cancelled",
+    subRunsUntil: "Mail works until {date}. Your searches stay where they are.",
+    subResume: "Undo the cancellation",
+    subPastDuePill: "Payment missing",
+    subPastDueBody: "We could not charge the {amount}. Mail keeps running while we retry.",
+    subFixCard: "Change payment card",
+    subReceipts: "See receipts",
+    subCancel: "Cancel the subscription",
+    subCancelTitle: "Cancel the subscription?",
+    subCancelBody: "Mail works until {date}. Your saved searches stay where they are.",
+    subCancelButton: "Cancel it",
+    subPortalNote: "The first two rows open Stripe's page. Cancelling stays here.",
     accountLoadFailed: "Your account could not be loaded.",
     loggedIn: "You are logged in.",
     noEmailYet: "No email address",
@@ -1208,6 +1343,11 @@ const wantWelcome = boot.get("velkommen") === "1";
 const wantPassword = boot.get("adgangskode") === "1";
 const wantAgents = boot.get("gemte") === "1";
 const wantListings = boot.get("lejemaal") === "1";
+const wantUpgrade = boot.get("opgrader") === "1";
+const wantSubscription = boot.get("abonnement") === "1";
+/** Back from Checkout. The webhook is what actually granted the month; this
+    only decides whether to say so on screen. */
+const paidJustNow = boot.get("ok") === "1";
 const confirmed = boot.get("bekraeftet") === "1";
 /** The one-hour token from the reset mail; its presence is the whole state. */
 const resetToken = boot.get("nulstil");
@@ -2396,6 +2536,234 @@ function identityCard(user) {
   return card;
 }
 
+/* ---------- abonnement ----------
+ *
+ * Two screens over one endpoint. /api/abonnement answers with the date we
+ * store, the agreement Stripe holds, and the price read from Stripe itself —
+ * so the figure on the offer and the figure on the charge cannot disagree.
+ *
+ * Neither screen writes anything about money: the button leaves for Stripe's
+ * hosted page, and the webhook is what grants the month. A visitor who closes
+ * the tab on the way back has still paid.
+ */
+
+async function subscriptionData() {
+  try {
+    const res = await fetch("/api/abonnement", { headers: { accept: "application/json" } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/** "50 kr." out of Stripe's minor units. */
+const money = (amount) => `${nf.format(amount / 100)} ${t("unitKr")}`;
+
+/** Mail this account cannot receive right now: the date has passed and nobody
+    is paying. A trial that never started (null) is not a pause — nothing was
+    promised — so it reads the same as an ordinary account. */
+const paused = (user) =>
+  !user.paying && Boolean(user.mailPaidUntil) && new Date(user.mailPaidUntil) <= new Date();
+
+function tickLine(text) {
+  const row = el("div", "tick");
+  row.append(icon("check", "sm"), el("span", null, text));
+  return row;
+}
+
+function renderUpgrade(user) {
+  document.title = `${t("mailSectionTitle")} · boligher`;
+  const main = $("#main");
+  main.replaceChildren();
+  main.append(backLink(), el("h1", null, t("mailSectionTitle")));
+  const host = el("div");
+  main.append(host);
+
+  const build = async () => {
+    host.replaceChildren(el("p", "state", t("subLoading")));
+    const data = await subscriptionData();
+    if (!data) {
+      host.replaceChildren(retryLine(t("genericError"), build));
+      return;
+    }
+    const box = el("div", "stack");
+
+    // The lapsed state is the only one that leads with a line about itself:
+    // the price is already out in the open by then, and the visitor is here
+    // looking for the way back.
+    const lapsed = data.paidUntil && new Date(data.paidUntil) <= new Date();
+    if (lapsed) {
+      const head = el("div", "subhead warn");
+      const row = el("div", "row");
+      row.append(icon("mail-off", "sm"), el("strong", null, t("upgradePausedSince", {
+        date: shortDate(data.paidUntil) ?? "",
+      })));
+      head.append(row, el("p", null, t("upgradePausedBody", { n: nf.format(user.counts?.agents ?? 0) })));
+      box.append(head);
+    } else {
+      box.append(el("p", "lede", t("upgradeLede")));
+    }
+
+    const price = el("div", "price");
+    price.append(el("b", null, money(data.price.amount)), el("span", "per", t("upgradePer")));
+    price.append(el("span", "vat", t("upgradeVat")));
+    box.append(price);
+
+    const ticks = el("div", "ticks");
+    ticks.append(tickLine(t("upgradeTick1")), tickLine(t("upgradeTick2")), tickLine(t("upgradeTick3")));
+    box.append(ticks);
+
+    const err = statusMsg("msg error");
+    const go = el("button", "btn primary wide");
+    go.type = "button";
+    go.append(t("upgradeGo"));
+    go.addEventListener("click", async () => {
+      err.textContent = "";
+      go.disabled = true;
+      const { ok, data: body } = await postJson("/api/abonnement/checkout");
+      if (!ok || !body?.url) {
+        go.disabled = false;
+        err.textContent = body?.error ?? t("genericError");
+        return;
+      }
+      // Stripe's own page from here. Nothing is stored on this side yet.
+      location.href = body.url;
+    });
+
+    const marks = el("div", "marks");
+    for (const label of ["Apple Pay", "Google Pay", t("upgradeCard")]) {
+      marks.append(el("span", "mark", label));
+    }
+    marks.append(el("span", "rest", t("upgradeRenews")));
+    box.append(go, marks, err);
+
+    const fine = el("p", "fine");
+    if (!lapsed && data.paidUntil) {
+      const until = el("p", "fine");
+      until.append(t("upgradeUntil", { date: shortDate(data.paidUntil) ?? "" }));
+      box.append(until);
+    }
+    fine.append(t("upgradeFine") + " ");
+    const terms = el("a", null, t("terms"));
+    terms.href = "/handelsbetingelser";
+    const privacy = el("a", null, t("privacy"));
+    privacy.href = "/privatliv";
+    fine.append(terms, " · ", privacy);
+    box.append(fine);
+
+    host.replaceChildren(box);
+  };
+  build();
+}
+
+function renderSubscription(user) {
+  document.title = `${t("subscriptionRow")} · boligher`;
+  const main = $("#main");
+  main.replaceChildren();
+  main.append(backLink(), el("h1", null, t("subscriptionRow")));
+  const host = el("div");
+  main.append(host);
+
+  const build = async () => {
+    host.replaceChildren(el("p", "state", t("subLoading")));
+    const data = await subscriptionData();
+    if (!data) {
+      host.replaceChildren(retryLine(t("genericError"), build));
+      return;
+    }
+    // Straight back from Checkout the webhook may not have landed yet. Saying
+    // "aktivt" on a row that is still empty would be a promise we cannot see.
+    if (paidJustNow && !data.subscription) {
+      host.replaceChildren(okNote(t("subJustPaid")));
+      setTimeout(build, 2000);
+      return;
+    }
+    if (!data.subscription) {
+      // Nothing to manage: the offer is the honest screen.
+      renderUpgrade(user);
+      return;
+    }
+
+    const sub = data.subscription;
+    const box = el("div", "stack");
+    if (paidJustNow) box.append(okNote(t("subJustPaidOk")));
+
+    const renews = sub.currentPeriodEnd
+      ? shortDate(new Date(sub.currentPeriodEnd * 1000).toISOString().slice(0, 10)) ?? ""
+      : "";
+    const head = el("div", "subhead");
+    const row = el("div", "row");
+
+    if (sub.status === "past_due" || sub.status === "unpaid") {
+      head.className = "subhead warn";
+      row.append(pill("pill warn", null, t("subPastDuePill")));
+      head.append(row, el("p", null, t("subPastDueBody", { amount: money(data.price.amount) })));
+    } else if (sub.cancelAtPeriodEnd) {
+      row.append(pill("pill", null, t("subCancelledPill")));
+      head.append(row, el("p", null, t("subRunsUntil", { date: renews })));
+    } else {
+      head.className = "subhead ok";
+      row.append(pill("pill ok", null, t("subActivePill")), el("span", "fine", money(data.price.amount) + " " + t("upgradePer")));
+      const card = sub.cardLast4 ? t("subCard", { last4: sub.cardLast4 }) : "";
+      head.append(row, el("p", null, t("subRenews", { date: renews }) + (card ? ` ${card}` : "")));
+    }
+    box.append(head);
+
+    const err = statusMsg("msg error");
+    const act = async (path, button) => {
+      err.textContent = "";
+      if (button) button.disabled = true;
+      const { ok, data: body } = await postJson(path);
+      if (!ok) {
+        if (button) button.disabled = false;
+        err.textContent = body?.error ?? t("genericError");
+        return;
+      }
+      if (body?.url) { location.href = body.url; return; }
+      build();
+    };
+
+    if (sub.cancelAtPeriodEnd) {
+      // No dialog on the undo: it gives something back, and only what takes
+      // something away asks twice.
+      const resume = el("button", "btn primary wide");
+      resume.type = "button";
+      resume.append(t("subResume"));
+      resume.addEventListener("click", () => act("/api/abonnement/fortryd", resume));
+      box.append(resume);
+    }
+
+    const rows = el("div", "box");
+    const portalRow = navRow({ iconName: "lock", label: t("subFixCard"), plain: true });
+    portalRow.type = "button";
+    portalRow.addEventListener("click", () => act("/api/abonnement/portal", portalRow));
+    rows.append(portalRow);
+    const receiptsRow = navRow({ iconName: "info", label: t("subReceipts"), plain: true });
+    receiptsRow.type = "button";
+    receiptsRow.addEventListener("click", () => act("/api/abonnement/portal", receiptsRow));
+    rows.append(receiptsRow);
+
+    if (!sub.cancelAtPeriodEnd) {
+      const cancelRow = navRow({ iconName: "mail-off", label: t("subCancel"), plain: true });
+      cancelRow.type = "button";
+      cancelRow.classList.add("danger-row");
+      cancelRow.addEventListener("click", async () => {
+        const yes = await confirmDialog({
+          title: t("subCancelTitle"),
+          body: t("subCancelBody", { date: renews }),
+          confirmLabel: t("subCancelButton"),
+        });
+        if (yes) act("/api/abonnement/opsig");
+      });
+      rows.append(cancelRow);
+    }
+    box.append(rows, el("p", "fine", t("subPortalNote")), err);
+    host.replaceChildren(box);
+  };
+  build();
+}
+
 function renderAccount(user) {
   document.title = `${t("myAccount")} · boligher`;
   const main = $("#main");
@@ -2438,6 +2806,23 @@ function renderAccount(user) {
   });
   things.append(messagesRow);
   main.append(capSection("yourThings", things));
+
+  // The door that was asked for, and it says only where it leads. No price and
+  // no "9 dage tilbage": a countdown here would be the same advertisement
+  // every day for a fortnight, and whoever presses gets the price at once on
+  // the other side. The section heading is what tells them what it is about.
+  const mail = el("div", "box");
+  const mailRow = navRow({
+    href: user.paying ? "/konto?abonnement=1" : "/konto?opgrader=1",
+    iconName: paused(user) ? "mail-off" : "mail-on",
+    label: t(user.paying ? "subscriptionRow" : "upgradeRow"),
+  });
+  // The one state that raises its voice: by then the price has been said in a
+  // mail, and the person looking for the way back has to be able to see it.
+  if (user.paying) mailRow.insertBefore(pill("pill ok", null, t("subActivePill")), mailRow.lastChild);
+  else if (paused(user)) mailRow.insertBefore(pill("pill warn", null, t("mailPausedPill")), mailRow.lastChild);
+  mail.append(mailRow);
+  main.append(capSection("mailSectionTitle", mail));
 
   const roleErr = statusMsg("msg error");
   const roleSeg = segControl(
@@ -2548,6 +2933,16 @@ async function start() {
   }
   if (wantListings) {
     renderListings(user);
+    return;
+  }
+  // Paying goes to the subscription screen, upgrading to the offer. A visitor
+  // who lands on the wrong one is redirected rather than shown a second offer.
+  if (wantSubscription || (wantUpgrade && user.paying)) {
+    renderSubscription(user);
+    return;
+  }
+  if (wantUpgrade) {
+    renderUpgrade(user);
     return;
   }
   renderAccount(user);

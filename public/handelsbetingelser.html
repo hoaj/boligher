@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Handelsbetingelser · boligher</title>
+<link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
+     i OS-temaet først og skifter så. /konto skriver værdien. -->
+<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<!-- Sproget, før maling og i samme form som temaet ovenfor. Rækkefølgen er
+     ?lang= → localStorage → brugerens lang fra /api/me → navigator.language →
+     dansk; de to sidste led kan et head-script se, det tredje kan det ikke, så
+     siden spejler brugerens valg i localStorage og rammer det herfra. -->
+<script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
+<!-- Same version string as index.html — bump both together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { color: inherit; text-decoration: none; }
+  /* Mark and name, one link. The two green syllables are the name read as a
+     sentence — bo … her — and the mark's dot is that same "her" drawn. Only
+     those two places take the accent; "lig" and the house's outline carry the
+     rest. index.html wraps the link in an <h1> and puts the row on that <a>;
+     here the link is the wordmark itself, so the row sits on .wordmark. */
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 2px;
+    font-size: 19px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .wordmark .mark { flex: none; width: 24px; height: 24px; }
+  /* <i> for brevity in a string repeated on six pages; the element carries no
+     emphasis, only the colour, which is why it is reset. */
+  .wordmark i { color: var(--accent); font-style: normal; }
+  /* The same four destinations as index.html, in the same two clusters: what
+     the site shows, left of the rule; what the visitor owns, right of it. They
+     are the whole header on every page, so the visitor never has to learn where
+     a thing moved to. A page-local copy rather than a shared token — moving it
+     into tokens.css would cost a ?v= bump on all nine pages for a rule that
+     four of them share. */
+  /* ONE cluster: what the site shows (Lejemål, Prisudvikling), then .nav-sep,
+     then what the visitor owns. The auto margin gathers the row's slack ahead
+     of it, so it lands at the right end; below 861px the whole cluster is the
+     burger's popover and the same order becomes the same rows. It used to be
+     two devices, and the first was a segmented pair whose lit half only ever
+     meant anything on the front page — here both halves stood unlit, a control
+     drawn as a state it could not be. */
+  .user-nav { display: flex; align-items: center; gap: 8px; }
+  /* The hairline between what the site shows and what the visitor owns. Its own
+     node rather than a border on the first account item, because it has to lie
+     down when the cluster becomes the popover — one node, two shapes. */
+  .nav-sep { flex: none; width: 1px; height: 20px; background: var(--line); }
+  /* The cluster carries the popover attribute at every width, because the
+     attribute is markup and cannot be media-queried — but above 860px it is
+     just a box in the header, so every one of the UA's [popover] declarations
+     has to be undone here. That sheet sets `position: fixed; inset: 0; margin:
+     auto; width/height: fit-content; border: solid; background: Canvas;
+     overflow: auto` on the element itself and only `display: none` on the
+     closed state, so an author display:flex beats the display half alone and
+     the closed cluster comes back as a bordered box floating in the middle of
+     the page. The narrow :popover-open rule puts back what the menu needs. */
+  #userNav {
+    display: flex;
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    /* The auto margin gathers the row's slack ahead of the cluster, so it
+       lands at the right end. It has to be in THIS rule and not on
+       .user-nav: the `margin: 0` it replaces is what undoes the UA popover
+       sheet, and an id shorthand beats a class longhand wherever it stands. */
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+  }
+  .user-nav a {
+    display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    white-space: nowrap;
+    font-size: 13px; color: var(--muted); text-decoration: none;
+  }
+  .user-nav a:hover { color: var(--ink); }
+  /* The one glyph in a chrome made of words, because below 860px no word fits
+     beside the mark and the view switch. 44 wide against the row's 32 tall: the
+     one header control a thumb has to find rather than an eye. */
+  .burger {
+    display: none;
+    align-items: center; justify-content: center;
+    min-width: 44px; height: 44px; margin-block: -6px; padding: 0;
+    border: 0; background: none; color: var(--muted);
+    font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
+  }
+  .burger:hover,
+  .burger[aria-expanded="true"] { color: var(--ink); }
+  /* The same 860px index.html uses, so the burger appears at one width across
+     the site rather than at two. */
+  @media (max-width: 860px) {
+    /* One row at every phone width: the mark, the view switch, the burger. The
+       band the account cluster used to take cost 42px of every phone viewport.
+       popover, not a hand-rolled menu — the platform brings Escape,
+       light-dismiss and focus-return, and the top layer keeps the open panel
+       out of the header's own box. */
+    .burger { display: inline-flex; margin-left: auto; }
+    /* The letters used to go sr-only here and the middle of the row was the
+       view switch — the site's name was missing on the screen most people read
+       it on. With the switch inside the menu the row is the mark, the name and
+       the burger, so the name comes back and the three-column grid that centred
+       the switch goes with it. */
+    /* .user-nav's own display:flex is an author rule and beats the UA's
+       [popover] hide by origin, so the hide is restated here. */
+    #userNav:not(:popover-open) { display: none; }
+    /* Without the popover API both :popover-open rules drop and the cluster
+       keeps rendering inline, so the burger must not be a live control with
+       nothing behind it. */
+    @supports not selector(:popover-open) {
+      .burger { display: none; }
+    }
+    /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
+       the header is sticky at top 0, so this is always 6px under its bottom
+       edge. Every declaration also overrides the UA's own :popover-open block,
+       which would otherwise centre it in the viewport behind a system border. */
+    /* The hairline lies down: same node, same token, one axis over. */
+    .nav-sep { width: auto; height: 1px; margin: 5px 8px; }
+    #userNav:popover-open {
+      display: grid;
+      position: fixed;
+      inset: auto;
+      top: calc(var(--header-h) + 6px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto; height: auto; min-width: 210px;
+      gap: 0; margin: 0; padding: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      color: var(--ink);
+      overflow: visible;
+      box-shadow: var(--shadow);
+    }
+    /* One row shape, 44px thumb targets: the header's 32px band is a row's
+       height and has no business inside a dropdown. */
+    .site-header #userNav a {
+      width: 100%; height: 44px;
+      justify-content: flex-start;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--ink);
+    }
+    .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
+    /* A check, not the underline the same attribute draws above 861px: a 2px
+       line under a 44px row reads as a divider between rows, and the soft
+       background is what hover already means in here. The glyph is text in the
+       page's own font, the same material as the burger. */
+    .site-header #userNav [aria-current="page"] {
+      box-shadow: none;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .site-header #userNav [aria-current="page"]::after {
+      content: "\2713";
+      margin-left: auto;
+      padding-left: 10px;
+    }
+
+  }
+
+  /* Every distance on this page is a gap on a flex column, so a paragraph added
+     or removed cannot leave a stray margin behind. */
+  main {
+    display: flex; flex-direction: column; gap: 24px;
+    max-width: 720px; margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+  }
+  .head { display: flex; flex-direction: column; gap: 8px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 5vw, 26px); line-height: 1.2;
+    font-weight: 600; letter-spacing: -0.02em;
+  }
+  .meta { margin: 0; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+  /* The separator is punctuation between two facts, not a word: it belongs to
+     the layout and stays out of the dictionary. */
+  .meta .read::before { content: " · "; }
+
+  /* Det korte svar, above the policy that backs it: most visitors came for this
+     paragraph and leave once they have it. A tinted note rather than a card, so
+     it does not read as the first section of the policy. */
+  .short {
+    display: flex; gap: 12px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+  }
+  .short .shield { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
+  .short p { margin: 0; font-size: 13px; line-height: 1.55; }
+
+  .toc { display: flex; flex-direction: column; gap: 8px; }
+  .toc h2 {
+    margin: 0;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--faint);
+  }
+  .toc ol {
+    display: flex; flex-direction: column;
+    margin: 0; padding: 0; list-style: none;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .toc li + li { border-top: 1px solid var(--line); }
+  .toc a {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 44px; padding: 8px 14px;
+    color: var(--ink); text-decoration: none;
+  }
+  .toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc .label { flex: 1 1 auto; }
+  .toc .chev { flex: none; width: 16px; height: 16px; color: var(--faint); }
+
+  .num { flex: none; min-width: 18px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  .prose { display: flex; flex-direction: column; gap: 28px; }
+  .prose section { display: flex; flex-direction: column; gap: 10px; }
+  .prose h2 {
+    display: flex; align-items: baseline; gap: 8px;
+    margin: 0;
+    font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+    /* The header is sticky, so an anchor jump has to stop below it. */
+    scroll-margin-top: calc(var(--header-h) + 12px);
+  }
+  .prose h2 .num::after { content: " ·"; }
+  .prose p { margin: 0; line-height: 1.6; }
+  .prose ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 20px; }
+  .prose li { line-height: 1.6; }
+  .prose dl { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+  .prose .def { display: flex; flex-direction: column; gap: 4px; }
+  .prose dt { font-weight: 600; }
+  .prose dd { margin: 0; line-height: 1.6; }
+  a { color: var(--accent); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#content" data-i18n="skipToContent"></a>
+<header class="site-header">
+  <!-- The mark and the name, in that order and inside one link. The frame is a
+       real SVG now rather than a border plus a ::before sliver faking a gap in
+       it: a house whose dot is the "her" in the name, and the same green the
+       two syllables take in the wordmark. Currentcolor is not used — the mark
+       is accent in both schemes and the letters are ink, which is the whole
+       two-colour idea, so it reads var(--accent) directly. -->
+  <a class="brand wordmark" href="/">
+    <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+            stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
+    </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
+  </a>
+  <button type="button" class="burger" id="burger" popovertarget="userNav"
+          aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
+  <!-- ONE cluster: the two views, then the hairline, then what the visitor
+       owns. Below 861px it is the burger's popover and the same order becomes
+       the same rows; the current destination carries aria-current, the one
+       spelling all seven pages use for "you are here". -->
+  <nav class="user-nav" id="userNav" popover aria-label="Menu">
+    <a href="/">Lejemål</a>
+    <a href="/?view=priser">Prisudvikling</a>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <a href="/opret">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
+    <a href="/konto">Konto</a>
+  </nav>
+</header>
+<main id="content" tabindex="-1">
+  <div class="head">
+    <h1 data-i18n="policyHeading"></h1>
+    <p class="meta">
+      <span data-i18n="updatedLabel"></span>
+      <time id="updatedAt" datetime="2026-08-29"></time><span class="read" id="readTime"></span>
+    </p>
+  </div>
+
+  <!-- Hele politikken i fire sætninger. Den er et sammendrag og siger intet,
+       afsnittene nedenfor ikke siger; er de uenige, er afsnittene svaret. -->
+  <!-- En div og ikke en aside: et landmark uden navn er kun støj i en
+       oplæsers landmark-liste, og noten er en indledning, ikke en udflugt. -->
+  <div class="short">
+    <svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z"/>
+      <path d="M9.5 12.2 11.3 14l3.4-3.6"/>
+    </svg>
+    <p><strong data-i18n="shortLabel"></strong> <span data-i18n="shortBody"></span></p>
+  </div>
+
+  <nav class="toc" aria-labelledby="tocHead">
+    <h2 id="tocHead" data-i18n="tocTitle"></h2>
+    <ol id="tocList"></ol>
+  </nav>
+
+  <div class="prose" id="prose">
+    <section>
+      <p data-i18n="lead"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="sellerTitle"></h2>
+      <p><span data-i18n="sellerBody"></span> <a href="mailto:andreas220495@gmail.com">andreas220495@gmail.com</a>.</p>
+    </section>
+
+    <section>
+      <h2 data-i18n="productTitle"></h2>
+      <p data-i18n="productBody"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="priceTitle"></h2>
+      <p data-i18n="priceBody"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="renewTitle"></h2>
+      <p data-i18n="renewBody"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="withdrawTitle"></h2>
+      <p data-i18n="withdrawBody"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="complaintTitle"></h2>
+      <p data-i18n="complaintBody"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="changesTitle"></h2>
+      <p data-i18n="changesBody"></p>
+    </section>
+  </div>
+</main>
+
+<template id="iconChev"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></template>
+
+<script>
+/**
+ * Ordbogen, i samme form som public/konto.html:
+ *   T[lang][key] er en streng. t() slår op i det valgte sprog, falder tilbage
+ *   til dansk og derefter til nøglen selv — der kan aldrig stå "undefined" på
+ *   skærmen. Dansk er kildesproget: en engelsk streng må mangle, en dansk må
+ *   ikke.
+ *
+ * Prosaen ligger i T og ikke som to sæt markup, selv om den er det meste af
+ * siden: headerens aria-label kan ikke skrives i to sprog i markup, så siden
+ * skal have T og t() under alle omstændigheder, og ét maleri drifter mindre end
+ * to mekanismer på samme side. Prisen er, at teksten kun findes i JS — resten
+ * af sitet bygger alligevel hver side derfra.
+ *
+ * "lejemål"/"listing" er annoncen på boligher, "opslag"/"post" den oprindelige
+ * Facebook-post. De to har hver sin nøgle og må ikke bytte plads.
+ */
+const T = {
+  da: {
+    /* --- header: samme nøgler og samme tekst som public/konto.html --- */
+    navView: "Visning",
+    navListings: "Lejemål",
+    navPrices: "Prisudvikling",
+    navCreate: "Opret lejemål",
+    navAccount: "Konto",
+    navMessages: "Beskeder",
+    navMessagesUnread: "Beskeder, {n} ulæste",
+    navMenu: "Menu",
+    skipToContent: "Spring til indholdet",
+
+    policyTitle: "Handelsbetingelser",
+    policyHeading: "Hvad du køber, og hvordan du kommer ud igen",
+    updatedLabel: "Opdateret",
+    readTime: "læsetid ca. {n} min.",
+    shortLabel: "Det korte svar:",
+    shortBody: "mail om nye lejemål koster 50 kr. om måneden inklusive moms. Den fornyes automatisk, og du kan sige op med ét klik når som helst. Resten af boligher koster ingenting.",
+    tocTitle: "Indhold",
+
+    lead: "Disse betingelser gælder, når du køber et abonnement på mail om nye lejemål på boligher. Resten af siden kan bruges uden abonnement og uden konto.",
+
+    sellerTitle: "Hvem du handler med",
+    sellerBody: "boligher drives af [NAVN], [ADRESSE], CVR [CVR-NUMMER]. Har du spørgsmål til din betaling eller dit abonnement, så skriv til",
+
+    productTitle: "Hvad du køber",
+    productBody: "Et abonnement på mail om nye lejemål. Så længe abonnementet løber, skriver vi til dig, så snart et nyt lejemål matcher en af dine gemte søgninger. Vi henter nye opslag seksten gange i døgnet, så mailen kommer typisk inden for en time. Abonnementet gælder alle de søgninger, du har gemt, også dem du gemmer senere. Resten af boligher er gratis.",
+
+    priceTitle: "Pris og betaling",
+    priceBody: "50 kr. om måneden inklusive moms. Beløbet trækkes med det samme og derefter samme dag hver måned. Du kan betale med kort, Apple Pay eller Google Pay. Betalingen håndteres af Stripe, som også sender kvitteringen; vi ser aldrig dit kortnummer.",
+
+    renewTitle: "Fornyelse og opsigelse",
+    renewBody: "Abonnementet fornyes automatisk hver måned, indtil du siger det op. Du siger op med ét klik under Min konto og Abonnement, og der er hverken binding eller opsigelsesfrist. Mailen virker perioden ud, og derefter stopper den. Dine gemte søgninger bliver liggende, og du kan bruge boligher som før.",
+
+    withdrawTitle: "Fortrydelsesret",
+    withdrawBody: "Du har 14 dages fortrydelsesret fra den dag, du betaler. Ydelsen begynder straks, og det beder du selv om ved at betale. Fortryder du inden for de 14 dage, betaler vi for den ubrugte del af perioden tilbage. Skriv til adressen ovenfor.",
+
+    complaintTitle: "Hvis noget går galt",
+    complaintBody: "Virker mailen ikke som beskrevet, så skriv til os først. Vi svarer på dansk og retter det, vi kan. Kommer vi ikke videre, kan du klage til Center for Klageløsning under Nævnenes Hus.",
+
+    changesTitle: "Ændringer",
+    changesBody: "Ændrer vi betingelserne, gælder de nye fra den dato, der står øverst. Ændrer vi prisen på et løbende abonnement, får du besked på mail mindst 30 dage før, og du kan nå at sige op inden.",
+  },
+  en: {
+    navView: "View",
+    navListings: "Listings",
+    navPrices: "Price trend",
+    navCreate: "Post a listing",
+    navAccount: "Account",
+    navMessages: "Messages",
+    navMessagesUnread: "Messages, {n} unread",
+    navMenu: "Menu",
+    skipToContent: "Skip to the content",
+
+    policyTitle: "Terms",
+    policyHeading: "What you buy, and how you get out again",
+    updatedLabel: "Updated",
+    readTime: "about {n} min. read",
+    shortLabel: "The short answer:",
+    shortBody: "mail about new listings costs 50 kr. a month including VAT. It renews automatically, and you can cancel with one click at any time. The rest of boligher is free.",
+    tocTitle: "Contents",
+
+    lead: "These terms apply when you buy a subscription to mail about new listings on boligher. The rest of the site can be used without a subscription and without an account.",
+
+    sellerTitle: "Who you are dealing with",
+    sellerBody: "boligher is run by [NAME], [ADDRESS], company registration number [CVR]. For questions about your payment or your subscription, write to",
+
+    productTitle: "What you buy",
+    productBody: "A subscription to mail about new listings. While it runs, we write to you as soon as a new listing matches one of your saved searches. We fetch new posts sixteen times a day, so the mail usually arrives within the hour. It covers every search you have saved, including the ones you save later. The rest of boligher is free.",
+
+    priceTitle: "Price and payment",
+    priceBody: "50 kr. a month including VAT. The amount is charged right away and then on the same day each month. You can pay by card, Apple Pay or Google Pay. Payment is handled by Stripe, who also send the receipt; we never see your card number.",
+
+    renewTitle: "Renewal and cancellation",
+    renewBody: "The subscription renews automatically each month until you cancel. You cancel with one click under My account and Subscription, with no commitment and no notice period. Mail works to the end of the period and then stops. Your saved searches stay where they are, and you can use boligher as before.",
+
+    withdrawTitle: "Right of withdrawal",
+    withdrawBody: "You have 14 days to change your mind from the day you pay. The service starts immediately, which you ask for by paying. If you withdraw within the 14 days, we refund the unused part of the period. Write to the address above.",
+
+    complaintTitle: "If something goes wrong",
+    complaintBody: "If the mail does not work as described, write to us first. We answer in Danish or English and fix what we can. If that does not settle it, you can complain to Center for Klageløsning under Nævnenes Hus.",
+
+    changesTitle: "Changes",
+    changesBody: "If we change these terms, the new ones apply from the date at the top. If we change the price of a running subscription, you get a mail at least 30 days before and can cancel in time.",
+  },
+};
+
+const $ = (s) => document.querySelector(s);
+
+/** The <head> script already resolved it; this is only how the module reads it. */
+const LANG = document.documentElement.lang === "en" ? "en" : "da";
+
+/* Samme t() som public/konto.html, med {navn}-pladsholdere: kun læsetiden
+   bruger dem her, men to opslagsformer på samme site er én for mange. */
+const t = (key, vars) => {
+  const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+};
+
+/* Datoen er data og står i markup; kun formen følger sproget — "12. august
+   2026" er ikke engelsk. Siden har ingen sprogvælger, så sproget kan ikke
+   skifte uden en reload, og formatterne bygges derfor kun én gang. */
+const dateFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", {
+  day: "numeric", month: "long", year: "numeric",
+});
+const numFmt = new Intl.NumberFormat(LANG === "en" ? "en-GB" : "da-DK");
+
+/* Headeren er det ene stykke tekst siden deler med resten af sitet, og aria-label
+   kan ikke stå i to sprog i markup, så den males herfra. */
+function paintChrome() {
+  $('#userNav a[href="/"]').textContent = t("navListings");
+  $('#userNav a[href="/?view=priser"]').textContent = t("navPrices");
+  $("#burger").setAttribute("aria-label", t("navMenu"));
+  $('#userNav a[href="/opret"]').textContent = t("navCreate");
+  $('#navMessages [data-t]').textContent = t("navMessages");
+  $('#userNav a[href="/konto"]').textContent = t("navAccount");
+}
+paintChrome();
+
+document.title = `${t("policyTitle")} · boligher`;
+for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+
+/* Dagen parses i hånden, så en negativ UTC-offset ikke kan flytte den. */
+const updatedAt = $("#updatedAt");
+const [year, month, day] = updatedAt.dateTime.split("-").map(Number);
+updatedAt.textContent = dateFmt.format(new Date(year, month - 1, day));
+
+/* Indholdsfortegnelsen bygges af afsnittene selv, og tallet ved overskriften er
+   det samme tal som i rækken: et afsnit mere kan ikke efterlade en liste, der
+   lyver. Den skrives synkront før første maling, så den koster intet skub.
+   Rækkefølgen indeni er givet: løkken ovenfor har lige sat textContent og ville
+   slette et nummer sat før den, så overskriften læses først og dekoreres sidst. */
+const prose = $("#prose");
+const chevron = $("#iconChev");
+
+$("#tocList").replaceChildren(...[...prose.querySelectorAll("h2")].map((heading, i) => {
+  heading.id = heading.dataset.i18n.replace(/Title$/, "");
+  const n = numFmt.format(i + 1);
+
+  const label = document.createElement("span");
+  label.className = "label";
+  label.textContent = heading.textContent;
+
+  const rowNum = document.createElement("span");
+  rowNum.className = "num";
+  rowNum.textContent = n;
+
+  const link = document.createElement("a");
+  link.href = `#${heading.id}`;
+  link.append(rowNum, label, chevron.content.cloneNode(true));
+
+  const row = document.createElement("li");
+  row.append(link);
+
+  const headNum = document.createElement("span");
+  headNum.className = "num";
+  headNum.textContent = n;
+  heading.prepend(headNum);
+
+  return row;
+}));
+
+/* Læsetiden regnes af den tekst, der faktisk står der, ved 200 ord i minuttet.
+   Et hårdkodet minuttal ville drifte fra prosaen ved første rettelse. */
+const words = prose.textContent.trim().split(/\s+/).length;
+$("#readTime").textContent = t("readTime", { n: numFmt.format(Math.max(1, Math.round(words / 200))) });
+
+// The popover does the opening, closing, Escape and focus-return; only the
+// invoker's aria-expanded is not mapped in every engine that ships it.
+const burger = document.getElementById("burger");
+const userNav = document.getElementById("userNav");
+userNav.addEventListener("toggle", (event) => {
+  burger.setAttribute("aria-expanded", String(event.newState === "open"));
+});
+// The menu hangs off the header's measured bottom edge, and tokens.css ships
+// only a 52px fallback — five pixels short of this row, which would tuck the
+// panel under the header's own border. index.html measures the same way.
+const siteHeader = document.querySelector(".site-header");
+new ResizeObserver(() => {
+  const height = Math.round(siteHeader.getBoundingClientRect().height);
+  if (height) document.documentElement.style.setProperty("--header-h", height + "px");
+}).observe(siteHeader);
+</script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<script type="module" src="/cookies.js?v=ck3"></script>
+</body>
+</html>

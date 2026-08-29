@@ -449,6 +449,30 @@ export async function migrate(): Promise<void> {
     // claim a choice the user never made.
     await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS lang text`;
 
+    // Mail om nye lejemål is the one paid thing on boligher, and ONE column
+    // answers for it: has this account mail to and including today? A trial
+    // and a paid subscription are the same question asked for two different
+    // reasons, so they are the same column — no is_trialing, no plan, no
+    // status enum that can drift from what Stripe thinks. The digest gets one
+    // new condition and nothing else.
+    //
+    // NULL means the trial has not started. It starts at the first saved
+    // search with mail on, and runDigests() is what starts it, so there is no
+    // API call site to forget: someone who made an account to write to a
+    // landlord does not spend fourteen days without knowing they had them.
+    await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS mail_paid_until timestamptz`;
+    // Set once, when a Checkout session first completes. It is also the answer
+    // to "does this account pay", which is what keeps the trial's last-three-
+    // days footer and the lapse mail away from a subscriber whose period end
+    // is, every single month, three days away.
+    await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id text`;
+    await tx`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer
+      ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`;
+    // The lapse mail goes out ONCE in an account's lifetime. The cron runs
+    // sixteen times a day, and this column is the whole protection.
+    await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS mail_lapse_mailed_at timestamptz`;
+
     // Whether the landlord wants to be written to through boligher. It sits
     // HERE and not in listings.data on purpose: the LLM is never asked about
     // it, so it needs no schema entry, no prompt clause and no SCHEMA_VERSION
