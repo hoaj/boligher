@@ -701,7 +701,7 @@
       "x": 1360,
       "y": -300,
       "w": 1240,
-      "text": "NYT\nSkinnen forsvinder. Lejemål og Prisudvikling bliver to almindelige punkter i den menu resten af navigationen allerede bor i — først de to visninger, så hårlinjen, så Opret lejemål, Beskeder og Konto. Samme rækkefølge på alle bredder; under 861px er klyngen burgerens popover, og de to bliver menurækker.\nMarkeringen er ikke ny. .site-header [aria-current=\"page\"] — ink plus 2px accent-understregning — står allerede i konto.html, opret.html, beskeder.html og opslag.html og markerer den side man er på. Forsiden får samme regel til at markere den visning man er i, så alle syv sider har ÉN markeringsregel i stedet for en pille der kun betyder noget ét sted.\nI popoveren er markeringen et flueben i accent yderst i rækken, ikke understregningen: en inset-understregning over en 44px række læses som en skillelinje, og den bløde baggrund ejer hover i forvejen. En tilstand og en hover der ser ens ud, kan ikke læses mens fingeren står på skærmen."
+      "text": "BYGGET 2026-08-29.\nSkinnen forsvinder. Lejemål og Prisudvikling bliver to almindelige punkter i den menu resten af navigationen allerede bor i — først de to visninger, så hårlinjen, så Opret lejemål, Beskeder og Konto. Samme rækkefølge på alle bredder; under 861px er klyngen burgerens popover, og de to bliver menurækker.\nMarkeringen er ikke ny. .site-header [aria-current=\"page\"] — ink plus 2px accent-understregning — står allerede i konto.html, opret.html, beskeder.html og opslag.html og markerer den side man er på. Forsiden får samme regel til at markere den visning man er i, så alle syv sider har ÉN markeringsregel i stedet for en pille der kun betyder noget ét sted.\nI popoveren er markeringen et flueben i accent yderst i rækken, ikke understregningen: en inset-understregning over en 44px række læses som en skillelinje, og den bløde baggrund ejer hover i forvejen. En tilstand og en hover der ser ens ud, kan ikke læses mens fingeren står på skærmen."
     },
     {
       "id": "forside-sletning",
@@ -749,7 +749,7 @@
       "x": 2440,
       "y": 2020,
       "w": 420,
-      "text": "SORTERINGEN BLIVER I HØJRE SIDE\nPå desktop flytter seatSortGroup() rækkefølgen ind i baren, hvor .filterbar .sort-group { margin-left: auto } stiller den i højre ende. Under 861px bliver den i .listhead — og står i venstre side under tællingen, fordi .summary får flex-basis: 100% og skubber den ned på en linje for sig.\nHer står den i højre ende på alle bredder: .summary mister sin 100%-basis, og .listhead .sort-group får den samme margin-left: auto som baren allerede bruger — én regel, stavet ens de to steder rækken kan stå.\nMålt ved 390px fylder tællingen 198px og sorteringen 88px, så de deler én linje med 62px til overs. flex-wrap: wrap bliver stående, så de stadig deler sig under ~332px — og der lander sorteringen i højre ende af sin egen linje i stedet for i venstre.\nTelefonen yderst til venstre viser i dag: to linjer, sorteringen til venstre."
+      "text": "SORTERINGEN STÅR I HØJRE ENDE — RETTELSE TIL FØRSTE UDGAVE AF DETTE BOARD\nFørste tegning viste sorteringen falde ned til venstre under tællingen på tablet og telefon. Det var forkert: .summary er flex: 1 1 auto og vokser, så den skubber .sort-group ud til højre kant allerede i dag ved både 834px og 390px. Den eneste bredde hvor den faldt til venstre er under 375px, hvor .summary får flex-basis: 100% og lægger beslag på sin egen linje.\nÆndringen er derfor ét sted: den automatiske venstremargin flytter fra .filterbar .sort-group til .sort-group selv. Svaret er det samme i begge sæder — rækkefølgen holder højre ende af den række, den står på — så det er én regel i stedet for en pr. sæde. I baren samler den slækket foran sig; i .listhead over 374px giver den nul, fordi tællingen ved siden af allerede har taget pladsen; under 374px er den det, der holder rækkefølgen på samme kant én linje længere nede i stedet for at slippe den til venstre.\nTelefonerne på boardet er derfor ens under headeren. Det er kun headeren, der skiller i dag og nyt."
     },
     {
       "id": "mail-ramme",
@@ -778,6 +778,6 @@
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-opslag"
+    "page": "page-forside"
   }
 }

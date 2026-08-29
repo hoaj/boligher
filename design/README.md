@@ -233,7 +233,7 @@ bisect a row so "more below" is visible. Område could never fit at any size: 90
 kommuner, 1591px at thirty-six, which is why the kommuner collapse to one row each.
 
 
-What the Forside design proposes (drawn 2026-08-29, NOT built). The segmented
+What the Forside design fixed (drawn and BUILT 2026-08-29). The segmented
 pair goes, and Lejemål and Prisudvikling become two ordinary items in the menu
 the rest of the navigation already lives in — the views first, then the
 hairline, then Opret lejemål, Beskeder and Konto. Same order at every width;
@@ -266,17 +266,20 @@ Four things hold it up, and none of them is new vocabulary:
   the three clusters measure 558px on the board, so the row would fit from about
   630px with the track gone — but 32px rows are not a thumb's control.
 
-One thing below the header does move: **the order sits at the right end of its
-row at every width.** On desktop it already does — `seatSortGroup()` puts it in
-the bar, where `.filterbar .sort-group { margin-left: auto }` holds the right
-edge — but below 861px it stays in `.listhead`, where `.summary`'s
-`flex-basis: 100%` drops it onto a line of its own at the left. The proposal
-drops that basis and spells the same `margin-left: auto` for `.listhead`, so
-one rule covers both seats. Measured at 390px the count is 198px and the order
-88px, so they share one line with 62px to spare; `flex-wrap: wrap` stays, so
-under ~332px they still split — and the order then holds the right end of its
-own line. `Forside-mobil`'s leftmost phone is today's two-line, left-aligned
-version, for comparison. Nothing else below the header changes.
+One thing below the header moves, and the first version of this board got it
+wrong: **the order sits at the right end of its row at every width.** The board
+first showed it dropping to the left under the count on tablet and phone. It
+does not — `.summary` is `flex: 1 1 auto` and grows, so it has already pushed
+`.sort-group` to the right edge at 834px and at 390px. The one width where it
+fell left is **under 375px**, where `.summary` takes `flex-basis: 100%` and
+claims a line of its own. So the change is a single move: the auto margin goes
+from `.filterbar .sort-group` onto `.sort-group` itself. The answer is the same
+in both seats — the order holds the right end of whatever row it is on — so it
+is one rule instead of one per seat. In the bar it gathers the slack ahead of
+it; in `.listhead` above 374px it resolves to nothing, because the count beside
+it has already taken the free space; below 374px it is what keeps the order on
+the same edge one line down. The three phones on `Forside-mobil` are therefore
+identical below the header: the header is the whole difference.
 
 The Agentmail page is mostly the OTHER kind (drawn 2026-08-29). Four of its
 five boards document what `sendDigest()` in `src/jobs/notify.ts` already sends
