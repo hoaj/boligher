@@ -30,6 +30,8 @@
     .frame { flex: 1 1 auto; min-width: 0; border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; }
     .note { flex: 1 1 0; padding: 12px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-left: 3px solid #2e6b4f; border-radius: 0 10px 10px 0; font-size: 13px; color: #666b64; }
     .note b { display: block; margin-bottom: 3px; color: #1c1e1c; font-weight: 600; }
+    .pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .pill svg { flex: none; }
     .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px; border: 1px solid #2e6b4f; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 13px; font-weight: 600; white-space: nowrap; }
     .chip svg { flex: none; }
     .chip.warn { border-color: #7a5c12; background: #fbf3dd; color: #7a5c12; }
@@ -40,8 +42,8 @@
 <div style="width: 1160px; height: 1060px; padding: 40px; background: #f5f5f2; display: flex; flex-direction: column; gap: 24px;">
 
   <div style="display: flex; flex-direction: column; gap: 8px;">
-    <h1>Hvert ikon er der, mens dets ting mangler</h1>
-    <p class="lede">Ingen af de tre ikoner st&#229;r der af vane. Bogm&#230;rket kommer med den f&#248;rste gemte s&#248;gning, fordi en tom liste ikke er noget at &#229;bne. Bogm&#230;rket med plus st&#229;r der, mens s&#248;gningen p&#229; sk&#230;rmen ikke er gemt. Klokken st&#229;r der, mens der ikke er mail om den. Bj&#230;lken er kun s&#229; lang, som den har noget at sige.</p>
+    <h1>&#201;n gem-knap, og den siger hvad den hedder</h1>
+    <p class="lede">Klokken har f&#229;et ord p&#229;: den er en pille med teksten &#8220;Gem s&#248;gning&#8221;, hvid som resten af bj&#230;lken og gr&#248;n under musen. Den st&#229;r der, mens s&#248;gningen p&#229; sk&#230;rmen ikke er gemt, og g&#229;r n&#229;r den er. Bogm&#230;rket ved siden af er dine gemte s&#248;gninger og kommer med den f&#248;rste af dem.</p>
   </div>
 
   <div style="background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 4px 18px;">
@@ -59,34 +61,31 @@
     </div>
     <div class="step">
       <span class="n">2</span>
-      <span class="what"><b>Filtre p&#229;</b><span>To tilbud dukker op: gem den, eller gem den og f&#229; mail om den. Stadig intet bogm&#230;rke, for der er stadig intet gemt.</span></span>
+      <span class="what"><b>Filtre p&#229;</b><span>Gem-knappen dukker op med ord p&#229;. Hvid som resten af bj&#230;lken, gr&#248;n under musen.</span></span>
       <div class="frame">
         <div class="bar">
           <span class="fb-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg><span style="font-size: 16px;">fx N&#248;rrebro, 2200</span></span>
           <span class="circle" style="border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">3</span></span>
-          <span class="circle" style="border-color: #2e6b4f; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path><path d="M12 8.5v5"></path><path d="M9.5 11h5"></path></svg></span>
-          <span class="circle" style="border-color: #2e6b4f; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
+          <span class="pill" style=""><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg><span>Gem s&#248;gning</span></span>
           <span class="count">48 lejem&#229;l fra de sidste 7 dage</span>
         </div>
       </div>
     </div>
     <div class="step">
       <span class="n">3</span>
-      <span class="what"><b>Gemt, uden mail</b><span>Bogm&#230;rket kommer med den f&#248;rste gemte s&#248;gning. Gem-tilbuddet er brugt og g&#229;r; klokken bliver.</span></span>
+      <span class="what"><b>Under musen</b><span>Samme knap, fyldt: den er den ene ting p&#229; r&#230;kken, der g&#248;r noget nyt.</span></span>
       <div class="frame">
         <div class="bar">
           <span class="fb-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg><span style="font-size: 16px;">fx N&#248;rrebro, 2200</span></span>
           <span class="circle" style="border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="badge">3</span></span>
-          <span class="circle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg><span class="badge">1</span></span>
-          <span class="circle" style="border-color: #2e6b4f; color: #2e6b4f;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg></span>
-          <span class="chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg><span>V&#230;relse i N&#248;rrebro</span><span class="chip-x"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span></span>
-          <span class="count">48 lejem&#229;l</span>
+          <span class="pill" style="border-color: #2e6b4f; background: #2e6b4f; color: #ffffff;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg><span>Gem s&#248;gning</span></span>
+          <span class="count">48 lejem&#229;l fra de sidste 7 dage</span>
         </div>
       </div>
     </div>
     <div class="step">
       <span class="n">4</span>
-      <span class="what"><b>Gemt, med mail</b><span>Begge tilbud er taget imod, og der er intet at tilbyde mere.</span></span>
+      <span class="what"><b>Gemt</b><span>Knappen g&#229;r, for man kan ikke gemme den samme s&#248;gning to gange. Bogm&#230;rket kom med den f&#248;rste gemte.</span></span>
       <div class="frame">
         <div class="bar">
           <span class="fb-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg><span style="font-size: 16px;">fx N&#248;rrebro, 2200</span></span>
@@ -111,11 +110,10 @@
   </div>
 
   <div style="display: flex; flex-wrap: wrap; gap: 12px;">
-    <div class="note" style="min-width: 300px;"><b>Et tilbud vises kun, n&#229;r det kan tages imod</b>Bogm&#230;rket med plus er der, mens s&#248;gningen p&#229; sk&#230;rmen ikke er gemt: en s&#248;gning, man allerede har gemt, kan man ikke gemme. Klokken er der, mens der ikke er mail om den. Er begge dele p&#229; plads, er der intet at tilbyde, og de er begge v&#230;k. Ved loftet p&#229; fem bliver plusset st&#229;ende: der forklarer trykket hvorfor, og et ikon, der forsvandt uden grund, ville ikke.</div>
-    <div class="note"><b>Ingen af dem har to stillinger</b>Et tilbud er der, eller det er der ikke. Det var forskellen mellem &#8220;gemt, mail fra&#8221; og &#8220;ikke gemt&#8221;, ingen kunne se p&#229; et t&#230;ndt og et slukket ikon. Nu siger tilstedev&#230;relsen det hele.</div>
-    <div class="note"><b>Ogs&#229; bogm&#230;rket er betinget</b>Det kommer med den f&#248;rste gemte s&#248;gning og bliver derefter st&#229;ende: tallet er samlingen, og listen ligger under det. En knap, der &#229;bner en tom liste, er en blind vej, og den var der ogs&#229; f&#248;r den f&#248;rste gemning kunne lade sig g&#248;re.</div>
-    <div class="note"><b>Samme familie, to opgaver</b>Plusset er det, der skiller gem fra samlingen: samme m&#230;rke, og plusset siger &#8220;f&#248;j denne til&#8221;. En stjerne eller et helt tredje ikon havde v&#230;ret et nyt ord at l&#230;re for det, der bogstaveligt er den samme ting.</div>
-    <div class="note"><b>&#201;n klistret linje, ikke to</b>Chippen sidder hvor t&#230;llingen og sorteringen sidder, og flytter med dem: i bj&#230;lken p&#229; en sk&#230;rm, over listen p&#229; en telefon. Den gamle stribe under bj&#230;lken er v&#230;k, og med den ogs&#229; Fortryd og Gem. Er der rettet et flueben, bliver chippen okker, og trykket p&#229; den &#229;bner s&#248;gningen, hvor der st&#229;r Opdater s&#248;gningen.</div>
+    <div class="note" style="min-width: 300px;"><b>Knappen vises kun, n&#229;r den kan bruges</b>Den st&#229;r der, mens s&#248;gningen p&#229; sk&#230;rmen ikke er gemt: en s&#248;gning, man allerede har gemt, kan man ikke gemme. Ved loftet p&#229; fem bliver den st&#229;ende, for der forklarer trykket hvorfor det afvises, og et ikon der forsvandt uden grund ville ikke.</div>
+    <div class="note"><b>Ord frem for et andet ikon</b>Et ikon alene skulle b&#230;re b&#229;de &#8220;gem&#8221; og &#8220;f&#229; mail&#8221;, og de to blev til to knapper, der lignede hinanden. &#201;n pille med to ord siger begge dele, og mailen bliver et flueben inde i formularen, hvor der er plads til at forklare den.</div>
+    <div class="note"><b>Hvid indtil man r&#248;rer den</b>Bj&#230;lken er hvide kontroller p&#229; sidens egen bund. En fyldt gr&#248;n knap st&#229;ende hele tiden ville v&#230;re den h&#248;jeste stemme p&#229; siden, over selve listen; gr&#248;n f&#248;rst under musen siger det samme uden at r&#229;be.</div>
+    <div class="note"><b>&#201;n klistret linje</b>Chippen med den valgte s&#248;gning sidder i samme r&#230;kke som t&#230;llingen og sorteringen og flytter med dem. P&#229; 390px viger t&#230;llingen for navnet.</div>
   </div>
 
 </div>
