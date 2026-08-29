@@ -142,7 +142,15 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // are the misspellings this corpus actually produces, and one post used both —
   // it advertised a 2-værelses flat, came out with no boligform at all, and that
   // is how it ended up padding the Anneks tick.
-  { key: "lejlighed", re: /leje?lighed|\bap{1,2}arte?men?ts?\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
+  // Norwegian and Swedish posters advertise in their own spelling and are not
+  // rare here: "MØBLERT STUDIOLEILIGHET TIL LEIE I FREDERIKSBERG C" read as no
+  // boligform at all, because leje?lighed wants the Danish "lej" and the "hed"
+  // ending. le[ji]e?lighe[dt] covers lejlighed, lejelighed, leilighet and
+  // leilighed with one stem that is still distinctive enough not to catch
+  // anything else. Same audit found the final t missing from "Total 4 Room
+  // apartmen." — a misspelling is not evidence about the building, which is
+  // already why appartment and lejelighed are in here.
+  { key: "lejlighed", re: /le[ji]e?lighe[dt]|\bap{1,2}arte?men?t?s?\b|\bflat\b|\bflatmate\b|\bstudio\b|tagbolig|penthouse/, where: "full" },
   // Last resort, only reached when the post never names its dwelling: a storey
   // number is an apartment-building address — a hus has no "3. sal". The
   // English arm reads spelled-out and mispunctuated ordinals ("the third
@@ -150,7 +158,11 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // a second floor too, and the corpus holds a 150 m² hus in Hvidovre that says
   // exactly that. Danish "1. etage" is left out for the same reason — a villa
   // has one, over a stueetage.
-  { key: "lejlighed", re: /\d\.\s*sal\b|\bopgang\b|\b(\d*[3-9](rd|th)|third|fourth|fifth)\.?\s*floor\b/, where: "full" },
+  // The Danish arm reads a written-out ordinal too — "det ligger på tredje sal"
+  // is the same statement as "3. sal" and was the only reason one Østerbro room
+  // carried no boligform. It starts at tredje for the reason the English arm
+  // does: a hus has a første and an anden sal as well.
+  { key: "lejlighed", re: /\d\.\s*sal\b|\b(tredje|fjerde|femte)\s+sal\b|\bopgang\b|\b(\d*[3-9](rd|th)|third|fourth|fifth)\.?\s*floor\b/, where: "full" },
 ];
 
 /** Surface forms that mean something other than the building they name. */
