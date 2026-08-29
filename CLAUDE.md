@@ -413,19 +413,50 @@ names for one row. The table, the API path and the `opretagent` resume flag keep
 the old spelling; only the Danish strings moved. Boligsiden's wording is the
 reference: "Gem søgning", "Gemte søgninger", "Filtre", "Nulstil søgning".
 
-**A saved row's NAME is its criteria, so it is printed once, not twice.**
-`defaultAgentName()` in `src/web/server.ts` joins the criteria with ", " — the
-same list `criteriaChips()` draws as chips — so the row in the modal used to
-carry both, with the ellipsised copy on top. It draws the name only for a
-søgning somebody renamed, and `/api/agents` answers `custom` for exactly that:
-`name !== defaultAgentName(parseFilters(query)).slice(0, 120)`, computed per
-request rather than stored, because a stored flag goes stale the moment "Ret
-filtrene" changes the query under an auto name — and the slice is the one the
-INSERT applies, or a søgning whose criteria run past 120 characters reads as
-named. `konto.html` keeps its title on purpose: there it is the link, and a row
-with nothing to click is not a row. One CSS rider: the applied row is tinted
-`--accent-soft`, which is `.saved-chip`'s own fill, so on that row alone the
-chips take `--panel` or the pills dissolve into the tint.
+**A gemt søgning's name is a HANDLE, not an inventory: two filter groups, and
+the chips carry the rest.** `src/agent-name.ts` owns it. `shortAgentName()` is
+"Værelse i Nørrebro" — what, and where — where the old generator joined all
+eleven groups with ", " and produced a line no row could print unellipsised.
+Four things about it are load-bearing:
+
+- **Uniqueness is only ever needed among FIVE rows.** `AGENT_CAP` is 5, so a
+  name never has to be unique in the world, which is what let the name shrink
+  to two groups in the first place. `uniqueAgentName()` adds the first
+  criterion the twin does not have ("Værelse i Nørrebro, maks. 8.000 kr.") and
+  falls back to a number only when two søgninger differ in nothing a name can
+  carry. It is checked against what the account already SHOWS, not what its
+  rows store, so a søgning saved before names got short cannot be collided with.
+- **The extras are spelled as their chips**, deliberately: the row drops any
+  chip whose text its name already contains — one case-insensitive substring
+  test, which also means a name somebody typed matches nothing and that row
+  keeps its criteria in full. Change the spelling in one place and the other
+  starts printing the same phrase twice.
+- **"i {sted}", never "på"**, the way `titleInHood` ("Lejemål i Nørrebro")
+  already spells it. Getting "på Nørrebro" but "i Gentofte" right needs a table
+  of every område's idiom, which goes silently wrong the day `NEIGHBORHOODS`
+  gains one.
+- **Nothing is backfilled.** `displayAgentName()` re-derives the short name for
+  a row whose stored name equals what `legacyAgentName()` would have written —
+  the long form is recognised, not rewritten — so old rows read short with no
+  migration, and a renamed one matches neither form and is left alone. That is
+  the upgrade path the field's own note proposed. It lives outside
+  `src/web/server.ts` because `src/jobs/notify.ts` needs it in the worker
+  container, for the reason `src/i18n.ts` does: importing the server there
+  would start `Bun.serve` inside a cron job. A mail whose subject names the
+  søgning differently from the row that saved it is two names for one thing.
+
+One CSS rider: the applied row is tinted `--accent-soft`, which is
+`.saved-chip`'s own fill, so on that row alone the chips take `--panel` or the
+pills dissolve into the tint.
+
+**`criteriaChips()` exists TWICE — `index.html` and `konto.html` — and each
+copy was missing a different key.** index.html never read `kommune=`, so a
+søgning saved on a whole kommune drew the "Alle lejemål" fallback and said
+nothing about where it looked; konto.html never read `period=`. Both are one
+saved søgning's criteria on two surfaces, and the naming rule above now leans
+on them agreeing: a name built from a chip spelling that only one file has
+would be de-duplicated on one page and doubled on the other. Add a filter to
+both, or to neither.
 
 **Nothing filtered is not a refusal.** The Gem button used to disable itself and
 say why — a dead end whose one remedy was a press away. It is that press now:

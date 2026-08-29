@@ -12,8 +12,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme, Mails. One canvas because every page is drawn out of the
-same tokens and the same components — Opret was a second canvas until
+Opslag, Mail med det samme, Abonnement, Mails. One canvas because every page is
+drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
 layout and the notes; a board joins a page with its `page` key, and a board
@@ -85,10 +85,16 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Straks-panel.dc.html` | The same panel corrected: the bell's state, and a badge that counts the last day |
 | `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states, and the hub row's summed badge |
 | `Straks-ord.dc.html` | Three wordings for the on-state, each in situ with its case and its cost |
-| `Straks-tael.dc.html` | What "N nye" counts: one basis, three wrong answers, and the one predicate that fixes all three |
 | `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
 | `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
 | `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
+| `Abo-flow.dc.html` | The model: four states in one column, where the price may appear and where it may not, the two payment rails, what it costs us |
+| `Abo-konto.dc.html` | The account page with the upgrade row in place, and the row's three states |
+| `Abo-opgrader.dc.html` | `/konto?opgrader=1` — the offer, the price, card/Apple Pay against MobilePay, and where our page stops and Stripe's begins |
+| `Abo-status.dc.html` | `/konto?abonnement=1` — active, cancelled, past due, a MobilePay period, and the cancel dialog |
+| `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
+| `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
+| `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
 | `Mails-oversigt.dc.html` | Every mail boligher sends: trigger, recipient, subject, and which of them had a design |
 | `Mails-idag.dc.html` | The five plain ones as they go out today — one bare `<div>`, a client-blue link, no mark, no width |
 | `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
@@ -187,19 +193,29 @@ opens the Filtre modal with the søgning applied rather than only closing the
 sheet. `Gemte-idag` is the modal as it was before, kept beside it so the two can
 be read against each other.
 
-Three things moved after it shipped, 2026-08-29, and the first is the one worth
+Five things moved after it shipped, 2026-08-29, and the first is the one worth
 not re-deriving:
 
-- **A row IS its criteria.** `defaultAgentName()` in `src/web/server.ts` joins
-  the criteria with ", " — the same list `criteriaChips()` draws as chips — so a
-  row that printed both said the same thing twice, with the copy on top the one
-  ellipsised to a single line. The name is drawn only for a søgning somebody
-  renamed; `/api/agents` answers `custom` for exactly that question, computed
-  from the row it already carries rather than stored, because a stored flag goes
-  stale the moment "Ret filtrene" changes the query under an auto name. One
-  rider: the applied row is tinted `--accent-soft`, which is the chips' own
-  fill, so on that row alone they take the panel's ground or the pills dissolve
-  into the tint.
+- **The row is a NAME and the chips it does not already say.** The old
+  generator joined all eleven filter groups with ", ", so the name was a line
+  no row could print unellipsised and the chips beneath repeated it word for
+  word. `src/agent-name.ts` now writes "Værelse i Nørrebro" — what, and where.
+  Uniqueness is what let it shrink: `AGENT_CAP` is 5, so a name never has to be
+  unique in the world, only among one person's five, and the collision rule
+  adds the first criterion the twin does not have ("…, maks. 8.000 kr.") before
+  falling back to a number. The extras are spelled as their chips on purpose —
+  the row drops any chip its name already contains, one substring test, so a
+  name somebody typed matches nothing and that row keeps its criteria in full.
+  "i {sted}" and never "på": `titleInHood` already spells it that way, and the
+  alternative is a table of every område's idiom that goes wrong silently.
+  Nothing is backfilled — a row still carrying the long name is re-derived at
+  read time, not rewritten.
+- **"N nye" is gone**, from the row, from /konto's pill and total, and from the
+  server: it was `?counts=1`, one extra listings scan per saved søgning every
+  time either surface opened.
+- One rider on the name: the applied row is tinted `--accent-soft`, which is
+  the chips' own fill, so on that row alone they take the panel's ground or the
+  pills dissolve into the tint.
 - **Nothing filtered is not a refusal.** The Gem button used to disable itself
   and say why — a dead end whose one remedy was a press away. It is that press
   now: "Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene"
@@ -345,21 +361,16 @@ two things on Gemte søgninger did not survive it.
   like an office memo, and a bare "Mail" is shortest but drops the promise the
   change just bought. The ⋯-menu keeps "Slå mail til" / "Slå mail fra" — that is
   the ACTION, and the foot is the STATE.
-- **The "N nye" badge became dead UI.** It counted matches an agent had not been
-  mailed about, and the digest now marks everything sent within the hour. One
-  basis, three wrong answers, all drawn on `Straks-tael`: nothing for a søgning
-  that mails, a hardcoded nothing for one that does not (`agent_notified` never
-  advances, so it would climb forever), and an unbounded count for a søgning
-  whose account is not `email_verified` — the digest skips it, so nothing is
-  ever marked. The badge now counts what was **posted in the last 24 hours**:
-  one predicate in `/api/agents?counts=1`, no new column, no new write path, and
-  it means what a reader already assumed it meant. It runs for a paused søgning
-  too, which is where it is worth most — no mail is telling you.
-
-Rejected: deleting the badge (smallest diff, but it is still the answer to
-"which of my five søgninger do I open"), and "new since you last looked", which
-needs a `last_seen_at` per søgning and a write every time the panel opens — new
-state for a badge.
+- **The "N nye" badge became dead UI, was rebuilt, and then removed the same
+  day on request.** It counted matches an agent had not been mailed about, and
+  the digest now marks everything sent within the hour — one basis, three wrong
+  answers: nothing for a søgning that mails, a hardcoded nothing for one that
+  does not (`agent_notified` never advances, so it would climb forever), and an
+  unbounded count for a søgning whose account is not `email_verified`. It was
+  rebuilt on the listing's own age (posted within 24 hours) and then dropped
+  altogether: the row, /konto's pill and total, `?counts=1` and `recentOnly` are
+  all gone, so a saved søgning costs no extra listings scan at all. `Straks-idag`
+  is the only board here that still draws it, and draws it as the before.
 What the Opslag design changes (drawn and built 2026-08-29). Two moves on the
 detail page; nothing else on it is touched.
 
@@ -385,6 +396,62 @@ The boards start under the photo carousel, which does not change, and their
 facts table is abridged — a real opslag rarely fills all 25 rows. The order is
 the same on a phone, so no mobile board was drawn.
 
+What the Abonnement design proposes (drawn 2026-08-29, NOT built). Mail about
+new listings becomes the one thing on boligher that costs money: 14 days, then
+50 kr. a month. The whole model is **one column** — `users.mail_paid_until` —
+because "is this account in its trial" and "has this account paid" are the same
+question asked for two different reasons, and the digest only ever needs the
+answer. No `is_trialing`, no `plan`, no status enum that can drift from what
+Stripe thinks. Two more columns carry the rest: `stripe_customer_id` so the
+portal can find the customer again, and `mail_lapse_mailed_at` so the lapse mail
+goes out once rather than sixteen times a day.
+
+**The trial starts at the first saved search with mail on, not at signup.**
+Someone who created an account to message a landlord would otherwise spend the
+fourteen days without ever knowing they had them.
+
+**Discretion is a placement rule, and two honesty rules keep it from becoming a
+lie.** The price appears in exactly six places — the lapse mail, the upgrade
+page, Stripe's own checkout, the subscription page, the terms and the privacy
+page — and nowhere else: not on the front page, not in the save-search sheet,
+not on the saved searches while the mail still works, and not as a countdown on
+the account. The two rules: the word *gratis* and the word *altid* are never
+used about the mail, and **no card is ever taken up front**, so nothing can be
+charged automatically and nobody can be surprised by a debit. A silence nobody
+can be billed out of is discretion; a promise we don't keep would be something
+else. `agents.active` keeps meaning the reader's own bell — a pause must never
+switch bells off, or paying would not switch them back on.
+
+**Stripe's MobilePay cannot take a recurring payment** — the method is
+single-use and Stripe's own documentation answers "Recurring payments: No" — so
+the design splits the rails: card and Apple Pay are a real subscription in
+`mode: subscription`, and MobilePay buys 1, 3 or 12 months in `mode: payment`,
+pushing the same field forward. Both ends land in `mail_paid_until`, which does
+not know who took the money. **This is the one decision to settle before
+anything is built**: live with a hand-renewal for MobilePay (what is drawn), or
+put Vipps MobilePay's own Recurring API beside Stripe and pay for a second
+integration. Worth knowing either way: MobilePay costs a fixed 35 kr. a month
+for Danish businesses on top of per-transaction fees, so it pays for itself at
+roughly one extra subscriber.
+
+**One new mail, not two.** The lapse mail is the only one, and its argument is a
+measurement we already have — "det blev til 14 lejemål" is the count in
+`agent_notified` for the fourteen days, so a trial that delivered nothing sends
+nothing. The warning before expiry rides the digest's own footer for the last
+three days rather than being a second price mail to someone who did not ask. The
+MobilePay reminder is the third mail and goes only to people who have already
+paid, which makes it service rather than a sales pitch. All three sit on
+`Abo-mail` and not on the Agentmail page, the same way the Beskeder notification
+mail sits on `Beskeder-tilstande`: a feature's own mail is read beside the
+feature.
+
+**One page that does not exist yet has to, before the first krone:**
+handelsbetingelser — price including VAT, the interval, that it runs until
+cancelled, how to cancel, and the withdrawal right with the usual line about the
+service starting immediately. One page in the same shape as `privatliv.html`.
+Privacy also gains a paragraph naming Stripe as a processor. Cancelling is one
+click with one dialog and no retention offer on the way out; that is both the
+legal floor and what makes it fair to be quiet about the price on the way in.
 **Mails** (drawn 2026-08-29). boligher sends six mails and exactly one of them
 was designed. The agent digest is a real mail — 600px column, wordmark, accent
 button, footer band, colours as literal hex copied from `tokens.css`. The other

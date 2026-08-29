@@ -18,6 +18,7 @@ import {
   verifyPassword,
   type AuthUser,
 } from "../auth";
+import { displayAgentName, uniqueAgentName } from "../agent-name";
 import { escapeHtml, mailPage, sendMail } from "../mail";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
@@ -653,115 +654,6 @@ async function seedNotified(tx: typeof sql, agentId: string, groups: string[]): 
 }
 
 const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
-const dayFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short" });
-
-/** Same rendering as index.html's shortDate(), so the name reads like the chip. */
-function shortDate(iso: string): string {
-  const date = new Date(`${iso}T12:00:00`);
-  if (Number.isNaN(date.getTime())) return iso;
-  const text = dayFmt.format(date);
-  return date.getFullYear() === new Date().getFullYear() ? text : `${text} ${date.getFullYear()}`;
-}
-
-// Chip spellings lifted from index.html's filter panel (data-label attributes
-// and chipsFor()), so a composed agent name reads exactly like the chips the
-// user was looking at when they pressed Opret.
-const FORM_LABEL: Record<string, string> = {
-  vaerelse: "værelse", lejlighed: "lejlighed", hus: "hus",
-  anneks: "anneks", kolonihave: "kolonihavehus",
-  // Qualified like the Møblering and Lejeperiode ones: three groups now have an
-  // "Ikke oplyst" tick, and a composed agent name saying it three times over
-  // would name none of them.
-  unknown: "boligform ikke oplyst",
-};
-const TYPE_LABEL: Record<string, string> = {
-  room_offer: "værelse", home_offer: "helt lejemål",
-};
-const FURNISHING_LABEL: Record<string, string> = {
-  furnished: "møbleret", partly_furnished: "delvist møbleret", unfurnished: "umøbleret",
-  tenant_choice: "møblering valgfri", unknown: "møblering ikke oplyst",
-};
-const CPR_LABEL: Record<string, string> = {
-  allowed: "cpr-registrering mulig", not_allowed: "cpr-registrering ikke mulig",
-  unknown: "cpr-registrering ikke oplyst",
-};
-const PERIOD_LABEL: Record<string, string> = {
-  lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
-  "12plus": "mere end 1 år", open: "ubegrænset", unknown: "periode ikke oplyst",
-};
-// The panel's four ticks first. The raw schema values below them are the wire
-// tokens this filter took before the ticks existed: GENDER_BUCKET matches on the
-// four, so such a link now matches nothing — the labels are only here so one
-// that survives somewhere still reads in Danish rather than as a raw token.
-const GENDER_LABEL: Record<string, string> = {
-  woman: "kvinde", man: "mand", other: "andet køn",
-  unknown: "alle køn / ikke oplyst",
-  nonbinary: "non-binær",
-  woman_or_nonbinary: "kvinde eller non-binær", man_or_nonbinary: "mand eller non-binær",
-};
-
-const ROOMS_LABEL: Record<string, string> = {
-  "1": "1 værelse", "2": "2 værelser", "3": "3 værelser", "4": "4 værelser",
-  "5plus": "5+ værelser", unknown: "antal værelser ikke oplyst",
-};
-
-/**
- * One phrase for a range whose ends are both optional, spelled exactly as
- * index.html's chip for the same filter. Null when neither end is set, so the
- * caller pushes nothing.
- */
-function rangeLabel(min: number | null, max: number | null, unit: string): string | null {
-  // Both thumbs on one stop is reachable by pushing, and "40-40 kvm" names it
-  // twice.
-  if (min !== null && min === max) return `${nf.format(min)} ${unit}`;
-  if (min !== null && max !== null) return `${nf.format(min)}-${nf.format(max)} ${unit}`;
-  if (min !== null) return `mindst ${nf.format(min)} ${unit}`;
-  if (max !== null) return `maks. ${nf.format(max)} ${unit}`;
-  return null;
-}
-
-/**
- * Danish default name for an agent created without one, in the chips' order.
- *
- * ponytail: stays Danish in both languages, and deliberately so — the name is
- * DATA, written once into agents.name, and translating at write time would
- * freeze whichever language the user happened to be in. /konto already prints
- * the criteria beside it as translated chips from the same query, so an English
- * reader is not left guessing. Upgrade path if it ever matters: store no name
- * for an unnamed agent and let each page compose it from `query` at render time.
- */
-function defaultAgentName(f: Filters): string {
-  const parts: string[] = [];
-  if (f.search) parts.push(`"${f.search}"`);
-  for (const form of f.forms) parts.push(FORM_LABEL[form] ?? form);
-  const dwellings = [...new Set(f.dwellings)];
-  if (dwellings.length === 2 && dwellings.includes("kollektiv") && dwellings.includes("kollegium")) {
-    parts.push("kollektiv/kollegie");
-  } else {
-    parts.push(...dwellings);
-  }
-  // Proper nouns both, in the panel's own order: kommuner stand before the
-  // single områder, exactly as composedAgentName() spells the chips. Every
-  // område is its own name except the one tick that is not a place — spelled
-  // out here, or a composed name would carry the raw wire token.
-  parts.push(...f.kommuner);
-  for (const value of f.neighborhoods) {
-    parts.push(value === AREA_UNKNOWN ? "område ukendt" : value);
-  }
-  for (const value of f.furnishing) parts.push(FURNISHING_LABEL[value] ?? value);
-  for (const value of f.cpr) parts.push(CPR_LABEL[value] ?? value);
-  for (const value of f.types) parts.push(TYPE_LABEL[value] ?? value);
-  for (const value of f.gender) parts.push(GENDER_LABEL[value] ?? value);
-  for (const value of f.rooms) parts.push(ROOMS_LABEL[value] ?? value);
-  for (const value of f.periods) parts.push(PERIOD_LABEL[value] ?? value);
-  const rent = rangeLabel(f.rentMin, f.rentMax, "kr.");
-  if (rent) parts.push(rent);
-  const sqm = rangeLabel(f.roomSqmMin, f.roomSqmMax, "kvm");
-  if (sqm) parts.push(sqm);
-  if (f.availableFrom) parts.push(`indflytning senest ${shortDate(f.availableFrom)}`);
-  if (f.qualityOnly) parts.push("kun opslag med pris, boligform og område");
-  return parts.length ? parts.join(", ") : "Alle opslag";
-}
 
 interface AgentRow {
   id: string;
@@ -773,21 +665,14 @@ interface AgentRow {
 }
 
 /**
- * `custom` is "somebody named this", asked by comparing the stored name with
- * the one this query would have been given. It is not a column: a flag written
- * at create time would go stale the moment "Ret filtrene" changes the query
- * under an auto name, and the comparison is a pure function over two fields the
- * row already carries. The slice mirrors the one the INSERT applies, or every
- * search whose criteria run past 120 characters would read as named.
- *
- * Why any surface wants it: defaultAgentName() joins the criteria with ", " —
- * the same list criteriaChips() draws as chips — so a row that prints both is
- * printing its criteria twice, with the ellipsised copy on top.
+ * `name` is what the row is CALLED, not always what the column holds:
+ * displayAgentName() re-derives the short name for a søgning still carrying the
+ * long one the old generator wrote. Nothing in the table is rewritten — see the
+ * note on legacyAgentName().
  */
 const agentPayload = (a: AgentRow) => ({
   id: a.id,
-  name: a.name,
-  custom: a.name !== defaultAgentName(parseFilters(new URL(`http://x/?${a.query}`))).slice(0, 120),
+  name: displayAgentName(a.name, a.query),
   query: a.query,
   active: a.active,
   createdAt: iso(a.created_at),
@@ -1280,28 +1165,6 @@ async function handle(request: Request): Promise<Response> {
         const rows = await sql<AgentRow[]>`
           SELECT id, name, query, active, created_at, last_run_at
           FROM agents WHERE user_id = ${user.id} ORDER BY created_at`;
-        // ?counts=1 adds "hvor mange nye" per search — one extra scan per agent,
-        // capped at AGENT_CAP. Off by default because the front page fetches this
-        // list on first paint and only needs the names; the saved-search surface
-        // asks for the numbers when it opens.
-        if (url.searchParams.get("counts") === "1") {
-          const withCounts = await Promise.all(rows.map(async (row) => {
-            // "Lagt op det seneste døgn", not "endnu ikke mailet" — see
-            // recentOnly in query.ts for why that basis stopped working the day
-            // the digest started running on every cycle.
-            //
-            // It runs for a PAUSED søgning too, and that is the point: the old
-            // basis had to force those to zero, and a søgning with the mail off
-            // is exactly the one where the badge is the only news there is.
-            const filters = parseFilters(new URL(`http://x/?${row.query}`));
-            const { matchCount } = await queryListings(
-              { ...filters, includeExpired: false, sort: "newest", offset: 0, limit: 1 },
-              { recentOnly: true },
-            );
-            return { ...agentPayload(row), newCount: matchCount };
-          }));
-          return json({ agents: withCounts }, request, noStore);
-        }
         return json({ agents: rows.map(agentPayload) }, request, noStore);
       }
 
@@ -1312,9 +1175,9 @@ async function handle(request: Request): Promise<Response> {
       const canonical = canonicalAgentQuery(body.query, request, lang);
       if (canonical instanceof Response) return canonical;
       const { query, filters } = canonical;
-      const [cap] = await sql<Array<{ n: number }>>`
-        SELECT count(*)::int AS n FROM agents WHERE user_id = ${user.id}`;
-      if ((cap?.n ?? 0) >= AGENT_CAP) {
+      const mine = await sql<Array<{ name: string; query: string }>>`
+        SELECT name, query FROM agents WHERE user_id = ${user.id}`;
+      if (mine.length >= AGENT_CAP) {
         return json(
           { error: t(lang, "agentCap", { n: AGENT_CAP }) },
           request, noStore, 409,
@@ -1322,7 +1185,11 @@ async function handle(request: Request): Promise<Response> {
       }
 
       const givenName = typeof body.name === "string" ? body.name.trim() : "";
-      const name = (givenName || defaultAgentName(filters)).slice(0, 120);
+      // Distinct from what this account already SEES, not from what its rows
+      // store: a søgning saved before names got short displays the short one,
+      // and a new twin of it must not arrive under the same words.
+      const taken = new Set(mine.map((row) => displayAgentName(row.name, row.query)));
+      const name = (givenName || uniqueAgentName(filters, taken)).slice(0, 120);
       // A search saved with the mail tick off is stored inactive — the same
       // paused state the toggle on /konto sets, so there is one flag and one
       // list. Absent means on: that is what every caller before it sent.

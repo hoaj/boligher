@@ -282,6 +282,9 @@ const kind = (title: string, text: string, room_sqm: number | null = null) =>
 
 test("a whole home with no room on offer stops being a room", () => {
   expect(kind("Rækkehus til leje i Herlev", "Vi udlejer vores dejlige rækkehus i Herlev. Ca. 108 m². 4 værelser. 2 badeværelser. Husleje 16.000 kr.")).toBe("home_offer");
+  // The reported Frederiksberg flat, verbatim. Every værelse in it is the
+  // home's own inventory, and soveværelse was the one the mask had missed.
+  expect(kind("2 værelses lejlighed udlejes i Frederiksberg", "Perfekt velindrettet 2-værelses lejlighed med fransk altan til leje umøbleret udlejes fra den 15-09-2026. Lejligheden indeholder: 1 soveværelser. Lys stue. Køkken. Badeværelse. Husleje: 14.000 kr/måned.")).toBe("home_offer");
   expect(kind("3-værelses lejlighed på Amager", "Jeg udlejer min 3-værelses lejlighed på 61 m² på Amager.")).toBe("home_offer");
   expect(kind("", "Jeg udlejer min lejlighed umøbleret mens jeg skal arbejde i udlandet.")).toBe("home_offer");
 });
@@ -297,6 +300,12 @@ test("a room stays a room, however the post counts the flat", () => {
   expect(kind("", "I have 1 room for short term period. 15th of September to 28th of September. 3000dkk.")).toBe("room_offer");
   // A stated room size IS the model reading a room; its answer stands.
   expect(kind("Lejlighed til leje", "Jeg udlejer min lejlighed på 61 m².", 16)).toBe("room_offer");
+  // Only bade- and sove- are the home's own rooms. Every other værelse
+  // compound in the corpus offers one, and masking the stem wholesale — the
+  // tempting one-line version of the fix above — would flip all of these.
+  expect(kind("", "Jeg fremlejer mit kollegieværelse på Nørrebro fra 1. oktober.")).toBe("room_offer");
+  expect(kind("", "Vi udlejer vores gæsteværelse i lejligheden på Amager.")).toBe("room_offer");
+  expect(kind("", "Ledigt enkeltværelse i vores lejlighed på Vesterbro.")).toBe("room_offer");
 });
 
 /**
