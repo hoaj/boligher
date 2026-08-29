@@ -881,6 +881,60 @@
     white-space: nowrap;
   }
   .saved-pick::after { content: ""; position: absolute; inset: 0; }
+
+  /* Omdøb, in the row. Takes the pick button's place rather than sitting inside
+     it — a button may not contain a field, and the stretched ::after above
+     would swallow every click at the caret. The field is the name's own box, so
+     the row does not jump when it appears; 16px is the site-wide floor that
+     keeps iOS Safari from zooming the page on focus, and the one pixel it adds
+     over .saved-name is cheaper than a zoomed page. */
+  .saved-edit { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .saved-rename {
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  /* Only where the two keys exist. A width query would offer Esc to a tablet in
+     landscape and hide Enter from a laptop with a narrow window; this asks the
+     question the line is actually about — is there a pointer and a keyboard. */
+  .saved-hint { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .saved-hint { display: block; font-size: 12px; color: var(--faint); }
+  }
+  .saved-hint kbd {
+    padding: 1px 5px;
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--bg);
+    font: inherit;
+    font-size: 11px;
+    color: var(--ink);
+  }
+  /* What the two window.alert calls became. At the field when the field is what
+     failed, under the list when there is no row to point at. */
+  .saved-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 8px 12px 0;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .saved-edit .saved-msg { margin: 3px 0 0; }
+  .saved-edit:has(.saved-msg) .saved-rename { border-color: var(--danger); }
+  .saved-msg svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+  .saved-msg[hidden] { display: none; }
   .saved-item:has(.saved-pick:hover) { background: var(--accent-soft); }
   /* The row the filters currently spell out. The rail is what says so from
      across the list; the tint and the accent name say it up close. */
@@ -929,6 +983,8 @@
   }
   .saved-bell:hover,
   .saved-more:hover { background: var(--accent-soft); color: var(--accent); }
+  .saved-bell[disabled],
+  .saved-more[disabled] { opacity: 0.4; cursor: default; }
   /* Mail on. The two bells differ in shape as well as in fill, so the row still
      says which one it is to an eye that cannot tell the green from the grey. */
   .saved-bell.on { background: var(--accent-soft); color: var(--accent); }
@@ -3617,6 +3673,8 @@ const T = {
     duplicateSearch: "Dupliker",
     deleteSearch: "Slet søgningen",
     renamePrompt: "Nyt navn til søgningen",
+    renameHintSave: "gemmer",
+    renameHintCancel: "fortryder",
     copyOf: "{name} (kopi)",
     editedSearch: "Ændret",
     chipAll: "Alle lejemål",
@@ -4011,6 +4069,8 @@ const T = {
     duplicateSearch: "Duplicate",
     deleteSearch: "Delete the search",
     renamePrompt: "New name for the search",
+    renameHintSave: "saves",
+    renameHintCancel: "cancels",
     copyOf: "{name} (copy)",
     editedSearch: "Edited",
     chipAll: "All homes",
@@ -5725,6 +5785,10 @@ sheetEl.addEventListener("keydown", (event) => {
   // on Escape, but this listener captures and would already have shut the sheet
   // the list was standing in. One press closes the list, the next the sheet.
   if (!suggestEl.hidden) return;
+  // And for a name being typed: Escape reverts the field, and only a second
+  // press closes the sheet. Same reason again — the field's own handler bubbles
+  // and this one captures, so without the guard the modal would shut under it.
+  if (savedListEl.querySelector(".saved-rename")) return;
   event.stopPropagation();
   closeSheet();
 }, { capture: true });
@@ -8601,14 +8665,92 @@ async function deleteSavedSearch(agent) {
   agentSaveEl.focus();
 }
 
-/** Rename in place. A prompt, deliberately: one field, one answer, no surface. */
-async function renameSavedSearch(agent) {
-  const name = window.prompt(t("renamePrompt"), agent.name);
-  if (name === null) return;
-  const trimmed = name.trim();
-  if (!trimmed || trimmed === agent.name) return;
-  const updated = await patchSavedSearch(agent, { name: trimmed });
-  if (updated) { agent.name = updated.name; renderSavedSearches(); }
+/**
+ * Rename where the name stands. It was a window.prompt: a box at the top of the
+ * screen, under "boligher.dk says", in the browser's own font, with nothing on
+ * it to say which søgning was being renamed — and Safari offers to silence it
+ * for the rest of the tab.
+ *
+ * The field REPLACES the pick button rather than sitting inside it: a button
+ * may not contain a field, and .saved-pick::after is stretched over the whole
+ * row, so a caret click would land on the button underneath. Committing
+ * re-renders the list from scratch, which is what puts the button back — there
+ * is no edit state to unwind.
+ */
+function renameSavedSearch(agent) {
+  // Any other row already editing goes back to being a row: two open fields
+  // would be two drafts and one of them silently lost.
+  renderSavedSearches();
+  const row = savedListEl.children[savedSearches.indexOf(agent)];
+  const pick = row?.querySelector(".saved-pick");
+  if (!pick) return;
+
+  const box = el("div", "saved-edit");
+  const field = document.createElement("input");
+  field.type = "text";
+  field.className = "saved-rename";
+  field.value = agent.name;
+  field.maxLength = 120;
+  field.setAttribute("aria-label", t("renamePrompt"));
+  box.append(field);
+  // Moved, not copied: what is being renamed has to stay readable while it is
+  // renamed, and the next render rebuilds the row from the agent anyway.
+  const crit = pick.querySelector(".saved-crit");
+  if (crit) box.append(crit);
+  const hint = el("div", "saved-hint");
+  hint.append(el("kbd", null, "Enter"), ` ${t("renameHintSave")} · `, el("kbd", null, "Esc"), ` ${t("renameHintCancel")}`);
+  box.append(hint);
+
+  // Reachable, but not pressable: a mail toggle mid-edit rebuilds the row under
+  // the caret and drops the draft.
+  for (const button of row.querySelectorAll(".saved-bell, .saved-more")) button.disabled = true;
+  pick.replaceWith(box);
+  field.focus();
+  field.select();
+
+  let done = false;
+  const restore = () => { if (!done) { done = true; renderSavedSearches(); } };
+  const commit = async () => {
+    if (done) return;
+    const name = field.value.trim();
+    // Nothing typed, or nothing changed: the row goes back to what it was. An
+    // empty name is not an erase — the row would have nothing to be called.
+    if (!name || name === agent.name) { restore(); return; }
+    done = true;
+    field.disabled = true;
+    const updated = await patchSavedSearch(agent, { name }, (message) => {
+      // The server refused it. The field keeps what was typed and says why:
+      // re-opening a prompt with the old value back is where the work is lost.
+      done = false;
+      field.disabled = false;
+      box.querySelector(".saved-msg")?.remove();
+      box.append(savedMsg(message));
+      field.focus();
+    });
+    if (updated) { agent.name = updated.name; renderSavedSearches(); }
+  };
+
+  field.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); commit(); return; }
+    if (event.key === "Escape") {
+      // Not the sheet's Escape: without this the modal closes and takes the
+      // list with it, which reads as the rename having done something.
+      event.preventDefault();
+      event.stopPropagation();
+      restore();
+    }
+  });
+  // A press anywhere else is a press somewhere else, and the field was opened
+  // on purpose — saving is what a reader expects of it.
+  field.addEventListener("blur", commit);
+}
+
+/** The line the two window.alert calls became. */
+function savedMsg(message) {
+  const box = el("p", "saved-msg", message);
+  box.setAttribute("role", "status");
+  box.prepend(svgIcon("info"));
+  return box;
 }
 
 /** The mail tick. A flip on the server, so the answer is what the row redraws from. */
@@ -8646,14 +8788,23 @@ async function duplicateSavedSearch(agent) {
     });
     const data = await res.json().catch(() => null);
     if (res.ok && data?.agent) { addSavedSearch(data.agent); return; }
-    if (data?.error) window.alert(data.error);
+    // Under the list, because the row this would have been does not exist: the
+    // cap is the usual reason, and the five rows above are the explanation.
+    if (data?.error) {
+      savedListEl.parentNode?.querySelector(".saved-msg")?.remove();
+      savedListEl.after(savedMsg(data.error));
+    }
   } catch {
     // Nothing was created, and the list still shows what exists.
   }
 }
 
-/** The one writer for POST /api/agents/:id/update. Returns the stored row, or null. */
-async function patchSavedSearch(agent, body) {
+/**
+ * The one writer for POST /api/agents/:id/update. Returns the stored row, or
+ * null. `onError` is where the refusal is shown — beside the control that was
+ * refused, which is the caller's business and not this function's.
+ */
+async function patchSavedSearch(agent, body, onError) {
   try {
     const res = await fetch(`/api/agents/${encodeURIComponent(agent.id)}/update`, {
       method: "POST",
@@ -8662,9 +8813,10 @@ async function patchSavedSearch(agent, body) {
     });
     const data = await res.json().catch(() => null);
     if (res.ok && data?.agent) return data.agent;
-    if (data?.error) window.alert(data.error);
+    if (data?.error) onError?.(data.error);
+    else onError?.(t("agentSaveFailed"));
   } catch {
-    // Caller leaves the row as it was.
+    onError?.(t("agentSaveFailed"));
   }
   return null;
 }
@@ -9097,7 +9249,11 @@ $("#editSave").addEventListener("click", async () => {
   if (!openSaved) return;
   const button = $("#editSave");
   button.disabled = true;
-  const updated = await patchSavedSearch(openSaved, { query: filterParams().toString() });
+  const updated = await patchSavedSearch(
+    openSaved,
+    { query: filterParams().toString() },
+    (message) => { $("#summary").textContent = message; },
+  );
   button.disabled = false;
   if (!updated) return;
   // The stored row is what the dirty check compares against, so it is the
