@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    p { margin: 0; }
+    .lede { font-size: 14px; line-height: 1.6; color: #666b64; max-width: 92ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .sec { display: flex; flex-direction: column; gap: 10px; }
+    .step { flex: 1 1 0; display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .step .t { font-size: 14px; font-weight: 600; }
+    .step .q { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #2e6b4f; }
+    .step .b { font-size: 12px; line-height: 1.5; color: #666b64; }
+    .arrow { flex: none; align-self: center; color: #878d85; font-size: 18px; }
+    .tick { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .tick .m { flex: none; font-weight: 700; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+  </style>
+</helmet>
+
+<div style="width: 1160px; height: 1460px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Abonnement &#183; modellen</h1>
+    <p class="lede">Mail om nye lejem&#229;l er det eneste p&#229; boligher, der koster penge. Pr&#248;veperioden er 14 dage, den starter ved den <span class="strong">f&#248;rste gemte s&#248;gning med mail sl&#229;et til</span> &#8212; ikke ved oprettelsen af kontoen &#8212; og der bliver aldrig tr&#230;kket penge af sig selv. Prisen st&#229;r f&#248;rste gang i udl&#248;bsmailen; derefter skal der trykkes.</p>
+  </div>
+
+  <div class="sec">
+    <h2>Fire tilstande, og de er alle sammen ét felt</h2>
+    <div style="display: flex; align-items: stretch; gap: 10px;">
+      <div class="step">
+        <span class="t">Ingen mail</span>
+        <span class="q">mail_paid_until IS NULL</span>
+        <span class="b">Kontoen har ingen gemt s&#248;gning med mail. Intet er lovet, intet er startet, og opgraderingsr&#230;kken p&#229; kontoen st&#229;r stille.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="step" style="border-color: #2e6b4f;">
+        <span class="t">Pr&#248;veperiode &#183; 14 dage</span>
+        <span class="q">= now() + 14 dage</span>
+        <span class="b">S&#230;ttes &#233;n gang, af den f&#248;rste gemte s&#248;gning med mail. Sitet siger intet om hverken pris eller udl&#248;b; de sidste tre dage b&#230;rer digesten selv en linje i foden.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="step" style="border-color: #7a5c12; background: #fbf3dd;">
+        <span class="t" style="color: #7a5c12;">Sat p&#229; pause</span>
+        <span class="q" style="color: #7a5c12;">&lt; now()</span>
+        <span class="b" style="color: #6b5a2e;">Udl&#248;bsmailen g&#229;r ud &#233;n gang. Digesten springer kontoen over. S&#248;gningerne bliver liggende, filtrene virker, klokken bliver st&#229;ende &#8212; kun mailen st&#229;r stille.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="step" style="border-color: #2e6b4f; background: #eaf0eb;">
+        <span class="t" style="color: #2e6b4f;">Betalt &#183; 50 kr./md.</span>
+        <span class="q">&gt; now()</span>
+        <span class="b" style="color: #33513f;">Webhooken skubber feltet en m&#229;ned frem, hver gang en betaling g&#229;r igennem. Det er samme sp&#248;rgsm&#229;l som pr&#248;veperioden stiller.</span>
+      </div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="strong">&#201;t felt, fordi det er &#233;t sp&#248;rgsm&#229;l:</span> <span class="mono">users.mail_paid_until</span> &#8212; har kontoen mail til og med i dag? Pr&#248;veperiode og abonnement er samme sp&#248;rgsm&#229;l stillet af to forskellige grunde, s&#229; de er samme kolonne. Digesten f&#229;r &#233;n ny betingelse og ikke mere: <span class="mono">u.mail_paid_until &gt; now()</span>.</p>
+      <p class="note">Ingen <span class="mono">is_trialing</span>, ingen <span class="mono">plan</span>, ingen status-enum der kan komme ud af trit med det, Stripe mener. To ekstra kolonner d&#230;kker resten: <span class="mono">stripe_customer_id</span> (kundeportalen skal kunne finde kunden igen) og <span class="mono">mail_lapse_mailed_at</span> (udl&#248;bsmailen sendes &#233;n gang, ikke seksten gange i d&#248;gnet).</p>
+      <p class="note"><span class="mono">agents.active</span> betyder u&#230;ndret <span class="strong">brugerens egen klokke</span> &#8212; ikke om kontoen kan maile. De to akser blandes aldrig: en pause m&#229; ikke slukke klokker, for s&#229; ville en betaling ikke t&#230;nde dem igen.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Hvor prisen må stå &#8212; og hvor den ikke må</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card" style="flex: 1 1 0; border-color: #2e6b4f; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 13px; font-weight: 700; color: #2e6b4f;">Her st&#229;r 50 kr./md. med rene ord</p>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Udl&#248;bsmailen &#8212; det er dens &#230;rinde</span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Opgraderingssiden <span class="mono">/konto?opgrader=1</span></span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Betalingssiden hos Stripe</span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Abonnementssiden <span class="mono">/konto?abonnement=1</span></span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Handelsbetingelser og privatliv</span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Kvitteringen &#8212; Stripes egen</span></div>
+      </div>
+      <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 13px; font-weight: 700; color: #7a5c12;">Her n&#230;vnes penge ikke &#8212; heller ikke antydningsvis</p>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Forsiden, filtrene, kortene, headeren</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Gem s&#248;gning-sheeten &#8212; heller ikke &#8222;14 dage gratis&#8220;</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Gemte s&#248;gninger, s&#229; l&#230;nge mailen virker</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Velkomsttrinnet og opret lejem&#229;l</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Selve digesten &#8212; p&#229; n&#230;r foden de sidste tre dage</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Opgraderingsr&#230;kken p&#229; kontoen: den siger &#8222;Opgrader konto&#8220;, ikke en pris og ikke et antal dage tilbage</span></div>
+      </div>
+    </div>
+    <div class="card" style="background: #eaf0eb; border-color: #2e6b4f; display: flex; flex-direction: column; gap: 8px;">
+      <p class="note" style="color: #33513f;"><span class="strong">To regler holder diskretionen p&#229; den rigtige side af sandheden.</span> Der st&#229;r aldrig <span class="strong">&#8222;gratis&#8220;</span> og aldrig <span class="strong">&#8222;altid&#8220;</span> om mailen &#8212; et l&#248;fte, vi ikke holder, er v&#230;rre end en pris, vi ikke n&#230;vner. Og der <span class="strong">tages aldrig et kort ved oprettelsen</span>: intet tr&#230;kkes automatisk, s&#229; ingen kan blive overrasket af en h&#230;vning. Det er hele grunden til, at tavsheden her er i orden.</p>
+      <p class="note" style="color: #33513f;">Den modsatte vej: en &#8222;pr&#248;veperiode&#8220;-plakat p&#229; forsiden ville v&#230;re en prisannonce med andre ord, og en nedt&#230;lling p&#229; kontoen ville v&#230;re den samme annonce hver dag i fjorten dage.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Betalingsveje &#8212; og den ene beslutning, der skal træffes</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Kort og Apple&#160;Pay &#8594; rigtigt abonnement</p>
+        <p class="note">Stripe Checkout i <span class="mono">mode: subscription</span>. Apple Pay og Google Pay er kort-wallets og dukker op af sig selv i Checkout p&#229; de enheder, der har dem &#8212; ingen ekstra integration, ingen ekstra knap at tegne. Fornyer sig selv, til den siges op.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600; color: #7a5c12;">MobilePay &#8594; k&#248;ber en periode</p>
+        <p class="note"><span class="strong">Stripes MobilePay kan ikke tr&#230;kke gentagne betalinger.</span> Metoden er engangs, og Stripes egen dokumentation svarer &#8222;Recurring payments: No&#8220;. Derfor k&#248;ber MobilePay <span class="strong">1, 3 eller 12 m&#229;neder p&#229; &#233;n gang</span> i <span class="mono">mode: payment</span>, og webhooken skubber det samme felt frem. Vi minder i god tid med den mail, der allerede findes.</p>
+      </div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="strong">Beslutningen:</span> &#233;n udbyder og en h&#229;ndfornyelse for MobilePay-folk (det, der er tegnet her), eller <span class="strong">to udbydere</span> &#8212; Stripe til kort og Vipps&#160;MobilePays egen <span class="mono">Recurring API</span>, direkte eller gennem Quickpay, til en rigtig MobilePay-aftale. Nummer to giver &#230;gte MobilePay-abonnement og koster en integration mere, et webhook-s&#230;t mere og en aftale mere at v&#230;re i.</p>
+      <p class="note">Forslaget er nummer &#233;t, indtil tallene siger andet: bygget p&#229; &#233;n gang, &#233;n kvittering, &#233;n kundeportal, og MobilePay virker fra dag &#233;t. Opgraderingsvejen st&#229;r &#229;ben, fordi begge veje ender i samme felt &#8212; <span class="mono">mail_paid_until</span> ved ikke, hvem der har taget imod pengene.</p>
+      <p class="note"><span class="strong">Hvad det koster os:</span> 50 kr. inkl. moms er 40 kr. til os. Stripes kortgebyr ligger p&#229; omkring 2,50 kr. af den betaling. MobilePay oveni: et transaktionsgebyr <span class="strong">plus 35 kr. om m&#229;neden fast</span> for danske virksomheder, uanset om nogen bruger det &#8212; s&#229; MobilePay tjener sig selv hjem ved omtrent &#233;n ekstra abonnent om m&#229;neden.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Én ny mail, ikke to</h2>
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="strong">Udl&#248;bsmailen er den eneste nye mail.</span> Varslet f&#248;r udl&#248;b rider p&#229; digestens egen fod de sidste tre dage &#8212; en mail, der allerede er p&#229; vej ud til pr&#230;cis den l&#230;ser, beskeden ang&#229;r. En selvst&#230;ndig varselsmail ville v&#230;re prismail nummer to til en, der ikke har spurgt.</p>
+      <p class="note">Udl&#248;bsmailen sendes &#233;n gang pr. konto, og <span class="mono">mail_lapse_mailed_at</span> er hele beskyttelsen: cronen k&#248;rer seksten gange i d&#248;gnet. Den g&#229;r <span class="strong">kun</span> til en konto, der faktisk brugte mailen &#8212; mindst &#233;n gemt s&#248;gning med klokken t&#230;ndt &#8212; og aldrig til en, der selv har slukket for det hele.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Hvad det rører ved, når det skal bygges</h2>
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="mono">src/db/pg.ts</span> tre kolonner &#183; <span class="mono">src/jobs/notify.ts</span> &#233;n betingelse i digesten, udl&#248;bsmailen, fodlinjen &#183; <span class="mono">src/i18n.ts</span> mailstrengene i begge halvdele &#183; <span class="mono">src/web/server.ts</span> checkout-ruten, webhooken, portalruten, og <span class="mono">/api/me</span> f&#229;r <span class="mono">mailPaidUntil</span> &#183; <span class="mono">public/konto.html</span> r&#230;kken, opgraderingssiden, abonnementssiden &#183; <span class="mono">public/index.html</span> den ene note i gem-sheeten &#183; <span class="mono">public/privatliv.html</span> Stripe som databehandler.</p>
+      <p class="note"><span class="strong">Og en side, der ikke findes i dag: handelsbetingelser.</span> Et abonnement til forbrugere skal have pris inkl. moms, betalingsinterval, at det l&#248;ber til det siges op, hvordan man siger op, og fortrydelsesretten &#8212; med den s&#230;dvanlige linje om, at ydelsen begynder straks. Det er &#233;n side i samme form som <span class="mono">privatliv.html</span>, og den skal ligge, f&#248;r den f&#248;rste krone tages imod.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
