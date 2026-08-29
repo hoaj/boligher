@@ -68,22 +68,18 @@
      a thing moved to. A page-local copy rather than a shared token — moving it
      into tokens.css would cost a ?v= bump on all nine pages for a rule that
      four of them share. */
-  .user-nav { display: flex; gap: 8px; }
-  /* The same segmented pair index.html carries, so the chrome does not change
-     shape when the visitor leaves the list. NOTHING is lit: both are links back
-     to the front page, and the white pill there says "this is the view on
-     screen", which is a thing no other page can be. The auto margin sits here
-     rather than on #userNav, so the two clusters land together at the right end
-     with the hairline between them, as on the front page. */
-  .view-nav {
-    flex: none;
-    display: flex;
-    gap: 2px;
-    margin-left: auto;
-    padding: 2px;
-    border-radius: 999px;
-    background: var(--bg);
-  }
+  /* ONE cluster: what the site shows (Lejemål, Prisudvikling), then .nav-sep,
+     then what the visitor owns. The auto margin gathers the row's slack ahead
+     of it, so it lands at the right end; below 861px the whole cluster is the
+     burger's popover and the same order becomes the same rows. It used to be
+     two devices, and the first was a segmented pair whose lit half only ever
+     meant anything on the front page — here both halves stood unlit, a control
+     drawn as a state it could not be. */
+  .user-nav { display: flex; align-items: center; gap: 8px; }
+  /* The hairline between what the site shows and what the visitor owns. Its own
+     node rather than a border on the first account item, because it has to lie
+     down when the cluster becomes the popover — one node, two shapes. */
+  .nav-sep { flex: none; width: 1px; height: 20px; background: var(--line); }
   /* The cluster carries the popover attribute at every width, because the
      attribute is markup and cannot be media-queried — but above 860px it is
      just a box in the header, so every one of the UA's [popover] declarations
@@ -99,29 +95,22 @@
     inset: auto;
     width: auto;
     height: auto;
-    margin: 0;
-    padding: 0 0 0 12px;
+    /* The auto margin gathers the row's slack ahead of the cluster, so it
+       lands at the right end. It has to be in THIS rule and not on
+       .user-nav: the `margin: 0` it replaces is what undoes the UA popover
+       sheet, and an id shorthand beats a class longhand wherever it stands. */
+    margin: 0 0 0 auto;
+    padding: 0;
     border: 0;
-    border-left: 1px solid var(--line);
     background: none;
     color: inherit;
     overflow: visible;
   }
-  .view-nav a,
   .user-nav a {
     display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    white-space: nowrap;
     font-size: 13px; color: var(--muted); text-decoration: none;
   }
-  .view-nav a {
-    justify-content: center;
-    gap: 7px;
-    min-width: 38px;
-    padding: 0 12px;
-    border-radius: 999px;
-  }
-  .view-nav a svg { width: 17px; height: 17px; }
-  .view-nav .view-word { white-space: nowrap; }
-  .view-nav a:hover,
   .user-nav a:hover { color: var(--ink); }
   /* The one glyph in a chrome made of words, because below 860px no word fits
      beside the mark and the view switch. 44 wide against the row's 32 tall: the
@@ -144,30 +133,12 @@
        popover, not a hand-rolled menu — the platform brings Escape,
        light-dismiss and focus-return, and the top layer keeps the open panel
        out of the header's own box. */
-    /* Three columns rather than one auto margin: the mark, the switch, the
-       burger. Only the middle column is content-sized, so the track sits on the
-       header's own centre line whatever the other two measure — an auto margin
-       centres it only when the mark and the burger are the same width, and they
-       are 28 against 44. justify-items keeps the wordmark's link at its own
-       width: stretched to its column it would make the left third of the row a
-       tap target for /. The burger's own auto margin is resolved before
-       alignment, so it beats justify-items and holds the far edge. At 320 the
-       fr columns are down to their content minimums and the track sits a few px
-       left of centre — the row that fits, rather than an overlap. */
-    .site-header { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: start; }
     .burger { display: inline-flex; margin-left: auto; }
-    /* Same as index.html: below 861px the letters go .sr-only rather than
-       display:none, so the link keeps its accessible name while the mark, the
-       switch with both its words and the burger fit on ONE row. */
-    .wordmark .wm-text {
-      position: absolute;
-      width: 1px; height: 1px;
-      margin: -1px; padding: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .view-nav a { padding: 0 10px; }
+    /* The letters used to go sr-only here and the middle of the row was the
+       view switch — the site's name was missing on the screen most people read
+       it on. With the switch inside the menu the row is the mark, the name and
+       the burger, so the name comes back and the three-column grid that centred
+       the switch goes with it. */
     /* .user-nav's own display:flex is an author rule and beats the UA's
        [popover] hide by origin, so the hide is restated here. */
     #userNav:not(:popover-open) { display: none; }
@@ -176,16 +147,13 @@
        nothing behind it. */
     @supports not selector(:popover-open) {
       .burger { display: none; }
-      /* #userNav:not(:popover-open) is invalid here, so the whole hide drops
-         and the cluster renders in the row. Its 176px min-width would land in
-         the first 1fr column and push the grid past the viewport; the wrapping
-         flex row it had before still only wraps. */
-      .site-header { display: flex; }
     }
     /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
        the header is sticky at top 0, so this is always 6px under its bottom
        edge. Every declaration also overrides the UA's own :popover-open block,
        which would otherwise centre it in the viewport behind a system border. */
+    /* The hairline lies down: same node, same token, one axis over. */
+    .nav-sep { width: auto; height: 1px; margin: 5px 8px; }
     #userNav:popover-open {
       display: grid;
       position: fixed;
@@ -211,16 +179,21 @@
       font-size: 14px; color: var(--ink);
     }
     .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
+    /* A check, not the underline the same attribute draws above 861px: a 2px
+       line under a 44px row reads as a divider between rows, and the soft
+       background is what hover already means in here. The glyph is text in the
+       page's own font, the same material as the burger. */
+    .site-header #userNav [aria-current="page"] {
+      box-shadow: none;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .site-header #userNav [aria-current="page"]::after {
+      content: "\2713";
+      margin-left: auto;
+      padding-left: 10px;
+    }
 
-  }
-
-  /* The same small-screen tier index.html carries, and it is what pays for the
-     words being back in the switch: 2px off each of the link's side paddings,
-     2px off the gap between glyph and word, and the header's own column gap
-     down to 6 is what holds mark, switch and burger on ONE row at 320. */
-  @media (max-width: 374px) {
-    .site-header { gap: 10px 6px; padding-inline: 12px; }
-    .view-nav a { padding: 0 8px; gap: 5px; }
   }
 
   /* ---------- layout ---------- */
@@ -1044,29 +1017,20 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
-  <nav class="view-nav" aria-label="Visning">
-    <a href="/">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>
-        </svg>
-      <span class="view-word">Lejemål</span>
-    </a>
-    <a href="/?view=priser">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M3 17.5 9 11l4 4 7.5-8.5"/>
-        </svg>
-      <span class="view-word">Prisudvikling</span>
-    </a>
-  </nav>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
-  <div class="user-nav" id="userNav" popover>
+  <!-- ONE cluster: the two views, then the hairline, then what the visitor
+       owns. Below 861px it is the burger's popover and the same order becomes
+       the same rows; the current destination carries aria-current, the one
+       spelling all seven pages use for "you are here". -->
+  <nav class="user-nav" id="userNav" popover aria-label="Menu">
+    <a href="/">Lejemål</a>
+    <a href="/?view=priser">Prisudvikling</a>
+    <span class="nav-sep" aria-hidden="true"></span>
     <a href="/opret" aria-current="page">Opret lejemål</a>
     <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
     <a href="/konto">Konto</a>
-  </div>
+  </nav>
 </header>
 
 <main>
@@ -2386,9 +2350,8 @@ function setUnread(n) {
 
 function paintChrome() {
   document.title = `${t(editId ? "editTitle" : "navCreate")} · boligher`;
-  $(".view-nav").setAttribute("aria-label", t("navView"));
-  $('.view-nav a[href="/"] .view-word').textContent = t("navListings");
-  $('.view-nav a[href="/?view=priser"] .view-word').textContent = t("navPrices");
+  $('#userNav a[href="/"]').textContent = t("navListings");
+  $('#userNav a[href="/?view=priser"]').textContent = t("navPrices");
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
   $('#navMessages [data-t]').textContent = t("navMessages");

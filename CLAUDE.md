@@ -1122,6 +1122,18 @@ The frontend is one self-contained `public/index.html` — inline CSS and an
 inline ES module, no build step and no external requests. Keep it that way.
 Post text goes in via `textContent`, never `innerHTML`.
 
+**The header is copied into all SEVEN pages, and a change to it is seven
+edits.** `index`, `opret`, `konto`, `beskeder`, `opslag`, `privatliv` and
+`grupper` each carry their own markup and their own CSS for the same chrome —
+same trade-off as the page-local `const T`, and the same cost. Grep the
+selector before you think you are done; the pages differ in small ways (only
+`index` has the two views as buttons, because there the switch is client-side;
+`opslag` keeps `#allListings` on the first of them; `grupper` translates its
+nav with `data-t` while the others assign `textContent` by hand). The one
+non-obvious rule inside it: the cluster's auto margin lives in the `#userNav`
+rule, not on `.user-nav`, because the `margin: 0` there is what undoes the UA's
+popover sheet — and an id shorthand beats a class longhand wherever it stands.
+
 **Changing `tokens.css` requires bumping the `?v=` string in both HTML files.**
 Cloudflare's proxy edge-caches CSS for hours regardless of origin cache
 headers, so a deploy that edits the stylesheet without renaming its URL serves
