@@ -35,6 +35,18 @@ test("English 'in the house' names no building", () => {
   expect(of("Room for sublet in Søborg", "The house is shared with 2 other people (3 people in total).")).toBe("hus");
 });
 
+/**
+ * A hyphen before hus is a compound, not a building — and Copenhagen names its
+ * apartment blocks that way. The first case is the real post
+ * (2141416680093842), a 79 m2 flat on the 4th floor of M-Huset in Orestad that
+ * the site sold as a Hus; the second is the compound the guard must not cost,
+ * spelled with the hyphen a Dane occasionally gives it.
+ */
+test("a hyphen before hus names a building, not a house", () => {
+  expect(of("Lejlighed udlejes i Ørestad", "Lejlighed beliggende i M-Huset udlejeres fra d. 01.10, 79 boligkvadratmeter på 4. sal.")).toBe("lejlighed");
+  expect(of("", "Værelse med egen indgang i et parcel-hus, eget bad og køkken.")).toBe("hus");
+});
+
 test("a house is a house", () => {
   expect(of("", "Vi udlejer vores hus i Brønshøj med have og carport.")).toBe("hus");
   expect(of("", "Rækkehus i Vestamager udlejes fra 1. september.")).toBe("hus");

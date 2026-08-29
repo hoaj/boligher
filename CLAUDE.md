@@ -1199,11 +1199,29 @@ bun run seed        # load data/posts-*.json into Postgres (no Apify call)
 bun run ingest      # the full cron job: fetch → dedupe → images → extract
 bun run extract     # extraction only, for pending rows
 bun run rederive    # recompute derived from stored extractions, no API calls
+bun run golden      # diff every stored listing's dwelling/in_scope against the baseline
 bun run checklinks  # one batch: ask Facebook which linked posts still exist
 bun run notify      # agent digests + stale warnings — sends real mail via Resend
 bun run beskeder-smoke  # 34 checks for src/messages.ts against a LOCAL Postgres
 bun run dev         # http://localhost:4173
 ```
+
+**Every change to a classifier in `derive.ts` is scored on the whole archive
+before it ships.** `bun run golden` re-derives all 1807 stored listings and
+diffs `dwelling` and `in_scope` against `data/classifier-golden.json`, exiting
+1 and naming every row that moved; `bun run golden --write` accepts the new
+answers, so that file's diff IS the review. The rules in there are calibrated
+by measurement — "86 of 87 by hand", "304 of 2525 match" — and a regex widened
+for the post a user complained about is one character away from moving fifty
+others in silence. `derive.test.ts` pins the edges a reader would not guess and
+runs with no database; this is the other half. It reads production (read-only)
+through the TCP proxy above.
+
+It is keyed on post id and NOT on post text, deliberately: the corpus is 1.7 MB
+of prose, which is the size of the whole repository, and Railway's build
+snapshot already times out near that. Ids the corpus has gained or that
+clustering re-keyed are reported and never fail — a repost winning the
+canonical vote is not a classifier change.
 
 `beskeder-smoke` is the one test in this repo that needs a real database, and it
 needs one because the risky half of beskeder is SQL: the gate, the unread

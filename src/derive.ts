@@ -82,7 +82,11 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // Rækkehus, villa and parcelhus fold into hus on purpose: the corpus holds
   // one of each, and a filter row per subtype would be permanently near-empty.
   // Split rækkehus out the day the counts justify their own row.
-  { key: "hus", re: /r(æ|ae)kkehus|parcelhus|dobbelthus|\bbyhus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
+  // The optional hyphens ship WITH the name guard on the subject rule below and
+  // are not decoration: "parcel-hus" is in the corpus, and once a hyphen stops
+  // a hus from counting, a compound that spells itself with one has to be
+  // named here or it falls through to lejlighed.
+  { key: "hus", re: /r(æ|ae)kke-?hus|parcel-?hus|dobbelt-?hus|\bby-?hus\b|\btownhouse\b|\bvillaen\b/, where: "full" },
   // An anneks is a freestanding building on a house's plot, let as a whole
   // dwelling. It used to fold into hus, which sold a 6 m² garden building as
   // "Hus" — its own key now, and the filter row hides while the corpus holds
@@ -102,7 +106,18 @@ const DWELLING_RULES: Array<{ key: Dwelling; re: RegExp; where: "subject" | "ful
   // houses. Safe only because scrub() has already spent the two incidental
   // constructions — "open house" and "in/inside the house"; without those this
   // rule is a regression, so they ship together.
-  { key: "hus", re: /\bhus(et|ets|e|ene)?\b|\bvilla\b|\bhouse\b/, where: "subject" },
+  // A hyphen before hus is a compound, not a building. Danish writes compounds
+  // solid — "rækkehus", "sommerhus" — and \b already declines those, since the
+  // preceding letter is a word character. It hyphenates only when the first
+  // element is a letter, an abbreviation or a number, which is exactly how
+  // Copenhagen names its apartment blocks: M-Huset in Ørestad, VM-Husene next
+  // door. Without the guard, "Lejlighed beliggende i M-Huset" sold a 79 m²
+  // flat on the 4th floor as a Hus — this rule reads the subject region, and
+  // the building's name got there before the lejlighed rules could run.
+  // Measured over 1807 stored listings, the guard moves that one row and no
+  // other; the hyphenated house compounds it would otherwise cost are bought
+  // back by the -? in the rule above.
+  { key: "hus", re: /(?<!-)\bhus(et|ets|e|ene)?\b|\bvilla\b|\bhouse\b/, where: "subject" },
   // A Danish post names a flat by its room count as often as by its type:
   // "Ledig 2 værelses", "To-værelses på Nansensgade". After the hus rules on
   // purpose, so a "3-værelses rækkehus" still lands on hus.
