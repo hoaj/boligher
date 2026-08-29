@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>og.png</title>
+<!-- The source of public/og.png, which is a committed binary with no build
+     step. It was reverse-engineered from the PNG once; this file exists so the
+     next wording change is a text edit and a screenshot rather than an hour
+     with a colour picker.
+
+     Regenerate (1200x630, the size the meta tags promise):
+
+       bun -e 'Bun.serve({port:4319,fetch:r=>new Response(Bun.file("."+new URL(r.url).pathname))})' &
+       playwright-cli open --browser=chrome
+       playwright-cli resize 1200 630
+       playwright-cli goto http://localhost:4319/scripts/og.html
+       playwright-cli screenshot --filename=public/og.png
+
+     Two things NOT to redo. The card is deliberately one file rather than
+     drawn per lejemål: the listing page is rendered by the browser, so a
+     crawler sees no lejemål in the HTML to draw from anyway. And the colours
+     are literal hex rather than tokens.css vars, sampled from the PNG this
+     replaces — the background is #faf9f7 and the body text #45474b, neither of
+     which is a token, so linking the stylesheet would silently restyle the
+     card on the next wording change. Only the green (#2e6b4f) and the pill
+     (#eaf0eb) are token values; move them with the accent if it ever moves.
+
+     The sentence below and the <meta name="description"> in index.html are the
+     same sentence. Change one, change the other. -->
+<style>
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1200px; height: 630px;
+    background: #faf9f7;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 96px; box-sizing: border-box;
+  }
+  /* The header's own wordmark, scaled up: same markup, same two green
+     syllables (bo … her, the name read as a sentence), same letter-spacing. */
+  .wordmark { display: flex; align-items: center; gap: 26px; margin: 0 0 44px; }
+  .wordmark svg { width: 92px; height: 92px; flex: none; }
+  .wm-text {
+    font-size: 92px; font-weight: 600; line-height: 1;
+    letter-spacing: -0.025em; color: #1b1c1f;
+  }
+  .wordmark i { color: #2e6b4f; font-style: normal; }
+
+  p {
+    margin: 0 0 48px;
+    font-size: 38px; line-height: 1.38; color: #45474b;
+    max-width: 890px; letter-spacing: -0.01em;
+  }
+  ul { display: flex; gap: 16px; list-style: none; margin: 0; padding: 0; }
+  li {
+    background: #eaf0eb; color: #2e6b4f;
+    font-size: 22px; font-weight: 600; letter-spacing: -0.005em;
+    padding: 14px 24px; border-radius: 999px;
+  }
+</style>
+</head>
+<body>
+  <h1 class="wordmark">
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+            stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/>
+    </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
+  </h1>
+  <p>Boligopslag fra Facebook-grupperne i København og omegn. Hvert lejemål står her én gang, og du kan filtrere på pris, størrelse, bydel og periode.</p>
+  <ul>
+    <li>Værelser</li>
+    <li>Hele boliger</li>
+    <li>Kollektiver</li>
+  </ul>
+</body>
+</html>
