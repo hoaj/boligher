@@ -64,6 +64,22 @@ export type Dwelling =
 const SUBJECT_CHARS = 300;
 
 /**
+ * The subject region: the first SUBJECT_CHARS characters, rounded UP to a whole
+ * word. A bare slice manufactures words, and end-of-string IS a word boundary —
+ * so cutting "Huslejen" at 300 left a region ending in "Hus", `\bhus\b`
+ * matched a rent line, and a 102 m2 flat in Vanlose was filed under Hus. The
+ * same trap chops villakvarter to villa and husstand to hus.
+ *
+ * It cuts both ways, which is why the fix is here and not a guard in one rule:
+ * a Husum listing lost its kollektiv reading because "bofællesskab" straddled
+ * the boundary and the region only ever saw "bofælles". A word that STARTS
+ * inside the region belongs to it. All four callers read the same region, so
+ * they get the same answer.
+ */
+const subjectOf = (s: string) =>
+  s.slice(0, SUBJECT_CHARS) + (s.slice(SUBJECT_CHARS).match(/^\S*/)?.[0] ?? "");
+
+/**
  * Ordered — the first hit wins, so a kolonihavehus never falls through to hus,
  * and a kollektiv described as "vi bor i et hus" stays a kollektiv. Measured
  * over the whole corpus by hand: 86 of 87 in-scope listings classified
@@ -164,7 +180,7 @@ export function dwellingFor(listing: ExtractedListing, postText: string): Dwelli
   const title = scrub(listing.title ?? "");
   const body = scrub(postText);
   const region = {
-    subject: `${title}\n${body.slice(0, SUBJECT_CHARS)}`,
+    subject: `${title}\n${subjectOf(body)}`,
     full: `${title}\n${body}`,
   };
   for (const rule of DWELLING_RULES) if (rule.re.test(region[rule.where])) return rule.key;
@@ -187,7 +203,7 @@ const SWAP_RE =
   /bytt[^.!?\n]{0,25}(bolig|lejlighed|lejemål)|(bolig|lejlighed|lejemål)[^.!?\n]{0,25}bytt/i;
 
 export const isHousingSwap = (title: string, postText: string) =>
-  SWAP_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
+  SWAP_RE.test(`${scrub(title)}\n${subjectOf(scrub(postText))}`);
 
 /**
  * A feriehus is not a lejemål. The same argument as the byttebolig above: the
@@ -226,7 +242,7 @@ const HOLIDAY_LET_RE =
   /feriehus|poolhus|ferielejlighed|feriebolig|ferieudlejning|holiday (home|house|apartment|rental|let)|vacation (home|rental)/;
 
 export const isHolidayLet = (title: string, postText: string) =>
-  HOLIDAY_LET_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
+  HOLIDAY_LET_RE.test(`${scrub(title)}\n${subjectOf(scrub(postText))}`);
 
 /**
  * A home that is being SOLD is not a home to rent, and the model classifies one
@@ -305,7 +321,7 @@ const WANTED_RE =
   /\b(vi|jeg|vores|min|mit|mine)\b[^.!?\n]{0,40}?\b(søger|leder efter|på udkig efter)\b(?![^.!?\n]{0,30}\b(du|dig|pige|piger|dreng|drenge|fyr|fyre|roomie\w*|roommate\w*|lejer\w*|beboer\w*|bofælle\w*|person\w*|studerende|ven|veninde|kvinde|mand|folk|nogen)\b)[^.!?\n]{0,30}(?<!\b(mit|min|mine|vores|vort)\s)\b(lejlighed|bolig|værelse|hus|hjem|sted at bo)\b/;
 
 export const isWantedAd = (title: string, postText: string) =>
-  WANTED_RE.test(`${scrub(title)}\n${scrub(postText).slice(0, SUBJECT_CHARS)}`);
+  WANTED_RE.test(`${scrub(title)}\n${subjectOf(scrub(postText))}`);
 
 /**
  * Suburbs the model reads correctly into neighborhood_raw but does not map to
