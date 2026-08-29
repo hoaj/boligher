@@ -133,6 +133,28 @@ function metaOf(l: DigestListing, lang: Lang): string {
   return parts.join(" · ");
 }
 
+/**
+ * The line the inbox shows after the subject. A client with no preheader takes
+ * the first text in the body instead — here the wordmark and then the heading,
+ * which repeat the subject word for word, so on a phone the whole snippet is
+ * spent before anything new is said. The top listing and its rent is what the
+ * subject cannot carry.
+ *
+ * No new dictionary key on purpose: every piece is already composed for the
+ * text part of the same mail, so there is nothing extra to translate and
+ * nothing that can fall out of step with the rows below.
+ */
+export function preheaderText(listings: DigestListing[], lang: Lang): string {
+  const [first] = listings;
+  if (!first) return "";
+  const head = `${titleOf(first, lang)} — ${rentOf(first, lang) ?? t(lang, "digestNoPrice")}`;
+  // Every other listing, not the ones past the row cap: the snippet is about
+  // the whole mail, while the "…og N mere" link over the button is about the
+  // rows that were left out of it.
+  const rest = listings.length - 1;
+  return rest > 0 ? `${head} · ${t(lang, "digestMore", { n: rest })}` : head;
+}
+
 // The chip spellings, keyed the way public/index.html keys them. An unmapped
 // value falls through to itself rather than to a blank: the wire tokens for
 // dwelling are Danish words already.
@@ -309,6 +331,16 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
   const link = (href: string, text: string) =>
     `<a href="${escapeHtml(href)}" style="color: ${HEX.accent};">${escapeHtml(text)}</a>`;
 
+  // Hidden ahead of everything else, then padded with invisible characters:
+  // without the padding the client keeps reading and pulls the wordmark and
+  // the heading in behind this line, which is the repetition it exists to
+  // replace. mso-hide is the half Outlook's Word engine obeys. The text part
+  // deliberately does NOT carry this — there it would be a duplicated first
+  // line with no snippet to fill.
+  const preheader =
+    `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">` +
+    `${escapeHtml(preheaderText(listings, lang))}${"&#8199;&#65279;".repeat(40)}</div>`;
+
   const html =
     `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
@@ -317,6 +349,7 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
     // an inverter then has nothing to make unreadable.
     `<meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>` +
     `<body style="margin: 0; padding: 0; background: ${HEX.bg}; color: ${HEX.ink}; ${FONT}">` +
+    preheader +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: ${HEX.bg};">` +
     `<tr><td align="center" style="padding: 24px 12px;">` +
     `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" ` +

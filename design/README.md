@@ -86,6 +86,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states, and the hub row's summed badge |
 | `Straks-ord.dc.html` | Three wordings for the on-state, each in situ with its case and its cost |
 | `Straks-tael.dc.html` | What "N nye" counts: one basis, three wrong answers, and the one predicate that fixes all three |
+| `Mail-forslag.dc.html` | The preheader, before and after: the inbox snippet carries the top listing instead of repeating the subject |
 | `Opslag-idag.dc.html` | The detail page as it ships, from the title down: the report line between the button and the post, the "Læst af AI · tjek altid mod opslaget" heading over the facts |
 | `Opslag-forslag.dc.html` | The proposal: the report line under the post text, the facts headed "Detaljer" |
 | `canvas.json` | Pages, board layout and the canvas notes |
@@ -300,19 +301,24 @@ extraction, and `agent_notified` is excluded inside the query, so a cycle with
 nothing new for a søgning sends that søgning nothing. Its cost is named on the
 board: a broad søgning can get several mails in a day, and there is no cap.
 
-**The one proposal is a preheader** (`Mail-forslag`, NOT built). A mail client
-builds its inbox snippet from the first text in the body, and the first text
-here is the wordmark and then the heading — which repeats the subject line word
-for word, so on a phone the whole snippet is spent before anything new is said.
-A hidden `<div>` ahead of everything else, carrying the top listing's title and
+**The preheader** (`Mail-forslag`, drawn and BUILT 2026-08-29). A mail client
+builds its inbox snippet from the first text in the body, and that was the
+wordmark and then the heading — which repeats the subject line word for word,
+so on a phone the whole snippet was spent before anything new was said. A
+hidden `<div>` ahead of everything else, carrying the top listing's title and
 rent plus the existing `digestMore` string, spends it on the one thing the
-subject cannot say. It needs **no new dictionary key** — title, rent and "…og N
-mere" are already composed for the text part of the same mail — and it changes
-nothing about what the mail shows once opened. The one failure mode is a client
-that ignores `display: none` and shows the line twice, which is why it wants a
-look in a real inbox before it goes out. Deliberately NOT proposed: the
-criteria line, which runs to four lines on a phone at five criteria and is a
-separate decision.
+subject cannot say. It needed **no new dictionary key** — title, rent and "…og
+N mere" are already composed for the text part of the same mail — and it
+changes nothing about what the mail shows once opened. Two riders that are
+easy to get wrong. The invisible padding after the line is load-bearing:
+without it the client keeps reading and pulls the wordmark and the heading in
+behind it, which is the repetition the line exists to replace. And the **text
+part deliberately does not carry it** — there it would be a duplicated first
+line with no snippet to fill. The one failure mode left is a client that
+ignores `display: none` and shows the line twice; Gmail, Apple Mail and
+Outlook's Word engine do not, and it is what to look at in the first real mail
+that lands. Deliberately still untouched: the criteria line, which runs to four
+lines on a phone at five criteria and is a separate decision.
 
 **Mail med det samme** (drawn 2026-08-29, after the digest moved out of the
 `dailyJobs` gate). The mail went from once a night to every ingest cycle, and
