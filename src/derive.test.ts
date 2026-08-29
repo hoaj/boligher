@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isForSale, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairRecordType, repairRestrictions } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -90,6 +90,29 @@ test("a housing swap is not a rental", () => {
   expect(isHousingSwap("", "Jeg tilbyder en 2 værelses lejlighed TIL BYTTE i KBH NV på 3.etage til 8000kr")).toBe(true);
   expect(isHousingSwap("", "🏡 BOLIGBYTTE – Kirke Såby 4060 → Roskilde")).toBe(true);
   expect(isHousingSwap("", "**ANDELSBOLIG I SKYDEBANEGADE (86 m²) – KUN BYTTE TIL 2 MINDRE**\nVi ønsker at bytte vores skønne andelslejlighed i Skydebanegade.")).toBe(true);
+});
+
+/**
+ * The for-sale gate, pinned on the five in-scope sales it was measured against
+ * plus the three rows it must let through. The Gentofte short-let is the whole
+ * reason the rule needs its rent clause: it says "Lejligheden er til salg" as
+ * literally as the Søerne studio does, and only the husleje a line earlier
+ * separates a flat that is on the market from a flat that is being sold.
+ */
+test("a home for sale is not a rental", () => {
+  expect(isForSale("Andelsbolig i København", "Haves: Andelsbolig i København\nØnskes: lejebolig i Odense\n\nJeg sælger derfor min andelslejlighed i KBH. Prisen er ca. 1,4 mil. + forbedringer.\nBoligydelse: 3300 kr pr måned.")).toBe(true);
+  expect(isForSale("Lejlighed på Nørrebro", "Jeg har min studio ved Søerne til salg. Dejlig stor vestvendt altan, lav ejerudgift")).toBe(true);
+  expect(isForSale("Skøn 2-værelses andelslejlighed på Vesterbro sælges", "Vi sælger vores skønne andelslejlighed på Krusågade.")).toBe(true);
+  expect(isForSale("", "Elsa og jeg sælger vores dejlige rækkehus på Paukevej 34.")).toBe(true);
+  expect(isForSale("", "Min familie og jeg ønsker at flytte til Jylland og er derfor gået i gang med salgstanker.")).toBe(true);
+  // An andel sale that never says sælg: the two price fields carry it.
+  expect(isForSale("", "Andelsværdi: 2.017.292,10 kr.\nSamlet maksimalpris: 2.243.570 kr.")).toBe(true);
+
+  // A tenancy that merely mentions a sale. Same claim, different post.
+  expect(isForSale("Lejlighed i Gentofte", "KORT TIDSLEJE! 2 værelses fuldmøbleret lejlighed udlejes 2 måneder af gangen.\nHusleje 12.500kr.\nLejligheden er til salg, så der må ikke males eller bores.")).toBe(false);
+  expect(isForSale("Værelse på Nørrebro", "Vi søger en ny roomie. Husleje 6.289 kr/md.")).toBe(false);
+  // Ownership words alone are not a sale: a rented flat sits in an ejerforening.
+  expect(isForSale("Værelse i kollektiv", "Vores ejerforening holder gårdfest hvert år. Værelset koster 4.000 kr om måneden.")).toBe(false);
 });
 
 /**

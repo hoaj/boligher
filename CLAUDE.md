@@ -939,6 +939,25 @@ the survivors are pinned as tests in `derive.test.ts`. Measured over 2525 posts
 the final rule matches 304, of which 301 the model had already called `wanted`
 itself, and the 3 in-scope flips are three copies of the one post.
 
+**A home for SALE is the fourth scope gate, and the rent clause is the whole
+rule.** `isForSale()` in `derive.ts`, beside the swap, holiday and wanted gates
+and dropped for the same reason: `prompt.ts` has said since its first draft that
+"Real andelsboliger cost six to seven figures and are not_housing", and a 1,4
+mio. kr. andel still came back `room_offer` with the asking price in `deposit`
+and the boligydelse in `rent`. Two things differ from its three siblings. It
+reads the **full text**, not the subject window — a swap or a wanted-ad
+announces itself in its first breath, but the post this was written for opens
+"Haves: Andelsbolig / Ønskes: lejebolig i Odense" and only says "Jeg sælger
+derfor min andelslejlighed" six paragraphs down. What makes that safe is the
+**rent clause**: a post carrying husleje/udlejes/til leje is kept however
+plainly it also says the flat is on the market, because "Lejligheden er til
+salg, så der må ikke males" is a real Gentofte short-let at 12.500 kr/md and is
+word-for-word the same claim as "Jeg har min studio til salg". Measured over 813
+in-scope rows it moves 5, every one a home for sale, and keeps 3 rentals that
+mention one. Words that merely imply ownership were tried and dropped —
+`ejerforening` alone took a Vanløse kollektiv with it. Manual rows are untouched:
+`manual-listings.ts` forces `in_scope = 1` past every gate.
+
 Rolling it out is `bun run rederive` — free, whole corpus, no model call — and
 it updated exactly the 3 rows the measurement predicted. Note what it does NOT
 do: `/api/listing/:id` is deliberately not scope-filtered, so the post still
