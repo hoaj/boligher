@@ -764,9 +764,22 @@ interface AgentRow {
   last_run_at: Date | string | null;
 }
 
+/**
+ * `custom` is "somebody named this", asked by comparing the stored name with
+ * the one this query would have been given. It is not a column: a flag written
+ * at create time would go stale the moment "Ret filtrene" changes the query
+ * under an auto name, and the comparison is a pure function over two fields the
+ * row already carries. The slice mirrors the one the INSERT applies, or every
+ * search whose criteria run past 120 characters would read as named.
+ *
+ * Why any surface wants it: defaultAgentName() joins the criteria with ", " —
+ * the same list criteriaChips() draws as chips — so a row that prints both is
+ * printing its criteria twice, with the ellipsised copy on top.
+ */
 const agentPayload = (a: AgentRow) => ({
   id: a.id,
   name: a.name,
+  custom: a.name !== defaultAgentName(parseFilters(new URL(`http://x/?${a.query}`))).slice(0, 120),
   query: a.query,
   active: a.active,
   createdAt: iso(a.created_at),

@@ -369,6 +369,27 @@ names for one row. The table, the API path and the `opretagent` resume flag keep
 the old spelling; only the Danish strings moved. Boligsiden's wording is the
 reference: "Gem søgning", "Gemte søgninger", "Filtre", "Nulstil søgning".
 
+**A saved row's NAME is its criteria, so it is printed once, not twice.**
+`defaultAgentName()` in `src/web/server.ts` joins the criteria with ", " — the
+same list `criteriaChips()` draws as chips — so the row in the modal used to
+carry both, with the ellipsised copy on top. It draws the name only for a
+søgning somebody renamed, and `/api/agents` answers `custom` for exactly that:
+`name !== defaultAgentName(parseFilters(query)).slice(0, 120)`, computed per
+request rather than stored, because a stored flag goes stale the moment "Ret
+filtrene" changes the query under an auto name — and the slice is the one the
+INSERT applies, or a søgning whose criteria run past 120 characters reads as
+named. `konto.html` keeps its title on purpose: there it is the link, and a row
+with nothing to click is not a row. One CSS rider: the applied row is tinted
+`--accent-soft`, which is `.saved-chip`'s own fill, so on that row alone the
+chips take `--panel` or the pills dissolve into the tint.
+
+**Nothing filtered is not a refusal.** The Gem button used to disable itself and
+say why — a dead end whose one remedy was a press away. It is that press now:
+"Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene" makes.
+One consequence to know: the `?opretagent=1` resume path clicks that button, so
+a reload of that URL with no filters opens the Filtre-menu rather than doing
+nothing. It still cannot store a duplicate — pressing is the check.
+
 **Every UPDATE on `user_listings` must set `updated_at = now()`.** It is the
 ETag basis: `dataVersion()` reads `max(updated_at)` and Postgres does not
 auto-touch the column, so a forgotten touch means an approve or deactivate
