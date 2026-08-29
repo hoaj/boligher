@@ -625,13 +625,21 @@ const $ = (s) => document.querySelector(s);
    navigation, so it dropped their filters and their place in the list. The
    dedicated "← Alle opslag" link this replaces said the same thing twice.
    history.length rules out a link opened in a fresh tab, where there is nothing
-   behind this page to go back to. */
+   behind this page to go back to.
+
+   The wordmark carries it too, and on a phone it is the only one that does:
+   #allListings sits inside the nav that the burger hides below 800px, so the
+   one visible way back to the list was the href — and a forward navigation to
+   "/" is a fresh list, top of the page, filters gone. Same link, same reader,
+   same intent; the desktop one merely had a second control to hide behind. */
 const from = document.referrer && new URL(document.referrer);
 if (from && from.origin === location.origin && from.pathname === "/" && history.length > 1) {
-  $("#allListings").addEventListener("click", (e) => {
-    e.preventDefault();
-    history.back();
-  });
+  for (const back of document.querySelectorAll("#allListings, .brand")) {
+    back.addEventListener("click", (e) => {
+      e.preventDefault();
+      history.back();
+    });
+  }
 }
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
