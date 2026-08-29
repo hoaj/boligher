@@ -3978,7 +3978,8 @@ const T = {
     basisMany: "{n} lejemål med pris",
     chartHead: "Gns. husleje",
     priceChangeOver: "{pct} på {n} dage",
-    noteBasisPeriod: "Baseret på dine aktuelle filtre: {basis} i perioden.",
+    basisPrefix: "Baseret på dine aktuelle filtre:",
+    noteBasisPeriod: "{basis} i perioden.",
     chartAria: "Husleje pr. {bucket} fra {first} til {last}. Gennemsnittet går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
     noPricesTitle: "Ingen priser i perioden",
     noPricesBody: "Ingen af lejemålene i din søgning oplyser en pris mellem de to datoer.",
@@ -4360,7 +4361,8 @@ const T = {
     basisMany: "{n} listings with a price",
     chartHead: "Avg. rent",
     priceChangeOver: "{pct} over {n} days",
-    noteBasisPeriod: "Based on your current filters: {basis} in the period.",
+    basisPrefix: "Based on your current filters:",
+    noteBasisPeriod: "{basis} in the period.",
     chartAria: "Rent per {bucket} from {first} to {last}. The average goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
     noPricesTitle: "No prices in the period",
     noPricesBody: "None of the listings in your search state a price between the two dates.",
@@ -6346,10 +6348,21 @@ function paintSummary() {
   // a period holding no price at all is left to the card's own notice rather
   // than answered with "0 lejemål med pris".
   if (chartView) {
-    summary.textContent = !series || !series.period?.n
-      ? t("summaryLoading")
-      : `${t("noteBasisPeriod", { basis: nBasis(series.period.n) })} `
-        + t(beyondList() ? "noteBeyondList" : "noteExpired");
+    if (!series || !series.period?.n) {
+      summary.textContent = t("summaryLoading");
+      return;
+    }
+    // The qualifier is what the line is FOR — these figures are the reader's
+    // own filters and not the market — so it is the half set in ink. The rule
+    // it takes, .summary strong, was already in the stylesheet for the list's
+    // count. Two nodes rather than innerHTML: same rule as the post text.
+    summary.replaceChildren(
+      el("strong", null, t("basisPrefix")),
+      document.createTextNode(
+        ` ${t("noteBasisPeriod", { basis: nBasis(series.period.n) })} `
+        + t(beyondList() ? "noteBeyondList" : "noteExpired"),
+      ),
+    );
     return;
   }
   const [shown, truncated] = listSummary;

@@ -1,0 +1,126 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+    .sum { margin: 0 0 18px; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .sum strong { color: #1c1e1c; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .panel { padding: 20px 20px 22px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .phead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
+    .phead h2 { flex: 1 1 12ch; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .seg { flex: none; display: flex; gap: 6px; }
+    .seg span { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #666b64; font-size: 13px; font-weight: 600; }
+    .seg span.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .figure { flex: 1 0 100%; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+    .avg { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    /* NOT folded into the change badge: that one is an inline-flex box carrying
+       an arrow, and a class named after a change must not carry a range. */
+    .band { font-size: 13px; font-weight: 600; color: #666b64; font-variant-numeric: tabular-nums; }
+    .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #666b64; }
+
+    .picks { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+    .picks .p { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #666b64; font-size: 13px; font-weight: 600; }
+    .picks .p.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .picks .d { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 13px; }
+    .picks .d svg { width: 15px; height: 15px; color: #666b64; }
+    .picks .dash { color: #70746e; }
+
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .note b { color: #1c1e1c; }
+    .key { display: inline-flex; align-items: center; gap: 7px; margin: 0 14px 8px 0; font-size: 12.5px; color: #666b64; }
+    .sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  </style>
+</helmet>
+
+<div style="width: 1600px; height: 760px; overflow: hidden; background: #f5f5f2; display: flex;">
+
+  <div style="width: 1240px; flex: none; padding: 28px 28px 0;">
+
+    <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 96 lejem&#229;l med pris i perioden. Perioden r&#230;kker l&#230;ngere tilbage end listen, og udl&#248;bne lejem&#229;l t&#230;ller med.</p>
+
+    <div class="panel">
+      <div class="phead">
+        <h2>Prisniveau</h2>
+        <span class="seg"><span>Udvikling</span><span class="on">Fordeling</span></span>
+        <span class="figure">
+          <span class="avg">8.200 kr.</span>
+          <span class="band">midterste halvdel 6.900&#8211;9.800 kr.</span>
+        </span>
+      </div>
+
+      <div>
+        <svg viewBox="0 0 1144 440" style="display: block; width: 1144px; height: 440px;">
+          <line x1="34" x2="1130" y1="281.6" y2="281.6" stroke="#e4e6e2"/>
+          <text x="26" y="285.6" text-anchor="end" font-size="11.5" fill="#666b64">10</text>
+          <line x1="34" x2="1130" y1="167.3" y2="167.3" stroke="#e4e6e2"/>
+          <text x="26" y="171.3" text-anchor="end" font-size="11.5" fill="#666b64">20</text>
+          <line x1="34" x2="1130" y1="52.9" y2="52.9" stroke="#e4e6e2"/>
+          <text x="26" y="56.9" text-anchor="end" font-size="11.5" fill="#666b64">30</text>
+
+          <rect x="35" y="304.5" width="154.6" height="91.5" rx="3" fill="#dde7df"/>
+          <rect x="191.6" y="64.3" width="154.6" height="331.7" rx="3" fill="#4a9c73"/>
+          <rect x="348.1" y="30" width="154.6" height="366" rx="3" fill="#4a9c73"/>
+          <rect x="504.7" y="224.4" width="154.6" height="171.6" rx="3" fill="#dde7df"/>
+          <rect x="661.3" y="315.9" width="154.6" height="80.1" rx="3" fill="#dde7df"/>
+          <rect x="817.9" y="361.7" width="154.6" height="34.3" rx="3" fill="#dde7df"/>
+          <rect x="974.4" y="373.1" width="154.6" height="22.9" rx="3" fill="#dde7df"/>
+
+          <line x1="362.8" x2="362.8" y1="24" y2="396" stroke="#1c1e1c" stroke-width="2"/>
+          <text x="362.8" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1e1c">50 %</text>
+          <line x1="261" x2="261" y1="24" y2="396" stroke="#1c1e1c" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <text x="261" y="18" text-anchor="middle" font-size="11" font-weight="500" fill="#666b64">25 %</text>
+          <line x1="488.1" x2="488.1" y1="24" y2="396" stroke="#1c1e1c" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <text x="488.1" y="18" text-anchor="middle" font-size="11" font-weight="500" fill="#666b64">75 %</text>
+          <line x1="691.6" x2="691.6" y1="24" y2="396" stroke="#1c1e1c" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <text x="691.6" y="18" text-anchor="middle" font-size="11" font-weight="500" fill="#666b64">90 %</text>
+
+          <text x="34" y="428" text-anchor="start" font-size="11.5" fill="#666b64">4.000 kr.</text>
+          <text x="362.8" y="428" text-anchor="middle" font-size="11.5" fill="#666b64">8.200 kr.</text>
+          <text x="1130" y="428" text-anchor="end" font-size="11.5" fill="#666b64">18.000 kr.</text>
+        </svg>
+      </div>
+
+      <!-- The ONE sentence left. Medianen and the middle half are already the
+           two figures in the head and the rules over the bars. -->
+      <p class="hint">Hver tiende koster over 12.400 kr. om m&#229;neden.</p>
+
+      <div class="picks">
+        <span class="p">7 dage</span><span class="p">14 dage</span><span class="p on">30 dage</span><span class="p">90 dage</span>
+        <span class="d"><span>3. aug.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span class="dash">&#8211;</span>
+        <span class="d"><span>1. sep.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+      </div>
+    </div>
+  </div>
+
+  <div style="width: 360px; flex: none; padding: 28px 24px; border-left: 1px solid #e4e6e2; background: #f5f5f2;">
+    <p class="cap">To faner, samme r&#230;kker</p>
+    <p class="note">Samme kort, samme periode, samme filtre &#8212; kun sp&#248;rgsm&#229;let skifter. Udvikling tegner &#233;n linje og &#233;n m&#229;ling; Fordeling tegner spredningen.</p>
+
+    <p class="cap">S&#248;jlernes to farver</p>
+    <p class="key"><span class="sw" style="background: #4a9c73;"></span>inden for midterste halvdel</p>
+    <p class="key"><span class="sw" style="background: #dde7df;"></span>halerne</p>
+    <p class="note" style="margin-top: 8px;">Samme skel som de to skydere tegner, og grunden til at tallet ovenover hedder <b>midterste halvdel</b>.</p>
+
+    <p class="cap">&#201;n s&#230;tning, ikke to</p>
+    <p class="note">Afsnittet skrev f&#248;r medianen og den midterste halvdel ud i ord &#8212; begge dele st&#229;r allerede som tal i hovedet og som streger over s&#248;jlerne. Kun halen overlever: <b>p90 er den eneste percentil, ingen etiket s&#230;tter et kronetal p&#229;</b>.</p>
+    <p class="note">Hele s&#230;tningen bliver st&#229;ende i <b>distAria</b>, s&#229; en sk&#230;rml&#230;ser ikke mister den.</p>
+
+    <p class="cap">Hvorfor medianen</p>
+    <p class="note" style="margin-bottom: 0;">Huslejer er sk&#230;ve til h&#248;jre, s&#229; gennemsnittet ligger over det meste af det, s&#248;jlerne viser. <b>p90 tegnes f&#248;rst fra 20 opslag</b>, og p95 aldrig: p90 af tolv r&#230;kker ER den ellevte r&#230;kke, og et m&#230;rke tegnet p&#229; &#233;t opslag l&#230;ses som en m&#229;ling.</p>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

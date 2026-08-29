@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+    .cap { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 12.5px; line-height: 1.55; color: #666b64; }
+    .note b { color: #1c1e1c; }
+
+    .sum { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .sum strong { color: #1c1e1c; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* .notice — dashed, because it IS an empty set. */
+    .notice { padding: 40px 24px; border: 1px dashed #878d85; border-radius: 12px; text-align: center; color: #666b64; }
+    .notice strong { display: block; margin-bottom: 6px; font-size: 16px; color: #1c1e1c; }
+    .notice p { margin: 0 auto; max-width: 46ch; font-size: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; margin-top: 14px; min-height: 44px; padding: 10px 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font-size: 14px; }
+
+    .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .picks .p { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #666b64; font-size: 13px; font-weight: 600; }
+    .picks .p.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .picks .d { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 13px; }
+    .picks .d svg { width: 15px; height: 15px; color: #666b64; }
+    .picks .dash { color: #70746e; }
+
+    .panel { padding: 20px 20px 22px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .phead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
+    .phead h2 { flex: 1 1 12ch; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .seg { flex: none; display: flex; gap: 6px; }
+    .seg span { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; color: #666b64; font-size: 13px; font-weight: 600; }
+    .seg span.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .figure { flex: 1 0 100%; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+    .avg { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #666b64; }
+
+    .cell { display: flex; flex-direction: column; gap: 10px; }
+    .num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 7px; border-radius: 999px; background: #1c1e1c; color: #ffffff; font-size: 11px; font-weight: 700; }
+    .h { display: flex; align-items: center; margin: 0 0 2px; font-size: 13px; font-weight: 600; color: #1c1e1c; }
+  </style>
+</helmet>
+
+<div style="width: 1560px; height: 1000px; overflow: hidden; background: #f5f5f2; padding: 32px;">
+
+  <p class="cap" style="margin-bottom: 4px;">Prisudvikling &#183; tilstande</p>
+  <p class="note" style="max-width: 96ch; margin-bottom: 24px;">Fire tilf&#230;lde hvor kortet ikke kan tegne en kurve. Alle fire beholder t&#230;llelinjen ovenover, og alle fire lader periodev&#230;lgeren st&#229; &#8212; den bliver parkeret tilbage over boksen, fordi en l&#230;ngere periode er netop det, man skal r&#230;kke efter her.</p>
+
+  <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 32px;">
+
+    <!-- 1 -->
+    <div class="cell">
+      <p class="h"><span class="num">1</span>Ingen priser &#8212; men korpusset r&#230;kker l&#230;ngere tilbage</p>
+      <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 0 lejem&#229;l med pris i perioden.</p>
+      <div class="picks" style="margin-bottom: 12px;">
+        <span class="p on">7 dage</span><span class="p">14 dage</span><span class="p">30 dage</span><span class="p">90 dage</span>
+        <span class="d"><span>26. aug.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span class="dash">&#8211;</span>
+        <span class="d"><span>1. sep.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+      </div>
+      <div class="notice">
+        <strong>Ingen priser i perioden</strong>
+        <p>Ingen af lejem&#229;lene i din s&#248;gning oplyser en pris mellem de to datoer.</p>
+        <span class="btn">Vis hele perioden</span>
+      </div>
+      <p class="note">En periode der VILLE svare, tilbydes frem for kun at blive n&#230;vnt. Knappen s&#230;tter perioden til hele korpusset.</p>
+    </div>
+
+    <!-- 2 -->
+    <div class="cell">
+      <p class="h"><span class="num">2</span>Ingen priser &#8212; og der er ikke mere at hente</p>
+      <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 0 lejem&#229;l med pris i perioden.</p>
+      <div class="picks" style="margin-bottom: 12px;">
+        <span class="p">7 dage</span><span class="p">14 dage</span><span class="p">30 dage</span><span class="p on">90 dage</span>
+        <span class="d"><span>4. jun.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span class="dash">&#8211;</span>
+        <span class="d"><span>1. sep.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+      </div>
+      <div class="notice">
+        <strong>Ingen priser i perioden</strong>
+        <p>Ingen af lejem&#229;lene i din s&#248;gning oplyser en pris mellem de to datoer. Pr&#248;v en l&#230;ngere periode.</p>
+      </div>
+      <p class="note">Ingen knap: der er ingen l&#230;ngere periode at tilbyde. R&#229;det st&#229;r som s&#230;tning i stedet, s&#229; en d&#248;d knap ikke lover noget.</p>
+    </div>
+
+    <!-- 3 -->
+    <div class="cell">
+      <p class="h"><span class="num">3</span>&#201;n m&#229;ling er ikke en udvikling</p>
+      <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 4 lejem&#229;l med pris i perioden. Udl&#248;bne lejem&#229;l t&#230;ller med.</p>
+      <div class="picks" style="margin-bottom: 12px;">
+        <span class="p on">7 dage</span><span class="p">14 dage</span><span class="p">30 dage</span><span class="p">90 dage</span>
+      </div>
+      <div class="notice">
+        <strong>Kun &#233;t punkt p&#229; kurven</strong>
+        <p>ugen fra 26. aug.: 7.900 kr. i gennemsnit, ud af 4 lejem&#229;l med pris. V&#230;lg en l&#230;ngere periode for at se en udvikling.</p>
+      </div>
+      <p class="note">To punkter er det mindste, en linje kan tegnes af. Tallet siges i stedet for at tegne en enlig prik &#8212; og fordelingsfanen er ikke bundet af det: fire priser har stadig en form, s&#229; den tegner sine s&#248;jler.</p>
+    </div>
+
+    <!-- 4 -->
+    <div class="cell">
+      <p class="h"><span class="num">4</span>Tynde punkter &#8212; kurven tegnes, med forbehold</p>
+      <p class="sum"><strong>Baseret p&#229; dine aktuelle filtre:</strong> 14 lejem&#229;l med pris i perioden. Perioden r&#230;kker l&#230;ngere tilbage end listen, og udl&#248;bne lejem&#229;l t&#230;ller med.</p>
+      <div class="panel">
+        <div class="phead">
+          <h2>Gns. husleje</h2>
+          <span class="seg"><span class="on">Udvikling</span><span>Fordeling</span></span>
+          <span class="figure"><span class="avg">7.640 kr.</span></span>
+        </div>
+        <svg viewBox="0 0 500 190" style="display: block; width: 500px; height: 190px;">
+          <line x1="68" x2="486" y1="140" y2="140" stroke="#e4e6e2"/>
+          <text x="60" y="144" text-anchor="end" font-size="11.5" fill="#666b64">7.400 kr.</text>
+          <line x1="68" x2="486" y1="88" y2="88" stroke="#e4e6e2"/>
+          <text x="60" y="92" text-anchor="end" font-size="11.5" fill="#666b64">7.700 kr.</text>
+          <line x1="68" x2="486" y1="36" y2="36" stroke="#e4e6e2"/>
+          <text x="60" y="40" text-anchor="end" font-size="11.5" fill="#666b64">8.000 kr.</text>
+          <text x="68" y="180" text-anchor="start" font-size="11.5" fill="#666b64">18. aug.</text>
+          <text x="486" y="180" text-anchor="end" font-size="11.5" fill="#666b64">31. aug.</text>
+          <path d="M68 126L173 62L278 148L382 74L486 96" fill="none" stroke="#0f6d45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="68" cy="126" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="173" cy="62" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="278" cy="148" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="382" cy="74" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="486" cy="96" r="3.5" fill="#0f6d45" stroke="#ffffff" stroke-width="2"/>
+        </svg>
+        <p class="hint">Typisk kun 3 lejem&#229;l pr. punkt, s&#229; enkelte priser flytter kurven meget.</p>
+      </div>
+      <p class="note">Den ene s&#230;tning under grafen der ikke handler om perioden, men om <b>punkterne</b>. Den vises f&#248;rst under fem pr. punkt, s&#229; den er en advarsel og ikke en fast fodnote.</p>
+    </div>
+
+  </div>
+
+  <p class="note" style="max-width: 110ch; margin-top: 26px;"><b>En femte tilstand h&#248;rer ikke til her.</b> N&#229;r filtrene slet ikke rammer noget, tegner kortet gitterets EGEN tomme tilstand &#8212; ord for ord, inklusive hvad man f&#248;rst skal l&#248;sne. Den er tegnet p&#229; <b>Sheets</b>-boardet og gentages ikke. Forskellen er, at kurven f&#229;r <b>activeFilters()</b> og ikke standardforslagene: sidste forslag der plejer at st&#229; er &#8220;sl&#229; Vis udl&#248;bne lejem&#229;l til&#8221;, og prisserien har ingen udl&#248;bssp&#230;rre at l&#248;sne &#8212; hakket ville sende ingen foresp&#248;rgsel og &#230;ndre intet p&#229; sk&#230;rmen.</p>
+
+</div>
+</x-dc>
+</body>
+</html>
