@@ -2815,7 +2815,14 @@
     /* The sorting sits in the row above the grid here, not in the bar — but it
        is a thumb's control wherever it stands, so it keeps the thumb floor. */
     #sort { min-height: 44px; }
-    #sortDir { min-width: 40px; height: 44px; }
+    /* The row's right end, closed the same way its middle already is. The
+       glyph is centred in a 40px target, which parks it 12px inside the box,
+       so the sort row stopped visibly short of the cards and of the bar's last
+       control — both of which sit exactly on the gutter. The trim mirrors the
+       -8px this button already carries on its left and leaves 4px of optical
+       air, because a glyph flush against the edge reads as falling off it. The
+       target keeps its full width either way. */
+    #sortDir { min-width: 40px; height: 44px; margin-right: -8px; }
     /* The bar goes under the open sheet rather than beside it: the sheet is
        modal, and a rail of pills peeping out below it would be a second way in
        to a filter the reader is already inside. */
