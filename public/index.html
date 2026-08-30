@@ -9986,11 +9986,21 @@ measure(listHeadEl, "--listhead-h");
    cancelled consent screen lands, and counting it as one would not merely boot
    unfiltered — load()'s writeUrl would then store that empty query and wipe the
    memory for good. The flags are read out of `boot` further down, so they come
-   along either way. restore() also reads sort and view/from/to out of the same
-   string, so the sort and "I was last on Prisudvikling" are remembered too. */
+   along either way. restore() also reads sort out of the same string, so the
+   order is remembered too.
+
+   The VIEW is not, any more. It used to be, on the argument that someone who
+   left on Prisudvikling should come back to it — but the wordmark is a link to
+   "/", and "/" is where every page's logo goes. A reader on the curve pressing
+   it went straight back to the curve, and so did anyone pressing it from
+   /konto or /beskeder. The logo means the list, so a bare "/" is the list, and
+   the chart's own period goes with the view it belonged to. A LINK to the curve
+   still opens it: /?view=priser carries a query, which makes it shared, and the
+   memory never answers. */
 const search = new URLSearchParams(location.search);
 const shared = [...search.keys()].some((key) => key !== "login" && key !== "opretagent");
 const boot = shared ? search : new URLSearchParams(remembered(FILTERS_KEY));
+if (!shared) for (const key of ["view", "days", "from", "to"]) boot.delete(key);
 if (!shared) for (const [key, value] of search) boot.append(key, value);
 
 // The panel's own visible/hidden state, which is not a filter and stays out of
