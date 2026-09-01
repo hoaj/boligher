@@ -1037,8 +1037,10 @@ total, and the facts table's "Husleje i alt" row is dropped for the same
 reason. See `rentFigure()`.
 
 **`titleFor()` overrides the model's title on purpose.** gemma returns "Hej",
-"Unknown" and shouted fragments where the prompt asks for a Danish headline.
-It is repaired once server-side in `src/derive.ts`, not in the browser.
+"Unknown", shouted fragments and a bare "room for rent" (43 of 2048 stored
+titles, five of them over whole homes) where the prompt asks for a Danish
+headline. It is repaired once server-side in `src/derive.ts`, not in the
+browser.
 
 **The two price ratios on `/admin/grupper` divide by fewer usable opslag than
 the column three places to their left shows.** The bill comes from

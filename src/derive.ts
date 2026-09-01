@@ -732,10 +732,17 @@ export function isShouted(title: string): boolean {
   return letters.length > 6 && letters === letters.toUpperCase();
 }
 
+/**
+ * A title that is nothing but the category: 43 of 2048 stored titles read
+ * "room for rent" where the prompt asked for a Danish headline, five of them
+ * over whole homes. The composed title below says strictly more.
+ */
+const STUB_TITLE = /^(sublet\s+)?(rooms?|v(æ|ae)relse|lejlighed|apartment)(\s+(for\s+(rent|sublet)|to\s+let|available|til\s+leje))?$/i;
+
 export function titleFor(listing: ExtractedListing, dwelling: Dwelling = "unknown"): string {
   const raw = normalizeTitle(listing.title ?? "");
   const usable =
-    raw.length >= 12 && raw.length <= 90 && !isShouted(raw) && !/^unknown$/i.test(raw);
+    raw.length >= 12 && raw.length <= 90 && !isShouted(raw) && !/^unknown$/i.test(raw) && !STUB_TITLE.test(raw);
   if (usable) return raw;
 
   const kind = listing.record_type === "home_offer" ? TITLE_KIND[dwelling] : "Værelse";
