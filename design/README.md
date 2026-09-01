@@ -75,7 +75,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-visning.dc.html` | Visning |
 | `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full 3.500px: Boligform first, fritekst last, the menu's three captions in the rail |
 | `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, the three-stop rail, Boligform straight under it |
-| `Filterside-pris.dc.html` | Opened from the Pris pill: scrolled so the group's head sits under the rail, focus on its first control |
+| `Filterside-pris.dc.html` | The rail's Lejeaftalen stop: scrolled so Pris' head sits under the rail, focus on its first control |
 | `Filterside-afsnit.dc.html` | Specimen: the section head with and without a value, the rail's four states, and the height ledger per group |
 | `Filterside-mobil.dc.html` | 390px — the bottom sheet as it opens, and scrolled to Lejeperiode with the ticks in one column |
 | `Beskeder-indbakke.dc.html` | The inbox, desktop: thread list beside the open thread |
@@ -355,7 +355,7 @@ hold on every one of the sixteen boards:
 7. **A group must be recognisable with its title covered.** Pris and Størrelse are pixel
    twins today.
 
-**Filtre · én side** (drawn 2026-09-01, NOT built) is the same modal with the
+**Filtre · én side** (drawn and BUILT 2026-09-01) is the same modal with the
 trips taken out: every group on one scrolling page, Boligform first and
 fritekst last, instead of a menu whose eleven rows each open a page of their
 own. The five `Filterside-*` boards are generated from one section source, so
@@ -375,10 +375,12 @@ decisions, each with the alternative it beat:
    it: Boligen is the top, Lejeaftalen scrolls to Pris, Listen to Visning, and
    Søg stands under Listen because a word the list is filtered on belongs
    there. In `ALL_SECTIONS` that is `q` moving from first to last.
-3. **The pills in the bar ARE the per-group index.** `openSheet(key)` comes to
-   mean "open the page scrolled to that group, focus on its first control", so
-   a press on the Pris pill costs what it costs today and everything else
-   stands right under it. The Filtre button and "Ret filtrene" open the top.
+3. **There is no per-group entry any more, and none was needed.** The pill
+   rail was already gone when this was drawn — the toolbar's button, the bell
+   on an empty search and "Ret filtrene" were the only ways in, and all three
+   opened the menu. They open the top of the page now (`openSheet()` takes no
+   key), and the rail is the index. The first draft of these notes assumed a
+   pill per group; it was wrong about the code, not about the design.
 4. **Ryd sits in the group's head, and only when the group holds a value** —
    the foot's rule (decision 6 above) applied per group, so Område can be
    cleared without a trip to the foot that would take the rest with it. The
@@ -397,16 +399,23 @@ decisions, each with the alternative it beat:
    it is the menu again, vertical. The box keeps its size (560x640, 780px on
    the phone); only the body scrolls.
 
-What it deletes in `index.html`: `sheetBack`, `sheetBackTo` and "Tilbage til
-alle filtre" (there is one level), `menuRow()` and its chips, and the per-group
-move — `openSheet(key)` moves ONE fieldset into `#sheetBody` today and home
-again; all eleven move in on open and home on close instead — and `.sheet-cap`,
-whose three words are drawn in the rail. What it adds: the rail, the section
-head, and `scroll-margin-top` on each fieldset so a stop does not land under
-the rail. The rail's strings already exist (`capHome`,
-`capLease`, `capList`); the one new string is Område's "Vis 6 områder mere i
-København". Gemte søgninger and the bell's form share `#sheetBody` today and
-still do: they are whole pages, not sections.
+What it deleted in `index.html`: `openAll()`, `menuRow()` and its chips,
+`ALL_SECTIONS` and `.sheet-cap` (the three words are the rail now), and the
+group-level back arrow — `#sheetBack` and `sheetBackTo` survive for one gemt
+søgning's way back to the picker, which is a real level. The per-group move
+became the whole move: `openSheet()` moves all twelve `[data-group]` nodes into
+`#sheetBody` as `.sheet-sec` wrappers, one comment marker each, and
+`stashSheet()` sends them home. What it added: `#sheetRail` (static markup,
+`syncRail()` on the body's scroll), `pageSection()` with its head and Ryd,
+`syncPage()` on the renderChips() beat, and `firstControl()` — the one bug the
+build found was focus: the first control on the page is a head's hidden Ryd,
+and focus() on a display:none node is a no-op, so focus fell to `<body>` and
+Escape reached nothing. The rail sits OUTSIDE the scrolling body, so no
+`scroll-margin-top` was needed. Strings: `sectionClear` and `sectionClearAria`
+were added; the rail reads `capHome`, `capLease`, `capList`; Område's own
+redesign (the "Vis 6 områder mere" fold) was not part of this and is still
+drawn only. Gemte søgninger and the bell's form share `#sheetBody` and still
+do: they are whole pages, not sections.
 
 **Søg is new in the modal.** Fritekst is deliberately absent from `ALL_ORDER` because `#q`
 is a field in the filter bar — but on a phone the modal is the only way into the groups, so
