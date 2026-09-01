@@ -7139,9 +7139,12 @@ function filterHoods(term) {
  * rather than a query that ran while the word was half typed.
  *
  * Three kinds of row, each with its own glyph so the kind is readable before
- * the text is: Boligform carries the tick's OWN tile icon, Område the map pin,
+ * the text is: Område carries the map pin, Boligform the tick's OWN tile icon,
  * and the last row is the fritekst — the only one that puts the typed word
- * itself into the query, and the only one Enter picks unprompted.
+ * itself into the query. The list opens with its first row highlighted, so
+ * Enter takes the nearest match — 2450 is Sydhavn, "værelse" is the tick — and
+ * the groups stand in the order the reader most likely meant: a place, then a
+ * boligform, then the word itself in the text.
  */
 const suggestEl = $("#qSuggest");
 /** Flat over every row on screen, in reading order — what the arrows walk. */
@@ -7252,12 +7255,8 @@ function paintSuggestActive() {
     node.setAttribute("aria-selected", String(i === suggestAt));
   });
   const on = suggestRows[suggestAt]?.node;
-  if (on) {
-    $("#q").setAttribute("aria-activedescendant", on.id);
-    on.scrollIntoView({ block: "nearest" });
-  } else {
-    $("#q").removeAttribute("aria-activedescendant");
-  }
+  if (on) $("#q").setAttribute("aria-activedescendant", on.id);
+  else $("#q").removeAttribute("aria-activedescendant");
 }
 
 /** Tick one box and run the search it names. The field is emptied: the word was
@@ -7280,11 +7279,41 @@ function renderSuggest() {
   suggestAt = -1;
   suggestEl.replaceChildren();
   if (!typed) { closeSuggest(); return; }
+  // Within a group a name that BEGINS with the typed word stands ahead of one
+  // that merely contains it — "nord" is Nordhavn before Bispebjerg / Nordvest —
+  // because the first row is the one Enter takes. The sort is stable, so ties
+  // keep the panel's own order.
+  const nearest = (name) => (name.toLowerCase().startsWith(term) ? 0 : 1);
 
-  // Boligform first: it is the shortest list and the coarsest cut, so a reader
-  // typing "lejl" gets the whole answer in the first row.
+  // Område first: a place is what most people type — 2450, Nørrebro — so it is
+  // where the highlight lands. A four-digit number is a postnummer and nothing
+  // else — it names ONE område, so it is offered alone rather than among the
+  // name matches.
+  const byNumber = hoodForPostnr(typed);
+  const areas = [];
+  const seen = new Set();
+  const offer = (box, sub) => {
+    if (seen.has(box)) return;
+    seen.add(box);
+    areas.push(suggestRow(svgIcon("neighborhood"), box.value, sub, areaCount(box),
+      byNumber ? "" : term, () => pickBox(box)));
+  };
+  const boxes = areaBoxes();
+  if (byNumber) {
+    const box = boxes.find((b) => b.value === byNumber);
+    if (box) offer(box, t("suggestPostnr", { nr: typed }));
+  } else {
+    const hits = boxes.filter((b) => b.value.toLowerCase().includes(term))
+      .sort((a, b) => nearest(a.value) - nearest(b.value)).slice(0, 6);
+    for (const box of hits) offer(box, areaSub(box));
+  }
+  suggestGroup(suggestEl, t("suggestAreas"), areas);
+
+  // Boligform second: the shortest list and the coarsest cut, so "lejl" is
+  // still the whole answer in one row when no område carries the word.
   const forms = formBoxes()
     .filter((box) => (box.dataset.label ?? "").toLowerCase().includes(term))
+    .sort((a, b) => nearest(a.dataset.label ?? "") - nearest(b.dataset.label ?? ""))
     .slice(0, 4)
     .map((box) => {
       // Both selectors name .form-icon, because the two boligform rows with no
@@ -7303,30 +7332,9 @@ function renderSuggest() {
     });
   suggestGroup(suggestEl, t("legendForm"), forms);
 
-  // A four-digit number is a postnummer and nothing else — it names ONE område,
-  // so it is offered ahead of the name matches rather than among them.
-  const byNumber = hoodForPostnr(typed);
-  const areas = [];
-  const seen = new Set();
-  const offer = (box, sub) => {
-    if (seen.has(box)) return;
-    seen.add(box);
-    areas.push(suggestRow(svgIcon("neighborhood"), box.value, sub, areaCount(box),
-      byNumber ? "" : term, () => pickBox(box)));
-  };
-  const boxes = areaBoxes();
-  if (byNumber) {
-    const box = boxes.find((b) => b.value === byNumber);
-    if (box) offer(box, t("suggestPostnr", { nr: typed }));
-  } else {
-    for (const box of boxes.filter((b) => b.value.toLowerCase().includes(term)).slice(0, 6)) {
-      offer(box, areaSub(box));
-    }
-  }
-  suggestGroup(suggestEl, t("suggestAreas"), areas);
-
   // Always last, and always present: the only row that puts the typed word
-  // itself into the query. Enter with nothing highlighted picks this one.
+  // itself into the query, and the one Enter takes when no place and no
+  // boligform carries the word.
   const free = suggestRow(svgIcon("q"), t("suggestFreeText", { q: typed }),
     t("suggestTextSub"), null, "", () => { setQ(typed); closeSuggest(); load(); });
   suggestGroup(suggestEl, t("suggestText"), [free]);
@@ -7337,6 +7345,10 @@ function renderSuggest() {
 
   suggestEl.hidden = false;
   $("#q").setAttribute("aria-expanded", "true");
+  // The first row opens highlighted: it is the nearest match, and the highlight
+  // is what Enter takes — so the reader types 2450 and presses Enter, and the
+  // list never asks for an arrow key first.
+  suggestAt = 0;
   paintSuggestActive();
 }
 
@@ -9817,14 +9829,17 @@ $("#q").addEventListener("keydown", (event) => {
       ? (suggestAt + 1 >= n ? -1 : suggestAt + 1)
       : (suggestAt - 1 < -1 ? n - 1 : suggestAt - 1);
     paintSuggestActive();
+    // Only an arrow scrolls: the opening highlight sits on the first row, which
+    // a freshly emptied box already shows.
+    suggestRows[suggestAt]?.node.scrollIntoView({ block: "nearest" });
     return;
   }
   if (event.key === "Enter") {
     if (suggestEl.hidden) return;
     event.preventDefault();
-    // No highlight means the reader typed and pressed Enter: that is the
-    // fritekst row and nothing else — the last one, and always present. Enter
-    // can never apply an område or a boligform nobody looked at.
+    // The highlighted row — the nearest match, which the list opened on, so
+    // "2450" and Enter is Sydhavn. No highlight means the reader arrowed back
+    // up to the field: that is the fritekst row, the last one and always present.
     (suggestRows[suggestAt] ?? suggestRows[suggestRows.length - 1])?.pick();
     return;
   }
