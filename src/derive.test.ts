@@ -353,8 +353,9 @@ test("a rule listed three times is listed once", () => {
 
 /**
  * The model calls a whole home a room offer because the group it sits in is a
- * roommate group. The corpus is the calibration - 31 in-scope flips, read one
- * by one - and these pin the four edges reading the regexes does not settle.
+ * roommate group. The corpus is the calibration - 31 in-scope flips on the
+ * silence gate, 13 more on the subject gate, read one by one - and these pin
+ * the edges reading the regexes does not settle.
  */
 const kind = (title: string, text: string, room_sqm: number | null = null) =>
   repairRecordType(
@@ -369,6 +370,33 @@ test("a whole home with no room on offer stops being a room", () => {
   expect(kind("2 værelses lejlighed udlejes i Frederiksberg", "Perfekt velindrettet 2-værelses lejlighed med fransk altan til leje umøbleret udlejes fra den 15-09-2026. Lejligheden indeholder: 1 soveværelser. Lys stue. Køkken. Badeværelse. Husleje: 14.000 kr/måned.")).toBe("home_offer");
   expect(kind("3-værelses lejlighed på Amager", "Jeg udlejer min 3-værelses lejlighed på 61 m² på Amager.")).toBe("home_offer");
   expect(kind("", "Jeg udlejer min lejlighed umøbleret mens jeg skal arbejde i udlandet.")).toBe("home_offer");
+});
+
+test("a post that lets the whole home up top is a home, whatever it inventories below", () => {
+  // The reported Østerbro flat: "ekstra værelse" is the home's own inventory,
+  // six lines under "Jeg udlejer min 90 m² lejlighed".
+  expect(kind("", "Jeg udlejer min 90 m² lejlighed på Østerbro i en begrænset periode på 3 måneder. Lejligheden ligger på 4. sal. Lejligheden er en 3V'er bestående af soveværelse, ekstra værelse, køkken, stue samt et badeværelse.")).toBe("home_offer");
+  expect(kind("", "🏠 54 m² lejlighed til leje tæt på Lergravsparken Metro. Jeg skal derfor udleje min lejlighed fra 1. oktober 2026. Layout: A living room and a small bedroom. You will also have your own private storage room in the basement.")).toBe("home_offer");
+  // "(2 rooms)" is a count the hyphen rule cannot see; the first line settles it.
+  expect(kind("", "Lejlighed til leje i Carlsberg Byen. Vi udlejer denne lyse 2-værelses lejlighed på 63 m². 63 sqm (2 rooms), open kitchen-living area.")).toBe("home_offer");
+  // The model's title is its own answer restated, not evidence: "room for
+  // rent" over a rækkehus and over a 2-værelses andel held both as rooms.
+  expect(kind("room for rent", "Udlejer vores skønne rækkehus på Amager tæt på Femøren st.")).toBe("home_offer");
+  expect(kind("room for rent", "Hej, jeg udlejer min 56 kvm 2 værelses andel med 2 altaner i 4 måneder for 11200 om måneden.")).toBe("home_offer");
+  expect(kind("Sublet room", "I'm subletting my 2-bedroom apartment at Hvidovre for a short-term period. Price: 6,500 DKK")).toBe("home_offer");
+});
+
+test("a room named in the first breath keeps the post a room", () => {
+  expect(kind("", "Værelse i lejlighed til leje på Nørrebro. Lejligheden er 80 m² og du deler den med mig.")).toBe("room_offer");
+  // The verb arm refuses to step over a room on its way to the lejlighed.
+  expect(kind("", "Jeg udlejer et dejligt værelse i min lejlighed på Amager.")).toBe("room_offer");
+  // The writer's share of a flat is a room, not an andel.
+  expect(kind("", "Jeg udlejer min andel af lejligheden i tre måneder. Du får det store værelse.")).toBe("room_offer");
+  // The room ad that opens on the home it sits in: the room is what is offered first.
+  expect(kind("", "Vi har et ekstra værelse i vores lejlighed, som vi udlejer fra 1. oktober.")).toBe("room_offer");
+  // Both on offer in one sentence, and the model priced the room. Verbatim.
+  expect(kind("Apartment for rent in Østerbro", "Hey! Apartment for rent in Østerbro for 14000kr/month or a room for 7000kr/month from 1st of August. Looking for 1 person only.")).toBe("room_offer");
+  expect(kind("", "Roomie søges! Lejlighed til leje på Vesterbro, du får det store værelse.")).toBe("room_offer");
 });
 
 test("a room stays a room, however the post counts the flat", () => {
