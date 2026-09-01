@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .ic { flex: none; display: inline-flex; }
+
+    /* --- head: no way back, because there is nowhere to go back to --- */
+    .head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2; }
+    .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c; }
+    .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; cursor: pointer; }
+
+    /* --- the rail: three stops, the current one marked the way aria-current is marked
+           in the site header (ink + 2px accent underline). Sticky under the head. --- */
+    .rail { flex: none; display: flex; align-items: stretch; gap: 4px; padding: 0 12px; border-bottom: 1px solid #e4e6e2; background: #ffffff; }
+    .stop { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #666b64; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .stop.cur { color: #1c1e1c; box-shadow: inset 0 -2px 0 #2e6b4f; }
+    .stop.hover { color: #2e6b4f; }
+    .stop.focus { outline: 2px solid #2e6b4f; outline-offset: -2px; border-radius: 8px; }
+
+    /* --- body --- */
+    .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 14px 14px; }
+
+    /* --- a section: the group's head, then the group's own control, unchanged --- */
+    .sec { padding: 12px 0 16px; border-top: 1px solid #e4e6e2; }
+    .sec.first, .cap + .sec { border-top: 0; }
+    .sechead { display: flex; align-items: center; gap: 11px; min-height: 34px; margin-bottom: 6px; padding: 0 10px; }
+    .sechead .gi { flex: none; width: 19px; height: 19px; color: #666b64; }
+    .sechead.has .gi { color: #2e6b4f; }
+    .sechead .nm { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; color: #1c1e1c; }
+    /* Ryd stands only where the group holds a value - the foot's rule, applied per group */
+    .ryd { flex: none; min-height: 34px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .ryd.hover { color: #24543e; }
+
+    /* --- caption: the same three as the menu, now the rail's three stops --- */
+    .cap { margin: 4px 0 0; padding: 16px 10px 0; border-top: 1px solid #e4e6e2; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+
+    /* --- the tick row, verbatim from the Filtre boards --- */
+    .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; cursor: pointer; }
+    .tick .box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; color: #ffffff; }
+    .tick .box svg { display: none; width: 13px; height: 13px; }
+    .tick.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tick.on .box { border-color: #2e6b4f; background: #2e6b4f; }
+    .tick.on .box svg { display: block; }
+    .tick.hover { background: #eaf0eb; }
+    .tick.focus { outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .tick .lbl { flex: 0 1 auto; min-width: 0; }
+    .cnt { flex: none; min-width: 3ch; color: #70746e; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .tick.on .cnt { color: #2e6b4f; }
+    .rule { grid-column: 1 / -1; height: 1px; margin: 12px 0; background: #878d85; }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; row-gap: 4px; align-content: start; }
+    .cols .full { grid-column: 1 / -1; }
+    .one { display: grid; row-gap: 4px; }
+    .phone .cols { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .phone .cols .full { grid-column: auto; }
+
+    /* --- fields --- */
+    .qfield { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; cursor: text; }
+    .qfield > svg { flex: none; width: 17px; height: 17px; color: #666b64; }
+    .qtext { flex: 1 1 auto; min-width: 0; font-size: 16px; color: #1c1e1c; }
+    .qtext.ph { color: #666b64; }
+    .numbox { flex: 1 1 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; }
+    .numbox .u { flex: none; font-size: 13px; color: #666b64; }
+    .numbox .u.b { font-weight: 600; }
+    .numbox input { flex: 1 1 auto; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: #1c1e1c; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .numbox input::placeholder { color: #70746e; font-weight: 400; }
+    .numbox.focus { border-color: #2e6b4f; outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .pill.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+
+    /* --- foot --- */
+    .foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e4e6e2; }
+    .reset { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .apply { flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* --- the phone: page under the scrim, sheet on the bottom edge --- */
+    .phone { position: relative; width: 390px; height: 844px; overflow: hidden; background: #979895; }
+    .bottomsheet { position: absolute; left: 0; right: 0; bottom: 0; height: 780px; display: flex; flex-direction: column; background: #ffffff; border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(20, 24, 21, 0.18); overflow: hidden; }
+    .grip { flex: none; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: #e4e6e2; }
+    .phone .head { padding: 12px 14px 10px; }
+    .phone .x { width: 44px; height: 44px; }
+    .phone .sechead { min-height: 44px; }
+    .phone .ryd { min-height: 44px; }
+    .phone .foot { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+
+    .h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: #1c1e1c; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .board { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 12px 14px; }
+    .bsec { margin: 0 0 8px; font-size: 11px; line-height: 1.55; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .meas { margin: 2px 0 0; font-size: 11px; line-height: 1.55; color: #70746e; font-variant-numeric: tabular-nums; }
+    .ledger { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .ledger td { padding: 2px 0; border-top: 1px solid #e4e6e2; }
+    .ledger td:last-child { text-align: right; color: #70746e; }
+    .ledger tr.sum td { border-top: 1px solid #878d85; font-weight: 600; }
+    .ledger tr.sum td:last-child { color: #1c1e1c; }
+
+  </style>
+</helmet>
+<div style="width: 640px; height: 724px; box-sizing: border-box; padding: 18px 24px; display: flex; flex-direction: column; gap: 8px; background: #f5f5f2; color: #1c1e1c;"><div><h1 class="h1">Afsnittet</h1><p class="note">Det ene nye stykke: gruppens hoved p&#229; siden, og rullen der siger hvor man er. Alt under hovedet er gruppens egen kontrol, ur&#248;rt fra Filtre-boardsene.</p></div><div class="board"><p class="bsec">Afsnitshovedet &#8212; uden og med v&#230;rdi</p><div style="display: flex; gap: 24px; align-items: flex-start;"><div style="flex: 1 1 0; min-width: 0;"><div class="sechead"><svg class="gi" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg><span class="nm">Lejeperiode</span></div><p class="meas">hvile &#183; 34px &#183; ikon 19 i #666b64 &#183; navn 15/600</p></div><div style="flex: 1 1 0; min-width: 0;"><div class="sechead has"><svg class="gi" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M14.5 9.2a3 3 0 0 0-2.6-1.2c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a3 3 0 0 1-2.6-1.2"></path><path d="M12 6.4v11.2"></path></svg><span class="nm">Pris</span><button class="ryd" type="button">Ryd</button></div><p class="meas">holder noget &#183; ikonet i accent &#183; Ryd 14/600, understreget som fodens</p></div></div></div><div class="board"><p class="bsec">Rullen &#8212; tre stop, fire tilstande</p><div style="border: 1px solid #e4e6e2; border-radius: 8px; overflow: hidden;"><div class="rail"><button class="stop cur" type="button" aria-current="true">Boligen</button><button class="stop hover" type="button">Lejeaftalen</button><button class="stop focus" type="button">Listen</button></div></div><p class="meas">44px &#183; 14/600 &#183; nuv&#230;rende = ink + 2px accent under (sitets aria-current) &#183; hover = accent &#183; fokus = 2px ring, offset -2</p><p class="meas" style="margin-top: 0;">sticky under hovedet; stoppet rulle til overskriften, Boligen til toppen hvor S&#248;g st&#229;r lige over</p></div><div class="board" style="flex: 1 1 auto; min-height: 0;"><p class="bsec">H&#248;jden &#8212; hvad otte sk&#230;rme best&#229;r af (560px bred)</p><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px;"><table class="ledger"><tr><td>S&#248;g</td><td>112</td></tr><tr><td>Boligform</td><td>369</td></tr><tr><td>Omr&#229;de</td><td>606</td></tr><tr><td>Antal v&#230;relser</td><td>278</td></tr><tr><td>St&#248;rrelse</td><td>403</td></tr><tr><td>Pris</td><td>402</td></tr><tr><td>Indflytning</td><td>194</td></tr></table><table class="ledger"><tr><td>Lejeperiode</td><td>278</td></tr><tr><td>M&#248;blering</td><td>230</td></tr><tr><td>CPR-registrering</td><td>182</td></tr><tr><td>K&#248;n</td><td>278</td></tr><tr><td>Visning</td><td>174</td></tr><tr><td>Tre overskrifter</td><td>102</td></tr><tr class="sum"><td>I alt</td><td>3.608</td></tr></table></div><p class="meas">Kroppen er 459px i 560&#215;640-boksen: 3.608 px er 7.9 sk&#230;rme. Omr&#229;de er en sjettedel alene, med K&#248;benhavn foldet ud og seks omr&#229;der stadig foldet ind.</p></div></div>
+</x-dc>
+</body>
+</html>

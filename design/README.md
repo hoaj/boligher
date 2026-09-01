@@ -12,7 +12,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling. One canvas because every page is
+Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side. One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -73,6 +73,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-cpr.dc.html` | CPR-registrering |
 | `Filtre-koen.dc.html` | Køn |
 | `Filtre-visning.dc.html` | Visning |
+| `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full 3.600px: every group under the menu's three captions, in the menu's order |
+| `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, the three-stop rail, Søg, Boligform |
+| `Filterside-pris.dc.html` | Opened from the Pris pill: scrolled so the group's head sits under the rail, focus on its first control |
+| `Filterside-afsnit.dc.html` | Specimen: the section head with and without a value, the rail's four states, and the height ledger per group |
+| `Filterside-mobil.dc.html` | 390px — the bottom sheet as it opens, and scrolled to Lejeperiode with the ticks in one column |
 | `Beskeder-indbakke.dc.html` | The inbox, desktop: thread list beside the open thread |
 | `Beskeder-indgang.dc.html` | Where the thread starts — the button on a manual listing |
 | `Beskeder-mobil.dc.html` | 390px — list and thread as two screens |
@@ -349,6 +354,51 @@ hold on every one of the sixteen boards:
    "Nulstil" that clears nothing beside a filled button that only closes.
 7. **A group must be recognisable with its title covered.** Pris and Størrelse are pixel
    twins today.
+
+**Filtre · én side** (drawn 2026-09-01, NOT built) is the same modal with the
+trips taken out: every group on one scrolling page, in `ALL_SECTIONS`' order
+and under its three captions, instead of a menu whose eleven rows each open a
+page of their own. The five `Filterside-*` boards are generated from one
+section source, so the unrolled page, the two modal views and the phone cannot
+drift apart. Six decisions, each with the alternative it beat:
+
+1. **The rail has three stops, not twelve.** Boligen · Lejeaftalen · Listen are
+   the menu's own captions and fit one row at 390px; twelve group names do not,
+   and a rail that scrolls sideways to reach a stop that scrolls down is two
+   scrollbars. The current stop follows the scroll (one `IntersectionObserver`
+   on the three captions) and is marked the way the site header marks
+   `aria-current`: ink plus a 2px accent underline.
+2. **The pills in the bar ARE the per-group index.** `openSheet(key)` comes to
+   mean "open the page scrolled to that group, focus on its first control", so
+   a press on the Pris pill costs what it costs today and everything else
+   stands right under it. The Filtre button and "Ret filtrene" open the top.
+3. **Ryd sits in the group's head, and only when the group holds a value** —
+   the foot's rule (decision 6 above) applied per group, so Område can be
+   cleared without a trip to the foot that would take the rest with it. The
+   head's icon turns accent at the same time. Søg gets no extra ×: Ryd is the
+   one word that clears, everywhere.
+4. **Nothing scrolls inside the page.** Område's search and "Område ukendt" were
+   pinned inside their own sheet; a scroll inside a scroll is the one thing
+   worse than a long page. The field heads the section, kommuner fold to one
+   row each, and København stands open because it holds ticks.
+5. **The chips per row go.** They summarised a closed group; the group is open
+   now and its ticks are the value. The foot keeps `Ryd 8` and `Vis 84
+   lejemål`, live.
+6. **The price is the length, and it is named**: 3.608px, eight screens in the
+   560x640 box, ledgered per group on `Filterside-afsnit`. An accordion that
+   folds groups without a value was considered and rejected — it is the menu
+   again, vertical. The box keeps its size (560x640, 780px on the phone); only
+   the body scrolls.
+
+What it deletes in `index.html`: `sheetBack`, `sheetBackTo` and "Tilbage til
+alle filtre" (there is one level), `menuRow()` and its chips, and the per-group
+move — `openSheet(key)` moves ONE fieldset into `#sheetBody` today and home
+again; all eleven move in on open and home on close instead. What it adds: the
+rail, the section head, and `scroll-margin-top` on each fieldset so a stop does
+not land under the rail. The rail's strings already exist (`capHome`,
+`capLease`, `capList`); the one new string is Område's "Vis 6 områder mere i
+København". Gemte søgninger and the bell's form share `#sheetBody` today and
+still do: they are whole pages, not sections.
 
 **Søg is new in the modal.** Fritekst is deliberately absent from `ALL_ORDER` because `#q`
 is a field in the filter bar — but on a phone the modal is the only way into the groups, so
