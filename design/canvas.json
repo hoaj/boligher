@@ -59,6 +59,10 @@
     {
       "id": "page-klokke",
       "name": "Gem søgning · klokken"
+    },
+    {
+      "id": "page-filterside",
+      "name": "Filtre · én side"
     }
   ],
   "artboards": [
@@ -919,6 +923,51 @@
       "y": 2140,
       "w": 1160,
       "h": 900
+    },
+    {
+      "file": "Filterside-hele.dc.html",
+      "title": "Filtre · Én side, rullet ud",
+      "page": "page-filterside",
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 3900
+    },
+    {
+      "file": "Filterside-top.dc.html",
+      "title": "Filtre · Én side, som den åbner",
+      "page": "page-filterside",
+      "x": 760,
+      "y": 0,
+      "w": 640,
+      "h": 724
+    },
+    {
+      "file": "Filterside-pris.dc.html",
+      "title": "Filtre · Én side, åbnet fra pillen Pris",
+      "page": "page-filterside",
+      "x": 1520,
+      "y": 0,
+      "w": 640,
+      "h": 724
+    },
+    {
+      "file": "Filterside-afsnit.dc.html",
+      "title": "Filtre · Afsnittet, anatomi",
+      "page": "page-filterside",
+      "x": 2280,
+      "y": 0,
+      "w": 640,
+      "h": 724
+    },
+    {
+      "file": "Filterside-mobil.dc.html",
+      "title": "Filtre · Én side, telefon",
+      "page": "page-filterside",
+      "x": 760,
+      "y": 850,
+      "w": 1000,
+      "h": 924
     }
   ],
   "annotations": [
@@ -1241,10 +1290,34 @@
       "y": -300,
       "w": 1160,
       "text": "BESLUTNINGER\nKlokken har én stilling, ikke to. Den er der, eller den er der ikke — så der er ingen forskel på tændt og slukket at lære.\nBogmærket flytter sig aldrig. En kontrol, der kommer og går, er en bjælke der skifter form; derfor er det klokken, der dukker op ved siden af.\nFiltre er igen kun filtre. En gemt søgning er ikke en akse ved siden af de andre.\nAt vælge en gemt søgning retter bare fluebenene til. Striben under bjælken er det ene sted, der husker hvor de kom fra.\nSamme formular gemmer og opdaterer. Kun verbet i foden skifter: \"Gem søgningen\" for en ny, \"Opdater søgningen\" for en, der findes.\nNavnefeltet åbner på et udkast, serveren har udledt (uniqueAgentName), så navnelogikken bliver ét sted.\nÉt tryk på en gemt søgning viser den med det samme; blyanten på rækken retter den. Der er ingen Vis-knap i foden, fordi trykket allerede var svaret.\nRedigeringen har ingen overskrift: navnet er første felt, og en rubrik der gentog det sagde det samme to gange.\nPaa 390px viger tællingen for søgningens navn: rækken kan bære en chip og sorteringen, ikke ogsaa et tal.\nListen bag modalen står stille, mens modalen er oppe. Den blev før filtreret om ved hvert flueben, og en liste, der sorterer sig selv bag scrimmen, er siden, der afbryder læseren midt i en sætning. Tallene følger med, for knappen man er ved at trykke på er et af dem: \"Vis 48 lejemål\" skal være sandt, når den trykkes. Listen males om, når modalen slipper.\nÉn gem-knap, og den har ord på: en pille med klokken og \"Gem søgning\", hvid som resten af bjælken og grøn under musen. Et ikon alene skulle bære både gem og mail, og de to blev til to knapper der lignede hinanden.\nFormularen står i den rækkefølge, spørgsmålene stilles: navnet først, så hvad der gemmes med en Ret filtre-knap i samme række, så fluebenet for mail, som er slået til i forvejen. Til sidst knappen."
+    },
+    {
+      "id": "filterside-hvorfor",
+      "page": "page-filterside",
+      "x": 0,
+      "y": -300,
+      "w": 640,
+      "text": "OPGAVEN\nFiltre er i dag en menu med elleve rækker, og hver række er sin egen side: ind i Pris, tilbage, ind i Område, tilbage. Hver gruppe koster to tryk ud over det, man kom for, og vejen tilbage lander øverst i menuen hver gang.\n\nFORSLAGET\nÉn side. Alle elleve grupper står under hinanden, i den rækkefølge og under de tre overskrifter menuen allerede har, og man ruller sig ned gennem dem. Ingen tilbage-knap, for der er ikke noget at gå tilbage til. Gruppernes egne kontroller er urørte: tick-rækken, de to slidere og Områdes søgefelt er dem fra Filtre-boardsene, bare på én flade. Samme søgning som på Filtre-menu, så de to kan læses mod hinanden."
+    },
+    {
+      "id": "filterside-beslutninger",
+      "page": "page-filterside",
+      "x": 760,
+      "y": -300,
+      "w": 1400,
+      "text": "BESLUTNINGER\nRullen har tre stop, ikke tolv. Boligen · Lejeaftalen · Listen er menuens tre overskrifter, og de passer på én linje ved 390px. Tolv stop gør ikke: en bjælke der ruller sidelæns for at finde et stop, der ruller nedad, er to rullebjælker. Det nuværende stop følger med under rulningen (én IntersectionObserver på de tre overskrifter) og er markeret som sitets aria-current: ink plus 2px accent under.\nPillerne i baren ER indekset pr. gruppe. openSheet(key) betyder fremover »åbn siden, rullet til den gruppe«, med fokus på gruppens første kontrol, så et tryk på pillen Pris koster det samme som i dag, og alt andet står lige under. Filtre-knappen og »Ret filtrene« åbner toppen.\nRyd står i gruppens hoved, og kun når gruppen holder noget. Fodens regel (beslutning 6), anvendt pr. gruppe: man kan rydde Område uden at rulle til foden og miste resten. Ikonet i hovedet skifter til accent samtidig, så en gruppe med værdi kan ses på hovedet alene. Søg får ingen ekstra ×: Ryd er det ene ord, der rydder, overalt.\nIntet ruller inde i siden. Områdes søgefelt og »Område ukendt« var fastgjorte i sin egen side; en rulle inde i en rulle er den ene ting, der er værre end en lang side. Søgefeltet står øverst i afsnittet, kommunerne er foldet til én række hver, og København står åben fordi den holder ticks, ellers foldet.\nChips pr. række forsvinder. De opsummerede en lukket gruppe; nu er gruppen åben, og dens ticks er værdien. Foden beholder Ryd 8 og Vis 84 lejemål, live.\nPrisen er længden: ca. 3.600 px, seks skærme i 560×640-boksen, og det er hvad elleve grupper fylder når ingen er gemt. Et akkordeon, der folder grupper uden værdi sammen, blev overvejet og forkastet: det er menuen igen, bare lodret.\nBoksen holder sin størrelse. 560×640 på desktop og 780px høj på telefonen, som i dag. Kun kroppen ruller; hoved, rulle og fod står."
+    },
+    {
+      "id": "filterside-sletter",
+      "page": "page-filterside",
+      "x": 1900,
+      "y": 850,
+      "w": 720,
+      "text": "HVAD DET SLETTER I index.html\nsheetBack, sheetBackTo og »Tilbage til alle filtre«: der er ét niveau.\nmenuRow() og chips-opsummeringen pr. række.\nTuren frem og tilbage: openSheet(key) flytter i dag ÉN fieldset ind i #sheetBody og hjem igen. Nu flyttes alle elleve ind ved åbning og hjem ved lukning, i ALL_SECTIONS' rækkefølge. Samme mekanik, én gang.\n\nHVAD DET TILFØJER\nRullen (tre knapper, én observer), afsnitshovedet med Ryd, og scroll-margin-top på hver fieldset, så et stop ikke lander under rullen.\nStrenge: rullens tre stop findes allerede (capHome, capLease, capList), og Ryd i hovedet kan låne fodens ord. Ny er kun Områdes »Vis 6 områder mere i København«.\n\nGemte søgninger og klokkens formular deler #sheetBody i dag og gør det stadig: de er hele sider, ikke afsnit."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-klokke"
+    "page": "page-filterside"
   }
 }
