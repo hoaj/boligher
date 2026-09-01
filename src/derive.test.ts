@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { derive, dwellingFor, isForSale, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairNeighborhood, repairRecordType, repairRestrictions } from "./derive";
+import { derive, dwellingFor, isForSale, isHolidayLet, isHousingSwap, isWantedAd, repairContact, repairNeighborhood, repairRecordType, repairRestrictions, titleFor } from "./derive";
 import type { ExtractedListing } from "./schema";
 
 /**
@@ -441,4 +441,18 @@ test("the repair never overrides an answer that is already in scope", () => {
   // Nothing to go on, or two places to choose between: the model's call stands.
   expect(hood("Køge", "Ligger centralt")).toBe("Køge");
   expect(hood("Andet Danmark", "Valby, Vanløse eller Rødovre")).toBe("Andet Danmark");
+});
+
+/**
+ * The model answers "room for rent" for one title in fifty where the prompt
+ * asked for a Danish headline. A category alone says less than the composed
+ * title, and over a whole home it is wrong twice.
+ */
+test("a title that is only the category is composed instead", () => {
+  const title = (raw: string, record_type: "room_offer" | "home_offer", room_sqm: number | null, home_sqm: number | null) =>
+    titleFor({ title: raw, record_type, room_sqm, home_sqm, neighborhood: "Nørrebro" } as unknown as ExtractedListing, "lejlighed");
+  expect(title("room for rent", "home_offer", null, 56)).toBe("Lejlighed på 56 kvm på Nørrebro");
+  expect(title("Room for Rent", "room_offer", 12, 80)).toBe("Værelse på 12 kvm på Nørrebro");
+  expect(title("Værelse til leje", "room_offer", null, null)).toBe("Værelse på Nørrebro");
+  expect(title("Room for rent in a bright flat", "room_offer", 12, 80)).toBe("Room for rent in a bright flat");
 });
