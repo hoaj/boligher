@@ -509,7 +509,9 @@ const maskRoomCounts = (s: string) =>
     // English counts the dwelling by naming it right after: "2 bedroom
     // apartment", "1-bedroom/studio apartment", "four room flat". Bare "1 room"
     // is NOT masked - "I have 1 room for a short period" is an offer of it.
-    .replace(/\b(\d+|one|two|three|four|five|six)[\s/-]*(bed[\s-]?)?rooms?[\s/-]+(apartment|flat|house|home|apt|studio)/g, " ")
+    // The dwelling noun is kept, as the Danish rule keeps "lejlighed" after
+    // "2-værelses": WHOLE_HOME_LET below reads it.
+    .replace(/\b(\d+|one|two|three|four|five|six)[\s/-]*(bed[\s-]?)?rooms?[\s/-]+(?=apartment|flat|house|home|apt|studio)/g, " ")
     // The hyphen carries it alone, though: "Bright 3-Room in Amager" is the
     // dwelling's size, never a room on offer.
     .replace(/\b\d+\s*-\s*(bed\s?-?)?rooms?\b/g, " ");
@@ -521,6 +523,26 @@ const maskRoomCounts = (s: string) =>
  */
 const ROOM_ON_OFFER =
   /værelse|roomie|room\s?-?mate|flat\s?-?mate|house\s?-?mate|medbeboer|bofælle|sambo|kollektiv|kollegi|\b(bed\s?-?)?rooms?\b|delelejlighed|shared\s+(apartment|flat|house|room)/;
+
+/**
+ * The writer letting the whole home, in the words a Danish post opens with:
+ * "Jeg udlejer min lejlighed", "Lejlighed til leje", "Lejligheden udlejes",
+ * "renting out my apartment". The verb arm walks at most five words from the
+ * possessive to the dwelling and refuses to step over a room, wherever in the
+ * word it sits: "udlejer et værelse i min lejlighed" and "udlejer vores
+ * gæsteværelse i lejligheden" cannot reach the lejlighed. It refuses "andel"
+ * too, so "min andel af lejligheden" — the writer's share of a flat, which is
+ * a room — cannot reach it either, while "min andelslejlighed" is the noun
+ * itself and matches. Read on the masked text, so "2-værelses lejlighed" is a
+ * lejlighed here too.
+ */
+const HOME_NOUN =
+  "(le[ji]e?lighed\\w*|andel(?!\\s+af\\b)\\w*|bolig\\w*|lejem(å|aa)l\\w*|r(æ|ae)kkehus\\w*|villa\\w*|\\bhus(et)?\\b|apartment\\w*|flat\\b|house\\b|home\\b|studio\\b)";
+const WHOLE_HOME_LET = new RegExp(
+  `(udlejer|fremlejer|udleje|fremleje)\\s+(min|mit|vores|vor|vort|denne|dette|hele)\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,5}${HOME_NOUN}` +
+    `|${HOME_NOUN}\\s+(til\\s+leje|lejes\\s+ud|udlejes|fremlejes|for\\s+rent|to\\s+rent|to\\s+let|for\\s+sublet)` +
+    `|(rent|renting|sublet|subletting)\\s+(out\\s+)?(my|our|this|the\\s+whole|the\\s+entire)\\s+(?:(?!\\S*room)\\S+\\s+){0,3}${HOME_NOUN}`,
+);
 
 /**
  * The model reads a whole home as a room offer whenever the post sits in a
@@ -540,18 +562,50 @@ const ROOM_ON_OFFER =
  * made here instead — free, deterministic, and it reaches the stored corpus
  * through `bun run rederive` rather than only the posts bought from now on.
  *
- * The gate is SILENCE, never a counter-reading: flip only when the post offers
- * no room at all. A stated room size is the model reading one, so that alone
- * keeps its answer; so does any word putting a room on offer, however the post
- * is otherwise written. Every false match errs toward keeping what the model
- * said, which is the same bias repairRestrictions() takes.
+ * The first gate is SILENCE: flip when the post offers no room at all. A
+ * stated room size is the model reading one, so that alone keeps its answer.
+ * The second is the SUBJECT, for the post that names a room only in its
+ * inventory: measured 2026-09-01 it moves 16 of 298 stored room offers with
+ * no room size, every one read by hand a whole home, five of them held back
+ * by nothing but the model's own "room for rent" title. Every false match
+ * still errs toward keeping what the model said, the bias
+ * repairRestrictions() takes.
+ * ponytail: a post that lets the whole home in its first sentence and prices
+ * it room by room in the next flips wrong; none in the corpus does today, and
+ * the room word in that split is where to look if one appears.
  */
 export function repairRecordType<T extends ExtractedListing>(listing: T, postText: string): T {
   if (listing.record_type !== "room_offer" || listing.room_sqm !== null) return listing;
   const text = maskRoomCounts(`${listing.title ?? ""}\n${postText}`);
   // No text is a listing whose posts have been re-clustered away, not a post
   // that mentioned no room — the same guard repairRestrictions() carries.
-  if (!text.trim() || ROOM_ON_OFFER.test(text)) return listing;
+  if (!text.trim()) return listing;
+  if (!ROOM_ON_OFFER.test(text)) return { ...listing, record_type: "home_offer" };
+  // The post names a room somewhere. Silence over the whole text is the
+  // wrong question for a post that opens "Jeg udlejer min 90 m² lejlighed"
+  // and inventories its rooms six lines down — soveværelse and badeværelse
+  // are masked, "ekstra værelse", "a small bedroom" and "storage room" are
+  // not, and each was a whole flat sold as "Værelse". So the SUBJECT decides,
+  // by what it puts on offer FIRST: "Jeg udlejer min lejlighed" ahead of the
+  // inventory is a home, "Værelse i lejlighed til leje" is a room. Position
+  // rather than absence, because "ekstra værelse" sat 310 characters into
+  // the Østerbro post and 290 into a shorter draft of it — a rule that turns
+  // on which side of the window an inventory word falls is not a rule. The
+  // model's title is left out on purpose — "room for rent" over a
+  // 2-værelses andel was the title corroborating its own record_type, which
+  // is no evidence at all.
+  const subject = subjectOf(maskRoomCounts(postText));
+  const home = subject.search(WHOLE_HOME_LET);
+  if (home < 0) return listing;
+  const room = subject.search(ROOM_ON_OFFER);
+  if (room >= 0 && room < home) return listing;
+  // "Apartment for rent for 14000kr/month or a room for 7000kr/month" offers
+  // both, and the model priced the room — flipping it would hang the room's
+  // rent on the flat. A room in the SENTENCE that lets the home is the post
+  // still talking about what is on offer; one in a later sentence is
+  // inventory. That split is measured: it keeps that one post and no other.
+  const sentence = subject.slice(home).match(/^[^.!?\n]*/)?.[0] ?? "";
+  if (ROOM_ON_OFFER.test(sentence)) return listing;
   return { ...listing, record_type: "home_offer" };
 }
 
