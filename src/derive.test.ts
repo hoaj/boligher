@@ -357,9 +357,13 @@ test("a rule listed three times is listed once", () => {
  * silence gate, 13 more on the subject gate, read one by one - and these pin
  * the edges reading the regexes does not settle.
  */
-const kind = (title: string, text: string, room_sqm: number | null = null) =>
+const kind = (title: string, text: string, room_sqm: number | null = null, priced: { home_sqm: number; rent: number; covers?: "room" | "unclear" } | null = null) =>
   repairRecordType(
-    { record_type: "room_offer", title, room_sqm } as unknown as ExtractedListing,
+    {
+      record_type: "room_offer", title, room_sqm,
+      home_sqm: priced?.home_sqm ?? null,
+      rent: { dkk: priced?.rent ?? null, covers: priced?.covers ?? "unclear" },
+    } as unknown as ExtractedListing,
     text,
   ).record_type;
 
@@ -397,6 +401,27 @@ test("a room named in the first breath keeps the post a room", () => {
   // Both on offer in one sentence, and the model priced the room. Verbatim.
   expect(kind("Apartment for rent in Østerbro", "Hey! Apartment for rent in Østerbro for 14000kr/month or a room for 7000kr/month from 1st of August. Looking for 1 person only.")).toBe("room_offer");
   expect(kind("", "Roomie søges! Lejlighed til leje på Vesterbro, du får det store værelse.")).toBe("room_offer");
+});
+
+/**
+ * The third gate. 14.250 kr for 86 m² is a whole-home rate; 7.000 kr for a
+ * 60 m² flat is a room in it. The floor is the band derive() resolves an
+ * unbound price with, and the text beats the sum whenever it says anything.
+ */
+test("a post that names no offer is read by its price", () => {
+  // Long enough that the inventory's værelse falls outside the subject: with
+  // it inside, the subject offers a room and the price never gets a vote;
+  // with none at all, the silence gate has already flipped the post.
+  const herlev =
+    "Så er der frisk lejlighed på Hørkær i Herlev! 86 m² fordelt på entré, stort køkken-alrum og to værelser med gulvvarme. " +
+    "Sydvendt altan med eftermiddagssol, elevator i opgangen, vaskemaskine og tørretumbler i lejligheden, og et kælderrum til cykler og kasser. " +
+    "Der er indkøb, skole og S-tog inden for ti minutters gang, og grønne områder lige om hjørnet. Det ene værelse har indbyggede skabe.";
+  expect(kind("", herlev, null, { home_sqm: 86, rent: 14250 })).toBe("home_offer");
+  expect(kind("", herlev, null, { home_sqm: 86, rent: 5000 })).toBe("room_offer");
+  // The subject offers a room in words; the price does not get a vote.
+  expect(kind("", "Jeg har et værelse ledigt fra 1. september i min lejlighed på 40 m².", null, { home_sqm: 40, rent: 7000 })).toBe("room_offer");
+  // The model read the rent as the room's; that is a reading and it stands.
+  expect(kind("", herlev, null, { home_sqm: 86, rent: 14250, covers: "room" })).toBe("room_offer");
 });
 
 test("a room stays a room, however the post counts the flat", () => {
