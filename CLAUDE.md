@@ -371,20 +371,31 @@ looking. Three things hold that together and each was a real decision.
   giving way from 320px to 190px, and the ellipsis in `.summary` stays a guard
   rather than something anyone sees.
 
-**The filter surface is pills and sheets, and the panel is a hidden host.**
-`<aside id="filters">` is `display: none` at every width now: it is where the
-eleven `<fieldset data-group="…">` live, and `openSheet(key)` **moves** the one
-the reader asked for into `#sheetBody`, then moves it back on close. Moved, never
-cloned — every reader in `index.html` live-queries `input[name=…]`, so a second
-checkbox with the same name and value would be counted twice by
-`currentParams()` and drop a duplicate parameter into every stored søgning. Three
-consequences worth knowing: the delegated `input` listener is on `document` with
-an explicit guard (a listener bound to `#filters` stops seeing its own controls
-the moment they are the ones on screen); `#apply` is one node moved into the
-sheet's footer, so the sheet's count and the toolbar's cannot disagree
-mid-request; and `closeSheet()` rebuilds the pill rail BEFORE handing focus back,
-because `replaceChildren()` on the rail would otherwise remove the node the
-keyboard is standing on and drop focus to `<body>`.
+**Filtre is ONE scrolling page in the modal, and the panel is a hidden host.**
+`<aside id="filters">` is `display: none` at every width: it is where the
+eleven `<fieldset data-group="…">` live, and `openSheet()` **moves** all of
+them — plus the bar's `.fb-q` — into `#sheetBody` as `.sheet-sec` wrappers in
+`PAGE_ORDER` (Boligform first, Søg last), one comment marker each, and
+`stashSheet()` moves them back on close. Until 2026-09-01 it was a menu of
+eleven rows that each opened a sheet of its own; the design that replaced it
+is the canvas page "Filtre · én side". Moved, never cloned — every reader in
+`index.html` live-queries `input[name=…]`, so a second checkbox with the same
+name and value would be counted twice by `currentParams()` and drop a
+duplicate parameter into every stored søgning. Four consequences worth
+knowing: the delegated `input` listener is on `document` with an explicit
+guard (a listener bound to `#filters` stops seeing its own controls the moment
+they are the ones on screen); `#apply` is one node moved into the sheet's
+footer, so the sheet's count and the toolbar's cannot disagree mid-request;
+the rail's three stops (`#sheetRail`, the menu's old captions) sit OUTSIDE the
+scrolling body, so a stop's group lands flush under it and `syncRail()` reads
+the current stop off `scrollTop` against each section's `offsetTop` — which is
+why `.sheet-body` is `position: relative`; and **focus must never be handed to
+a hidden control**: the first control on the page is a group head's Ryd,
+hidden until the group holds something, and `focus()` on a `display:none` node
+is a no-op — focus stayed on the toggle, the toggle went inert, and the fixup
+dropped it to `<body>`, where the sheet's capturing Escape listener never saw
+it. `firstControl()` is the one finder, and the per-group Ryd hands focus on
+before it hides itself.
 
 **Three projections of the filter state, and they are not interchangeable.**
 `groupDefs()` is one entry per group with its label and its `clear()` — the pills
@@ -546,9 +557,9 @@ line a failed delete already writes to.
 
 **Nothing filtered is not a refusal.** The Gem button used to disable itself and
 say why — a dead end whose one remedy was a press away. It is that press now:
-"Vælg filtre", the same `openSheet(ALL)` the row menu's "Ret filtrene" makes.
+"Vælg filtre", the same `openSheet()` the row menu's "Ret filtrene" makes.
 One consequence to know: the `?opretagent=1` resume path clicks that button, so
-a reload of that URL with no filters opens the Filtre-menu rather than doing
+a reload of that URL with no filters opens the filter page rather than doing
 nothing. It still cannot store a duplicate — pressing is the check.
 
 **Every UPDATE on `user_listings` must set `updated_at = now()`.** It is the

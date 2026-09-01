@@ -282,8 +282,8 @@
   }
 
 
-  /* The fieldsets live here and are never seen here: openSheet() moves the one
-     the reader asked for into the sheet and puts it back on close. Not
+  /* The fieldsets live here and are never seen here: openSheet() moves all of
+     them into the sheet as one page and puts them back on close. Not
      display:none on a wrapper the sheet then has to fight — the panel itself is
      out of flow and out of the a11y tree, and the fieldset becomes visible by
      being somewhere else. */
@@ -1558,91 +1558,63 @@
     box-shadow: none;
   }
 
-  /* One row per group in the modal's menu: the name, what it currently holds,
-     and the way in. A button and not a link — it swaps the modal's content in
-     place, it does not navigate. */
-  .allrow {
+  /* ---------- the page: every group on one scroll ---------- */
+
+  /* Three stops under the head, one per caption. The current one is marked the
+     way the site header marks aria-current — ink and a 2px accent underline —
+     so the mark is learned once. A sibling of the scrolling body rather than
+     sticky inside it, so a stop's group lands flush under it with no
+     scroll-margin to reckon. */
+  .sheet-rail {
+    flex: none;
+    display: flex;
+    gap: 4px;
+    padding: 0 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sheet-rail[hidden] { display: none; }
+  .sheet-rail button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sheet-rail button:hover { color: var(--accent); }
+  .sheet-rail button[aria-current="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  /* Inward, or the ring is clipped by the rail's own edges. */
+  .sheet-rail button:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
+
+  /* One group: its head, then its fieldset unchanged. A --line hairline between
+     groups; the axis break INSIDE a group is --line-strong, and the two must not
+     read as the same edge. */
+  .sheet-sec { padding: 12px 0 16px; border-top: 1px solid var(--line); }
+  .sheet-sec:first-child { border-top: 0; }
+  .sheet-sec-head {
     display: flex;
     align-items: center;
     gap: 11px;
-    width: 100%;
-    /* Declared, not inherited: the row used to clear the file's own 44px floor
-       only because .allrow-name happens to be 15px/1.55. */
-    min-height: 46px;
+    min-height: 44px;
+    margin-bottom: 6px;
     padding: 0 10px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: none;
-    color: var(--ink);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
   }
-  /* A caption below is the same edge as the end of the list: the rule belongs
-     between two rows of one section, never under the last of them. */
-  .allrow:last-child,
-  .allrow:has(+ .sheet-cap) { border-bottom: 0; }
-  /* A tint, not a repaint: the leading icon and the chevron carry the row's
-     hierarchy, and turning both accent on hover flattened it. */
-  .allrow:hover { background: var(--bg); }
-  /* Inward, or the ring on a full-bleed row is clipped by the scrolling body. */
-  .allrow:focus-visible { outline-offset: -2px; }
-  .allrow svg { flex: none; width: 19px; height: 19px; color: var(--muted); }
-  .allrow-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-  }
-  /* Two classes, because `.allrow svg` above is (0,1,1) and beats a bare one:
-     all three of these declarations used to lose, so the chevron shipped as the
-     group icon's equal — 19px --muted — and the row had two glyphs of the same
-     weight and no subordinate. */
-  .allrow .allrow-chev { width: 16px; height: 16px; color: var(--line-strong); }
-  /* What the group holds, as VALUES: two of them named, the rest counted. The
-     one joined sentence this replaces ran to 56 characters in Visning, in a box
-     that ellipsised while the 7-character name beside it had room to spare —
-     so this side is the one that gives way when the row runs out of width, and
-     the name is what it gives way to. */
-  .allrow-vals { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
-  .allrow-chip {
-    /* A value whose label is a whole sentence — Visning's two are — may not eat
-       the name it stands beside, however wide the row gets. */
-    min-width: 0;
-    max-width: 22ch;
-    overflow: hidden;
-    padding: 2px 9px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .allrow-more {
-    flex: none;
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .allrow-any { flex: none; color: var(--faint); font-size: 13px; }
-
-  /* A caption over a run of rows: three of them turn eleven groups into three
-     lists. Not a <legend> — the fieldsets it heads live in the panel, and only
-     their menu rows are here. */
-  .sheet-cap {
-    margin: 10px 0 2px;
-    padding: 0 10px;
-    font-size: var(--fs-cap);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
+  .sheet-sec-head svg { flex: none; width: 19px; height: 19px; color: var(--muted); }
+  /* The glyph turns accent while the group holds something, so a set group can
+     be told from its head alone; Ryd beside it — the foot's own control — shows
+     on the same condition. */
+  .sheet-sec.has .sheet-sec-head svg { color: var(--accent); }
+  .sheet-sec-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; }
+  /* On the page Område is one group of twelve, and a bar pinned to the box's
+     bottom edge for as long as it is on screen read as a second foot. It is
+     the group's last row here; the søgefelt above keeps its sticky top, which
+     only holds while the group itself is in view. */
+  .sheet-body .hood-unknown { position: static; }
 
   /* Boligform is the one group whose values have pictures, so its rows carry a
      glyph — and they are the tick row every other group uses, at full width.
@@ -1701,7 +1673,7 @@
   /* Above 861px it is a MODAL in the middle of the screen, one fixed box:
      560x640, clamped only by the viewport. inset 0 + margin auto centres it
      with no JS, and the fixed height is what keeps the surface from jumping
-     when the content swaps between the menu and a group. max-height: none,
+     when the content swaps between the page and a gemt søgning. max-height: none,
      because the base cap above would shave the box on short viewports and the
      height clamp already answers for that. */
   @media (min-width: 861px) {
@@ -1717,6 +1689,9 @@
     .sheet-head { padding: 16px 20px 12px; }
     .sheet-body { padding: 0 20px; }
     .sheet-foot { padding: 14px 20px; }
+    .sheet-rail { padding: 0 12px; }
+    /* A pointer needs no 44px target. */
+    .sheet-sec-head, .sheet-sec-head .fb-reset { min-height: 34px; }
     /* A pointer needs no 44px target. */
     .saved-open { width: 36px; height: 36px; }
     /* The partition groups' ticks in two columns: four to six short rows read
@@ -1830,6 +1805,9 @@
   /* The one scrolling box. Overflow lives here and not on .sheet, so the footer
      button never scrolls away from the thumb that is about to press it. */
   .sheet-body {
+    /* A section's offsetTop is measured from here, which is what syncRail()
+       reads against scrollTop. */
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -1859,9 +1837,9 @@
     .sheet {
       inset: auto 0 var(--kb);
       /* A fixed height, not a cap: the modal is ONE surface whose content
-         swaps in place, and it may never change size between the menu and a
-         group — a modal that grows and shrinks per group reads as a new modal
-         each time. */
+         swaps in place, and it may never change size between the page and a
+         gemt søgning — a modal that grows and shrinks per content reads as a
+         new modal each time. */
       /* The keyboard comes off the height as well as the offset, so the top
          edge stays under the header instead of the whole sheet riding up out
          of the screen: område's søgefelt and the naming row both live in here. */
@@ -3339,9 +3317,9 @@
       <!-- Søg is a filter group like the other eleven, and this is its whole
            content: the field and the forslag it opens. The wrapper is
            display:contents here, so both are the bar's own flex items and the
-           bar is the row it always was; openSheet("q") MOVES the wrapper into
-           #sheetBody and stashSheet() brings it back, exactly the trip every
-           fieldset makes. Moved and never copied — there is one #q on the page,
+           bar is the row it always was; openSheet() MOVES the wrapper into
+           #sheetBody beside the fieldsets and stashSheet() brings it back,
+           exactly the trip every fieldset makes. Moved and never copied — there is one #q on the page,
            and a second box would hold a term qApplied knows nothing about. It
            is in the modal at all because on a phone the bar is hidden while the
            sheet is up, so a gemt søgning carrying q= could otherwise neither be
@@ -3366,9 +3344,8 @@
         <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
              aria-label="Forslag" data-t-aria="suggestListAria"></div>
       </div>
-      <!-- The way into every filter: opens the modal on its menu, where each row
-           names a group and what it currently holds; a row swaps the modal's
-           content in place. The badge carries how many groups are set. -->
+      <!-- The way into every filter: opens the modal on its one page, every group
+           under three stops. The badge carries how many groups are set. -->
       <button type="button" class="fb-circle" id="filterToggle" aria-expanded="false" aria-controls="filters"
               aria-label="Alle filtre" data-t-aria="allFiltersAria">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -3544,11 +3521,10 @@
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
-    <!-- The way back to the menu, shown only on a group: the modal is ONE
-         surface whose content swaps in place, and this is what says so. Before
-         the icon, so Tab meets back before close. It names its destination in
-         the same word the menu is titled with; the aria-label spells the whole
-         sentence and contains that word, so the two names cannot disagree. -->
+    <!-- The way back, shown only on one gemt søgning (to the picker): the
+         modal is ONE surface whose content swaps in place, and this is what
+         says so. Before the icon, so Tab meets back before close. The filters
+         have no level to go back to — they are one page. -->
     <button type="button" class="sheet-back" id="sheetBack" aria-label="Tilbage til alle filtre"
             data-t-aria="backToFilters" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -3565,6 +3541,13 @@
         <path d="m6 6 12 12"/><path d="m18 6-12 12"/>
       </svg>
     </button>
+  </div>
+  <!-- The page's three stops: the menu's three captions, as navigation. Hidden
+       on the three own sheets, which have no groups to stop at. -->
+  <div class="sheet-rail" id="sheetRail" hidden>
+    <button type="button" data-goto="form" data-t="capHome">Boligen</button>
+    <button type="button" data-goto="rent" data-t="capLease">Lejeaftalen</button>
+    <button type="button" data-goto="view" data-t="capList">Listen</button>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
   <div class="sheet-foot">
@@ -3745,7 +3728,8 @@ const T = {
     searchAria: "Søg i lejemålene",
     allFiltersAria: "Alle filtre",
     allFilters: "Filtre",
-    allAny: "Alle",
+    sectionClear: "Ryd",
+    sectionClearAria: "Ryd {name}",
 
     navCreate: "Opret lejemål",
     navAccount: "Konto",
@@ -4165,7 +4149,8 @@ const T = {
     searchAria: "Search the homes",
     allFiltersAria: "All filters",
     allFilters: "Filters",
-    allAny: "Any",
+    sectionClear: "Clear",
+    sectionClearAria: "Clear {name}",
 
     navCreate: "Post a listing",
     navAccount: "Account",
@@ -4838,7 +4823,7 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
   const maxNumEl = $(`#${ids.maxNum}`);
   // The distribution above this control's rail, the scale under it, the
   // compartment past the break and the step legend. Cached as nodes rather than
-  // re-queried: openSheet() MOVES the fieldset into the sheet and back, never
+  // re-queried: openSheet() MOVES the fieldsets into the sheet and back, never
   // clones it, so the references survive the trip.
   const histBox = ids.hist ? $(`#${ids.hist}`) : null;
   const scaleBox = ids.scale ? $(`#${ids.scale}`) : null;
@@ -5527,7 +5512,7 @@ function groupDefs() {
   return defs.map((def) => ({ ...def, value: def.value ?? summarise(def.values) }));
 }
 
-/** What the modal's menu shows: every group, in the panel's own order. */
+/** Every group, in the panel's own order — the empty state's relax rows read it. */
 const groupsForAll = groupDefs;
 
 /**
@@ -5544,7 +5529,7 @@ function renderChips() {
   syncSheetReset();
   syncFilterBadge();
   syncKommuneBoxes();
-  renderAllRows();
+  syncPage();
   syncEditBar();
 }
 
@@ -5568,7 +5553,8 @@ const sheetBodyEl = $("#sheetBody");
 /** Which group is open, or null. Read by the ✕ on a pill, which must close the
     sheet it is about to empty. */
 let sheetKey = null;
-/** Where the fieldset came from and what opened it, so both can be put back. */
+/** Where each fieldset came from — one marker per group — and what opened the
+    modal, so all of it can be put back. */
 let sheetHome = null;
 let sheetOpener = null;
 /** Where "Ret filtrene" came from, or null. While it is set, the modal's big
@@ -5576,8 +5562,8 @@ let sheetOpener = null;
     modal: the reader is in the middle of saving and only stepped out to change
     a tick. Cleared by closing the modal, which is the other way to leave. */
 let filterReturn = null;
-/** What the back arrow does, or null for the menu — the modal has three levels
-    now (Filtre → Gemt søgning → én søgning) and the arrow cannot be one target. */
+/** What the back arrow does, or null for none — one gemt søgning goes back to
+    the picker; the filters are one page and have nowhere to go back to. */
 let sheetBackTo = null;
 
 const GROUP_TITLE = {
@@ -5588,99 +5574,203 @@ const GROUP_TITLE = {
 };
 
 /**
- * Every group in one list, each row showing what it currently holds. The gear's
- * surface — and the only place the groups outside the quick five can be reached
- * on a phone, which is why it lists all eleven and not just the ones that are
- * set.
+ * The modal's one content: every group on one scrolling page. It was a menu of
+ * eleven rows that each opened a page of their own, so every group cost two
+ * presses on top of what it was opened for, and the way back landed at the top
+ * of the menu each time. The sentinel is the page's sheetKey; the three own
+ * sheets below (SAVED, AGENT, SAVE) keep theirs.
  */
 const ALL = "__all";
 
-function openSheet(key) {
-  if (sheetKey === key) { closeSheet(); return; }
+/* The panel's own order, except that Søg goes last: a typed word narrows
+   whatever the other eleven left, so it belongs under Listen with Visning, and
+   Boligform — the group most searches start with — then stands first with no
+   field in front of it. What a group holds is its own ticks now, so no row
+   summarises it: the head's Ryd and its accent glyph say "this one is set",
+   and the ticks say what to. */
+const PAGE_ORDER = ["form", "neighborhood", "rooms", "sqm", "rent", "availableFrom", "period", "furnishing", "cpr", "gender", "view", "q"];
+/* The rail's three stops are the menu's three captions, each standing for the
+   first group under it. Three and not twelve: twelve names do not fit one row
+   at 390px, and a rail that scrolls sideways to find a stop that scrolls down
+   is two scrollbars. The captions live in the rail alone — one in the body,
+   under a stop reading the same word, was the word twice. */
+const RAIL_STOPS = ["form", "rent", "view"];
+
+function openSheet() {
+  // One surface: a second press on the toolbar's button closes it.
+  if (sheetKey === ALL) { closeSheet(); return; }
   // The gemte-søgninger modal closes WHOLE: it has no back-arrow relationship
-  // with the filter groups, so opening one from it is not navigation.
+  // with the filters, so opening them from it is not navigation.
   if (sheetKey === SAVED) closeSheet({ silent: true });
-  // Looked up before anything moves. A group whose fieldset is not on the page
-  // has to leave the surface exactly as it was — and by the time the old guard
-  // ran, stashSheet() below had already emptied the foot and cleared sheetKey,
-  // leaving a modal on screen that Escape and ✕ could no longer close.
-  // [data-group] over the panel's own fieldsets, because Søg's home is the
-  // filter bar: its control is the one #q on the page, which cannot also be a
-  // copy parked in #filters. Whole-document is safe here — the group that is
-  // already open returned above, so nothing found is ever in the sheet.
-  const field = key === ALL ? null : document.querySelector(`[data-group="${key}"]`);
-  if (key !== ALL && !field) return;
   // Already open means this is NAVIGATION, not a second modal: the content
   // goes home and new content comes in, while the surface itself — scrim,
   // box, size, position — never blinks.
   const swapping = Boolean(sheetKey);
   if (swapping) stashSheet();
-
-  if (key === ALL) return openAll(swapping);
-
   if (!swapping) {
     sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }
-  // A comment node marks the spot, so the fieldset goes back exactly where it
-  // was rather than at the end of the panel — the panel's order is the reading
-  // order the modal's menu inherits.
-  sheetHome = document.createComment(`sheet:${key}`);
-  field.before(sheetHome);
-  sheetBodyEl.replaceChildren(field);
-
-  $("#sheetTitle").textContent = t(GROUP_TITLE[key] ?? key);
-  $("#sheetIcon").replaceChildren(svgIcon(key));
+  // A comment node marks each spot, so a fieldset goes back exactly where it
+  // was rather than at the end of the panel. [data-group] over the whole
+  // document, because Søg's home is the filter bar: its control is the one #q
+  // on the page, which cannot also be a copy parked in #filters.
+  sheetHome = [];
+  const sections = [];
+  for (const key of PAGE_ORDER) {
+    const field = document.querySelector(`[data-group="${key}"]`);
+    if (!field) continue;
+    const marker = document.createComment(`sheet:${key}`);
+    field.before(marker);
+    sheetHome.push({ field, marker });
+    sections.push(pageSection(key, field));
+  }
+  sheetBodyEl.replaceChildren(...sections);
+  sheetKey = ALL;
+  sheetBackTo = null;
+  $("#sheetTitle").textContent = t("allFilters");
+  $("#sheetIcon").replaceChildren(svgIcon("filters"));
   // One #apply node, one writer: the sheet's number and the toolbar's cannot
   // drift apart mid-request because there is only ever one of them.
   $("#sheetApply").replaceChildren($("#apply"));
-
-  sheetKey = key;
-  // A sibling of the moved-in fieldset — stashSheet() looks the fieldset up by
-  // name rather than by position, so it may stand above it.
-  if (key === "neighborhood") field.before(hoodSheetTop());
-  // A group always offers the way back to the menu: the modal is one surface,
-  // and the arrow is what says so — even when the group was opened directly.
-  sheetBackTo = null;
-  const arrow = $("#sheetBack");
-  arrow.hidden = false;
-  arrow.dataset.tAria = "backToFilters";
-  arrow.setAttribute("aria-label", t("backToFilters"));
-  const backLabel = arrow.querySelector("span");
-  backLabel.dataset.t = "allFilters";
-  backLabel.textContent = t("allFilters");
+  $("#sheetBack").hidden = true;
+  $("#sheetRail").hidden = false;
+  syncPage();
+  // The page is the one surface that does not come through renderChips() on
+  // its way in, and the foot's reset only shows when it would clear something.
+  syncSheetReset();
   showSheet(swapping);
-  // The one group that IS a field, so showSheet()'s rule is inverted for it:
-  // the keyboard a search sheet raises is the one the reader asked for by
-  // opening it, not typing UI sprung on someone who wanted to tick a box.
-  if (key === "q") $("#q").focus();
-  renderChips();
+  // After the paint, or a display:none box has no scroll to set: a reopen
+  // starts at the top, whatever the body remembers of the last visit.
+  sheetBodyEl.scrollTop = 0;
+  syncRail();
+  updateToggle();
 }
 
 /**
+ * A group's place on the page: its head — the glyph and the name its menu row
+ * carried, plus Ryd — and the fieldset itself, moved in unchanged. Ryd stands
+ * only while the group holds something, the foot's own rule applied per
+ * group, so Område can be cleared without a trip to the foot that would take
+ * the rest with it.
+ */
+function pageSection(key, field) {
+  const section = el("section", "sheet-sec");
+  section.dataset.key = key;
+  const head = el("div", "sheet-sec-head");
+  const name = el("span", "sheet-sec-name", t(GROUP_TITLE[key] ?? key));
+  name.dataset.t = GROUP_TITLE[key] ?? key;
+  const clear = el("button", "fb-reset", t("sectionClear"));
+  clear.type = "button";
+  clear.dataset.t = "sectionClear";
+  clear.setAttribute("aria-label", t("sectionClearAria", { name: name.textContent }));
+  clear.hidden = true;
+  clear.addEventListener("click", () => {
+    groupDefs().find((g) => g.key === key)?.clear();
+    load();
+    // The button hides itself the moment the group is empty, and a hidden
+    // button holds no focus: hand it to the group's first control, or it drops
+    // to <body> and the next Escape reaches nothing.
+    firstControl(section)?.focus({ preventScroll: true });
+  });
+  head.append(svgIcon(key), name, clear);
+  section.append(head);
+  // Område's søgefelt stands above its fieldset INSIDE the section, so its
+  // sticky top is the section's: it travels with the list it narrows and no
+  // further down the page.
+  if (key === "neighborhood") section.append(hoodSheetTop());
+  section.append(field);
+  return section;
+}
+
+/**
+ * Re-settle the page on every filter change: which groups hold something —
+ * the head's Ryd and its accent glyph — and whether Antal værelser is on the
+ * page at all.
+ */
+function syncPage() {
+  if (sheetKey !== ALL) return;
+  const set = new Set(groupDefs().filter((g) => g.values.length).map((g) => g.key));
+  for (const section of sheetBodyEl.querySelectorAll(".sheet-sec")) {
+    const key = section.dataset.key;
+    section.hidden = key === "rooms" && !roomsVisible();
+    section.classList.toggle("has", set.has(key));
+    section.querySelector(".fb-reset").hidden = !set.has(key);
+  }
+  syncRail();
+}
+
+/** A press on a stop: the group's head lands under the rail, and the keyboard
+    on the group's first control. */
+function gotoGroup(key) {
+  const section = sheetBodyEl.querySelector(`.sheet-sec[data-key="${key}"]`);
+  if (!section || section.hidden) return;
+  section.scrollIntoView({ block: "start" });
+  firstControl(section)?.focus({ preventScroll: true });
+  syncRail();
+}
+
+/**
+ * Which stop the reader is under, read off the body's own scroll: the last
+ * stop whose group has reached the top — or Listen once the page is scrolled
+ * out, because its two groups are shorter than the box and never reach it.
+ */
+function syncRail() {
+  if (sheetKey !== ALL) return;
+  const top = sheetBodyEl.scrollTop + 1;
+  const atEnd = sheetBodyEl.scrollTop + sheetBodyEl.clientHeight >= sheetBodyEl.scrollHeight - 1;
+  let current = RAIL_STOPS[0];
+  for (const key of RAIL_STOPS) {
+    const section = sheetBodyEl.querySelector(`.sheet-sec[data-key="${key}"]`);
+    if (section && section.offsetTop <= top) current = key;
+  }
+  if (atEnd) current = RAIL_STOPS[RAIL_STOPS.length - 1];
+  for (const stop of $("#sheetRail").children) {
+    if (stop.dataset.goto === current) stop.setAttribute("aria-current", "true");
+    else stop.removeAttribute("aria-current");
+  }
+}
+sheetBodyEl.addEventListener("scroll", syncRail, { passive: true });
+$("#sheetRail").addEventListener("click", (event) => {
+  const stop = event.target.closest("[data-goto]");
+  if (stop) gotoGroup(stop.dataset.goto);
+});
+
+/**
  * Put the open content home WITHOUT closing the modal: the first half of both
- * navigation and close. By name and not by position, because Område's søgefelt
- * stands above its fieldset.
+ * navigation and close.
  */
 function stashSheet() {
-  const field = sheetHome ? sheetBodyEl.querySelector(":scope > [data-group]") : null;
-  if (field && sheetHome) sheetHome.replaceWith(field);
+  for (const { field, marker } of sheetHome ?? []) marker.replaceWith(field);
   sheetHome = null;
   // The apply button belongs to the phone overlay's own bar when no sheet holds
   // it; putting it back is what keeps that bar working.
   $(".filter-bar").append($("#apply"));
-  // Gemte søgninger's block leaves the foot the same way the fieldset leaves
+  // Gemte søgninger's block leaves the foot the same way the fieldsets leave
   // the body, so the seat is empty whoever takes it next.
   $("#sheetSave").replaceChildren();
+  $("#sheetRail").hidden = true;
   const key = sheetKey;
   sheetKey = null;
   // The område søgefelt narrows the boxes, not the query, so it must not follow
   // them back into the panel: the next open starts on the whole list again.
-  if (key === "neighborhood" && hoodTopEl) {
+  if (key === ALL && hoodTopEl) {
     hoodTopEl.querySelector("#hoodSearch").value = "";
     filterHoods("");
   }
   return key;
 }
+
+/** The fields that summon a keyboard; focus never lands on one uninvited. */
+const TYPED_FIELDS = 'input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="email"]';
+/**
+ * Where the keyboard lands inside a surface: the first control that is neither
+ * typed nor hidden. Not a hidden one, because focus() on a display:none node
+ * is a no-op — and the first control on the page is a group head's Ryd, hidden
+ * until the group holds something. Focus then stayed on the toggle, the toggle
+ * went inert, and the fixup dropped it to <body>, where Escape reached nothing.
+ */
+const firstControl = (root) => [...root.querySelectorAll("input, select, button")]
+  .find((node) => !node.matches(TYPED_FIELDS) && !node.closest("[hidden]"));
 
 /**
  * The second half of an open: paint the surface if it is not already up, and
@@ -5698,10 +5788,7 @@ function showSheet(swapping) {
   // opening a filter must not cover half a phone with typing UI nobody asked
   // for. Ticks, sliders, selects and buttons are safe; typed fields wait for
   // their own tap.
-  const typed = 'input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="email"]';
-  const first = [...sheetBodyEl.querySelectorAll("input, select, button")]
-    .find((node) => !node.matches(typed));
-  (first ?? $("#sheetClose")).focus({ preventScroll: true });
+  (firstControl(sheetBodyEl) ?? $("#sheetClose")).focus({ preventScroll: true });
   if (!swapping) setBehindInert(true);
 }
 
@@ -5761,54 +5848,8 @@ function flushDeferred() {
   render(listings, false);
 }
 
-function openAll(swapping = false) {
-  if (!swapping) {
-    sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }
-  sheetHome = null;
-  sheetKey = ALL;
-  sheetBackTo = null;
-  $("#sheetTitle").textContent = t("allFilters");
-  $("#sheetIcon").replaceChildren(svgIcon("filters"));
-  $("#sheetApply").replaceChildren($("#apply"));
-  $("#sheetBack").hidden = true;
-  renderAllRows();
-  // The menu is the one surface that does not come through renderChips() on its
-  // way in, and the foot's reset only shows when it would clear something.
-  syncSheetReset();
-  if (!swapping) {
-    sheetEl.hidden = false;
-    scrimEl.hidden = false;
-    document.body.classList.add("sheet-open");
-  }
-  (sheetBodyEl.querySelector("button") ?? $("#sheetClose")).focus({ preventScroll: true });
-  if (!swapping) setBehindInert(true);
-  updateToggle();
-}
-
 /**
- * The rows are rebuilt on every filter change rather than mutated, because the
- * value each one prints is the same projection the pills read — one source, so
- * a row and a pill can never say different things about the same group.
- */
-/* Eleven rows read as one list of eleven; under three captions they read as
-   three lists of four, six and one. The captions are the only thing in the
-   menu that is not a control, so they carry no border and no press.
-
-   Søg stands above the first caption and belongs to none of them: it searches
-   the whole opslag rather than one of the three things they divide. It is in
-   the menu at all because #q is a field in the BAR, and the bar is behind this
-   modal's scrim — on a phone that makes the modal the only way to see or drop
-   a term, and a gemt søgning carrying q= arrives with one already set. */
-const ALL_SECTIONS = [
-  { keys: ["q"] },
-  { cap: "capHome", keys: ["form", "neighborhood", "rooms", "sqm"] },
-  { cap: "capLease", keys: ["rent", "availableFrom", "period", "furnishing", "cpr", "gender"] },
-  { cap: "capList", keys: ["view"] },
-];
-
-/**
- * Antal værelser is an ordinary group: it stands in the menu from the first
+ * Antal værelser is an ordinary group: it stands on the page from the first
  * open, like every other. It drops out for the one tick that contradicts it —
  * Værelse, where the count is the host flat's and the filter answers no room
  * offer at all (listingWhere gates rooms= on home_offer).
@@ -5816,112 +5857,25 @@ const ALL_SECTIONS = [
  * The rooms= escape outlives that: a gemt søgning carrying it must stay
  * visible even under Værelse, or it filters invisibly and the reader has no
  * control to drop. The same rule renderCounts() applies to a data-optional
- * row, one level up: a whole group instead of a row.
+ * row, one level up: a whole group instead of a row. syncPage() reads it.
  */
 const roomsVisible = () =>
   !$('input[name="form"][value="vaerelse"]').checked || checked("rooms").length > 0;
 
-/* Two values named and the rest counted — but a value whose label is a whole
-   sentence takes the room of two: Visning's "kun lejemål med pris, boligform og
-   område" is 40 characters where "Nørrebro" is 8. The budget is what a row can
-   print beside its name at 390px, where the menu is the only way into the
-   groups at all. The first value is always named however long it is — a row
-   that counted everything and named nothing would say less than the sentence
-   this replaces. */
-const MENU_CHIP_BUDGET = 26;
-
-function menuChips(values) {
-  const shown = [];
-  let used = 0;
-  for (const label of values) {
-    if (shown.length === 2 || (shown.length && used + label.length > MENU_CHIP_BUDGET)) break;
-    shown.push(label);
-    used += label.length;
-  }
-  return shown;
-}
-
-function menuRow(group) {
-  const row = el("button", "allrow");
-  row.type = "button";
-  row.append(svgIcon(group.key), el("span", "allrow-name", group.title));
-  const vals = el("span", "allrow-vals");
-  if (group.values.length) {
-    const shown = menuChips(group.values);
-    // The stored data-label is lowercase because it is built into composed
-    // agent names mid-sentence; a chip is not mid-sentence, so it takes the
-    // capital here — the same trade summarise() makes, through one helper.
-    for (const label of shown) vals.append(el("span", "allrow-chip", sentenceCase(label)));
-    const rest = group.values.length - shown.length;
-    if (rest > 0) vals.append(el("span", "allrow-more", `+${nf.format(rest)}`));
-  } else {
-    vals.append(el("span", "allrow-any", t("allAny")));
-  }
-  row.append(vals);
-  const chev = document.createElementNS(SVG_NS, "svg");
-  chev.setAttribute("viewBox", "0 0 24 24");
-  chev.setAttribute("fill", "none");
-  chev.setAttribute("stroke", "currentColor");
-  chev.setAttribute("stroke-width", "2.2");
-  chev.setAttribute("stroke-linecap", "round");
-  chev.setAttribute("aria-hidden", "true");
-  chev.innerHTML = '<path d="m9 6 6 6-6 6"/>';
-  chev.classList.add("allrow-chev");
-  row.append(chev);
-  row.addEventListener("click", () => openSheet(group.key));
-  return row;
-}
-
-
-function renderAllRows() {
-  if (sheetKey !== ALL) return;
-  const groups = new Map(groupsForAll().map((g) => [g.key, g]));
-  // The panel is display:none at every width, so this row list is the ONLY way
-  // into a group's sheet — dropping the row here is the whole hiding mechanism.
-  const sections = ALL_SECTIONS
-    .map((section) => ({ ...section, keys: section.keys.filter((key) => key !== "rooms" || roomsVisible()) }))
-    .filter((section) => section.keys.length);
-  if (!sections.every((section) => section.keys.every((key) => groups.has(key)))) return;
-  // Filtre is filters and nothing else. A gemt søgning stood here for one
-  // round as the menu's top line and it read as a twelfth axis beside the
-  // eleven, which it is not: it WRITES them. It lives under the bookmark now,
-  // and choosing one simply sets the ticks these rows already show.
-  const nodes = [];
-  for (const section of sections) {
-    if (section.cap) nodes.push(el("div", "sheet-cap", t(section.cap)));
-    for (const key of section.keys) nodes.push(menuRow(groups.get(key)));
-  }
-  sheetBodyEl.replaceChildren(...nodes);
-}
-
 /**
- * The foot button says how many ticks it takes away, so it cannot be read as
- * "nulstil hele søgningen" when it only empties the group on screen. Counted in
- * chipsFor()'s unit — one per VALUE — because that is what the reader sees
- * disappear from the rail: a rent range is one filter however many of its two
- * ends are typed, and so is a date or a typed word.
+ * The foot button says how many ticks it takes away. Counted in chipsFor()'s
+ * unit — one per VALUE — because that is what the reader sees disappear: a
+ * rent range is one filter however many of its two ends are typed, and so is
+ * a date or a typed word.
  */
 function sheetClearCount() {
-  if (sheetKey === ALL) return chipsFor().length;
-  const field = sheetBodyEl.querySelector(":scope > [data-group]");
-  if (!field) return 0;
-  const singles = new Set();
-  for (const input of field.querySelectorAll(".range-num, input[type='date'], input[type='search']")) {
-    // #q holds what is being TYPED, and the fritekst is qApplied — set only
-    // when a forslag is picked. The foot may not offer to clear a word that is
-    // not filtering yet; that is the same promise decision 6 makes.
-    const value = input.id === "q" ? qValue() : input.value.trim();
-    if (value) singles.add(input.classList.contains("range-num") ? "range" : input.id);
-  }
-  // [name], or Område's nameless "Hele kommunen" master would count beside the
-  // 14 boxes it drives — it is a hand on the filters, not a filter itself.
-  return field.querySelectorAll('input[type="checkbox"][name]:checked').length + singles.size;
+  return sheetKey === ALL ? chipsFor().length : 0;
 }
 
 /** One writer, on the same beat as the pill rail it names the same state as. */
 function syncSheetReset() {
   const button = $("#sheetReset");
-  const n = sheetKey ? sheetClearCount() : 0;
+  const n = sheetClearCount();
   // The foot only offers what does something. An underlined accent control
   // beside the filled one reads as the second half of a choice, and on an
   // untouched group — or a virgin menu — the choice was between closing and
@@ -5939,11 +5893,7 @@ $("#sheetReset").addEventListener("click", () => {
   // Clearing every filter is leaving the saved søgning, exactly as the toolbar's
   // own reset is: without this the bar stays up offering to store nothing, which
   // POST /api/agents/:id/update refuses.
-  if (sheetKey === ALL) { openSaved = null; clearAll(); load(); return; }
-  const group = groupsForAll().find((g) => g.key === sheetKey);
-  if (!group) return;
-  group.clear();
-  load();
+  openSaved = null; clearAll(); load();
 });
 // Capture, and it stops there: three other Escape handlers stack behind this
 // one — the saved list, the naming row and the filter overlay — and the sheet
@@ -9287,18 +9237,18 @@ async function submitAgent(notify, button, status, name = "") {
 /**
  * The bar's bell opens a modal; it no longer acts on its own. Two of its three
  * branches are the ones the button it replaces already had — nothing filtered
- * opens the Filtre-menu rather than standing dead, and logged out is a detour
+ * opens Filtre rather than standing dead, and logged out is a detour
  * through login — and the third is the redesign: a søgning that already exists
  * opens its own view instead of being saved a second time or silently flipped.
  */
 function pressBell() {
-  if (!filterParams().toString()) { openSheet(ALL); return; }
+  if (!filterParams().toString()) { openSheet(); return; }
   openSaveSheet();
 }
 
-/* The three sheets that own no fieldset: the picker the Filtre-menu's top row
-   opens, one gemt søgning, and the bell's save form. openAll() is the fourth
-   and stays its own function — it is the one the back arrow returns to. */
+/* The three sheets that own no fieldset: the picker under the bookmark, one
+   gemt søgning, and the bell's save form. The filter page is the fourth and
+   is openSheet() itself. */
 const SAVED = "__saved";
 const AGENT = "__agent";
 const SAVE = "__save";
@@ -9560,7 +9510,7 @@ function renderAgentSheet() {
     // edit whatever happened to be on screen.
     if (openSaved !== agent) applySavedSearch(agent.query, agent);
     filterReturn = () => openAgentSheet(agent);
-    openSheet(ALL);
+    openSheet();
     renderApply();
   }));
 
@@ -9641,7 +9591,7 @@ function renderSaveSheet() {
 
   form.append(critBox(query, false, () => {
     filterReturn = () => openSaveSheet({ fresh: false });
-    openSheet(ALL);
+    openSheet();
     renderApply();
   }));
 
@@ -9954,11 +9904,11 @@ new ResizeObserver(() => {
   renderChart();
 }).observe(chartBoxEl);
 
-$("#filterToggle").addEventListener("click", () => openSheet(ALL));
+$("#filterToggle").addEventListener("click", () => openSheet());
 // The modal has three levels now — Filtre, Gemt søgning, én gemt søgning — so
 // the arrow goes wherever the open sheet says. Null is the menu, which is where
 // every filter group's arrow points.
-$("#sheetBack").addEventListener("click", () => (sheetBackTo ? sheetBackTo() : openSheet(ALL)));
+$("#sheetBack").addEventListener("click", () => sheetBackTo?.());
 
 const filtersEl = $("#filters");
 
