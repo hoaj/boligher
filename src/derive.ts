@@ -527,20 +527,23 @@ const ROOM_ON_OFFER =
 /**
  * The writer letting the whole home, in the words a Danish post opens with:
  * "Jeg udlejer min lejlighed", "Lejlighed til leje", "Lejligheden udlejes",
- * "renting out my apartment". The verb arm walks at most five words from the
- * possessive to the dwelling and refuses to step over a room, wherever in the
- * word it sits: "udlejer et værelse i min lejlighed" and "udlejer vores
- * gæsteværelse i lejligheden" cannot reach the lejlighed. It refuses "andel"
- * too, so "min andel af lejligheden" — the writer's share of a flat, which is
- * a room — cannot reach it either, while "min andelslejlighed" is the noun
- * itself and matches. Read on the masked text, so "2-værelses lejlighed" is a
- * lejlighed here too.
+ * "renting out my apartment". The verb arm walks at most two words from the
+ * verb to the determiner ("udlejer derfor min") and five from there to the
+ * dwelling, and refuses to step over a room, wherever in the word it sits:
+ * "udlejer et værelse i min lejlighed" and "udlejer vores gæsteværelse i
+ * lejligheden" cannot reach the lejlighed. It refuses "andel" too, so "min
+ * andel af lejligheden" — the writer's share of a flat, which is a room —
+ * cannot reach it either, while "min andelslejlighed" is the noun itself and
+ * matches. "en"/"et" are determiners here for "Vi udlejer en dejlig
+ * lejlighed", safe for the same reason: "udlejer et værelse" stops at the
+ * room. Read on the masked text, so "2-værelses lejlighed" is a lejlighed
+ * here too.
  */
 const HOME_NOUN =
   "(le[ji]e?lighed\\w*|andel(?!\\s+af\\b)\\w*|bolig\\w*|lejem(å|aa)l\\w*|r(æ|ae)kkehus\\w*|villa\\w*|\\bhus(et)?\\b|apartment\\w*|flat\\b|house\\b|home\\b|studio\\b)";
 const WHOLE_HOME_LET = new RegExp(
-  `(udlejer|fremlejer|udleje|fremleje)\\s+(min|mit|vores|vor|vort|denne|dette|hele)\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,5}${HOME_NOUN}` +
-    `|${HOME_NOUN}\\s+(til\\s+leje|lejes\\s+ud|udlejes|fremlejes|for\\s+rent|to\\s+rent|to\\s+let|for\\s+sublet)` +
+  `(udlejer|fremlejer|udleje|fremleje|overtage)\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,2}(min|mit|vores|vor|vort|denne|dette|hele|en|et)\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,5}${HOME_NOUN}` +
+    `|${HOME_NOUN}\\s+(til\\s+(leje|fremleje)|lejes\\s+ud|udlejes|fremlejes|for\\s+rent|to\\s+rent|to\\s+let|for\\s+sublet)` +
     `|(rent|renting|sublet|subletting)\\s+(out\\s+)?(my|our|this|the\\s+whole|the\\s+entire)\\s+(?:(?!\\S*room)\\S+\\s+){0,3}${HOME_NOUN}`,
 );
 
@@ -567,9 +570,10 @@ const WHOLE_HOME_LET = new RegExp(
  * The second is the SUBJECT, for the post that names a room only in its
  * inventory: measured 2026-09-01 it moves 16 of 298 stored room offers with
  * no room size, every one read by hand a whole home, five of them held back
- * by nothing but the model's own "room for rent" title. Every false match
- * still errs toward keeping what the model said, the bias
- * repairRestrictions() takes.
+ * by nothing but the model's own "room for rent" title. The third is the
+ * PRICE, for the post whose subject offers nothing in words — 7 more, same
+ * day, same reading. Every false match still errs toward keeping what the
+ * model said, the bias repairRestrictions() takes.
  * ponytail: a post that lets the whole home in its first sentence and prices
  * it room by room in the next flips wrong; none in the corpus does today, and
  * the room word in that split is where to look if one appears.
@@ -596,17 +600,40 @@ export function repairRecordType<T extends ExtractedListing>(listing: T, postTex
   // is no evidence at all.
   const subject = subjectOf(maskRoomCounts(postText));
   const home = subject.search(WHOLE_HOME_LET);
-  if (home < 0) return listing;
   const room = subject.search(ROOM_ON_OFFER);
-  if (room >= 0 && room < home) return listing;
-  // "Apartment for rent for 14000kr/month or a room for 7000kr/month" offers
-  // both, and the model priced the room — flipping it would hang the room's
-  // rent on the flat. A room in the SENTENCE that lets the home is the post
-  // still talking about what is on offer; one in a later sentence is
-  // inventory. That split is measured: it keeps that one post and no other.
-  const sentence = subject.slice(home).match(/^[^.!?\n]*/)?.[0] ?? "";
-  if (ROOM_ON_OFFER.test(sentence)) return listing;
-  return { ...listing, record_type: "home_offer" };
+  if (home >= 0) {
+    if (room >= 0 && room < home) return listing;
+    // "Apartment for rent for 14000kr/month or a room for 7000kr/month" offers
+    // both, and the model priced the room — flipping it would hang the room's
+    // rent on the flat. A room in the SENTENCE that lets the home is the post
+    // still talking about what is on offer; one in a later sentence is
+    // inventory. That split is measured: it keeps that one post and no other.
+    const sentence = subject.slice(home).match(/^[^.!?\n]*/)?.[0] ?? "";
+    if (ROOM_ON_OFFER.test(sentence)) return listing;
+    return { ...listing, record_type: "home_offer" };
+  }
+  // The subject offers a room, in as many words: the text wins over the sum.
+  if (room >= 0) return listing;
+  // Third, the price, for the post that never says it is letting anything —
+  // "Så er der frisk lejlighed på Hørkær", "mulighed for at overtage en fed
+  // New Yorker-lejlighed", "4 værelser i Ørestad Syd". The band is the one
+  // derive() already resolves an unbound price with, and it already calls
+  // these rents whole_home; the record type only follows. Measured over the
+  // 71 stored room offers stating a rent and a home size: every room prices
+  // at 127 kr/m² or under, every whole home at 138 or over, so the floor of
+  // 150 flips 7 and none of them wrong, and lets three homes stand rather
+  // than move the constant for them. The model's own "covers: room" is a
+  // reading and keeps its answer.
+  const rate = listing.rent.dkk !== null && listing.home_sqm ? listing.rent.dkk / listing.home_sqm : null;
+  if (
+    listing.rent.covers !== "room" &&
+    rate !== null &&
+    rate >= PLAUSIBLE_KR_PER_SQM.min &&
+    rate <= PLAUSIBLE_KR_PER_SQM.max
+  ) {
+    return { ...listing, record_type: "home_offer" };
+  }
+  return listing;
 }
 
 export interface Derived {
