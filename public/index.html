@@ -10089,6 +10089,17 @@ if (kbViewport) {
   };
   kbViewport.addEventListener("resize", readKeyboard);
   kbViewport.addEventListener("scroll", readKeyboard);
+  // innerHeight is the third term, and it moves on its own event: when a field
+  // takes focus iOS folds Safari's toolbar into the strip above the keyboard
+  // and the LAYOUT viewport grows by the toolbar's height, which fires resize
+  // on window and nothing on visualViewport. Read a moment earlier, the value
+  // was short by exactly that height and the søgefelt's foot sat under the
+  // keyboard (2026-09-02, from a screenshot) — but only when the toolbar had
+  // been open, which is why it did not happen every time. The keyboard and the
+  // toolbar settle in either order, so a focus also reads once more after both
+  // animations are over; the same three numbers, so a right value stays right.
+  addEventListener("resize", readKeyboard);
+  addEventListener("focusin", () => setTimeout(readKeyboard, 400));
   readKeyboard();
 }
 

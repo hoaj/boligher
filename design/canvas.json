@@ -67,6 +67,10 @@
     {
       "id": "page-model",
       "name": "Forretningsmodel"
+    },
+    {
+      "id": "page-tastatur",
+      "name": "Søgefeltet over tastaturet"
     }
   ],
   "artboards": [
@@ -1017,6 +1021,24 @@
       "y": 2640,
       "w": 1360,
       "h": 980
+    },
+    {
+      "file": "Tastatur-idag.dc.html",
+      "title": "Tastatur · I dag, feltet dækket",
+      "page": "page-tastatur",
+      "x": 0,
+      "y": 0,
+      "w": 940,
+      "h": 924
+    },
+    {
+      "file": "Tastatur-forslag.dc.html",
+      "title": "Tastatur · Rettet, baren på kanten",
+      "page": "page-tastatur",
+      "x": 1060,
+      "y": 0,
+      "w": 940,
+      "h": 924
     }
   ],
   "annotations": [
@@ -1371,10 +1393,18 @@
       "y": 850,
       "w": 720,
       "text": "HVAD DET SLETTEDE I index.html (bygget 2026-09-01)\nopenAll(), menuRow() med chips pr. række, ALL_SECTIONS og .sheet-cap: de tre ord tegnes i rullen. Tilbage-pilen på en gruppe; #sheetBack lever videre for én gemt søgnings vej tilbage til listen, som er et rigtigt niveau.\nTuren frem og tilbage: openSheet() flytter nu alle tolv [data-group] ind i #sheetBody som .sheet-sec med et kommentar-mærke hver, og stashSheet() sender dem hjem. Samme mekanik, én gang.\n\nHVAD DET TILFØJEDE\n#sheetRail (statisk markup, syncRail() på kroppens scroll), pageSection() med hoved og Ryd, syncPage() på renderChips()-taktslaget, og firstControl(): den ene fejl bygningen fandt var fokus. Sidens første kontrol er et hoveds skjulte Ryd, og focus() på et display:none-element gør ingenting, så fokus faldt til body og Escape nåede ingenting.\nRullen står UDEN FOR den rullende krop, så ingen scroll-margin-top var nødvendig.\nStrenge: sectionClear og sectionClearAria er nye; rullen læser capHome, capLease, capList. Områdes egen omtegning (»Vis 6 områder mere«) var ikke med og er stadig kun tegnet.\n\nGemte søgninger og klokkens formular deler #sheetBody i dag og gør det stadig: de er hele sider, ikke afsnit."
+    },
+    {
+      "id": "tastatur-beslutning",
+      "page": "page-tastatur",
+      "x": 0,
+      "y": -230,
+      "w": 1400,
+      "text": "BESLUTNING\nDet er ikke et layoutproblem og ikke en ny bar. Regnestykket bag --kb er rigtigt; det blev bare læst på det forkerte tidspunkt, fordi ét af dets tre led (innerHeight) skifter på en hændelse, ingen lyttede efter. Rettelsen er to lyttere mere på den samme funktion — window.resize, og en genlæsning 400 ms efter fokus — i index.html og i oprets kopi.\nHvad der bevidst IKKE gøres: ingen anden position til baren (den er rigtig, når tallet er rigtigt), ingen ændring af gulvet på 120 px (det er hvad der holder baren i ro under URL-linjens ind- og udfoldning), og ingen simulator-test — der er ingen Xcode på maskinen, så rettelsen er argumenteret ud fra koden og skærmbilledet og skal ses på en rigtig telefon."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-model"
+    "page": "page-tastatur"
   }
 }

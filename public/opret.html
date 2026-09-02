@@ -3546,6 +3546,11 @@ await boot();
     };
     kbViewport.addEventListener("resize", readKeyboard);
     kbViewport.addEventListener("scroll", readKeyboard);
+    // innerHeight moves on window's own resize when iOS folds Safari's toolbar
+    // into the strip above the keyboard, and the two animations settle in
+    // either order — index.html's copy says why; keep the two in step.
+    addEventListener("resize", readKeyboard);
+    addEventListener("focusin", () => setTimeout(readKeyboard, 400));
     readKeyboard();
   }
 </script>
