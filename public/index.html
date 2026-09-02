@@ -445,42 +445,36 @@
   }
   .hood-subs[hidden] { display: none; }
 
-  /* The unstated half, pinned to the foot of the list for the reason the
-     søgefelt is pinned to its head: Område fits no viewport — 908px at twenty
-     kommuner — so a tick that only stood at the bottom would be a tick nobody
-     scrolls to. Sticky against the sheet's own scroller, and it comes to rest
-     in place when the list ends. The tint and the rule are the sheet's foot
-     chrome, not an axis break: this is not another område, it is what is left
-     when none is named. Bled to the body's edges so the strip reads as the
-     container's rather than as a row with a line over it. Drawn in
-     --line-strong all the same, for the reason .check.split is: a hairline at
-     1.26:1 on the panel is a line only to whoever drew it. */
-  .hood-unknown {
-    position: sticky;
-    bottom: 0;
-    margin: 4px -14px 0;
-    padding: 3px 14px;
-    border-top: 1px solid var(--line-strong);
-    background: var(--bg);
+  /* The list of every kommune is not drawn: it was a sixth of the page by
+     itself. The ticks stay in #hoods because they ARE the state every reader
+     queries — a chip and a forslag row both read and write them — but the
+     reader sees one field, its forslag, and the chosen områder as chips. */
+  .sheet-body #hoods { display: none; }
+  .hood-top { display: flex; flex-direction: column; padding: 6px 0 0; }
+  .hood-list { margin-top: 6px; }
+  .hood-list[hidden] { display: none; }
+  /* The chosen områder, one chip each, and the × is the way out. Accent
+     rather than the neutral .recent-chip, because a chip here is a tick that
+     is on. */
+  .hood-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .hood-chips[hidden] { display: none; }
+  .hood-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px 0 14px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
   }
-
-
-  /* The box that finds an område without scrolling the list — and it may not
-     scroll away from the list it is for: at twenty kommuner the group is three
-     bodies tall, so a reader who has scrolled to the bottom is exactly the one
-     who wants the søgefelt. Sticky and not a second scroller, because the sheet
-     already has one and two nested ones fight over a flick. Opaque, or the rows
-     travel through it. */
-  .hood-top {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 6px 0 12px;
-    background: var(--panel);
-  }
+  .hood-chip:hover { background: var(--panel); }
+  .hood-chip svg { flex: none; width: 14px; height: 14px; }
   .hood-search {
     display: flex;
     align-items: center;
@@ -534,12 +528,14 @@
      not on it: a border-top would curve with the row's own radius and add its
      12px to a row that is 44px like every other one. */
   .check.split { position: relative; margin-top: 24px; }
+  /* The hairline, inset to the row's own padding: the strong line is the
+     group's boundary (.sheet-sec), and this is the break within it. */
   .check.split::before {
     content: "";
     position: absolute;
-    inset: -12px 0 auto;
+    inset: -12px 10px auto;
     height: 1px;
-    background: var(--line-strong);
+    background: var(--line);
   }
   /* A rule drawn as a background and not as a border is one the forced palette
      paints out — and the axis break is the one line in the group that says
@@ -1591,10 +1587,11 @@
   /* Inward, or the ring is clipped by the rail's own edges. */
   .sheet-rail button:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
 
-  /* One group: its head, then its fieldset unchanged. A --line hairline between
-     groups; the axis break INSIDE a group is --line-strong, and the two must not
-     read as the same edge. */
-  .sheet-sec { padding: 12px 0 16px; border-top: 1px solid var(--line); }
+  /* One group: its head, then its fieldset unchanged. The edge BETWEEN two
+     groups is the strong line, and the axis break inside a group (.check.split)
+     is the hairline: the first draft had it the other way round, and a break
+     drawn heavier than the boundary read as if the groups were one. */
+  .sheet-sec { padding: 12px 0 16px; border-top: 1px solid var(--line-strong); }
   .sheet-sec:first-child { border-top: 0; }
   .sheet-sec-head {
     display: flex;
@@ -1610,11 +1607,6 @@
      on the same condition. */
   .sheet-sec.has .sheet-sec-head svg { color: var(--accent); }
   .sheet-sec-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; }
-  /* On the page Område is one group of twelve, and a bar pinned to the box's
-     bottom edge for as long as it is on screen read as a second foot. It is
-     the group's last row here; the søgefelt above keeps its sticky top, which
-     only holds while the group itself is in view. */
-  .sheet-body .hood-unknown { position: static; }
 
   /* Boligform is the one group whose values have pictures, so its rows carry a
      glyph — and they are the tick row every other group uses, at full width.
@@ -1629,8 +1621,23 @@
      so ticked came down to a pixel of width. Køn shares the one column and
      nothing else here: it has no glyphs, only three stated ticks that two
      columns leave odd. */
-  .sheet-body fieldset[data-group="form"],
-  .sheet-body fieldset[data-group="gender"] { display: grid; row-gap: 4px; padding-top: 6px; }
+  .sheet-body fieldset[data-group="form"] { display: grid; row-gap: 4px; padding-top: 6px; }
+  /* Two columns at every width for the three groups whose every label is
+     short — "1 værelse", "Mulig", "Kvinde" — so a 362px phone body does not
+     spend six rows on what fits in three. The rows that span (.split, .full)
+     do so in every grid below as well. */
+  .sheet-body fieldset[data-group="rooms"],
+  .sheet-body fieldset[data-group="cpr"],
+  .sheet-body fieldset[data-group="gender"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+    row-gap: 4px;
+    align-content: start;
+    padding-top: 6px;
+  }
+  .sheet-body fieldset .check.split,
+  .sheet-body fieldset .check.full { grid-column: 1 / -1; }
   /* Above the 44px floor the other groups keep: the glyph is 24px and the label
      a 15px line, because the picture is what these rows are read by. */
   .sheet-body fieldset[data-group="form"] .check { min-height: 52px; font-size: 15px; }
@@ -1703,8 +1710,7 @@
        værelser, the fifth of five. */
     .sheet-body fieldset[data-group="period"],
     .sheet-body fieldset[data-group="furnishing"],
-    .sheet-body fieldset[data-group="cpr"],
-    .sheet-body fieldset[data-group="rooms"] {
+    .sheet-body fieldset[data-group="form"] {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 28px;
@@ -1713,8 +1719,7 @@
       align-content: start;
       padding-top: 6px;
     }
-    .sheet-body fieldset .check.split,
-    .sheet-body fieldset .check.full { grid-column: 1 / -1; }
+    .hood-chip { min-height: 36px; }
     /* The områder under an unfolded kommune, in the same two columns and for
        the same reason. Declared on the fold and not on the fieldset, because
        these ticks are built by loadFacets() and hang under a kommune row
@@ -1811,6 +1816,11 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    /* Nothing in here may ever travel sideways — not the box, and not a finger
+       dragging it: the slider's plot and the two-column grids are all sized to
+       the body, and a sideways pan is only ever a mistake. */
+    overflow-x: hidden;
+    touch-action: pan-y;
     overscroll-behavior: contain;
     padding: 0 14px;
   }
@@ -3042,7 +3052,7 @@
            list wholesale and filterHoods() walks its children, and this is a
            tick at the FOOT of the list rather than a place in it. -->
       <div class="hood-unknown">
-        <label class="check"><input type="checkbox" name="neighborhood" value="unknown" data-label="område ukendt" data-t-label="chipAreaUnknown"><span data-t="tickAreaUnknown">Område ukendt</span><span class="count" data-neighborhood-count="unknown"></span></label>
+        <label class="check split"><input type="checkbox" name="neighborhood" value="unknown" data-label="område ukendt" data-t-label="chipAreaUnknown"><span data-t="tickAreaUnknown">Område ukendt</span><span class="count" data-neighborhood-count="unknown"></span></label>
       </div>
     </fieldset>
 
@@ -3944,6 +3954,7 @@ const T = {
     hoodSearchPh: "Søg kvarter, kommune eller postnummer",
     hoodSearchAria: "Søg i områderne",
     hoodSearchNone: "Ingen områder matcher.",
+    hoodChipRemove: "Fjern {name}",
 
     /* --- sortering og listens hoved --- */
     sortBy: "Sortér lejemålene efter",
@@ -4343,6 +4354,7 @@ const T = {
     hoodSearchPh: "Search neighbourhood, municipality or postcode",
     hoodSearchAria: "Search the areas",
     hoodSearchNone: "No areas match.",
+    hoodChipRemove: "Remove {name}",
 
     sortBy: "Sort the listings by",
     sortDate: "Date",
@@ -5399,6 +5411,7 @@ const PILL_ICONS = {
      `view` group below, not the modal. */
   filters: '<path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
+  x: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
   city: '<path d="M3 20V9l6-4 6 4v11"/><path d="M15 20V12l5 3v5"/><path d="M2 20h20"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/>',
   offline: '<path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.4a6 6 0 0 1 7 0"/><path d="M12 19h.01"/><path d="m3 3 18 18"/>',
@@ -5696,6 +5709,7 @@ function syncPage() {
     section.classList.toggle("has", set.has(key));
     section.querySelector(".fb-reset").hidden = !set.has(key);
   }
+  renderHoodChips();
   syncRail();
 }
 
@@ -5755,7 +5769,7 @@ function stashSheet() {
   // them back into the panel: the next open starts on the whole list again.
   if (key === ALL && hoodTopEl) {
     hoodTopEl.querySelector("#hoodSearch").value = "";
-    filterHoods("");
+    renderHoodList("");
   }
   return key;
 }
@@ -5904,6 +5918,7 @@ sheetEl.addEventListener("keydown", (event) => {
   // on Escape, but this listener captures and would already have shut the sheet
   // the list was standing in. One press closes the list, the next the sheet.
   if (!suggestEl.hidden) return;
+  if (hoodTopEl?.querySelector("#hoodSearch").value) return;
   event.stopPropagation();
   closeSheet();
 }, { capture: true });
@@ -6996,19 +7011,20 @@ function kommuneGroup(kommune, members, counts, wanted, wantedKommuner) {
 }
 
 /**
- * The søgefelt above the Område list — the short way to one name in ~46. It
- * filters the checkboxes that are already there instead of being a second
- * list of names: the ticks stay the one copy every reader of
- * input[name="neighborhood"] counts.
+ * Område's whole surface on the page: the søgefelt, the forslag it opens, and
+ * the chosen områder as chips. The list of every kommune under it is hidden —
+ * it was a sixth of the page by itself — but its checkboxes stay the one copy
+ * every reader of input[name="neighborhood"] counts: a forslag row ticks one,
+ * a chip's × unticks one, and nothing here holds a filter of its own, so it
+ * stays out of currentParams().
  *
  * Built once and MOVED in beside the fieldset, the same rule the fieldset itself
- * follows. It carries no filter of its own, so it stays out of currentParams().
+ * follows.
  */
 let hoodTopEl = null;
 function hoodSheetTop() {
   if (hoodTopEl) return hoodTopEl;
   hoodTopEl = el("div", "hood-top");
-
 
   const search = el("label", "hood-search");
   const input = document.createElement("input");
@@ -7019,64 +7035,105 @@ function hoodSheetTop() {
   input.dataset.tPh = "hoodSearchPh";
   input.setAttribute("aria-label", t("hoodSearchAria"));
   input.dataset.tAria = "hoodSearchAria";
-  input.addEventListener("input", () => filterHoods(input.value));
+  input.addEventListener("input", () => renderHoodList(input.value));
+  // One press closes the forslag, the next the sheet — the sheet's capturing
+  // Escape steps aside while this list is open, the way it does for #q's.
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !input.value) return;
+    event.stopPropagation();
+    input.value = "";
+    renderHoodList("");
+  });
   search.append(svgIcon("q"), input);
 
+  const list = el("div", "suggest-group hood-list");
+  list.hidden = true;
   const none = tEl("p", "hint hood-none", "hoodSearchNone");
   none.hidden = true;
-  hoodTopEl.append(search, none);
+  const chips = el("div", "hood-chips");
+  chips.hidden = true;
+  hoodTopEl.append(search, list, none, chips);
   return hoodTopEl;
 }
 
+const hoodListEl = () => hoodTopEl.querySelector(".hood-list");
+
 /**
- * Narrow the list to the typed word. Rows, not names: hiding a checkbox
- * leaves it checked and readable, so a filtered view can never drop an område
- * the URL or a tick is holding. A kommune's own name matches for everything
- * under it — "københavn" must surface Nørrebro, not an empty list.
+ * The forslag under the field: the same rows the bar's own list draws for a
+ * place — name, kind, count — matched the same way, so the two can never
+ * disagree about what "nord" or 2200 names. A box already ticked is not
+ * offered: it is a chip a hand's width below, and ticking it again would
+ * change nothing.
  */
-function filterHoods(term) {
-  const typed = term.trim();
-  // A postnummer is a name in this box too: 2200 finds Nørrebro. The same map
-  // the bar's forslag read, so the two can never disagree about which område a
-  // number names.
-  const needle = (hoodForPostnr(typed) ?? typed).toLowerCase();
-  let any = false;
-  for (const node of $("#hoods").children) {
-    if (node.classList.contains("hood-group")) {
-      const kommuneHit = !needle || node.dataset.kommune.toLowerCase().includes(needle);
-      let hits = 0;
-      for (const box of node.querySelectorAll('.hood-subs input[name="neighborhood"]')) {
-        const hit = kommuneHit || box.value.toLowerCase().includes(needle);
-        box.closest(".check").hidden = !hit;
-        if (hit) hits += 1;
-      }
-      node.hidden = !kommuneHit && !hits;
-      // A word that only hits områder unfolds them; the kommune's own name is
-      // answer enough by itself, and an emptied box leaves the list as the
-      // reader had it rather than shutting what they opened by hand.
-      if (needle && !kommuneHit && hits) {
-        node.querySelector(".hood-subs").hidden = false;
-        node.querySelector(".hood-open").setAttribute("aria-expanded", "true");
-      }
-      any = any || kommuneHit || hits > 0;
-    } else {
-      const box = node.querySelector?.('input[name="neighborhood"], input[name="kommune"]');
-      if (!box) continue;
-      const hit = !needle || box.value.toLowerCase().includes(needle);
-      node.hidden = !hit;
-      any = any || hit;
-    }
+function renderHoodList(value) {
+  const typed = value.trim();
+  const term = typed.toLowerCase();
+  const list = hoodListEl();
+  const none = hoodTopEl.querySelector(".hood-none");
+  list.replaceChildren();
+  if (!term) { list.hidden = true; none.hidden = true; return; }
+  const nearest = (name) => (name.toLowerCase().startsWith(term) ? 0 : 1);
+  const byNumber = hoodForPostnr(typed);
+  const boxes = areaBoxes().filter((box) => !box.checked);
+  const hits = byNumber
+    ? boxes.filter((box) => box.value === byNumber)
+    : boxes.filter((box) => box.value.toLowerCase().includes(term))
+        .sort((a, b) => nearest(a.value) - nearest(b.value)).slice(0, 8);
+  for (const box of hits) {
+    const row = el("button", "suggest-row");
+    row.type = "button";
+    row.append(svgIcon("neighborhood"));
+    const text = el("div", "suggest-text");
+    text.append(markMatch(box.value, byNumber ? "" : term),
+      el("span", "suggest-sub", byNumber ? t("suggestPostnr", { nr: typed }) : areaSub(box)));
+    row.append(text, el("span", "suggest-n", nf.format(areaCount(box))));
+    row.addEventListener("click", () => {
+      box.checked = true;
+      syncHoods();
+      // The word was the way to the tick, not a filter: the field empties and
+      // keeps the keyboard, so the next område is one word away.
+      const input = hoodTopEl.querySelector("#hoodSearch");
+      input.value = "";
+      renderHoodList("");
+      renderHoodChips();
+      input.focus({ preventScroll: true });
+      load();
+    });
+    list.append(row);
   }
-  // The unstated tick stands outside #hoods, so it takes its own turn at the
-  // needle: left out, "Ingen områder matcher" prints above a row still on
-  // screen. On its label and not its value — the wire word is "unknown" and the
-  // reader is typing Danish. Hidden, it stays checked like every row above.
-  const unstated = $(".hood-unknown");
-  const unstatedHit = !needle || unstated.querySelector("[data-t]").textContent.toLowerCase().includes(needle);
-  unstated.hidden = !unstatedHit;
-  any = any || unstatedHit;
-  const none = hoodTopEl?.querySelector(".hood-none");
-  if (none) none.hidden = !needle || any;
+  list.hidden = !hits.length;
+  none.hidden = hits.length > 0;
+}
+
+/**
+ * One chip per ticked område or kommune, re-settled on every filter change so
+ * a chip and the tick it stands for cannot disagree. The × unticks and hands
+ * focus to the next chip, or to the field when it was the last: the chip is
+ * gone the moment it is pressed, and a gone button holds no focus.
+ */
+function renderHoodChips() {
+  const chips = hoodTopEl?.querySelector(".hood-chips");
+  if (!chips || !chips.isConnected) return;
+  // Rebuilt on every filter change, including the one load() makes right
+  // after a × — so the chip that took focus a moment ago is replaced too, and
+  // focus has to be handed to whatever now stands at that place.
+  const at = chips.contains(document.activeElement) ? [...chips.children].indexOf(document.activeElement) : -1;
+  chips.replaceChildren(...areaBoxes().filter((box) => box.checked).map((box) => {
+    const chip = el("button", "hood-chip");
+    chip.type = "button";
+    chip.setAttribute("aria-label", t("hoodChipRemove", { name: box.value }));
+    chip.append(document.createTextNode(box.value), svgIcon("x"));
+    chip.addEventListener("click", () => {
+      box.checked = false;
+      renderHoodChips();
+      load();
+    });
+    return chip;
+  }));
+  chips.hidden = !chips.children.length;
+  if (at >= 0) {
+    (chips.children[Math.min(at, chips.children.length - 1)] ?? hoodTopEl.querySelector("#hoodSearch")).focus({ preventScroll: true });
+  }
 }
 
 /* ---------- søgeforslag ---------- */
