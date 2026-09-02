@@ -1601,19 +1601,12 @@
   .sheet-sec.has .sheet-sec-head svg { color: var(--accent); }
   .sheet-sec-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; }
 
-  /* Boligform is the one group whose values have pictures, so its rows carry a
-     glyph — and they are the tick row every other group uses, at full width.
-     The 3-column grid of tiles this replaces almost never held three: two are
-     all the corpus usually states, and hus, anneks and kolonihavehus each
-     arrive the day a listing does, so the group's shape moved with its data.
-     One column is two values and six drawn the same way. It also ends the
-     second affordance — the values above the rule were pictures, the one below
-     it an ordinary checkbox, in one fieldset — and gives the checkbox back:
-     the tile hid it at opacity 0 and drew ticked as a border and a tint, and
-     the forced palette paints the tint out and gives every border one colour,
-     so ticked came down to a pixel of width. Køn shares the one column and
-     nothing else here: it has no glyphs, only three stated ticks that two
-     columns leave odd. */
+  /* Boligform's rows are the tick row every other group uses: the group's
+     glyph stands in its head, and the rows carried their own pictures until
+     2026-09-02, when they went on request. The svgs stay in the markup,
+     hidden here, because the bar's forslag clone them for their boligform
+     rows. One column on a phone: "Kun kollektiv/kollegie" does not share a
+     362px line with a count. */
   .sheet-body fieldset[data-group="form"] { display: grid; row-gap: 4px; padding-top: 6px; }
   /* Two columns at every width for the three groups whose every label is
      short — "1 værelse", "Mulig", "Kvinde" — so a 362px phone body does not
@@ -1629,18 +1622,7 @@
     align-content: start;
     padding-top: 6px;
   }
-  /* Above the 44px floor the other groups keep: the glyph is 24px and the label
-     a 15px line, because the picture is what these rows are read by. */
-  .sheet-body fieldset[data-group="form"] .check { min-height: 52px; font-size: 15px; }
-  /* Also an empty span on the two rows that have no glyph, so a label starts at
-     the same x whether its value has a picture or not. */
-  .sheet-body fieldset[data-group="form"] .form-icon {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    color: var(--muted);
-  }
-  .sheet-body fieldset[data-group="form"] .check:has(:checked) .form-icon { color: var(--accent); }
+  .sheet-body fieldset[data-group="form"] .form-icon { display: none; }
 
   /* ---------- one filter at a time ---------- */
 
@@ -7051,11 +7033,41 @@ function hoodSheetTop() {
   input.dataset.tPh = "hoodSearchPh";
   input.setAttribute("aria-label", t("hoodSearchAria"));
   input.dataset.tAria = "hoodSearchAria";
+  // The same combobox the bar's field is: the input keeps focus, the arrows
+  // walk aria-activedescendant, and Enter takes the highlighted row.
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", "hoodList");
+  input.setAttribute("aria-expanded", "false");
   input.addEventListener("input", () => renderHoodList(input.value));
-  // One press closes the forslag, the next the sheet — the sheet's capturing
-  // Escape steps aside while this list is open, the way it does for #q's.
   input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (hoodListEl().hidden) return;
+      event.preventDefault();
+      const n = hoodRows.length;
+      // -1 is the field itself, and the walk passes back through it at both
+      // ends rather than wrapping straight from the last row to the first.
+      hoodAt = event.key === "ArrowDown"
+        ? (hoodAt + 1 >= n ? -1 : hoodAt + 1)
+        : (hoodAt - 1 < -1 ? n - 1 : hoodAt - 1);
+      paintHoodActive();
+      hoodRows[hoodAt]?.node.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (event.key === "Enter") {
+      if (hoodListEl().hidden) return;
+      event.preventDefault();
+      // The highlighted row — the nearest match, which the list opened on, so
+      // "2200" and Enter is Nørrebro.
+      (hoodRows[hoodAt] ?? hoodRows[0])?.pick();
+      return;
+    }
+    // One press empties the field, the next closes the sheet — the sheet's
+    // capturing Escape steps aside while the field holds a word, the way it
+    // does for #q's list. preventDefault as well: a type=search box natively
+    // clears itself on Escape and fires input, and this is the one clear.
     if (event.key !== "Escape" || !input.value) return;
+    event.preventDefault();
     event.stopPropagation();
     input.value = "";
     renderHoodList("");
@@ -7063,6 +7075,8 @@ function hoodSheetTop() {
   search.append(svgIcon("q"), input);
 
   const list = el("div", "suggest-group hood-list");
+  list.id = "hoodList";
+  list.setAttribute("role", "listbox");
   list.hidden = true;
   const none = tEl("p", "hint hood-none", "hoodSearchNone");
   none.hidden = true;
@@ -7075,50 +7089,111 @@ function hoodSheetTop() {
 const hoodListEl = () => hoodTopEl.querySelector(".hood-list");
 
 /**
+ * Every område a run of digits can still become — "22" reaches Nørrebro, "26"
+ * Glostrup, Brøndby, Rødovre and on — one row per område, labelled by the
+ * first postnummer that reaches it. Four digits resolve exactly through
+ * hoodForPostnr(), bands first, the way the bar's forslag do: 1450 is
+ * Christianshavn, not the rest of Indre By.
+ */
+function hoodsForDigits(digits) {
+  const hits = new Map();
+  if (digits.length === 4) {
+    const name = hoodForPostnr(digits);
+    if (name) hits.set(name, digits);
+    return hits;
+  }
+  for (const [lo, hi, name] of POSTNR_BANDS) {
+    if (String(lo).startsWith(digits) && !hits.has(name)) hits.set(name, `${lo}–${hi}`);
+  }
+  for (const [nr, name] of Object.entries(POSTNR)) {
+    if (nr.startsWith(digits) && !hits.has(name)) hits.set(name, nr);
+  }
+  return hits;
+}
+
+/** Flat over every forslag on screen, in reading order — what the arrows walk. */
+let hoodRows = [];
+let hoodAt = -1;
+
+/**
  * The forslag under the field: the same rows the bar's own list draws for a
  * place — name, kind, count — matched the same way, so the two can never
  * disagree about what "nord" or 2200 names. A box already ticked is not
  * offered: it is a chip a hand's width below, and ticking it again would
- * change nothing.
+ * change nothing. The list opens with its first row highlighted, so Enter
+ * takes the nearest match without an arrow key first.
  */
 function renderHoodList(value) {
   const typed = value.trim();
   const term = typed.toLowerCase();
   const list = hoodListEl();
   const none = hoodTopEl.querySelector(".hood-none");
+  const input = hoodTopEl.querySelector("#hoodSearch");
   list.replaceChildren();
-  if (!term) { list.hidden = true; none.hidden = true; return; }
-  const nearest = (name) => (name.toLowerCase().startsWith(term) ? 0 : 1);
-  const byNumber = hoodForPostnr(typed);
+  hoodRows = [];
+  hoodAt = -1;
+  if (!term) {
+    list.hidden = true;
+    none.hidden = true;
+    paintHoodActive();
+    return;
+  }
   const boxes = areaBoxes().filter((box) => !box.checked);
-  const hits = byNumber
-    ? boxes.filter((box) => box.value === byNumber)
-    : boxes.filter((box) => box.value.toLowerCase().includes(term))
-        .sort((a, b) => nearest(a.value) - nearest(b.value)).slice(0, 8);
-  for (const box of hits) {
-    const row = el("button", "suggest-row");
-    row.type = "button";
+  const nearest = (name) => (name.toLowerCase().startsWith(term) ? 0 : 1);
+  let hits;
+  if (/^\d{1,4}$/.test(typed)) {
+    const byNumber = hoodsForDigits(typed);
+    hits = boxes.filter((box) => byNumber.has(box.value))
+      .sort((a, b) => byNumber.get(a.value).localeCompare(byNumber.get(b.value)))
+      .map((box) => [box, t("suggestPostnr", { nr: byNumber.get(box.value) }), ""]);
+  } else {
+    hits = boxes.filter((box) => box.value.toLowerCase().includes(term))
+      .sort((a, b) => nearest(a.value) - nearest(b.value))
+      .map((box) => [box, areaSub(box), term]);
+  }
+  for (const [box, sub, mark] of hits.slice(0, 8)) {
+    const row = el("div", "suggest-row");
+    row.setAttribute("role", "option");
+    row.id = `hs-${hoodRows.length}`;
     row.append(svgIcon("neighborhood"));
     const text = el("div", "suggest-text");
-    text.append(markMatch(box.value, byNumber ? "" : term),
-      el("span", "suggest-sub", byNumber ? t("suggestPostnr", { nr: typed }) : areaSub(box)));
+    text.append(markMatch(box.value, mark), el("span", "suggest-sub", sub));
     row.append(text, el("span", "suggest-n", nf.format(areaCount(box))));
-    row.addEventListener("click", () => {
+    const pick = () => {
       box.checked = true;
       syncHoods();
       // The word was the way to the tick, not a filter: the field empties and
       // keeps the keyboard, so the next område is one word away.
-      const input = hoodTopEl.querySelector("#hoodSearch");
       input.value = "";
       renderHoodList("");
       renderHoodChips();
       input.focus({ preventScroll: true });
       load();
-    });
+    };
+    // mousedown only prevents the default, which is what keeps the field
+    // focused on a pointer; the click is what picks — see suggestRow().
+    row.addEventListener("mousedown", (event) => event.preventDefault());
+    row.addEventListener("click", pick);
+    hoodRows.push({ node: row, pick });
     list.append(row);
   }
-  list.hidden = !hits.length;
-  none.hidden = hits.length > 0;
+  list.hidden = !hoodRows.length;
+  none.hidden = hoodRows.length > 0;
+  hoodAt = hoodRows.length ? 0 : -1;
+  paintHoodActive();
+}
+
+/** Which row the arrows are standing on. -1 is the field itself. */
+function paintHoodActive() {
+  const input = hoodTopEl.querySelector("#hoodSearch");
+  hoodRows.forEach(({ node }, i) => {
+    node.classList.toggle("is-active", i === hoodAt);
+    node.setAttribute("aria-selected", String(i === hoodAt));
+  });
+  const on = hoodRows[hoodAt]?.node;
+  if (on) input.setAttribute("aria-activedescendant", on.id);
+  else input.removeAttribute("aria-activedescendant");
+  input.setAttribute("aria-expanded", String(hoodRows.length > 0));
 }
 
 /**
