@@ -437,6 +437,13 @@ thing the first build got wrong:
   and 14px, not the 52px/15px the pictures needed. The `.form-icon` svgs stay
   in the markup, `display: none` inside the sheet, because the bar's forslag
   clone them for their boligform rows.
+- **The Område field is the bar's combobox** (2026-09-02, on request): the
+  list opens with its first row highlighted, the arrows walk the rows and pass
+  back through the field, Enter takes the highlighted row, and a run of
+  digits suggests by postnummer from the first digit — "22" is Nørrebro, "14"
+  Christianshavn 1400–1473, four digits resolve exactly through
+  `hoodForPostnr()`. `hoodsForDigits()` reads `POSTNR` and `POSTNR_BANDS`, one
+  row per område.
 
 Still drawn only: Indflytning's three date shortcuts (1. sep. / 1. okt. /
 1. nov.) on `Filterside-hele` — the shipped fieldset is one date field.
