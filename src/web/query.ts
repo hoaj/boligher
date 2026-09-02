@@ -457,7 +457,7 @@ const LISTING_SOURCE = `
       WHERE ip.listing_group = l.listing_group
     ) i ON true`;
 
-interface ListingRow {
+export interface ListingRow {
   match_count: number;
   id: string;
   data: unknown;
@@ -1009,11 +1009,22 @@ export async function priceSeries(
   };
 }
 
-/** One row as the API serves it. The detail page needs the same shape. */
-function shape(r: ListingRow) {
+/** A copy the reader can be sent to: a scraped post with a real address. */
+const hasLink = (r: ListingRow) => r.source === "facebook" && /^https?:\/\//i.test(r.url);
+
+/**
+ * One row as the API serves it. The detail page needs the same shape.
+ *
+ * The Facebook URL itself is deliberately NOT in it. Opening the post is the
+ * one thing on boligher behind a login, and /api/listing/:id is a public,
+ * cached body that must not vary by session — so the address never leaves the
+ * server in JSON at all. `link` says whether there is one; listingLink() hands
+ * it to the redirect route, which asks for the session first.
+ */
+export function shape(r: ListingRow) {
   return {
     id: r.id,
-    url: r.url,
+    link: hasLink(r),
     // 'facebook' or 'manual' — the card badge and the detail page's contact
     // section branch on it.
     source: r.source,
@@ -1083,6 +1094,16 @@ export async function listingById(id: string) {
   if (row.source === "manual" && row.manual_status !== "live") return { inactive: true } as const;
   // Full post text, not the card excerpt.
   return { ...shape(row), text: String(row.text ?? "") };
+}
+
+/**
+ * The Facebook address behind a listing — the newest copy that still opens,
+ * the same choice LISTING_SOURCE makes for the page. The only reader is the
+ * login-gated redirect in server.ts; nothing public may call this.
+ */
+export async function listingLink(id: string): Promise<string | null> {
+  const row = await listingRow(id, true);
+  return row && hasLink(row) ? row.url : null;
 }
 
 /**

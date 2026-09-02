@@ -242,6 +242,30 @@ real break:
   is what makes a failed read cost the landlord nothing, and it is why a dead
   provider is an okker line rather than lost work.
 
+**The Facebook link is behind a login, and the address never leaves the
+server as data.** The model since 2026-09-02 is three tiers: a gæst reads
+everything, a konto (free, and the page says so) opens the post on Facebook,
+and mail about new listings is the one thing that costs money. `shape()` in
+`src/web/query.ts` emits `link: boolean` and no `url` — `/api/listing/:id`
+and `/api/listings` are public, cached bodies that must not vary by session,
+so a `url` field there would be a copy-and-paste around the login. The only
+reader of the address is `listingLink()`, called by `GET /opslag/:id/facebook`
+in `src/web/server.ts`, which looks the session up itself and answers 302 to
+Facebook with one and 302 to `/konto?login=1&next=/opslag/:id` without, both
+`no-store`. Copying the button's href therefore buys exactly what the button
+gives. Three things that follow. **"Koster ikke noget" is said about the
+KONTO** in four places — `ctaLoginLede` on `/opslag`, `loginPostLede` on the
+login page, the terms' lead, the privacy page's short answer — and the
+discretion rules about the mail (never "gratis", never "altid", the price in
+its six places) are untouched; none of the login copy mentions the mail. **Do
+not put `url` back in `shape()` for a convenience**: the card, the digest and
+the og-tags all link to `/opslag/:id` and never needed it, `query.test.ts`
+pins the shape, and `scripts/copies.ts` asserts both that the list carries no
+address and which copy the redirect picks. And **`/opslag` now calls
+`/api/me`** beside the listing so the button is right on first paint; the
+route is the gate, the label is a courtesy. The boards are the
+Forretningsmodel page in `design/`.
+
 **Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
 is a hex unix expiry). Hotlinking is not an option; images are downloaded during
 ingestion and content-addressed in the bucket.

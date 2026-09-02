@@ -1,0 +1,163 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; }
+    .phone { width: 390px; height: 844px; display: flex; flex-direction: column; background: #f5f5f2; border: 1px solid #878d85; border-radius: 20px; overflow: hidden; }
+    .hdr { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; background: #ffffff; border-bottom: 1px solid #e4e6e2; }
+    .wm { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .burger { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: #f5f5f2; font-size: 16px; }
+    .main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 12px 20px; overflow: hidden; }
+    h1 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+    .meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #70746e; }
+    .meta .dot { color: #878d85; }
+    .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kf { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 10px 11px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .kf > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: #2e6b4f; }
+    .kfl { display: block; font-size: 11px; line-height: 1.4; color: #70746e; }
+    .kfv { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; line-height: 1.5; }
+    .tag svg { flex: none; width: 14px; height: 14px; color: #666b64; }
+    .tag.yes svg { color: #2e6b4f; }
+    .tag.no svg { color: #b3383d; }
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .cta .a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 15px; font-weight: 600; }
+    .cta .a svg { flex: none; width: 17px; height: 17px; }
+    .cta p { flex-basis: 100%; font-size: 13px; line-height: 1.5; color: #666b64; }
+    h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+    .post { margin: 0; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; font: 14.5px/1.65 ui-serif, "New York", Georgia, "Times New Roman", serif; white-space: pre-wrap; max-height: 150px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+    /* login-siden: konto.html's egne mål */
+    .lede { font-size: 15px; line-height: 1.55; color: #666b64; }
+    .head { display: flex; flex-direction: column; gap: 6px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 15px; font-weight: 600; }
+    .btn.primary { min-height: 48px; border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .btn svg { flex: none; width: 20px; height: 20px; }
+    .rule { display: flex; align-items: center; gap: 12px; color: #878d85; font-size: 13px; }
+    .rule::before, .rule::after { content: ""; flex: 1 1 auto; height: 1px; background: #e4e6e2; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 600; }
+    .input { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #878d85; font-size: 16px; }
+    .field-link { align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; color: #2e6b4f; font-size: 13px; font-weight: 600; }
+    .switch { display: flex; justify-content: center; gap: 6px; min-height: 44px; align-items: center; font-size: 13px; color: #666b64; }
+    .switch b { color: #2e6b4f; font-weight: 600; }
+  </style>
+</helmet>
+
+<div style="width: 1360px; height: 980px; padding: 30px 32px; background: #f5f5f2; display: flex; flex-direction: column; gap: 14px;">
+
+  <div style="display: flex; gap: 40px;">
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">Opslaget, logget ud &#183; 390px</p>
+      <div class="phone">
+        <div class="hdr"><span class="wm"><svg viewBox="0 0 32 32" fill="none" style="width: 20px; height: 20px;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg><span><i>bo</i>lig<i>her</i></span></span><span class="burger">&#9776;</span></div>
+        <div class="main">
+          <div style="display: grid; gap: 6px;">
+            <h1>Lyst v&#230;relse i delevenlig lejlighed p&#229; N&#248;rrebro</h1>
+            <div class="meta"><span>Opsl&#229;et af Sofie Brandt</span><span class="dot">&#183;</span><span>3 dage siden</span></div>
+          </div>
+          <div class="keys">
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span><span class="kfl">Boligform</span><span class="kfv">V&#230;relse</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/></svg><span><span class="kfl">Husleje</span><span class="kfv">5.800 kr.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg><span><span class="kfl">St&#248;rrelse</span><span class="kfv">14 kvm</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span><span class="kfl">Omr&#229;de</span><span class="kfv">N&#248;rrebro</span></span></div>
+          </div>
+          <div class="tags">
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span>M&#248;bleret</span></span>
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>CPR mulig</span></span>
+            <span class="tag no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M4.5 12h15"/></svg><span>Ingen k&#230;ledyr</span></span>
+          </div>
+          <div class="cta">
+            <span class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg><span>Log ind for at &#229;bne opslaget</span></span>
+            <p>Opslaget ligger p&#229; Facebook. Du skal have en konto p&#229; boligher for at &#229;bne det, og kontoen koster ikke noget.</p>
+          </div>
+          <section>
+            <h2>Opslaget</h2>
+            <p class="post">Hej allesammen!
+
+Vi er tre der bor i en dejlig 4-v&#230;relses p&#229; Jagtvej, og vi mangler en ny v&#230;relseskammerat fra 1. oktober. V&#230;relset er p&#229; 14 kvm, lyst med to vinduer ud mod g&#229;rden.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">Login fra et opslag &#183; 390px</p>
+      <div class="phone">
+        <div class="hdr"><span class="wm"><svg viewBox="0 0 32 32" fill="none" style="width: 20px; height: 20px;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg><span><i>bo</i>lig<i>her</i></span></span><span class="burger">&#9776;</span></div>
+        <div class="main" style="gap: 24px; padding: 24px 12px;">
+          <div class="head">
+            <h1 style="font-size: 26px;">Log ind</h1>
+            <p class="lede">Log ind for at &#229;bne opslaget p&#229; Facebook. En konto koster ikke noget, og du kommer tilbage til lejem&#229;let bagefter.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>Forts&#230;t med Google</span>
+            <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M13.5 8H15V5.5h-1.8c-2 0-3.2 1.2-3.2 3.2V10H8v2.5h2v6h2.6v-6h2.1l.4-2.5h-2.5V8.9c0-.6.3-.9.9-.9Z"/></svg>Forts&#230;t med Facebook</span>
+          </div>
+          <p class="rule">eller med mail</p>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="field"><label>Mailadresse</label><span class="input">dig@eksempel.dk</span></div>
+            <div class="field"><label>Adgangskode</label><span class="input">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</span></div>
+            <span class="field-link">Glemt adgangskode?</span>
+          </div>
+          <span class="btn primary">Log ind</span>
+          <p class="switch">Ingen konto endnu? <b>Opret en</b></p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">Opslaget, logget ind &#183; 390px</p>
+      <div class="phone">
+        <div class="hdr"><span class="wm"><svg viewBox="0 0 32 32" fill="none" style="width: 20px; height: 20px;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg><span><i>bo</i>lig<i>her</i></span></span><span class="burger">&#9776;</span></div>
+        <div class="main">
+          <div style="display: grid; gap: 6px;">
+            <h1>Lyst v&#230;relse i delevenlig lejlighed p&#229; N&#248;rrebro</h1>
+            <div class="meta"><span>Opsl&#229;et af Sofie Brandt</span><span class="dot">&#183;</span><span>3 dage siden</span></div>
+          </div>
+          <div class="keys">
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span><span class="kfl">Boligform</span><span class="kfv">V&#230;relse</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/></svg><span><span class="kfl">Husleje</span><span class="kfv">5.800 kr.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg><span><span class="kfl">St&#248;rrelse</span><span class="kfv">14 kvm</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span><span class="kfl">Omr&#229;de</span><span class="kfv">N&#248;rrebro</span></span></div>
+          </div>
+          <div class="tags">
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span>M&#248;bleret</span></span>
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>CPR mulig</span></span>
+            <span class="tag no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M4.5 12h15"/></svg><span>Ingen k&#230;ledyr</span></span>
+          </div>
+          <div class="cta">
+            <span class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M14 4h6v6"/><path d="m10.5 13.5 9-9"/></svg><span>&#197;bn opslaget p&#229; Facebook</span></span>
+          </div>
+          <section>
+            <h2>Opslaget</h2>
+            <p class="post">Hej allesammen!
+
+Vi er tre der bor i en dejlig 4-v&#230;relses p&#229; Jagtvej, og vi mangler en ny v&#230;relseskammerat fra 1. oktober. V&#230;relset er p&#229; 14 kvm, lyst med to vinduer ud mod g&#229;rden, og det er m&#248;bleret med seng, skrivebord og reol.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="note" style="max-width: 120ch;"><span class="strong">Samme side, ingen ny CSS.</span> Pillen er sin egen bredde p&#229; telefonen, som i dag, og linjen under den tager sin egen r&#230;kke gennem <span class="mono">.cta p</span>'s <span class="mono">flex-basis: 100%</span>. Login-siden er <span class="mono">konto.html</span>'s egen 560px-spalte, som p&#229; 390px blot fylder bredden. Headeren er burger-laget under 861px p&#229; alle tre.</p>
+
+</div>
+</x-dc>
+</body>
+</html>

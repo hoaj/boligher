@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .lede { font-size: 15px; line-height: 1.55; color: #666b64; max-width: 56ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .page { display: flex; flex-direction: column; gap: 24px; padding: 24px 20px 28px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .head { display: flex; flex-direction: column; gap: 6px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 15px; font-weight: 600; }
+    .btn.primary { min-height: 48px; border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .btn svg { flex: none; width: 20px; height: 20px; }
+    .cta { display: flex; flex-direction: column; gap: 8px; }
+    .rule { display: flex; align-items: center; gap: 12px; color: #878d85; font-size: 13px; }
+    .rule::before, .rule::after { content: ""; flex: 1 1 auto; height: 1px; background: #e4e6e2; }
+    .fields { display: flex; flex-direction: column; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 600; }
+    .input { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #878d85; font-size: 16px; }
+    .field-link { align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; color: #2e6b4f; font-size: 13px; font-weight: 600; }
+    .switch { display: flex; justify-content: center; gap: 6px; font-size: 13px; color: #666b64; }
+    .switch b { color: #2e6b4f; font-weight: 600; }
+    .step { display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .step .t { font-size: 14px; font-weight: 600; }
+    .step .q { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #2e6b4f; }
+    .step .b { font-size: 12px; line-height: 1.5; color: #666b64; }
+    .arrow { align-self: center; color: #878d85; font-size: 18px; line-height: 1; }
+  </style>
+</helmet>
+
+<div style="width: 1240px; height: 980px; padding: 30px 32px; background: #f5f5f2; display: flex; gap: 28px;">
+
+  <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 12px;">
+    <p class="board">/konto?login=1&amp;next=/opslag/:id &#183; desktop, 560px spalte</p>
+    <div class="page">
+      <div class="head">
+        <h1>Log ind</h1>
+        <p class="lede">Log ind for at &#229;bne opslaget p&#229; Facebook. En konto koster ikke noget, og du kommer tilbage til lejem&#229;let bagefter.</p>
+      </div>
+      <div class="cta">
+        <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>Forts&#230;t med Google</span>
+        <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M13.5 8H15V5.5h-1.8c-2 0-3.2 1.2-3.2 3.2V10H8v2.5h2v6h2.6v-6h2.1l.4-2.5h-2.5V8.9c0-.6.3-.9.9-.9Z"/></svg>Forts&#230;t med Facebook</span>
+      </div>
+      <p class="rule">eller med mail</p>
+      <div class="fields">
+        <div class="field"><label>Mailadresse</label><span class="input">dig@eksempel.dk</span></div>
+        <div class="field"><label>Adgangskode</label><span class="input">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</span></div>
+        <span class="field-link">Glemt adgangskode?</span>
+      </div>
+      <span class="btn primary">Log ind</span>
+      <p class="switch">Ingen konto endnu? <b>Opret en</b></p>
+    </div>
+  </div>
+
+  <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px;">
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">Vejen frem og tilbage</p>
+      <div class="step">
+        <span class="t">1 &#183; Opslaget, logget ud</span>
+        <span class="q">/opslag/:id</span>
+        <span class="b">Knappen hedder &#8222;Log ind for at &#229;bne opslaget&#8220;. Den g&#229;r til login i samme fane og tager sidens adresse med som <span class="mono">next</span>.</span>
+      </div>
+      <span class="arrow">&#8595;</span>
+      <div class="step" style="border-color: #2e6b4f;">
+        <span class="t">2 &#183; Login med grund</span>
+        <span class="q">/konto?login=1&amp;next=/opslag/:id</span>
+        <span class="b">Leden v&#230;lges af <span class="mono">next</span>, pr&#230;cis som <span class="mono">opretagent=1</span> allerede v&#230;lger sin. Google, Facebook og mail+adgangskode f&#248;rer alle tilbage til <span class="mono">next</span>.</span>
+      </div>
+      <span class="arrow">&#8595;</span>
+      <div class="step">
+        <span class="t">3 &#183; Ny konto: velkomsttrinnet</span>
+        <span class="q">/konto?velkommen=1&amp;next=/opslag/:id</span>
+        <span class="b">Sprog og rolle, &#233;n sk&#230;rm, og <span class="mono">next</span> f&#248;lger med igennem. En konto, der findes i forvejen, springer trinnet over.</span>
+      </div>
+      <span class="arrow">&#8595;</span>
+      <div class="step" style="border-color: #2e6b4f; background: #eaf0eb;">
+        <span class="t" style="color: #2e6b4f;">4 &#183; Tilbage p&#229; opslaget, logget ind</span>
+        <span class="q">/opslag/:id &#8594; /opslag/:id/facebook &#8594; 302</span>
+        <span class="b" style="color: #33513f;">Samme side fra toppen, og knappen hedder nu &#8222;&#197;bn opslaget p&#229; Facebook&#8220;. &#201;t tryk mere, og opslaget &#229;bner i en ny fane.</span>
+      </div>
+    </div>
+
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="strong">Ingen ny mekanik.</span> <span class="mono">next</span> og <span class="mono">safeNext()</span> findes; en allerede logget ind l&#230;ser p&#229; et login-link sendes lige igennem (<span class="mono">location.replace(next)</span>), og <span class="mono">safeNext</span> afviser alt, der ikke begynder med &#233;n skr&#229;streg, s&#229; <span class="mono">next</span> kan aldrig f&#248;re ud af sitet.</p>
+      <p class="note"><span class="strong">Leden n&#230;vner ikke mailen.</span> Den siger, hvad der &#229;bnes, at kontoen ikke koster noget, og at vejen f&#248;rer tilbage. Prisen p&#229; mail om nye lejem&#229;l h&#248;rer til de seks steder, Abonnement-siden n&#230;vner, og login-siden er ikke et af dem.</p>
+      <p class="note"><span class="strong">Den generelle lede</span> (<span class="mono">loginLede</span>, uden <span class="mono">next</span>) n&#230;vner nu ogs&#229; linket: &#8222;Du skal have en konto for at &#229;bne et opslag p&#229; Facebook, gemme en s&#248;gning, skrive til en udlejer eller oprette et lejem&#229;l. At kigge kr&#230;ver ingenting.&#8220; Den sidste s&#230;tning er stadig sand.</p>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    p { margin: 0; }
+    .lede { font-size: 14px; line-height: 1.6; color: #666b64; max-width: 92ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .sec { display: flex; flex-direction: column; gap: 10px; }
+    .step { flex: 1 1 0; display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .step .t { font-size: 14px; font-weight: 600; }
+    .step .q { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #2e6b4f; word-break: break-all; }
+    .step .b { font-size: 12px; line-height: 1.5; color: #666b64; }
+    .arrow { flex: none; align-self: center; color: #878d85; font-size: 18px; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .tick { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .tick .m { flex: none; font-weight: 700; }
+  </style>
+</helmet>
+
+<div style="width: 1160px; height: 1100px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Forretningsmodel &#183; linket</h1>
+    <p class="lede">Adressen p&#229; Facebook forlader aldrig serveren som data. Siden f&#229;r at vide, <span class="strong">om</span> der er et link, og knappen sp&#248;rger serveren, som svarer med en omdirigering &#8212; til Facebook med en session, til login uden. Det er hele mekanikken, og den er &#233;n rute.</p>
+  </div>
+
+  <div class="sec">
+    <h2>Fire forespørgsler, og adressen er kun i den sidste</h2>
+    <div style="display: flex; align-items: stretch; gap: 10px;">
+      <div class="step">
+        <span class="t">Siden</span>
+        <span class="q">GET /opslag/:id</span>
+        <span class="b">Den statiske skal med opslagets egne og-tags. Offentlig, <span class="mono">max-age=60</span>, som f&#248;r.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="step">
+        <span class="t">Opslaget og sessionen</span>
+        <span class="q">GET /api/listing/:id<br>GET /api/me</span>
+        <span class="b">Side om side. Opslaget svarer <span class="mono">link: true</span> og ingen <span class="mono">url</span> &#8212; kroppen er offentlig og cachet, og m&#229; ikke variere med cookien. <span class="mono">/api/me</span> er <span class="mono">no-store</span> og siger, hvem der l&#230;ser.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="step" style="border-color: #2e6b4f;">
+        <span class="t">Trykket</span>
+        <span class="q">GET /opslag/:id/facebook</span>
+        <span class="b">Kun logget ind tegner denne knap, men ruten stoler ikke p&#229; det: den sl&#229;r sessionen op selv. <span class="mono">no-store</span> begge veje, for svaret afh&#230;nger af cookien.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <div class="step" style="border-color: #2e6b4f; background: #eaf0eb;">
+          <span class="t" style="color: #2e6b4f;">Med session</span>
+          <span class="q">302 Location: https://www.facebook.com/groups/&#8230;</span>
+          <span class="b" style="color: #33513f;">Den nyeste kopi, der stadig &#229;bner &#8212; samme valg som siden selv tr&#230;ffer.</span>
+        </div>
+        <div class="step" style="border-color: #7a5c12; background: #fbf3dd;">
+          <span class="t" style="color: #7a5c12;">Uden session</span>
+          <span class="q" style="color: #7a5c12;">302 Location: /konto?login=1&amp;next=/opslag/:id</span>
+          <span class="b" style="color: #6b5a2e;">Samme svar, som knappen giver logget ud. At kopiere knappens adresse k&#248;ber ingenting.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Fire beslutninger</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">En omdirigering, ikke et JSON-kald</p>
+        <p class="note">Et <span class="mono">/api/listing/:id</span>, der bar adressen kun med session, ville v&#230;re en cachet krop, der varierer med cookien &#8212; og Cloudflare st&#229;r foran. En omdirigering er &#233;n foresp&#248;rgsel, browseren f&#248;lger den selv, og <span class="mono">target=_blank</span> virker u&#230;ndret: den nye fane &#229;bner ruten, og ruten &#229;bner Facebook.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">302 og no-store</p>
+        <p class="note">302 fordi svaret kan skifte om et minut &#8212; man logger ind, eller ud. <span class="mono">no-store</span> s&#229; hverken browseren eller kanten gemmer et svar, der blev givet til &#233;n cookie. En 301 ville have l&#230;rt browseren, at knappen f&#248;rer til login, for altid.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Samme kopi som siden</p>
+        <p class="note"><span class="mono">listingLink()</span> l&#230;ser gennem <span class="mono">LISTING_SOURCE</span>, den samme LATERAL, der v&#230;lger den nyeste <span class="strong">levende</span> kopi til siden, og bag samme <span class="mono">NOT_HIDDEN</span>-gate. Et udlejer-opslag og et skrabet opslag uden adresse svarer 404. <span class="mono">scripts/copies.ts</span> asserter b&#229;de valget og at listen ingen adresse b&#230;rer.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Sessionen sl&#229;s op i ruten</p>
+        <p class="note">Knappen tegnes efter <span class="mono">/api/me</span>, men det er en h&#248;flighed, ikke en gate. Ruten kalder <span class="mono">currentUser()</span> selv, s&#229; en forfalsket side, et gammelt bogm&#230;rke eller en curl f&#229;r pr&#230;cis det, cookien berettiger til.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Hvad der forbliver offentligt, og hvad det koster</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span><span class="mono">/api/listings</span>, <span class="mono">/api/listing/:id</span>, <span class="mono">/api/facets</span>, <span class="mono">/api/prices</span> &#8212; u&#230;ndret, minus &#233;t felt</span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Billederne, og-tags, delingskortet &#8212; alle peger p&#229; <span class="mono">/opslag/:id</span></span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Digesten linker til <span class="mono">/opslag/:id</span>, som den altid har gjort; mailen har aldrig b&#229;ret en Facebook-adresse</span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Admin-siderne viser stadig adresserne bag admin-n&#248;glen; de er ikke offentlige</span></div>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p class="note"><span class="strong">&#201;n forespørgsel mere ved trykket</span> (302'en) og <span class="strong">&#233;t <span class="mono">/api/me</span> pr. opslagsside</span>, som de andre sider allerede betaler for headerens badge. Ingen ny tabel, ingen kolonne, ingen migration.</p>
+        <p class="note"><span class="strong">&#201;n test holder det:</span> <span class="mono">query.test.ts</span> &#8212; &#8222;the public shape says whether there is a link and never what it is&#8220;. Den k&#248;rer <span class="mono">shape()</span> p&#229; en r&#230;kke og asserter, at <span class="mono">url</span> ikke er der og at <span class="mono">link</span> er sandt for et skrabet opslag med adresse, falsk uden og falsk for et udlejer-opslag.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -17,7 +17,7 @@
  *     bun run scripts/copies.ts
  */
 import { migrate, sql } from "../src/db/pg";
-import { listingById, ownerListingById, parseFilters, queryListings } from "../src/web/query";
+import { listingById, listingLink, ownerListingById, parseFilters, queryListings } from "../src/web/query";
 
 if (!process.env.DATABASE_URL?.includes("localhost")) {
   throw new Error("copies.ts refuses to run against anything but a localhost DATABASE_URL");
@@ -111,14 +111,17 @@ const hiddenOwner = await ownerListingById("G1");
 const livePublic = await listingById("A1");
 
 const res = await queryListings(parseFilters(new URL("https://x/api/listings?limit=50")));
-const got = (res.listings as Array<{ id: string; url: string }>).map((l) => ({ id: l.id, url: l.url }));
+const got = res.listings as Array<{ id: string; url?: string }>;
 const ids = got.map((g) => g.id);
-const shownB = got.find((g) => g.id === "B1");
+// The address rides the login-gated redirect and nothing else, so it is read
+// the way that route reads it.
+const linkB = await listingLink("B1");
 
 const checks: Array<[string, boolean]> = [
   ["a listing with one live copy is shown", ids.includes("A1")],
   ["a deleted newest copy does NOT take its live siblings down", ids.includes("B1")],
-  ["and the card links to the newest LIVE copy, not the deleted one", !!shownB && shownB.url.endsWith("/B2/")],
+  ["and the outbound link is the newest LIVE copy, not the deleted one", linkB !== null && linkB.endsWith("/B2/")],
+  ["and the public list never carries the address", got.every((l) => !("url" in l))],
   ["a listing whose every copy is deleted is hidden", !ids.includes("C1")],
   ["a listing whose only copy is deleted is hidden", !ids.includes("D1")],
   ["a landlord's listing is shown however old it is", ids.includes("E1")],

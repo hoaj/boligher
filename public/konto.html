@@ -802,7 +802,10 @@ const T = {
     forgotLede: "Skriv din mailadresse. Så sender vi et link til en ny adgangskode.",
     resetLede: "Vælg en ny adgangskode. Den logger dig ind her og ud alle andre steder.",
     loginAgentLede: "Log ind for at gemme din søgning. Så kan du hente filtrene frem igen og få en mail, når nye lejemål matcher.",
-    loginLede: "Du skal have en konto for at gemme en søgning, skrive til en udlejer eller oprette et lejemål. At kigge kræver ingenting.",
+    /* Fra knappen på et opslag: sig hvad der åbnes, at kontoen ikke koster
+       noget, og at vejen fører tilbage. Prisen på mailen hører ikke til her. */
+    loginPostLede: "Log ind for at åbne opslaget på Facebook. En konto koster ikke noget, og du kommer tilbage til lejemålet bagefter.",
+    loginLede: "Du skal have en konto for at åbne et opslag på Facebook, gemme en søgning, skrive til en udlejer eller oprette et lejemål. At kigge kræver ingenting.",
     emailLabel: "Mailadresse",
     emailPlaceholder: "dig@eksempel.dk",
     passwordLabel: "Adgangskode",
@@ -1048,7 +1051,8 @@ const T = {
     forgotLede: "Enter your email address. We send you a link for choosing a new password.",
     resetLede: "Choose a new password. It logs you in here and out everywhere else.",
     loginAgentLede: "Log in to save your search. Then you can bring the filters back and get a mail when new listings match.",
-    loginLede: "You need an account to save a search, message a landlord or post a listing. Looking around costs nothing.",
+    loginPostLede: "Log in to open the post on Facebook. An account costs nothing, and you come back to the listing afterwards.",
+    loginLede: "You need an account to open a post on Facebook, save a search, message a landlord or post a listing. Looking around costs nothing.",
     emailLabel: "Email address",
     emailPlaceholder: "you@example.com",
     passwordLabel: "Password",
@@ -1592,7 +1596,9 @@ function renderAuth(mode) {
           ? "resetLede"
           : next?.includes("opretagent")
             ? "loginAgentLede"
-            : "loginLede")));
+            : next?.startsWith("/opslag/")
+              ? "loginPostLede"
+              : "loginLede")));
   main.append(head);
 
   if (mode === "login" || mode === "opret") {
