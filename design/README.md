@@ -12,7 +12,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
-Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side. One canvas because every page is
+Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side,
+Forretningsmodel. One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -127,6 +128,11 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Priser-mobil.dc.html` | 390px — both faner, and the three things the phone exposed: the dead sort, the daily series merged onto weeks, the axis carrying the number alone |
 | `Priser-tilstande.dc.html` | The four cases with no curve to draw, and the fifth that belongs on `Sheets` |
 | `Brugere-abonnement.dc.html` | The proposal: who pays, who is in a trial, who lapsed, and the MRR that follows |
+| `Model-trin.dc.html` | The three tiers — gæst, konto, mail — what each unlocks, where "koster ikke noget" may be said about the account, and what stays as Abonnement drew it |
+| `Model-link.dc.html` | The mechanics: four requests, the address only in the last one, the redirect's two answers, and the four decisions behind it |
+| `Model-opslag.dc.html` | The detail page's one button in its two states — logged out asks, logged in opens — side by side |
+| `Model-login.dc.html` | `/konto?login=1&next=/opslag/:id`: the lede chosen by `next`, and the way there and back in four steps |
+| `Model-mobil.dc.html` | 390px — the button logged out, the login page, the button logged in |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
@@ -821,6 +827,45 @@ The lesson is the one already in this file, sharpened: a board that names a
 string must name a key that exists, and a board that draws a screen must draw
 the states the code has. When a board wants to argue for something not built, it
 says so on the board — `Brugere-abonnement` and `Abo-udloeb` both do.
+
+**Forretningsmodel** (drawn and BUILT 2026-09-02). Three tiers, and each
+sits on the one before: a gæst reads everything, a konto — which costs
+nothing — opens the post on Facebook, and mail about new listings is the one
+thing that costs money, 14 days and then 50 kr./md. exactly as the Abonnement
+page drew it. The new part is the link behind the login; nothing on the
+Abonnement page moved, and `Abo-flow`'s lede now points here.
+
+Four decisions, and the second is the one worth not re-deriving:
+
+- **The link is the value, the account is the price.** A reader has already
+  had everything boligher can give — the post read through, the numbers
+  pulled out, the duplicates merged — and the next step is writing to the
+  landlord, which happens on Facebook. The account is asked for at that step
+  and nowhere earlier. Title, key figures, chips, text and photos stay public,
+  because that is what a shared link has to open.
+- **The address never leaves the server as data.** `shape()` in
+  `src/web/query.ts` emits `link: true` and no `url` — `/api/listing/:id` is
+  a public, cached body that must not vary by session, so a `url` field there
+  would be a copy-and-paste around the login. `/opslag/:id/facebook` looks
+  the session up itself and answers 302: to Facebook with one, to
+  `/konto?login=1&next=/opslag/:id` without. Copying the button's href buys
+  what the button gives. It is a redirect and not a session-only JSON field
+  because Cloudflare sits in front and caches bodies; a redirect is one
+  request, `no-store` both ways, and `target=_blank` keeps working.
+- **"Koster ikke noget" is said about the ACCOUNT in four places and no
+  more**: the line under the button (`ctaLoginLede`), the login page's lede
+  when `next` is an opslag (`loginPostLede`), the terms' lead and the privacy
+  page's short answer. The discretion rules about the mail are untouched —
+  never "gratis", never "altid", the price in the same six places — and none
+  of the new lines mentions the mail at all. The word is *konto*, not profil,
+  because that is the word in the header and on `/konto`.
+- **One button, two states, one line.** The same `.cta a` pill: logged out it
+  reads "Log ind for at åbne opslaget" with the login glyph and goes to login
+  in the same tab; logged in it reads "Åbn opslaget på Facebook" and opens the
+  redirect in a new tab, as before. `me` is fetched beside the listing rather
+  than after it, so the label is right on first paint. The header's unread
+  badge on `/opslag` gets its number out of the same call; it had been an
+  empty node.
 
 ## Editing
 

@@ -63,6 +63,10 @@
     {
       "id": "page-filterside",
       "name": "Filtre · én side"
+    },
+    {
+      "id": "page-model",
+      "name": "Forretningsmodel"
     }
   ],
   "artboards": [
@@ -968,9 +972,62 @@
       "y": 850,
       "w": 1000,
       "h": 924
+    },
+    {
+      "file": "Model-trin.dc.html",
+      "title": "Forretningsmodel · Tre trin",
+      "page": "page-model",
+      "x": 0,
+      "y": 0,
+      "w": 1160,
+      "h": 1360
+    },
+    {
+      "file": "Model-link.dc.html",
+      "title": "Forretningsmodel · Linket",
+      "page": "page-model",
+      "x": 1280,
+      "y": 0,
+      "w": 1160,
+      "h": 1100
+    },
+    {
+      "file": "Model-opslag.dc.html",
+      "title": "Forretningsmodel · Opslaget, logget ud og ind",
+      "page": "page-model",
+      "x": 0,
+      "y": 1500,
+      "w": 1264,
+      "h": 1000
+    },
+    {
+      "file": "Model-login.dc.html",
+      "title": "Forretningsmodel · Login fra et opslag",
+      "page": "page-model",
+      "x": 1384,
+      "y": 1500,
+      "w": 1240,
+      "h": 980
+    },
+    {
+      "file": "Model-mobil.dc.html",
+      "title": "Forretningsmodel · Telefon — 390px",
+      "page": "page-model",
+      "x": 0,
+      "y": 2640,
+      "w": 1360,
+      "h": 980
     }
   ],
   "annotations": [
+    {
+      "id": "model-beslutning",
+      "page": "page-model",
+      "x": 2740,
+      "y": 0,
+      "w": 330,
+      "text": "FORRETNINGSMODEL (tegnet og bygget 2026-09-02)\n\nTre trin: gæst, konto, mail. Gæsten kan læse alt. Kontoen koster ikke noget og er det, der åbner opslaget på Facebook. Mailen om nye lejemål er det eneste, der koster penge — 14 dage, derefter 50 kr./md., uændret fra Abonnement-siden.\n\nDet nye er linket bag login. Adressen står hverken i HTML'en eller i JSON'en: /api/listing/:id svarer link: true, og /opslag/:id/facebook svarer 302 — til Facebook med session, til login uden. At kopiere knappens adresse giver samme svar som knappen.\n\n„Koster ikke noget“ siges om kontoen fire steder og ikke flere. Om mailen gælder diskretionens regler som før: aldrig gratis, aldrig altid, og ingen af de nye linjer nævner den."
+    },
     {
       "id": "valg",
       "page": "page-opret",
@@ -1318,6 +1375,6 @@
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-filterside"
+    "page": "page-model"
   }
 }

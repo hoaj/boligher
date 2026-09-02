@@ -45,6 +45,7 @@
    │  Bun.serve              │   /img/:hash → bucket, immutable cache
    │  GET /                  │   statisk shell + logo
    │  GET /opslag/:id        │   detaljeside, samme shell
+   │  GET /opslag/:id/facebook│  302 → Facebook, kun med session
    │  GET /api/listings      │   filtrering i SQL, ETag
    │  GET /api/listing/:id   │   ét opslag, fuld tekst + billeder
    │  GET /api/facets        │   tællinger pr. område
@@ -143,6 +144,16 @@ menneskets klik. Det udløber på tid i stedet.
 `users.role` (`lejer`/`udlejer`) er en UI-præference for `/konto` — aldrig
 autorisation. Al adgangskontrol er ejerskab: `WHERE id = $1 AND user_id = $2`,
 og et fremmed id svarer 404, ikke 403 — en 403 ville afsløre, at det findes.
+
+**Facebook-linket er det ene på sitet, der kræver login** (2026-09-02). Alt
+andet kan læses uden konto, og kontoen koster ikke noget; det eneste betalte
+er mailen om nye lejemål (se Abonnement i `design/`). Adressen forlader
+aldrig serveren som data: `/api/listing/:id` og `/api/listings` svarer
+`link: true` og ingen `url`, fordi de er offentlige, cachede kroppe, der ikke
+må variere med sessionen. `GET /opslag/:id/facebook` slår sessionen op selv og
+svarer 302 til Facebook med session og 302 til `/konto?login=1&next=` uden —
+begge `no-store`. `listingLink()` i `src/web/query.ts` er adressens eneste
+læser og vælger samme kopi som siden (nyeste levende).
 
 ## Lejeagenter
 

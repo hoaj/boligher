@@ -65,6 +65,7 @@ import {
   groupListingCounts,
   iso,
   listingById,
+  listingLink,
   matchingIds,
   ownerListingById,
   parseFilters,
@@ -2289,6 +2290,29 @@ async function handle(request: Request): Promise<Response> {
       return json({ error: t(lang, "listingInactive"), inactive: true }, request, noStore, 404);
     }
     return json(listing, request, { "cache-control": "public, max-age=60" });
+  }
+
+  // The one door out to Facebook, and the one thing on the site behind a
+  // login. The address is never in the page or the JSON — /api/listing/:id is
+  // public and cached — so a reader who copies this URL gets the same answer
+  // the button gives: the login page, with the way back. 302 both ways and
+  // no-store, because the answer depends on the cookie.
+  const outbound = /^\/opslag\/([^/]+)\/facebook$/.exec(url.pathname);
+  if (outbound) {
+    let id = "";
+    try {
+      id = decodeURIComponent(outbound[1] ?? "");
+    } catch {
+      // A malformed escape is not an id; the 404 below answers for it.
+    }
+    const user = await currentUser(request);
+    if (!user) {
+      const next = `/opslag/${encodeURIComponent(id)}`;
+      return Response.redirect(`${origin}/konto?login=1&next=${encodeURIComponent(next)}`, 302);
+    }
+    const link = id ? await listingLink(id) : null;
+    if (!link) return json({ error: t(lang, "listingNotFound") }, request, noStore, 404);
+    return new Response(null, { status: 302, headers: { location: link, ...noStore } });
   }
 
   // The detail page is one static shell — the id in the path is read by its own

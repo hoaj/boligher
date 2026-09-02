@@ -12,6 +12,7 @@ const {
   RELAX_GROUPS,
   isActive,
   DEFAULT_FILTERS,
+  shape,
 } = await import("./query");
 
 const SPAN = { first: "2026-07-27", last: "2026-08-15" };
@@ -196,4 +197,35 @@ test("every spelling of the boligform axis relaxes as one group", () => {
     expect(isActive({ ...active, ...group.clear(active) }, "forms")).toBe(false);
   }
   expect(RELAX_GROUPS.some((g) => g.key === "dwellings")).toBe(false);
+});
+
+// Opening the post on Facebook is the one thing on the site behind a login,
+// and /api/listing/:id is public and cached. So the address must never be in
+// the JSON at all — a `url` field here would be a copy-and-paste around the
+// login — and the page learns only whether the redirect has somewhere to go.
+test("the public shape says whether there is a link and never what it is", () => {
+  const row = {
+    match_count: 1,
+    id: "1",
+    data: {},
+    derived: {},
+    source: "facebook",
+    manual_status: null,
+    contact_chat: false,
+    url: "https://www.facebook.com/groups/1/posts/2/",
+    author_name: null,
+    posted_at: "2026-09-01T00:00:00Z",
+    listed_at: null,
+    last_posted_at: null,
+    text: "",
+    copies: 1,
+    live_copies: 1,
+    images: [],
+  };
+  expect(shape(row)).not.toHaveProperty("url");
+  expect(shape(row).link).toBe(true);
+  // A scraped post with no address, and a landlord's listing, both have
+  // nothing to redirect to.
+  expect(shape({ ...row, url: "" }).link).toBe(false);
+  expect(shape({ ...row, source: "manual", url: "/opslag/m1" }).link).toBe(false);
 });

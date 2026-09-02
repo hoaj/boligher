@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    p { margin: 0; }
+    .lede { font-size: 14px; line-height: 1.6; color: #666b64; max-width: 92ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .sec { display: flex; flex-direction: column; gap: 10px; }
+    .tier { flex: 1 1 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .tier .t { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+    .tier .p { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #2e6b4f; }
+    .tier ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #1c1e1c; }
+    .tier li + li { margin-top: 4px; }
+    .tier .b { font-size: 12px; line-height: 1.5; color: #666b64; }
+    .arrow { flex: none; align-self: center; color: #878d85; font-size: 18px; }
+    .tick { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .tick .m { flex: none; font-weight: 700; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .pill { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 12px; font-weight: 600; }
+    .pill.lock { background: #ffffff; color: #2e6b4f; border: 1px solid #2e6b4f; }
+  </style>
+</helmet>
+
+<div style="width: 1160px; height: 1360px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Forretningsmodel &#183; tre trin</h1>
+    <p class="lede">Alle kan l&#230;se boligher. Opslaget p&#229; Facebook &#229;bnes kun med en konto, og kontoen koster ikke noget. Det eneste, der koster penge, er mail om nye lejem&#229;l: en gemt s&#248;gning med klokken t&#230;ndt. Tegnet og bygget 2026-09-02. Det nye er linket bag login &#8212; mailen som det betalte og pr&#248;veperioden st&#229;r p&#229; Abonnement-siden og er u&#230;ndrede.</p>
+  </div>
+
+  <div class="sec">
+    <h2>Tre trin, og hvert trin ligger oven p&#229; det forrige</h2>
+    <div style="display: flex; align-items: stretch; gap: 10px;">
+      <div class="tier">
+        <span class="t">G&#230;st</span>
+        <span class="p">Uden konto</span>
+        <ul>
+          <li>Forsiden, alle filtre, gemte s&#248;gningers liste (logget ud), Prisudvikling</li>
+          <li>Opslagssiden: billeder, n&#248;gletal, chips, hele teksten og Detaljer</li>
+          <li>Kortet &#229;bner <span class="mono">/opslag/:id</span>, som i dag</li>
+        </ul>
+        <span class="b">Knappen p&#229; opslaget hedder <span class="strong">Log ind for at &#229;bne opslaget</span>, og linjen under den siger hvorfor. Intet andet p&#229; siden flytter bag login.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="tier" style="border-color: #2e6b4f;">
+        <span class="t">Konto</span>
+        <span class="p">Koster ikke noget</span>
+        <ul>
+          <li><span class="strong">&#197;bner opslaget p&#229; Facebook</span> &#8212; &#233;t tryk, serveren svarer med en omdirigering</li>
+          <li>Gemmer op til fem s&#248;gninger og henter dem frem igen</li>
+          <li>Skriver til udlejere, opretter lejem&#229;l, f&#229;r beskeder</li>
+          <li>T&#230;nder klokken p&#229; en gemt s&#248;gning</li>
+        </ul>
+        <span class="b">Kontoen er prisen for linket. Det er &#248;jeblikket, hvor l&#230;seren vil videre til udlejeren, og det er d&#233;r &#8212; og kun d&#233;r &#8212; der bedes om en konto.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="tier" style="border-color: #2e6b4f; background: #eaf0eb;">
+        <span class="t">Mail om nye lejem&#229;l</span>
+        <span class="p">14 dage, derefter 50 kr./md.</span>
+        <ul>
+          <li>Mail med det samme, n&#229;r et nyt lejem&#229;l matcher en gemt s&#248;gning</li>
+          <li>G&#230;lder alle kontoens gemte s&#248;gninger, ogs&#229; dem der gemmes senere</li>
+          <li>Pr&#248;veperioden starter ved den f&#248;rste gemte s&#248;gning med mail, ikke ved oprettelsen</li>
+        </ul>
+        <span class="b" style="color: #33513f;">Det eneste p&#229; boligher, der koster penge. Modellen er &#233;t felt, <span class="mono">mail_paid_until</span>, og den st&#229;r p&#229; Abonnement-siden. Ingenting i den flytter sig.</span>
+      </div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="strong">Tre trin, ikke tre produkter.</span> G&#230;sten mangler &#233;t tryk, kontoen mangler &#233;n mail. Sitet s&#230;lger ikke adgang til opslagene &#8212; det beder om en konto, der ikke koster noget, og bruger det ord, headeren og <span class="mono">/konto</span> allerede bruger: <span class="strong">konto</span>, ikke profil.</p>
+      <p class="note"><span class="strong">Klokken er stadig kontoens egen.</span> <span class="mono">agents.active</span> betyder u&#230;ndret, om l&#230;seren vil have mail, og <span class="mono">mail_paid_until</span> om kontoen kan f&#229; den. Login-muren r&#248;rer ingen af delene.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Hvorfor linket, og hvorfor kun linket</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Linket er v&#230;rdien</p>
+        <p class="note">L&#230;seren har allerede f&#229;et alt, hvad boligher kan give: opslaget l&#230;st igennem, tallene trukket ud, dubletterne sl&#229;et sammen. Det n&#230;ste skridt er at skrive til udlejeren, og det sker p&#229; Facebook. Kontoen bedes om ved d&#233;t skridt og ikke f&#248;r.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Det kan ikke kopieres uden om</p>
+        <p class="note">Adressen st&#229;r hverken i HTML'en eller i JSON'en. <span class="mono">/api/listing/:id</span> svarer <span class="mono">link: true</span> og ikke mere &#8212; det er en offentlig, cachet krop, der ikke m&#229; variere med sessionen. <span class="mono">/opslag/:id/facebook</span> sp&#248;rger om sessionen og svarer 302: til Facebook med, til login uden. Den, der kopierer knappens adresse, f&#229;r samme svar som knappen.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Intet andet flytter</p>
+        <p class="note">Titel, n&#248;gletal, chips, tekst og billeder bliver offentlige, for det er dem et delt link skal &#229;bne, og det er dem der g&#248;r siden til noget. Mails og og-tags pegede allerede p&#229; <span class="mono">/opslag</span> og aldrig p&#229; Facebook; det &#230;ndrer sig ikke.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Hvad der m&#229; siges hvor</h2>
+    <div style="display: flex; gap: 12px;">
+      <div class="card" style="flex: 1 1 0; border-color: #2e6b4f; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 13px; font-weight: 700; color: #2e6b4f;">&#8222;Koster ikke noget&#8220; &#8212; om kontoen, fire steder</p>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Linjen under knappen p&#229; opslaget &#8212; <span class="mono">ctaLoginLede</span></span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Login-sidens lede, n&#229;r man kommer fra et opslag &#8212; <span class="mono">loginPostLede</span></span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Handelsbetingelser, indledningen &#8212; <span class="mono">lead</span></span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Privatliv, det korte svar &#8212; <span class="mono">shortBody</span></span></div>
+        <p class="note">Og ikke flere. En side, der siger gratis tre gange, lyder som en, der ikke er det.</p>
+      </div>
+      <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 13px; font-weight: 700; color: #7a5c12;">Om mailen: u&#230;ndret</p>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Der st&#229;r stadig aldrig &#8222;gratis&#8220; og aldrig &#8222;altid&#8220; om mailen</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Prisen st&#229;r de samme seks steder som f&#248;r &#8212; se Abonnement &#183; modellen</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Ingen af de nye linjer n&#230;vner mailen: en l&#230;ser, der bedes om at logge ind, f&#229;r ikke en prisannonce med i k&#248;bet</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Login-muren starter ingen pr&#248;veperiode &#8212; den starter stadig ved den f&#248;rste gemte s&#248;gning med mail</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Hvad det r&#248;rer ved</h2>
+    <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+      <p class="note"><span class="mono">src/web/query.ts</span> <span class="mono">shape()</span> sender <span class="mono">link</span> i stedet for <span class="mono">url</span>, og <span class="mono">listingLink()</span> er det ene sted adressen l&#230;ses &#183; <span class="mono">src/web/server.ts</span> ruten <span class="mono">/opslag/:id/facebook</span> &#183; <span class="mono">public/opslag.html</span> knappens to tilstande, linjen under den og &#233;t kald til <span class="mono">/api/me</span> &#183; <span class="mono">public/konto.html</span> <span class="mono">loginPostLede</span>, valgt af <span class="mono">next</span>, og <span class="mono">loginLede</span> n&#230;vner linket &#183; <span class="mono">public/handelsbetingelser.html</span> og <span class="mono">public/privatliv.html</span> &#233;n s&#230;tning hver &#183; <span class="mono">scripts/copies.ts</span> asserter, at listen aldrig b&#230;rer adressen.</p>
+      <p class="note"><span class="strong">Hvad det ikke r&#248;rer:</span> kortet, forsiden, filtrene, digesten, og-tags, klokken, <span class="mono">notify.ts</span>, Stripe og alt p&#229; Abonnement-siden. Ingen ny kolonne, ingen migration, ingen <span class="mono">SCHEMA_VERSION</span>.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

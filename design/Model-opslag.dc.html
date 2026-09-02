@@ -1,0 +1,158 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .pg { width: 580px; background: #f5f5f2; border: 1px solid #878d85; border-radius: 12px; overflow: hidden; }
+    .hdr { display: flex; align-items: center; gap: 10px; height: 57px; padding: 0 20px; background: #ffffff; border-bottom: 1px solid #e4e6e2; }
+    .wm { display: inline-flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 600; letter-spacing: -0.025em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .navs { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
+    .nav { display: inline-flex; align-items: center; height: 32px; padding: 0 8px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    .sep { width: 1px; height: 18px; margin: 0 6px; background: #e4e6e2; }
+    .body { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; }
+    h1 { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; }
+    .meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #70746e; }
+    .meta .dot { color: #878d85; }
+    .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .kf { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 10px 11px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .kf > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: #2e6b4f; }
+    .kfl { display: block; font-size: 11px; line-height: 1.4; color: #70746e; }
+    .kfv { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; line-height: 1.5; }
+    .tag svg { flex: none; width: 14px; height: 14px; color: #666b64; }
+    .tag.yes svg { color: #2e6b4f; }
+    .tag.no svg { color: #b3383d; }
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .cta .a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 15px; font-weight: 600; }
+    .cta .a svg { flex: none; width: 17px; height: 17px; }
+    .cta p { flex-basis: 100%; font-size: 13px; line-height: 1.5; color: #666b64; }
+    h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+    .post { margin: 0; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; font: 14.5px/1.65 ui-serif, "New York", Georgia, "Times New Roman", serif; white-space: pre-wrap; max-height: 122px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    .state { display: inline-flex; align-items: center; gap: 8px; }
+    .dotc { width: 10px; height: 10px; border-radius: 999px; }
+  </style>
+</helmet>
+
+<div style="width: 1264px; height: 1000px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+
+  <div style="display: flex; gap: 40px;">
+
+    <div style="flex: none; display: flex; flex-direction: column; gap: 12px;">
+      <p class="board state"><span class="dotc" style="background: #878d85;"></span>Logget ud &#183; knappen sp&#248;rger</p>
+      <div class="pg">
+        <div class="hdr">
+          <span class="wm"><svg viewBox="0 0 32 32" fill="none" style="width: 22px; height: 22px;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg><span><i>bo</i>lig<i>her</i></span></span>
+          <span class="navs"><span class="nav">Lejem&#229;l</span><span class="nav">Prisudvikling</span><span class="sep"></span><span class="nav">Opret lejem&#229;l</span><span class="nav">Beskeder</span><span class="nav">Konto</span></span>
+        </div>
+        <div class="body">
+          <div style="display: grid; gap: 6px;">
+            <h1>Lyst v&#230;relse i delevenlig lejlighed p&#229; N&#248;rrebro</h1>
+            <div class="meta"><span>Opsl&#229;et af Sofie Brandt</span><span class="dot">&#183;</span><span>3 dage siden</span></div>
+          </div>
+          <div class="keys">
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span><span class="kfl">Boligform</span><span class="kfv">V&#230;relse</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/></svg><span><span class="kfl">Husleje</span><span class="kfv">5.800 kr.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg><span><span class="kfl">St&#248;rrelse</span><span class="kfv">14 kvm</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span><span class="kfl">Indflytning</span><span class="kfv">1. okt.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><span class="kfl">Lejeperiode</span><span class="kfv">Mindst 6 mdr.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span><span class="kfl">Omr&#229;de</span><span class="kfv">N&#248;rrebro, K&#248;benhavn</span></span></div>
+          </div>
+          <div class="tags">
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span>M&#248;bleret</span></span>
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>CPR mulig</span></span>
+            <span class="tag no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M4.5 12h15"/></svg><span>Ingen k&#230;ledyr</span></span>
+            <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.8a7.7 7.7 0 0 1-11.2 6.9L4 20l1.4-4.6a7.7 7.7 0 1 1 15.1-3.6Z"/></svg><span>Kontakt p&#229; Messenger</span></span>
+          </div>
+          <div class="cta">
+            <span class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg><span>Log ind for at &#229;bne opslaget</span></span>
+            <p>Opslaget ligger p&#229; Facebook. Du skal have en konto p&#229; boligher for at &#229;bne det, og kontoen koster ikke noget.</p>
+          </div>
+          <section>
+            <h2>Opslaget</h2>
+            <p class="post">Hej allesammen!
+
+Vi er tre der bor i en dejlig 4-v&#230;relses p&#229; Jagtvej, og vi mangler en ny v&#230;relseskammerat fra 1. oktober. V&#230;relset er p&#229; 14 kvm, lyst med to vinduer ud mod g&#229;rden, og det er m&#248;bleret med seng, skrivebord og reol.
+
+Huslejen er 5.800 kr. om m&#229;neden, og depositum er to m&#229;neders leje.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex: none; display: flex; flex-direction: column; gap: 12px;">
+      <p class="board state"><span class="dotc" style="background: #2e6b4f;"></span>Logget ind &#183; knappen &#229;bner</p>
+      <div class="pg">
+        <div class="hdr">
+          <span class="wm"><svg viewBox="0 0 32 32" fill="none" style="width: 22px; height: 22px;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"/></svg><span><i>bo</i>lig<i>her</i></span></span>
+          <span class="navs"><span class="nav">Lejem&#229;l</span><span class="nav">Prisudvikling</span><span class="sep"></span><span class="nav">Opret lejem&#229;l</span><span class="nav">Beskeder <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700;">2</span></span><span class="nav">Konto</span></span>
+        </div>
+        <div class="body">
+          <div style="display: grid; gap: 6px;">
+            <h1>Lyst v&#230;relse i delevenlig lejlighed p&#229; N&#248;rrebro</h1>
+            <div class="meta"><span>Opsl&#229;et af Sofie Brandt</span><span class="dot">&#183;</span><span>3 dage siden</span></div>
+          </div>
+          <div class="keys">
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span><span class="kfl">Boligform</span><span class="kfv">V&#230;relse</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/></svg><span><span class="kfl">Husleje</span><span class="kfv">5.800 kr.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M4 12v8h8"/><path d="M12 4h8v8"/></svg><span><span class="kfl">St&#248;rrelse</span><span class="kfv">14 kvm</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span><span class="kfl">Indflytning</span><span class="kfv">1. okt.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><span class="kfl">Lejeperiode</span><span class="kfv">Mindst 6 mdr.</span></span></div>
+            <div class="kf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span><span class="kfl">Omr&#229;de</span><span class="kfv">N&#248;rrebro, K&#248;benhavn</span></span></div>
+          </div>
+          <div class="tags">
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg><span>M&#248;bleret</span></span>
+            <span class="tag yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>CPR mulig</span></span>
+            <span class="tag no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M4.5 12h15"/></svg><span>Ingen k&#230;ledyr</span></span>
+            <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.8a7.7 7.7 0 0 1-11.2 6.9L4 20l1.4-4.6a7.7 7.7 0 1 1 15.1-3.6Z"/></svg><span>Kontakt p&#229; Messenger</span></span>
+          </div>
+          <div class="cta">
+            <span class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M14 4h6v6"/><path d="m10.5 13.5 9-9"/></svg><span>&#197;bn opslaget p&#229; Facebook</span></span>
+          </div>
+          <section>
+            <h2>Opslaget</h2>
+            <p class="post">Hej allesammen!
+
+Vi er tre der bor i en dejlig 4-v&#230;relses p&#229; Jagtvej, og vi mangler en ny v&#230;relseskammerat fra 1. oktober. V&#230;relset er p&#229; 14 kvm, lyst med to vinduer ud mod g&#229;rden, og det er m&#248;bleret med seng, skrivebord og reol.
+
+Huslejen er 5.800 kr. om m&#229;neden, og depositum er to m&#229;neders leje.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="display: flex; gap: 12px;">
+    <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 14px; font-weight: 600;">&#201;n knap, to tilstande</p>
+      <p class="note">Samme gr&#248;nne pille, <span class="mono">.cta a</span>, 46px, sidens ene udgang. <span class="strong">Logget ud</span>: login-ikonet, <span class="mono">ctaLoginToOpen</span>, og <span class="mono">href</span> til <span class="mono">/konto?login=1&amp;next=/opslag/:id</span> i samme fane. <span class="strong">Logget ind</span>: det udg&#229;ende ikon, <span class="mono">ctaOpenPost</span>, og <span class="mono">href</span> til <span class="mono">/opslag/:id/facebook</span> i en ny fane, som f&#248;r. Et opslag uden adresse siger stadig <span class="mono">ctaNoPostLink</span>, i begge tilstande.</p>
+    </div>
+    <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 14px; font-weight: 600;">Linjen st&#229;r &#233;t sted</p>
+      <p class="note"><span class="mono">ctaLoginLede</span> er <span class="mono">.cta p</span>, den klasse siden allerede har til &#8222;Der er ikke noget link&#8220;, og det eneste sted p&#229; siden, der forklarer hvorfor. Headeren beholder <span class="strong">Konto</span> i begge tilstande &#8212; det er login-sidens egen d&#248;r. <span class="mono">me</span> hentes fra <span class="mono">/api/me</span> ved siden af opslaget, ikke efter det, s&#229; knappen st&#229;r rigtigt fra f&#248;rste maling og skifter aldrig etiket for &#248;jnene af l&#230;seren. Beskeder-badgen i headeren f&#229;r sit tal med i k&#248;bet; det var en tom node indtil nu.</p>
+    </div>
+    <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 14px; font-weight: 600;">Hvad der ikke &#230;ndrer sig</p>
+      <p class="note">Alt over og under knappen: billeder, titel, n&#248;gletal, chips, Opslaget, &#8222;Er der noget galt&#8220;, Detaljer og kildeafsnittet. Del-knappen kopierer <span class="mono">/opslag/:id</span>, som er offentlig. Kortet p&#229; forsiden &#229;bnede allerede denne side og ikke Facebook, s&#229; forsiden r&#248;res ikke.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
