@@ -424,6 +424,14 @@ test("a post that names no offer is read by its price", () => {
   expect(kind("", herlev, null, { home_sqm: 86, rent: 14250, covers: "room" })).toBe("room_offer");
 });
 
+test("a room the size of the whole home is the home", () => {
+  // The reported Vanløse flat, verbatim: the model wrote its 48 m² into
+  // room_sqm as well, and the size gate alone held it a "Værelse".
+  expect(kind("1-værelses lejlighed til leje - Vanløse", "1-værelses lejlighed til leje - Vanløse\n\nHej derude,\n\nJeg skal ud og rejse nogle måneder, og lejer derfor min 48kvm 1-værelses lejlighed i Vanløse ud fra 1. Oktober - 31. December.", 48, { home_sqm: 48, rent: 8000 })).toBe("home_offer");
+  // A room smaller than the home is a room read; the size alone keeps it.
+  expect(kind("Lejlighed til leje", "Jeg udlejer min lejlighed på 61 m².", 16, { home_sqm: 61, rent: 5000 })).toBe("room_offer");
+});
+
 test("a room stays a room, however the post counts the flat", () => {
   // The singular is an offer, never a count: masking "et værelse" the way
   // "4 værelser" is masked would flip the commonest room ad on the site.
