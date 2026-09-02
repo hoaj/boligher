@@ -22,6 +22,11 @@
  *
  * <dialog> frem for en håndbygget overlay: platformen giver baggrundstoning,
  * Escape, fokusfælde og top-laget gratis.
+ *
+ * Sprogvalget bor her, fordi det er det ene sted hver førstegangsbesøgende
+ * ser, på alle otte sider. Uden det er sproget et gæt fra navigator.language,
+ * som en dansk browser i udlandet eller en engelsk i Danmark gætter forkert,
+ * og der er ingen kontrol at rette det med før man er logget ind.
  */
 // Nøglen bumpes når teksten siger noget materielt nyt om hvad vi gemmer eller
 // måler. Ellers ville de der allerede har klikket OK aldrig få det at vide,
@@ -52,6 +57,7 @@ if (!seen) {
         "som ikke sætter cookies og ikke kan genkende dig fra gang til gang. Der er ingen annoncer.",
       ok: "OK",
       more: "Læs privatlivspolitikken",
+      langs: "Sprog",
     },
     en: {
       head: "Cookies and local storage",
@@ -63,9 +69,11 @@ if (!seen) {
         "which sets no cookies and cannot recognise you from one time to the next. There are no ads.",
       ok: "OK",
       more: "Read the privacy policy",
+      langs: "Language",
     },
   };
-  const t = T[document.documentElement.lang === "en" ? "en" : "da"];
+  const lang = document.documentElement.lang === "en" ? "en" : "da";
+  const t = T[lang];
 
   const style = document.createElement("style");
   style.textContent = `
@@ -82,6 +90,22 @@ if (!seen) {
     .ck-dialog::backdrop { background: rgba(20, 24, 21, 0.42); }
     .ck-in { padding: 20px; }
     .ck-in h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; }
+    /* Samme pille som .seg på siderne, kopieret ind fordi filen står alene.
+       Vægten er konstant og kun farven markerer valget, så rækken ikke
+       flytter sig under et tryk. */
+    .ck-lang { display: flex; gap: 6px; margin: 0 0 14px; }
+    .ck-lang button {
+      height: 34px; padding: 0 12px;
+      border: 1px solid var(--line, #e4e6e2); border-radius: 999px;
+      background: var(--panel, #fff); color: var(--muted, #666b64);
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .ck-lang button:hover { border-color: var(--line-strong, #878d85); color: var(--ink, #1b1c1f); }
+    .ck-lang button[aria-pressed="true"] {
+      border-color: var(--accent, #2e6b4f);
+      background: var(--accent-soft, #eaf0eb);
+      color: var(--accent, #2e6b4f);
+    }
     .ck-in p { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: var(--muted, #5b5f5c); }
     .ck-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .ck-row a { color: var(--accent, #2e6b4f); font-size: 14px; }
@@ -119,7 +143,33 @@ if (!seen) {
   ok.className = "ck-ok";
   ok.textContent = t.ok;
   row.append(more, ok);
-  box.append(head, body, row);
+
+  // Øverst, før en overskrift den besøgende måske ikke kan læse: gættet er
+  // markeret, og hver knap bærer sit sprog i sit eget navn. Et tryk gemmer
+  // valget der hvor head-scriptet læser det på hver side, og genindlæser,
+  // fordi siden allerede er malet på gættet og hver side har sin egen
+  // setLang. Beskeden er ikke set endnu, så den kommer igen på det valgte
+  // sprog, med OK som næste tryk.
+  const langs = document.createElement("div");
+  langs.className = "ck-lang";
+  langs.setAttribute("role", "group");
+  langs.setAttribute("aria-label", t.langs);
+  for (const [value, name] of [["da", "Dansk"], ["en", "English"]]) {
+    const pick = document.createElement("button");
+    pick.type = "button";
+    pick.textContent = name;
+    pick.setAttribute("aria-pressed", String(value === lang));
+    pick.addEventListener("click", () => {
+      try {
+        localStorage.setItem("boligher-lang", value);
+      } catch {
+        /* privat tilstand: siden kommer tilbage på gættet, som temaet også gør */
+      }
+      if (value !== lang) location.reload();
+    });
+    langs.append(pick);
+  }
+  box.append(langs, head, body, row);
   dialog.append(box);
 
   ok.addEventListener("click", () => dialog.close());
