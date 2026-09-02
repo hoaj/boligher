@@ -13,7 +13,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
 Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side,
-Forretningsmodel. One canvas because every page is
+Forretningsmodel, Søgefeltet over tastaturet. One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -133,6 +133,8 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Model-opslag.dc.html` | The detail page's one button in its two states — logged out asks, logged in opens — side by side |
 | `Model-login.dc.html` | `/konto?login=1&next=/opslag/:id`: the lede chosen by `next`, and the way there and back in four steps |
 | `Model-mobil.dc.html` | 390px — the button logged out, the login page, the button logged in |
+| `Tastatur-idag.dc.html` | 390px — the front page with the søgefelt focused and its foot under the keyboard, and where the `--kb` arithmetic went stale |
+| `Tastatur-forslag.dc.html` | The same phone with the bar seated on the keyboard's edge: the two listeners that fix it, and what deliberately stays |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
