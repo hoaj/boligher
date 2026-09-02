@@ -401,9 +401,13 @@ field, its forslag and chips, and `#hoods` stays in the DOM `display: none`**
 one and a chip's × unticks one, and `renderHoodChips()` re-settles the chips
 on the same renderChips() beat as the heads (it re-focuses by index, because
 the rebuild `load()` triggers would otherwise drop the chip that just took
-focus). And **the edge between groups is `--line-strong`, the break inside a
-group (`.check.split::before`) the `--line` hairline** — the other way round
-read as if the groups were one.
+focus). And **the `--line-strong` edge between groups is the only line on
+the page**: "Ikke oplyst i opslaget" is a tick like the others, in the grid
+with them, and `.check.split`/`.check.full` are gone — the axis break was drawn
+heavier than the boundary, then lighter, and was removed on request because
+either way it made one row different for no reason a reader could use.
+"Område ukendt" is off the page unless something holds it (`:not(:has(:checked))`),
+so a stored søgning carrying `neighborhood=unknown` keeps a control to drop.
 
 **Three projections of the filter state, and they are not interchangeable.**
 `groupDefs()` is one entry per group with its label and its `clear()` — the pills

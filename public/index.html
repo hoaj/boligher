@@ -450,6 +450,10 @@
      queries — a chip and a forslag row both read and write them — but the
      reader sees one field, its forslag, and the chosen områder as chips. */
   .sheet-body #hoods { display: none; }
+  /* Område ukendt is off the page too — unless something holds it: a stored
+     søgning or an old link carrying neighborhood=unknown must still show the
+     tick, or it filters invisibly with no control to drop. */
+  .sheet-body .hood-unknown:not(:has(:checked)) { display: none; }
   .hood-top { display: flex; flex-direction: column; padding: 6px 0 0; }
   .hood-list { margin-top: 6px; }
   .hood-list[hidden] { display: none; }
@@ -517,32 +521,6 @@
   .field input[type="date"] { min-height: 44px; padding: 0 12px; }
   .field .date-face { padding: 0 12px; }
 
-  /* A rule marks a row that is not one of the group's own values: the opslag
-     that state none of them, and — in Boligform — the shared-living refinement,
-     which narrows whatever is ticked above rather than being another boligform.
-     The same rule in all six groups that have one, so a line means the same
-     thing wherever it appears: below it, the axis has stopped. --line-strong
-     and not --line, because a hairline at 1.26:1 on the panel is a line only
-     to whoever drew it — and it is spelled once here, so Boligform's own CSS
-     can no longer delete it by restating the border. Drawn beside the row and
-     not on it: a border-top would curve with the row's own radius and add its
-     12px to a row that is 44px like every other one. */
-  .check.split { position: relative; margin-top: 24px; }
-  /* The hairline, inset to the row's own padding: the strong line is the
-     group's boundary (.sheet-sec), and this is the break within it. */
-  .check.split::before {
-    content: "";
-    position: absolute;
-    inset: -12px 10px auto;
-    height: 1px;
-    background: var(--line);
-  }
-  /* A rule drawn as a background and not as a border is one the forced palette
-     paints out — and the axis break is the one line in the group that says
-     where the group's own values stop. */
-  @media (forced-colors: active) {
-    .check.split::before { forced-color-adjust: none; background: CanvasText; }
-  }
   /* .check's display:flex outranks the UA's [hidden] rule, so the attribute
      needs its meaning restated — this is what keeps empty optional rows away. */
   .check[hidden] { display: none; }
@@ -1587,10 +1565,12 @@
   /* Inward, or the ring is clipped by the rail's own edges. */
   .sheet-rail button:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
 
-  /* One group: its head, then its fieldset unchanged. The edge BETWEEN two
-     groups is the strong line, and the axis break inside a group (.check.split)
-     is the hairline: the first draft had it the other way round, and a break
-     drawn heavier than the boundary read as if the groups were one. */
+  /* One group: its head, then its fieldset unchanged. The strong line between
+     two groups is the ONLY line on the page: inside a group "Ikke oplyst i
+     opslaget" is a tick like the others and stands in the grid with them. The
+     axis break it used to stand under was drawn twice — once heavier than the
+     boundary, once lighter — and either way it made one row different from
+     the rest for no reason a reader could use. */
   .sheet-sec { padding: 12px 0 16px; border-top: 1px solid var(--line-strong); }
   .sheet-sec:first-child { border-top: 0; }
   .sheet-sec-head {
@@ -1624,8 +1604,8 @@
   .sheet-body fieldset[data-group="form"] { display: grid; row-gap: 4px; padding-top: 6px; }
   /* Two columns at every width for the three groups whose every label is
      short — "1 værelse", "Mulig", "Kvinde" — so a 362px phone body does not
-     spend six rows on what fits in three. The rows that span (.split, .full)
-     do so in every grid below as well. */
+     spend six rows on what fits in three. Every tick is one cell; nothing
+     spans. */
   .sheet-body fieldset[data-group="rooms"],
   .sheet-body fieldset[data-group="cpr"],
   .sheet-body fieldset[data-group="gender"] {
@@ -1636,8 +1616,6 @@
     align-content: start;
     padding-top: 6px;
   }
-  .sheet-body fieldset .check.split,
-  .sheet-body fieldset .check.full { grid-column: 1 / -1; }
   /* Above the 44px floor the other groups keep: the glyph is 24px and the label
      a 15px line, because the picture is what these rows are read by. */
   .sheet-body fieldset[data-group="form"] .check { min-height: 52px; font-size: 15px; }
@@ -1701,13 +1679,9 @@
     .sheet-sec-head, .sheet-sec-head .fb-reset { min-height: 34px; }
     /* A pointer needs no 44px target. */
     .saved-open { width: 36px; height: 36px; }
-    /* The partition groups' ticks in two columns: four to six short rows read
+    /* The remaining groups' ticks in two columns: four to six short rows read
        as one list in a 560px box rather than as a column half as long as the
-       sheet. Køn is not among them: three stated ticks leave the third alone in
-       a second row, which one column does not. A row an even split would strand
-       the same way spans both columns instead: the split row always, and .full
-       for the last stop of a ladder that ends odd — Ubegrænset and 5+
-       værelser, the fifth of five. */
+       sheet. An odd count leaves the last cell empty, which is fine. */
     .sheet-body fieldset[data-group="period"],
     .sheet-body fieldset[data-group="furnishing"],
     .sheet-body fieldset[data-group="form"] {
@@ -3036,8 +3010,8 @@
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="hus" data-label="hus" data-t-label="chipHouse"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span data-t="tickHouse">Hus</span><span class="count" data-form-count="hus"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="anneks" data-label="anneks" data-t-label="chipAnnex"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 10 7l6 5"/><path d="M6 11v9h8v-9"/><path d="M16 20h4V9l-4-3"/></svg><span data-t="tickAnnex">Anneks</span><span class="count" data-form-count="anneks"></span></label>
       <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="kolonihave" data-label="kolonihavehus" data-t-label="chipAllotment"><svg class="form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13 12 6l8 7"/><path d="M6.5 11.5V20h11v-8.5"/><path d="M10 20v-4h4v4"/><path d="M3 20h18"/></svg><span data-t="tickAllotment">Kolonihavehus</span><span class="count" data-form-count="kolonihave"></span></label>
-      <label class="check split" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span class="form-icon"></span><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
-      <label class="check split"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span class="form-icon"></span><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
+      <label class="check" data-optional-form hidden><input type="checkbox" name="form" value="unknown" data-label="boligform ikke oplyst" data-t-label="chipFormUnknown"><span class="form-icon"></span><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-form-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="shared" value="1" data-label="kollektiv/kollegie" data-t-label="chipShared"><span class="form-icon"></span><span data-t="tickSharedOnly">Kun kollektiv/kollegie</span><span class="count" data-form-count="shared"></span></label>
     </fieldset>
 
     <fieldset data-group="neighborhood">
@@ -3052,7 +3026,7 @@
            list wholesale and filterHoods() walks its children, and this is a
            tick at the FOOT of the list rather than a place in it. -->
       <div class="hood-unknown">
-        <label class="check split"><input type="checkbox" name="neighborhood" value="unknown" data-label="område ukendt" data-t-label="chipAreaUnknown"><span data-t="tickAreaUnknown">Område ukendt</span><span class="count" data-neighborhood-count="unknown"></span></label>
+        <label class="check"><input type="checkbox" name="neighborhood" value="unknown" data-label="område ukendt" data-t-label="chipAreaUnknown"><span data-t="tickAreaUnknown">Område ukendt</span><span class="count" data-neighborhood-count="unknown"></span></label>
       </div>
     </fieldset>
 
@@ -3138,8 +3112,8 @@
       <label class="check"><input type="checkbox" name="rooms" value="2" data-label="2 værelser" data-t-label="chipRooms2"><span data-t="chipRooms2">2 værelser</span><span class="count" data-rooms-count="2"></span></label>
       <label class="check"><input type="checkbox" name="rooms" value="3" data-label="3 værelser" data-t-label="chipRooms3"><span data-t="chipRooms3">3 værelser</span><span class="count" data-rooms-count="3"></span></label>
       <label class="check"><input type="checkbox" name="rooms" value="4" data-label="4 værelser" data-t-label="chipRooms4"><span data-t="chipRooms4">4 værelser</span><span class="count" data-rooms-count="4"></span></label>
-      <label class="check full"><input type="checkbox" name="rooms" value="5plus" data-label="5+ værelser" data-t-label="chipRooms5plus"><span data-t="chipRooms5plus">5+ værelser</span><span class="count" data-rooms-count="5plus"></span></label>
-      <label class="check split"><input type="checkbox" name="rooms" value="unknown" data-label="antal værelser ikke oplyst" data-t-label="chipRoomsUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-rooms-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="rooms" value="5plus" data-label="5+ værelser" data-t-label="chipRooms5plus"><span data-t="chipRooms5plus">5+ værelser</span><span class="count" data-rooms-count="5plus"></span></label>
+      <label class="check"><input type="checkbox" name="rooms" value="unknown" data-label="antal værelser ikke oplyst" data-t-label="chipRoomsUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-rooms-count="unknown"></span></label>
     </fieldset>
 
     <fieldset data-group="sqm">
@@ -3212,8 +3186,8 @@
       <label class="check"><input type="checkbox" name="period" value="3to6" data-label="3-6 mdr." data-t-label="chipPeriod3to6"><span data-t="tickPeriod3to6">3-6 mdr.</span><span class="count" data-period-count="3to6"></span></label>
       <label class="check"><input type="checkbox" name="period" value="6to12" data-label="6-12 mdr." data-t-label="chipPeriod6to12"><span data-t="tickPeriod6to12">6-12 mdr.</span><span class="count" data-period-count="6to12"></span></label>
       <label class="check"><input type="checkbox" name="period" value="12plus" data-label="mere end 1 år" data-t-label="chipPeriod12plus"><span data-t="tickPeriod12plus">Mere end 1 år</span><span class="count" data-period-count="12plus"></span></label>
-      <label class="check full"><input type="checkbox" name="period" value="open" data-label="ubegrænset" data-t-label="chipPeriodOpen"><span data-t="tickPeriodOpen">Ubegrænset</span><span class="count" data-period-count="open"></span></label>
-      <label class="check split"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst" data-t-label="chipPeriodUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-period-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="open" data-label="ubegrænset" data-t-label="chipPeriodOpen"><span data-t="tickPeriodOpen">Ubegrænset</span><span class="count" data-period-count="open"></span></label>
+      <label class="check"><input type="checkbox" name="period" value="unknown" data-label="periode ikke oplyst" data-t-label="chipPeriodUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-period-count="unknown"></span></label>
     </fieldset>
 
     <!-- Like Lejeperiode: the half of the corpus whose møblering the post never
@@ -3228,7 +3202,7 @@
       <label class="check"><input type="checkbox" name="furnishing" value="partly_furnished" data-label="delvist møbleret" data-t-label="chipPartlyFurnished"><span data-t="tickPartlyFurnished">Delvist møbleret</span><span class="count" data-furnishing-count="partly_furnished"></span></label>
       <label class="check"><input type="checkbox" name="furnishing" value="unfurnished" data-label="umøbleret" data-t-label="chipUnfurnished"><span data-t="tickUnfurnished">Umøbleret</span><span class="count" data-furnishing-count="unfurnished"></span></label>
       <label class="check" data-optional-furnishing hidden><input type="checkbox" name="furnishing" value="tenant_choice" data-label="møblering valgfri" data-t-label="chipTenantChoice"><span data-t="tickTenantChoice">Møblering valgfri</span><span class="count" data-furnishing-count="tenant_choice"></span></label>
-      <label class="check split"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst" data-t-label="chipFurnishingUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-furnishing-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="furnishing" value="unknown" data-label="møblering ikke oplyst" data-t-label="chipFurnishingUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-furnishing-count="unknown"></span></label>
     </fieldset>
 
     <!-- Whether the lejer may register their folkeregisteradresse — worth a
@@ -3242,7 +3216,7 @@
       <legend data-t="legendCpr">CPR-registrering</legend>
       <label class="check"><input type="checkbox" name="cpr" value="allowed" data-label="cpr-registrering mulig" data-t-label="chipCprAllowed"><span data-t="tickCprAllowed">Mulig</span><span class="count" data-cpr-count="allowed"></span></label>
       <label class="check"><input type="checkbox" name="cpr" value="not_allowed" data-label="cpr-registrering ikke mulig" data-t-label="chipCprNot"><span data-t="tickCprNot">Ikke mulig</span><span class="count" data-cpr-count="not_allowed"></span></label>
-      <label class="check split"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst" data-t-label="chipCprUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-cpr-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst" data-t-label="chipCprUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-cpr-count="unknown"></span></label>
     </fieldset>
 
     <!-- Hvem opslaget søger. Kun et værelse vælger sin lejer — et helt lejemål
@@ -3261,7 +3235,7 @@
       <label class="check"><input type="checkbox" name="gender" value="woman" data-label="kvinde" data-t-label="chipWoman"><span data-t="tickWoman">Kvinde</span><span class="count" data-gender-count="woman"></span></label>
       <label class="check"><input type="checkbox" name="gender" value="man" data-label="mand" data-t-label="chipMan"><span data-t="tickMan">Mand</span><span class="count" data-gender-count="man"></span></label>
       <label class="check"><input type="checkbox" name="gender" value="other" data-label="andet køn" data-t-label="chipOtherGender"><span data-t="tickOtherGender">Andet</span><span class="count" data-gender-count="other"></span></label>
-      <label class="check split"><input type="checkbox" name="gender" value="unknown" data-label="alle køn / ikke oplyst" data-t-label="chipAnyGender"><span data-t="tickAnyNotStated">Alle / ikke oplyst</span><span class="count" data-gender-count="unknown"></span></label>
+      <label class="check"><input type="checkbox" name="gender" value="unknown" data-label="alle køn / ikke oplyst" data-t-label="chipAnyGender"><span data-t="tickAnyNotStated">Alle / ikke oplyst</span><span class="count" data-gender-count="unknown"></span></label>
     </fieldset>
 
     <!-- Fritekst has no fieldset any more: #q is a real field in the filter
