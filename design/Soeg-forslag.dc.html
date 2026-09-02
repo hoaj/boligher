@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: #2e6b4f; } a:hover { color: #24543e; }
+    .wm { display: inline-flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 600; letter-spacing: -0.025em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .nav { display: inline-flex; align-items: center; height: 32px; padding: 3px 10px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    .nav.cur { color: #1c1e1c; box-shadow: inset 0 -2px 0 #2e6b4f; }
+    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 0; margin: 0 0 12px; border-bottom: 1px solid #e4e6e2; }
+    .fbs { flex: 1 1 0; min-width: 110px; max-width: 320px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #70746e; font-size: 16px; }
+    .fbc { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .fbc.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .fbb { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #f5f5f2; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+    .sum { flex: 0 1 auto; min-width: 0; margin: 0 0 0 6px; font-size: 13px; color: #666b64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sortg { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto; color: #666b64; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .thumb { position: relative; display: flex; align-items: center; aspect-ratio: 3 / 2; padding: 14px 16px 12px 15px; background: #eaf0eb; border-bottom: 1px solid #e4e6e2; }
+    .thumb .q { position: absolute; top: -10px; left: 8px; font: italic 64px/1 ui-serif, "New York", Georgia, serif; color: #2e6b4f; opacity: 0.35; }
+    .thumb p { margin: 0; padding-top: 14px; font: italic 13.5px/1.5 ui-serif, "New York", Georgia, serif; color: #1c1e1c; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .corner { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .src { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #ffffff; font: 700 13px/1 ui-sans-serif, system-ui, sans-serif; }
+    .kind { padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; }
+    .cb { display: grid; gap: 4px; padding: 10px 13px 12px; }
+    .ct { margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.005em; min-height: 2.6em; }
+    .kr { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+    .tim { display: flex; justify-content: space-between; font-size: 12px; color: #70746e; }
+    /* The modal, as it stands on a desktop: 560x640 in the middle, the page dimmed behind it. */
+    .scrim { position: absolute; inset: 0; background: rgba(20, 24, 21, 0.35); }
+    .sheet { position: absolute; top: 80px; left: 340px; width: 560px; height: 640px; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #ffffff; box-shadow: 0 14px 40px rgba(20, 24, 21, 0.22); }
+    .head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; }
+    .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #1c1e1c; }
+    .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; }
+    .rail { flex: none; display: flex; align-items: stretch; gap: 4px; padding: 0 12px; border-bottom: 1px solid #e4e6e2; background: #ffffff; }
+    .stop { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #666b64; font-size: 14px; font-weight: 600; }
+    .stop.cur { color: #1c1e1c; box-shadow: inset 0 -2px 0 #2e6b4f; }
+    .body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 14px; }
+    .sec { padding: 12px 0 16px; border-top: 1px solid #878d85; }
+    .sechead { display: flex; align-items: center; gap: 11px; min-height: 34px; margin-bottom: 6px; padding: 0 10px; }
+    .sechead svg { flex: none; width: 19px; height: 19px; color: #666b64; }
+    .sechead .nm { flex: 1 1 auto; font-size: 15px; font-weight: 600; color: #1c1e1c; }
+    .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 8px; color: #1c1e1c; font-size: 14px; }
+    .tick .box { flex: none; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; }
+    .tick .cnt { flex: none; min-width: 3ch; color: #70746e; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; row-gap: 4px; }
+    .one { display: grid; row-gap: 4px; }
+    .foot { flex: none; display: flex; align-items: center; gap: 16px; padding: 12px 14px 14px; border-top: 1px solid #e4e6e2; }
+    .ryd { flex: none; color: #2e6b4f; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .vis { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 8px; background: #2e6b4f; color: #ffffff; font-size: 14px; font-weight: 600; }
+    .mark { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+  </style>
+</helmet>
+<div style="position: relative; width: 1240px; height: 820px; overflow: hidden; background: #f5f5f2;">
+
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #ffffff; border-bottom: 1px solid #e4e6e2;">
+    <span class="wm"><svg viewBox="0 0 32 32" fill="none" style="width: 24px; height: 24px; flex: none;"><path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z" stroke="#2e6b4f" stroke-width="2.3" stroke-linejoin="round"></path><circle cx="16" cy="17.6" r="3.2" fill="#2e6b4f"></circle></svg><span><i>bo</i>lig<i>her</i></span></span>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px;"><span class="nav cur">Lejemål</span><span class="nav">Prisudvikling</span><span style="width: 1px; height: 18px; margin: 0 6px; background: #e4e6e2;"></span><span class="nav">Opret lejemål</span><span class="nav">Beskeder</span><span class="nav">Konto</span></span>
+  </div>
+
+  <div style="padding: 0 28px;">
+    <!-- The bar with the modal open: the same four things it always holds,
+         the søgefelt first. Under the scrim like the count and the bookmark. -->
+    <div class="bar">
+      <span class="fbs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width: 17px; height: 17px; flex: none;"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">fx Nørrebro, 2200, værelse</span></span>
+      <span class="fbc on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width: 18px; height: 18px;"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><span class="fbb">1</span></span>
+      <span class="fbc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path></svg><span class="fbb">5</span></span>
+      <p class="sum">8 lejemål fra de sidste 7 dage</p>
+      <span class="sortg"><span style="display: inline-flex; align-items: center; gap: 5px; height: 40px;">Dato<span style="display: inline-block; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #666b64;"></span></span><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px;"><svg viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 14px;"><path d="M3.75 1.75v10.5"></path><path d="M1.25 9.75 3.75 12.25l2.5-2.5"></path><path d="M8.75 2.75h5.5"></path><path d="M8.75 7h3.5"></path><path d="M8.75 11.25h1.5"></path></svg></span></span>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Dejlig lejlighed tæt på metroen udlejes. To værelser, badeværelse med bruser, og et køkken der faktisk kan bruges.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse</span></span></div><div class="cb"><h3 class="ct">Værelse på 20 kvm i delelejlighed</h3><p class="kr">7.900 kr.</p><div class="tim"><span>Lyngby-Taarbæk</span><span>4 dage siden</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Hej! Vi er to veninder der fremlejer vores skønne 3-værelses på Amager mens vi er på udveksling.</p><span class="corner"><span class="src">f</span><span class="kind">Lejlighed</span></span></div><div class="cb"><h3 class="ct">3-værelses på Amager fremlejes i et halvt år</h3><p class="kr">11.000 kr.</p><div class="tim"><span>Amager Vest</span><span>i dag</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Fremlejer mit værelse mens jeg er i udlandet. Alt er møbleret og du kan flytte ind med det samme.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse</span></span></div><div class="cb"><h3 class="ct">Værelse på 12 kvm i delelejlighed</h3><p class="kr">4.200 kr.</p><div class="tim"><span>Nørrebro</span><span>4 dage siden</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Værelse i vores kollektiv bliver ledigt. Vi er fem og laver mad sammen hver aften. Man skal have lyst til at være en del af et fællesskab.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse i kollektiv</span></span></div><div class="cb"><h3 class="ct">Værelse på 16 kvm i delelejlighed</h3><p class="kr">5.200 kr.</p><div class="tim"><span>Østerbro</span><span>6 dage siden</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Lejemålet har hverken billede eller tekst.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse</span></span></div><div class="cb"><h3 class="ct">Værelse</h3><p class="kr">5.500 kr.</p><div class="tim"><span>Område ukendt</span><span>7 dage siden</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Lyst værelse i rolig lejlighed. Vi er to der bor her og søger en tredje, gerne studerende.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse</span></span></div><div class="cb"><h3 class="ct">Værelse i rolig lejlighed på Frederiksberg</h3><p class="kr">6.100 kr.</p><div class="tim"><span>Frederiksberg</span><span>7 dage siden</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Udlejer et værelse i en stor lejlighed. Der er rygning forbudt indendørs. Husleje inkluderer varme, men ikke el og internet.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse</span></span></div><div class="cb"><h3 class="ct">Værelse ledigt i morgen</h3><p class="kr">6.500 kr.</p><div class="tim"><span>Nørrebro</span><span>7 dage siden</span></div></div></div>
+      <div class="card"><div class="thumb"><span class="q">„</span><p>Sublet available for the autumn semester. The room is furnished and there is a desk. Rent includes utilities.</p><span class="corner"><span class="src">f</span><span class="kind">Værelse</span></span></div><div class="cb"><h3 class="ct">Værelse på 26 kvm i delelejlighed</h3><p class="kr">9.200 kr.</p><div class="tim"><span>Vesterbro</span><span>7 dage siden</span></div></div></div>
+    </div>
+  </div>
+
+  <div class="scrim"></div>
+
+  <div class="sheet">
+    <div class="head"><svg viewBox="0 0 24 24" fill="none" stroke="#2e6b4f" stroke-width="2" stroke-linecap="round" style="width: 20px; height: 20px; flex: none;"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h10"></path><path d="M18 18h2"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="16" cy="18" r="2"></circle></svg><h2>Filtre</h2><span class="x"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></span></div>
+    <div class="rail"><span class="stop">Boligen</span><span class="stop">Lejeaftalen</span><span class="stop cur">Listen</span></div>
+    <div class="body">
+      <!-- Scrolled to the end of the page: it ends at Visning. -->
+      <div class="sec" style="margin-top: -8px; border-top: 0;">
+        <div class="sechead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8"></path><path d="M8 12h8"></path><path d="M8 16h5"></path></svg><span class="nm">CPR-registrering</span></div>
+        <div class="cols"><span class="tick"><span class="box"></span><span>Mulig</span><span class="cnt">4</span></span><span class="tick"><span class="box"></span><span>Ikke mulig</span><span class="cnt">1</span></span><span class="tick"><span class="box"></span><span>Ikke oplyst</span><span class="cnt">3</span></span></div>
+      </div>
+      <div class="sec">
+        <div class="sechead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M15.5 14.5a5 5 0 0 1 6 5"></path></svg><span class="nm">Køn</span></div>
+        <div class="cols"><span class="tick"><span class="box"></span><span>Kvinde</span><span class="cnt">2</span></span><span class="tick"><span class="box"></span><span>Mand</span><span class="cnt">1</span></span><span class="tick"><span class="box"></span><span>Andet</span><span class="cnt">0</span></span><span class="tick"><span class="box"></span><span>Alle / ikke oplyst</span><span class="cnt">5</span></span></div>
+      </div>
+      <div class="sec">
+        <div class="sechead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="nm">Visning</span></div>
+        <div class="one"><span class="tick"><span class="box"></span><span>Skjul lejemål uden pris, boligform eller område</span></span><span class="tick"><span class="box"></span><span>Vis udløbne lejemål</span></span></div>
+      </div>
+    </div>
+    <div class="foot"><span class="ryd">Ryd 1</span><span class="vis">Vis 8 lejemål</span></div>
+  </div>
+
+  <span class="mark" style="top: 92px; left: 366px;">søgefeltet bliver i baren</span>
+  <span class="mark" style="top: 640px; left: 908px;">modalen slutter ved Visning</span>
+
+</div>
+</x-dc>
+</body>
+</html>
