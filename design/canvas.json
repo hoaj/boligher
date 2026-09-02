@@ -71,6 +71,10 @@
     {
       "id": "page-tastatur",
       "name": "Søgefeltet over tastaturet"
+    },
+    {
+      "id": "page-soeg",
+      "name": "Søgefeltet bliver i baren"
     }
   ],
   "artboards": [
@@ -1039,6 +1043,24 @@
       "y": 0,
       "w": 940,
       "h": 924
+    },
+    {
+      "file": "Soeg-idag.dc.html",
+      "title": "Søg · I dag, feltet flytter ind i modalen",
+      "page": "page-soeg",
+      "x": 0,
+      "y": 0,
+      "w": 1240,
+      "h": 820
+    },
+    {
+      "file": "Soeg-forslag.dc.html",
+      "title": "Søg · Forslag, feltet bliver i baren",
+      "page": "page-soeg",
+      "x": 1360,
+      "y": 0,
+      "w": 1240,
+      "h": 820
     }
   ],
   "annotations": [
@@ -1401,10 +1423,18 @@
       "y": -230,
       "w": 1400,
       "text": "BESLUTNING\nDet er ikke et layoutproblem og ikke en ny bar. Regnestykket bag --kb er rigtigt; det blev bare læst på det forkerte tidspunkt, fordi ét af dets tre led (innerHeight) skifter på en hændelse, ingen lyttede efter. Rettelsen er to lyttere mere på den samme funktion — window.resize, og en genlæsning 400 ms efter fokus — i index.html og i oprets kopi.\nHvad der bevidst IKKE gøres: ingen anden position til baren (den er rigtig, når tallet er rigtigt), ingen ændring af gulvet på 120 px (det er hvad der holder baren i ro under URL-linjens ind- og udfoldning), og ingen simulator-test — der er ingen Xcode på maskinen, så rettelsen er argumenteret ud fra koden og skærmbilledet og skal ses på en rigtig telefon."
+    },
+    {
+      "id": "soeg-beslutning",
+      "page": "page-soeg",
+      "x": 0,
+      "y": -270,
+      "w": 1400,
+      "text": "BESLUTNING\nPå desktop bliver søgefeltet i baren, når Filtre-modalen åbner, og modalen slutter ved Visning: der er ingen Søg-sektion. Feltet er stadig det ene #q på siden; det flytter bare ikke. Baren står under scrimmen som resten af siden, så feltet kan ses men ikke skrives i, mens modalen er oppe — det samme som tælleren og bogmærket ved siden af.\nTelefonen beholder arket som i dag: baren er skjult under arket, så feltet SKAL være inde i det for at en gemt søgning med q= kan læses og ryddes. Det er den ene grund til, at feltet nogensinde flyttede, og den gælder kun der.\nHvad det koster: på desktop kan et q= fra en gemt søgning ikke ryddes inde fra modalen. Det står i baren, ét Escape væk, og pillen for Søg rydder det stadig.\nÉn linje i openSheet(): spring \"q\" over i PAGE_ORDER, når wideFilters.matches. Valgt på spørgsmålet 2026-09-02: »i baren, kun desktop«."
     }
   ],
   "launch": {
     "view": "canvas",
-    "page": "page-tastatur"
+    "page": "page-soeg"
   }
 }

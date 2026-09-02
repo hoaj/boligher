@@ -3305,13 +3305,14 @@
       <!-- Søg is a filter group like the other eleven, and this is its whole
            content: the field and the forslag it opens. The wrapper is
            display:contents here, so both are the bar's own flex items and the
-           bar is the row it always was; openSheet() MOVES the wrapper into
-           #sheetBody beside the fieldsets and stashSheet() brings it back,
-           exactly the trip every fieldset makes. Moved and never copied — there is one #q on the page,
-           and a second box would hold a term qApplied knows nothing about. It
-           is in the modal at all because on a phone the bar is hidden while the
-           sheet is up, so a gemt søgning carrying q= could otherwise neither be
-           read nor dropped. -->
+           bar is the row it always was; on a phone openSheet() MOVES the
+           wrapper into #sheetBody beside the fieldsets and stashSheet() brings
+           it back, exactly the trip every fieldset makes. Moved and never
+           copied — there is one #q on the page, and a second box would hold a
+           term qApplied knows nothing about. It is in the modal at all because
+           on a phone the bar is hidden while the sheet is up, so a gemt søgning
+           carrying q= could otherwise neither be read nor dropped. Above 861px
+           the bar stands beside the modal, so the field stays where it is. -->
       <div class="fb-q" data-group="q">
         <!-- A real input, and typing in it no longer searches: it opens the
              forslag below, and a filter is set only when one of them is picked —
@@ -5611,6 +5612,13 @@ function openSheet() {
   sheetHome = [];
   const sections = [];
   for (const key of PAGE_ORDER) {
+    // Søg stays in the bar above 861px, where the bar stands beside the modal:
+    // the field leaving for the modal's last section read as the bar losing
+    // its søgefelt every time Filtre opened (2026-09-02, on request). It is in
+    // the modal only on a phone, where the bar is hidden under the sheet and a
+    // gemt søgning's q= could otherwise neither be read nor dropped. The rail,
+    // gotoGroup() and syncPage() all skip a section that is not there.
+    if (key === "q" && wideFilters.matches) continue;
     const field = document.querySelector(`[data-group="${key}"]`);
     if (!field) continue;
     const marker = document.createComment(`sheet:${key}`);
