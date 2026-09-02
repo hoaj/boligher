@@ -5635,6 +5635,11 @@ function openSheet() {
   // drift apart mid-request because there is only ever one of them.
   $("#sheetApply").replaceChildren($("#apply"));
   $("#sheetBack").hidden = true;
+  // The picker hides the foot (openOwnSheet's foot: false) and nothing gave it
+  // back: once the bookmark had been opened, every Filtre after it had no Ryd
+  // and no Vis-knap until a reload (2026-09-02, from a screenshot). The foot
+  // is a per-sheet property, so this opener sets it like the other one does.
+  $(".sheet-foot").hidden = false;
   $("#sheetRail").hidden = false;
   syncPage();
   // The page is the one surface that does not come through renderChips() on
