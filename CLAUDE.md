@@ -395,7 +395,15 @@ hidden until the group holds something, and `focus()` on a `display:none` node
 is a no-op — focus stayed on the toggle, the toggle went inert, and the fixup
 dropped it to `<body>`, where the sheet's capturing Escape listener never saw
 it. `firstControl()` is the one finder, and the per-group Ryd hands focus on
-before it hides itself.
+before it hides itself. Two riders from 2026-09-02: **Område on the page is a
+field, its forslag and chips, and `#hoods` stays in the DOM `display: none`**
+— its checkboxes are the state every reader queries, so a forslag row ticks
+one and a chip's × unticks one, and `renderHoodChips()` re-settles the chips
+on the same renderChips() beat as the heads (it re-focuses by index, because
+the rebuild `load()` triggers would otherwise drop the chip that just took
+focus). And **the edge between groups is `--line-strong`, the break inside a
+group (`.check.split::before`) the `--line` hairline** — the other way round
+read as if the groups were one.
 
 **Three projections of the filter state, and they are not interchangeable.**
 `groupDefs()` is one entry per group with its label and its `clear()` — the pills

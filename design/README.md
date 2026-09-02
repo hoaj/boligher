@@ -74,7 +74,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-koen.dc.html` | Køn |
 | `Filtre-visning.dc.html` | Visning |
 | `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full 3.500px: Boligform first, fritekst last, the menu's three captions in the rail |
-| `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, the three-stop rail, Boligform straight under it |
+| `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, the three-stop rail, Boligform in two columns, and Område's field with its forslag open on "nord" |
 | `Filterside-pris.dc.html` | The rail's Lejeaftalen stop: scrolled so Pris' head sits under the rail, focus on its first control |
 | `Filterside-afsnit.dc.html` | Specimen: the section head with and without a value, the rail's four states, and the height ledger per group |
 | `Filterside-mobil.dc.html` | 390px — the bottom sheet as it opens, and scrolled to Lejeperiode with the ticks in one column |
@@ -393,11 +393,45 @@ decisions, each with the alternative it beat:
 6. **The chips per row go.** They summarised a closed group; the group is open
    now and its ticks are the value. The foot keeps `Ryd 8` and `Vis 84
    lejemål`, live.
-7. **The price is the length, and it is named**: 3.509px, just under eight
+7. **The price is the length, and it is named**: 2.930px, just over six
    screens in the 560x640 box, ledgered per group on `Filterside-afsnit`. An
    accordion that folds groups without a value was considered and rejected —
    it is the menu again, vertical. The box keeps its size (560x640, 780px on
    the phone); only the body scrolls.
+
+Three corrections on request, drawn and BUILT 2026-09-02, each of them a
+thing the first build got wrong:
+
+- **The edges had the hierarchy upside down.** The axis break inside a group
+  was `--line-strong` (the Filtre design's decision 3) while the boundary
+  between groups was the `--line` hairline, so a break drawn heavier than the
+  boundary read as if the groups were one. Now `.sheet-sec` carries the strong
+  line and `.check.split::before` is the hairline, inset 10px to the row's own
+  padding. Decision 3 was written for a group standing alone in its sheet;
+  on a page of twelve the boundary has to win.
+- **Område is a field, not a list.** Twenty kommuner and their folds were a
+  sixth of the page by themselves. The page shows the søgefelt, the forslag
+  it opens while a word is typed (the bar's own `.suggest-row`, matched the
+  same way — name, postnummer, kommune — so the two lists cannot disagree),
+  and the chosen områder as chips with a ×. `#hoods` stays in the DOM,
+  `display: none` inside the sheet, because its checkboxes ARE the state every
+  reader queries: a forslag row ticks one, a chip's × unticks one. The
+  "Område ukendt" tick is the group's last row, under the same hairline break
+  as every other unstated tick (`.check.split`). `filterHoods()` went with the
+  list; `renderHoodList()` and `renderHoodChips()` replaced it, and the chips
+  re-settle on the renderChips() beat like the heads do.
+- **The width is used, and nothing travels sideways.** Antal værelser, CPR and
+  Køn are two columns at every width — every label is short — and Boligform,
+  Lejeperiode and Møblering join them above 861px, where "Delvist møbleret"
+  and "Mere end 1 år" have the room. `.check.split` and `.check.full` span
+  every grid. The sideways travel the user saw could not be reproduced in
+  Chromium at 1280, 390, 375 or 360 — no element measured wider than the body
+  in any state — so it is guarded rather than fixed: `.sheet-body` is
+  `overflow-x: hidden` with `touch-action: pan-y`, which is what the design
+  asks for regardless of what caused it.
+
+Still drawn only: Indflytning's three date shortcuts (1. sep. / 1. okt. /
+1. nov.) on `Filterside-hele` — the shipped fieldset is one date field.
 
 What it deleted in `index.html`: `openAll()`, `menuRow()` and its chips,
 `ALL_SECTIONS` and `.sheet-cap` (the three words are the rail now), and the
