@@ -432,6 +432,12 @@ thing the first build got wrong:
   `overflow-x: hidden` with `touch-action: pan-y`, which is what the design
   asks for regardless of what caused it.
 
+- **Boligform's rows carry no glyph** (2026-09-02, on request). The group's
+  icon stands in its head, and a row is a tick like every other group's: 44px
+  and 14px, not the 52px/15px the pictures needed. The `.form-icon` svgs stay
+  in the markup, `display: none` inside the sheet, because the bar's forslag
+  clone them for their boligform rows.
+
 Still drawn only: Indflytning's three date shortcuts (1. sep. / 1. okt. /
 1. nov.) on `Filterside-hele` — the shipped fieldset is one date field.
 
