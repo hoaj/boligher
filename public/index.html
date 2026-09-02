@@ -6967,6 +6967,24 @@ function hoodForPostnr(text) {
   return POSTNR_BANDS.find(([lo, hi]) => n >= lo && n <= hi)?.[2] ?? POSTNR[n] ?? null;
 }
 
+/** The områder a postnummer BEGUN can still become, as [nr, name] pairs, lowest
+    number first: "22" is only ever 2200 and answers Nørrebro, "24" is
+    Bispebjerg / Nordvest and Sydhavn. Four digits is the exact number and one
+    answer, through hoodForPostnr; fewer is every number with those leading
+    digits. A band prints its whole range, because no single number names it.
+    Digits only — a name beside them is a fritekst search, as above. */
+function hoodsForPostnr(text) {
+  const raw = text.trim();
+  if (!/^\d{1,4}$/.test(raw)) return [];
+  if (raw.length === 4) { const name = hoodForPostnr(raw); return name ? [[raw, name]] : []; }
+  const lo = Number(raw.padEnd(4, "0"));
+  const hi = Number(raw.padEnd(4, "9"));
+  return [
+    ...POSTNR_BANDS.filter(([a, b]) => a <= hi && b >= lo).map(([a, b, name]) => [`${a}–${b}`, name]),
+    ...Object.entries(POSTNR).filter(([nr]) => nr.startsWith(raw)),
+  ];
+}
+
 
 const kommuneBox = (name, count, isChecked) => facetBox("kommune", name, name, count, isChecked);
 
@@ -7291,22 +7309,27 @@ function renderSuggest() {
   const nearest = (name) => (name.toLowerCase().startsWith(term) ? 0 : 1);
 
   // Område first: a place is what most people type — 2450, Nørrebro — so it is
-  // where the highlight lands. A four-digit number is a postnummer and nothing
-  // else — it names ONE område, so it is offered alone rather than among the
-  // name matches.
-  const byNumber = hoodForPostnr(typed);
+  // where the highlight lands. A run of digits is a postnummer, whole or begun:
+  // "22" can only become 2200, so Nørrebro stands where Enter lands rather
+  // than a fritekst search for two digits. Postnumre are offered alone, lowest
+  // first, never among the name matches; `seen` is what folds 2630 and 2640
+  // into one Høje-Taastrup row.
+  const byNumber = hoodsForPostnr(typed);
   const areas = [];
   const seen = new Set();
   const offer = (box, sub) => {
     if (seen.has(box)) return;
     seen.add(box);
     areas.push(suggestRow(svgIcon("neighborhood"), box.value, sub, areaCount(box),
-      byNumber ? "" : term, () => pickBox(box)));
+      byNumber.length ? "" : term, () => pickBox(box)));
   };
   const boxes = areaBoxes();
-  if (byNumber) {
-    const box = boxes.find((b) => b.value === byNumber);
-    if (box) offer(box, t("suggestPostnr", { nr: typed }));
+  if (byNumber.length) {
+    for (const [nr, name] of byNumber) {
+      if (areas.length === 6) break;
+      const box = boxes.find((b) => b.value === name);
+      if (box) offer(box, t("suggestPostnr", { nr }));
+    }
   } else {
     const hits = boxes.filter((b) => b.value.toLowerCase().includes(term))
       .sort((a, b) => nearest(a.value) - nearest(b.value)).slice(0, 6);
