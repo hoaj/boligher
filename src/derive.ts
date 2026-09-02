@@ -566,7 +566,8 @@ const WHOLE_HOME_LET = new RegExp(
  * through `bun run rederive` rather than only the posts bought from now on.
  *
  * The first gate is SILENCE: flip when the post offers no room at all. A
- * stated room size is the model reading one, so that alone keeps its answer.
+ * stated room size smaller than the home is the model reading one, so that
+ * alone keeps its answer.
  * The second is the SUBJECT, for the post that names a room only in its
  * inventory: measured 2026-09-01 it moves 16 of 298 stored room offers with
  * no room size, every one read by hand a whole home, five of them held back
@@ -579,7 +580,13 @@ const WHOLE_HOME_LET = new RegExp(
  * the room word in that split is where to look if one appears.
  */
 export function repairRecordType<T extends ExtractedListing>(listing: T, postText: string): T {
-  if (listing.record_type !== "room_offer" || listing.room_sqm !== null) return listing;
+  // A stated room size is the model reading a room — unless it is the whole
+  // home's. The reported Vanløse flat came back room_sqm 48 over home_sqm 48,
+  // and a room the size of the home is the home, so that size gate stands
+  // aside and the text rules below decide. Measured 2026-09-02: two stored
+  // room offers carry a room size at or above the home's, both whole homes.
+  const roomRead = listing.room_sqm !== null && (listing.home_sqm === null || listing.room_sqm < listing.home_sqm);
+  if (listing.record_type !== "room_offer" || roomRead) return listing;
   const text = maskRoomCounts(`${listing.title ?? ""}\n${postText}`);
   // No text is a listing whose posts have been re-clustered away, not a post
   // that mentioned no room — the same guard repairRestrictions() carries.
