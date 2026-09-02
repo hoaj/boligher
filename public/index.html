@@ -56,7 +56,7 @@
      therefore overhead there. Its measured height is never zero while it is on
      screen, and the observer ignores a zero — so the value the desktop's hidden
      row would write is the last narrow one, which nothing above 861px reads. */
-  :root { --listhead-h: 45px; }
+  :root { --listhead-h: 41px; }
 
   /* How much of the viewport the on-screen keyboard covers, written by the
      visualViewport listener at the foot of the module. 0 on a desktop and
@@ -1103,19 +1103,17 @@
     cursor: pointer;
   }
   .fb-reset[hidden] { display: none; }
-  /* The chip that names the open gemt søgning. It rides in the same row as the
-     count and the order — one sticky line, not two — so it is sized against
-     them: the row's 13px, a 28px pill rather than a 40px control, and a name
-     that ellipsises before the count does. Accent while the filters still spell
-     the søgning out; ochre once a tick has been changed, which is the one state
-     that asks for a press. */
+  /* The chip that names the open gemt søgning. It sits INSIDE the søgefelt,
+     ahead of the input, the way a search token does: the field is where the
+     search is, so the field is what says which søgning is open (2026-09-02, on
+     request — it used to ride the count-and-order row, where on a phone it
+     pushed the count off the line). A 28px pill inside the 40px field, at the
+     row's 13px. Accent while the filters still spell the søgning out; ochre
+     once a tick has been changed, which is the one state that asks for a press. */
   .open-chip {
-    /* No shrink, and a cap instead: with flex-shrink the chip and the count
-       gave way together and BOTH ellipsised, which left "Mit v..." beside
-       "23 lejemål fra de sids...". The chip takes at most half the row, the
-       name ellipsises inside that, and the count absorbs the rest. */
-    flex: 0 0 auto;
-    max-width: 52%;
+    /* It shrinks and the name ellipsises inside it; the input beside it holds
+       its 40px, so the field can always still be typed in. */
+    flex: 0 1 auto;
     min-width: 0;
     display: inline-flex;
     align-items: center;
@@ -1161,6 +1159,21 @@
   }
   .open-chip-x svg { width: 11px; height: 11px; }
   .open-chip-x:hover { color: var(--ink); }
+  /* With the chip in, the field gives it the magnifier's seat and most of its
+     own padding — the bookmark on the chip is the mark now — and the placeholder
+     goes quiet, because the chip already says what the field holds. The input
+     keeps 40px: at 390px the field is 258 wide, and that is what lets a name
+     like "Værelse i Nørrebro" stand unclipped beside a box that can still be
+     typed in. Scoped to the bar: in the sheet the field is Søg's own editor and
+     the chip stays out of it, since its ✕ would clear every group around it. */
+  .filterbar .fb-search:has(.open-chip:not([hidden])) { padding-left: 6px; }
+  .filterbar .fb-search:has(.open-chip:not([hidden])) > svg { display: none; }
+  /* basis 40, not auto: the input's intrinsic ~170px is a basis it shrinks
+     from in step with the chip, and the two ended up as "Vær…" beside an
+     empty box. From 40 it only ever grows. */
+  .filterbar .fb-search:has(.open-chip:not([hidden])) input { flex-basis: 40px; min-width: 40px; }
+  .filterbar .fb-search:has(.open-chip:not([hidden])) input::placeholder { color: transparent; }
+  .sheet-body .open-chip { display: none; }
 
   /* The way out of an empty page: one row per filter that is set, each carrying
      the number of lejemål dropping it would return. A fact, not advice — and
@@ -2779,6 +2792,12 @@
        uncapped: on a phone the row is the whole width. */
     .filterbar { gap: 6px; }
     .fb-search { height: 44px; max-width: none; min-width: 96px; }
+    /* One row cannot hold the chip's name and the worded Gem-knap at once: at
+       390px the field fell to 120px and the name inside the chip to nothing.
+       While a gemt søgning is open the chip is the way on — ochre, it opens
+       the søgning's own form — so the pill, already the bar's one control
+       that comes and goes, is what gives way here. Above 861px both fit. */
+    .filterbar:has(.open-chip:not([hidden])) .fb-pill { display: none; }
     /* The bar sits on the bottom edge here, so the forslag open UPWARD and take
        its whole width — there is no room beside them. The insets repeat the
        bar's own side padding: an absolutely positioned child resolves against
@@ -2790,9 +2809,12 @@
       right: clamp(16px, 3vw, 28px);
       width: auto;
     }
-    /* The sorting sits in the row above the grid here, not in the bar — but it
-       is a thumb's control wherever it stands, so it keeps the thumb floor. */
-    #sort { min-height: 44px; }
+    /* The sorting sits in the row above the grid here, not in the bar. 32px,
+       not the bar's 44: this row is overhead the whole way down the list, on
+       top of a 57px header and a 65px bar at the foot, and at 44 it spent 61px
+       on a count and a select (2026-09-02, on request: "make it more
+       compact"). 32 still clears WCAG 2.2 AA's 24px target. */
+    #sort { min-height: 32px; }
     /* The row's right end, closed the same way its middle already is. The
        glyph is centred in a 40px target, which parks it 12px inside the box,
        so the sort row stopped visibly short of the cards and of the bar's last
@@ -2800,7 +2822,7 @@
        -8px this button already carries on its left and leaves 4px of optical
        air, because a glyph flush against the edge reads as falling off it. The
        target keeps its full width either way. */
-    #sortDir { min-width: 40px; height: 44px; margin-right: -8px; }
+    #sortDir { min-width: 40px; height: 32px; margin-right: -8px; }
     /* The bar goes under the open sheet rather than beside it: the sheet is
        modal, and a rail of pills peeping out below it would be a second way in
        to a filter the reader is already inside. */
@@ -2831,7 +2853,7 @@
       position: sticky;
       top: var(--header-h);
       z-index: 16;
-      padding: 8px 0;
+      padding: 4px 0;
       background: var(--bg);
       border-bottom: 1px solid var(--line);
     }
@@ -3330,8 +3352,11 @@
              a boligform tick, an område tick, or the typed word as fritekst. The
              one #q node on the page; currentParams() reads qApplied, not this box.
              role=combobox with the rows as options, so the field keeps focus and
-             the arrows walk aria-activedescendant. -->
-        <label class="fb-search">
+             the arrows walk aria-activedescendant.
+             A box and not a label, because the open-chip's two buttons sit in
+             it and a label may not hold a control that is not its own; a press
+             on the box that is not on a button still lands in the field. -->
+        <div class="fb-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" aria-hidden="true" focusable="false">
             <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
@@ -3340,7 +3365,7 @@
                  data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria"
                  role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
                  aria-controls="qSuggest" aria-expanded="false">
-        </label>
+        </div>
         <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
              aria-label="Forslag" data-t-aria="suggestListAria"></div>
       </div>
@@ -3395,9 +3420,10 @@
     </div>
 
     <!-- Which gemt søgning the page is showing, and the only place it says so.
-         It is a chip rather than a row of its own: seatRow() carries it with
-         the count and the order, so there is ONE sticky line at every width
-         instead of a second one under the first.
+         It is a chip INSIDE the søgefelt, ahead of the input — the field is
+         where the search is, so the field is what names the søgning — and it
+         is the same seat at every width, so the count-and-order row on a phone
+         never has to make room for it.
 
          Two states, both the same fact. Accent while the filters still spell
          the søgning out, with a ✕ that leaves it. Ochre once a tick has been
@@ -3409,8 +3435,7 @@
 
          The bookmark is the mark, never a bell: the icon says "this came from a
          gemt søgning", and whether it also mails is the bell's question at the
-         other end of the bar. Built in JS beside .listhead's own two nodes; the
-         markup is only the seat. -->
+         other end of the bar. Built in JS and seated in .fb-search before #q. -->
 
     <!-- First visit only, and only when nothing is filtered yet: a link that
          already carries filters has answered the question this asks. localStorage
@@ -5971,15 +5996,17 @@ openChipDrop.addEventListener("click", () => {
   renderChips();
 });
 openChipEl.append(openChipName, openChipDrop);
+// Inside the søgefelt, ahead of the input: the field is what names the open
+// søgning. .fb-search is a box rather than a label for that reason, so a
+// press on it that is not on one of the chip's buttons lands in the field here.
+$("#q").before(openChipEl);
+$(".fb-search").addEventListener("click", (event) => {
+  if (!event.target.closest("button")) $("#q").focus();
+});
 
 function syncEditBar() {
   openChipEl.hidden = !openSaved;
-  if (!openSaved) {
-    // On a phone the row still holds the count and the order; above 861px those
-    // ride in the bar, and the row folds away only when the chip is gone too.
-    seatRow();
-    return;
-  }
+  if (!openSaved) return;
   // Two states, one chip. The name is the visitor's own words: textContent,
   // never a sentence with a hole in it, and "· ændret" joins as its own node.
   const dirty = !sameQuery(filterParams().toString(), openSaved.query);
@@ -6460,13 +6487,10 @@ function reachableTotal() {
    number does not — udløbne opslag among them, as the note under it says. */
 /**
  * The count line doubles as the page's receipt: "Søgningen er gemt", a failed
- * delete, a failed load. On a phone the count is hidden while a gemt søgning is
- * on screen, so a receipt has to bring its own seat back — until the next
- * paintSummary(), which is the count again and may be hidden as before.
+ * delete, a failed load — until the next paintSummary(), which is the count again.
  */
 function receipt(text) {
   summaryEl.textContent = text;
-  summaryEl.hidden = false;
 }
 
 function renderApply() {
@@ -9849,16 +9873,8 @@ const listHeadEl = $(".listhead");
    that reason alone. */
 function seatRow() {
   const inBar = wideFilters.matches && !chartView;
-  // The chip leads: it names the søgning the count is counting, so it reads
-  // before the number rather than after it.
-  (inBar ? $("#filterBar") : listHeadEl).append(openChipEl, summaryEl, sortGroupEl);
-  // 390px cannot carry a chip, a count and the order at once: with all three
-  // the chip and the count both ellipsised and neither could be read. The
-  // count is the one that gives way, because the chip names WHAT is on screen
-  // and the order is a control. It comes back the moment the chip goes, and
-  // receipt() brings it back on its own for the one line that must be seen.
-  summaryEl.hidden = !inBar && !openChipEl.hidden;
-  listHeadEl.hidden = inBar && openChipEl.hidden;
+  (inBar ? $("#filterBar") : listHeadEl).append(summaryEl, sortGroupEl);
+  listHeadEl.hidden = inBar;
 }
 seatRow();
 wideFilters.addEventListener("change", seatRow);
