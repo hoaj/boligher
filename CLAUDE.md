@@ -1193,12 +1193,25 @@ The portal has cancelling switched off on purpose: opsigelsen lives on
 `/konto?abonnement=1`, where the question is asked in Danish, and it is the
 route MobilePay will need too — Vipps has no portal to send anyone to.
 
-**`MAIL_PAYWALL=1` on the worker is the switch that starts charging.** Without
-it the clock does not start, the digest does not gate and the lapse mail does
-not send. It is deliberately its own flag and not a Stripe key: the worker
-never calls Stripe. Set it only when `/konto?opgrader=1` can actually take
-money — with it on and payment unavailable, every account loses its mail
-fourteen days later with nothing to buy it back with.
+**`MAIL_PAYWALL=1` on BOTH services is the switch that charges, and there is
+no trial.** Removed 2026-09-02 on request: the 14 days, `startTrials()`, the
+lapse mail and the digest's last-three-days footer are gone, and only Stripe's
+webhook ever writes `users.mail_paid_until`. The flag lives in
+`src/config.ts` and is read twice — the worker's digest skips an account
+without a date, and the web service's `mailAllowed()` refuses to turn a bell
+ON without one (402, `needsSubscription: true`) on all three agent routes.
+Only the off → on edge is gated: a lapsed subscriber's bells stay on and are
+merely skipped, so paying again finds them. Set the variable on web and
+worker together, or the site sells what the worker gives away, or refuses
+what it would have sent. Off — local dev, a container without Stripe — the
+bell is free. **The bell is the teaser**: it can be pressed by anyone, and
+without a subscription the tick stays off and the line under it names the
+price from `/api/me`'s `mailPrice` (`MAIL_PRICE_DKK`, kept in step with the
+Stripe price by hand) with the way to `/konto?opgrader=1`; `/konto`'s "Slå
+mail til" prints the same line on the 402. That is the one place the price
+stands unasked on the site, and it is a decision: without a trial a bell
+that only says no is a dead control. `mailstate.test.ts` pins the three
+states (never paid, paying, lapsed) on both pages.
 
 **Two things that were measured, not guessed.** A missing customer is `404` on
 a retrieve and **`400` on a list filtered by it**, and both answer

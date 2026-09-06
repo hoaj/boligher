@@ -4,28 +4,19 @@ import { t } from "./i18n";
 /**
  * Danish month abbreviations end in a period and English ones do not, so a
  * string that punctuates its own sentence gets it right in one language and
- * wrong in the other. Six strings were rendering "12. sep.." on screen and in
- * the mail before this was collapsed in t() itself.
+ * wrong in the other. t() collapses the doubled period itself. The strings
+ * that used to exercise it — the trial's digest footer and lapse mail — went
+ * with the trial on 2026-09-02; the collapse stays in t() for the next one,
+ * and this file keeps the plain substitution honest.
  */
 
-test("a Danish date at the end of a sentence does not double the period", () => {
-  expect(t("da", "digestEndsOn", { date: "12. sep." })).toBe(
-    "Mailen om nye lejemål virker til og med 12. sep.",
-  );
-});
-
-test("an English date, which carries no period, keeps the sentence's own", () => {
-  expect(t("en", "digestEndsOn", { date: "12 Sep" })).toBe(
-    "Mail about new listings works until 12 Sep.",
-  );
-});
-
-test("a date mid-sentence still separates the two clauses with one period", () => {
-  // The Danish date's own period is what ends the first clause.
-  expect(t("da", "lapseLede", { n: 14, days: 14 })).toBe("14 lejemål på 14 dage");
-});
-
-test("substitution is otherwise untouched", () => {
+test("substitution is untouched", () => {
   expect(t("da", "agentCap", { n: 5 })).toContain("højst have 5 gemte søgninger");
   expect(t("da", "unitKr")).toBe("kr.");
+  expect(t("en", "digestAvailable", { date: "12 Sep" })).toBe("available 12 Sep");
+});
+
+test("the teaser's refusal exists in both languages", () => {
+  expect(t("da", "agentMailNeedsSub")).toBe("Mail om nye lejemål kræver et abonnement");
+  expect(t("en", "agentMailNeedsSub")).toBe("Mail about new listings needs a subscription");
 });

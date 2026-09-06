@@ -37,7 +37,7 @@
 
   <div style="display: flex; flex-direction: column; gap: 8px;">
     <h1>Forretningsmodel &#183; tre trin</h1>
-    <p class="lede">Alle kan l&#230;se boligher. Opslaget p&#229; Facebook &#229;bnes kun med en konto, og kontoen koster ikke noget. Det eneste, der koster penge, er mail om nye lejem&#229;l: en gemt s&#248;gning med klokken t&#230;ndt. Tegnet og bygget 2026-09-02. Det nye er linket bag login &#8212; mailen som det betalte og pr&#248;veperioden st&#229;r p&#229; Abonnement-siden og er u&#230;ndrede.</p>
+    <p class="lede">Alle kan l&#230;se boligher. Opslaget p&#229; Facebook &#229;bnes kun med en konto, og kontoen koster ikke noget. Det eneste, der koster penge, er mail om nye lejem&#229;l: en gemt s&#248;gning med klokken t&#230;ndt &#8212; 50 kr. om m&#229;neden fra f&#248;rste dag, ingen pr&#248;veperiode. Tegnet og bygget 2026-09-02: linket bag login om formiddagen, pr&#248;veperioden fjernet om aftenen. Betalingen selv st&#229;r p&#229; Abonnement-siden.</p>
   </div>
 
   <div class="sec">
@@ -68,13 +68,13 @@
       <span class="arrow">&#8594;</span>
       <div class="tier" style="border-color: #2e6b4f; background: #eaf0eb;">
         <span class="t">Mail om nye lejem&#229;l</span>
-        <span class="p">14 dage, derefter 50 kr./md.</span>
+        <span class="p">50 kr./md. fra f&#248;rste dag</span>
         <ul>
           <li>Mail med det samme, n&#229;r et nyt lejem&#229;l matcher en gemt s&#248;gning</li>
           <li>G&#230;lder alle kontoens gemte s&#248;gninger, ogs&#229; dem der gemmes senere</li>
-          <li>Pr&#248;veperioden starter ved den f&#248;rste gemte s&#248;gning med mail, ikke ved oprettelsen</li>
+          <li>Ingen pr&#248;veperiode: klokken kan trykkes p&#229; af alle, og uden abonnement svarer den med prisen &#8212; se boardet Klokken som teaser</li>
         </ul>
-        <span class="b" style="color: #33513f;">Det eneste p&#229; boligher, der koster penge. Modellen er &#233;t felt, <span class="mono">mail_paid_until</span>, og den st&#229;r p&#229; Abonnement-siden. Ingenting i den flytter sig.</span>
+        <span class="b" style="color: #33513f;">Det eneste p&#229; boligher, der koster penge. Modellen er &#233;t felt, <span class="mono">mail_paid_until</span>, som kun Stripes webhook skriver; serveren n&#230;gter at t&#230;nde en klokke uden det (402), og digesten springer kontoen over.</span>
       </div>
     </div>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
@@ -113,11 +113,11 @@
         <p class="note">Og ikke flere. En side, der siger gratis tre gange, lyder som en, der ikke er det.</p>
       </div>
       <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
-        <p style="font-size: 13px; font-weight: 700; color: #7a5c12;">Om mailen: u&#230;ndret</p>
+        <p style="font-size: 13px; font-weight: 700; color: #7a5c12;">Om mailen: prisen st&#229;r &#233;t sted mere</p>
         <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Der st&#229;r stadig aldrig &#8222;gratis&#8220; og aldrig &#8222;altid&#8220; om mailen</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Prisen st&#229;r de samme seks steder som f&#248;r &#8212; se Abonnement &#183; modellen</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Ingen af de nye linjer n&#230;vner mailen: en l&#230;ser, der bedes om at logge ind, f&#229;r ikke en prisannonce med i k&#248;bet</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Login-muren starter ingen pr&#248;veperiode &#8212; den starter stadig ved den f&#248;rste gemte s&#248;gning med mail</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Prisen st&#229;r de seks steder fra Abonnement &#183; modellen &#8212; og nu ogs&#229; under klokken, som teaser: uden pr&#248;veperiode er det d&#233;r, l&#230;seren m&#248;der abonnementet</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Ingen af login-linjerne n&#230;vner mailen: en l&#230;ser, der bedes om at logge ind, f&#229;r ikke en prisannonce med i k&#248;bet</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Intet ur starter nogen steder: kun en betaling skriver <span class="mono">mail_paid_until</span></span></div>
       </div>
     </div>
   </div>

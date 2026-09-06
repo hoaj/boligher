@@ -450,27 +450,25 @@ export async function migrate(): Promise<void> {
     await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS lang text`;
 
     // Mail om nye lejemål is the one paid thing on boligher, and ONE column
-    // answers for it: has this account mail to and including today? A trial
-    // and a paid subscription are the same question asked for two different
-    // reasons, so they are the same column — no is_trialing, no plan, no
-    // status enum that can drift from what Stripe thinks. The digest gets one
-    // new condition and nothing else.
+    // answers for it: has this account mail to and including today? No
+    // is_trialing, no plan, no status enum that can drift from what Stripe
+    // thinks. Only Stripe's webhook writes it, a month at a time; NULL means
+    // the account has never paid, and a date in the past is a lapsed one.
+    // The digest gates on it, and so does turning a bell on (server.ts).
     //
-    // NULL means the trial has not started. It starts at the first saved
-    // search with mail on, and runDigests() is what starts it, so there is no
-    // API call site to forget: someone who made an account to write to a
-    // landlord does not spend fourteen days without knowing they had them.
+    // There was a 14-day trial until 2026-09-02, started here by the cron at
+    // the first saved search with mail on. Removed on request: mail is paid
+    // from the first day, and the bell is the teaser.
     await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS mail_paid_until timestamptz`;
-    // Set once, when a Checkout session first completes. It is also the answer
-    // to "does this account pay", which is what keeps the trial's last-three-
-    // days footer and the lapse mail away from a subscriber whose period end
-    // is, every single month, three days away.
+    // Set once, when a Checkout session first completes, so the portal can
+    // find the customer again. It is also the answer to "has this account ever
+    // paid", which is what tells a lapsed subscriber from one that never did.
     await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id text`;
     await tx`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer
       ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`;
-    // The lapse mail goes out ONCE in an account's lifetime. The cron runs
-    // sixteen times a day, and this column is the whole protection.
+    // Left behind by the trial's lapse mail, which went with the trial.
+    // Nothing reads it; dropping a column is not worth a migration.
     await tx`ALTER TABLE users ADD COLUMN IF NOT EXISTS mail_lapse_mailed_at timestamptz`;
 
     // Whether the landlord wants to be written to through boligher. It sits

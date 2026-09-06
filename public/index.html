@@ -4107,8 +4107,11 @@ const T = {
     /* Datoen må vises, prisen må ikke: løbetiden er et løfte, og et løfte
        skylder en slutdato. Ingen nedtælling og intet link — prisen står bag
        Opgrader konto, i udløbsmailen og i handelsbetingelserne. */
-    savedMailUntil: "Mailen virker til og med {date}.",
-    saveMailUntilNote: "Du får en mail, så snart nye lejemål matcher, til og med {date}.",
+    /* Prisen står her med vilje: uden prøveperiode er klokken det eneste sted,
+       en læser møder abonnementet, og en klokke der bare siger nej er en død
+       kontrol. Tallet kommer fra /api/me (mailPrice), ikke fra en streng. */
+    saveMailLocked: "Mail om nye lejemål koster {price} kr. om måneden.",
+    saveMailLockedLink: "Se abonnement",
     alreadySaved: "Allerede gemt",
     save: "Gem",
     saving: "Gemmer…",
@@ -4492,8 +4495,8 @@ const T = {
     saveMailPausedNote: "The search is saved here. Mail is paused right now.",
     savedMailPaused: "Mail is paused. Your searches work as before.",
     savedMailPausedLink: "Turn it on",
-    savedMailUntil: "Mail works until {date}.",
-    saveMailUntilNote: "You get a mail as soon as new listings match, until {date}.",
+    saveMailLocked: "Mail about new listings costs {price} kr. a month.",
+    saveMailLockedLink: "See subscription",
     alreadySaved: "Already saved",
     save: "Save",
     saving: "Saving…",
@@ -9525,25 +9528,30 @@ function openSaveSheet({ fresh = true } = {}) {
 const mailPaused = () =>
   Boolean(me) && Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) <= new Date();
 
-/** The same two fields read the other way round: mail is promised through a
-    date the account has not reached. A paying account is deliberately not a
-    trial — its date moves a month every time an invoice is paid, so the figure
-    would read as an expiry on something that does not expire. */
-const mailTrialUntil = () =>
-  Boolean(me) && !me.paying && Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) > new Date()
-    ? shortDate(me.mailPaidUntil)
-    : null;
+/** Whether turning a bell on costs money this account has not paid: the
+    paywall is on and the date is missing or passed. An account that never
+    paid is only locked; a lapsed subscriber is paused AND locked, and the
+    pause is what its surfaces say, because it already knows the price. The
+    server asks the same question in mailAllowed() and answers 402; this is
+    the courtesy that draws the teaser before the press. */
+const mailLocked = () =>
+  Boolean(me) && me.paywall === true &&
+  !(Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) > new Date());
+
+/** The teaser: the price, and the way to pay. Under a tick that stays off,
+    and under a list whose bell was refused. The figure is /api/me's, never a
+    string's, so the page and the charge cannot drift apart. */
+function teaserNote() {
+  const p = el("p", "agent-note", t("saveMailLocked", { price: nf.format(me?.mailPrice ?? 0) }) + " ");
+  const a = el("a", null, t("saveMailLockedLink"));
+  a.href = "/konto?opgrader=1";
+  p.append(a);
+  return p;
+}
 
 /** One line above the list, or none at all. Ochre is the state that stands
-    still and carries the way back; a running trial has only a date to state,
-    and ochre would turn a fortnight of working mail into something to act on. */
+    still and carries the way back. */
 function mailStrip() {
-  const until = mailTrialUntil();
-  if (until) {
-    const trial = el("div", "paused-strip neutral");
-    trial.append(savedIcon("#iconMailOn"), el("p", null, t("savedMailUntil", { date: until })));
-    return trial;
-  }
   if (!mailPaused()) return null;
   const box = el("div", "paused-strip");
   box.append(savedIcon("#iconMailOff"));
@@ -9631,18 +9639,24 @@ function mailTick(checked, onChange) {
   const box = document.createElement("input");
   box.type = "checkbox";
   box.checked = checked;
-  box.addEventListener("change", () => onChange(box.checked));
+  box.addEventListener("change", () => {
+    // The teaser is a tick that can be pressed and answers with the price
+    // rather than turning on: mailNote() under it says what it costs, and the
+    // server refuses the same press with a 402. A tick that is already on
+    // (a lapsed subscriber's bell) can still be taken off.
+    if (box.checked && mailLocked()) { box.checked = false; return; }
+    onChange(box.checked);
+  });
   row.append(box, el("span", null, t("saveMailTick")));
   return { row, box };
 }
 
 /** What the mail will actually do, said before the press rather than discovered
-    in the inbox: a pause and a running trial each promise something different
-    from the ordinary case. */
+    in the inbox. The pause outranks the lock: a lapsed subscriber knows the
+    price and needs the way back; an account that never paid gets the teaser. */
 function mailNote() {
   if (mailPaused()) return el("p", "agent-note", t("saveMailPausedNote"));
-  const until = mailTrialUntil();
-  if (until) return el("p", "agent-note", t("saveMailUntilNote", { date: until }));
+  if (mailLocked()) return teaserNote();
   return el("p", "agent-note", t("saveMailNote"));
 }
 
@@ -9776,11 +9790,13 @@ function renderSaveSheet() {
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
 
-  // Whether the account can be promised mail at all. A pause and a running
-  // trial each say something different from the ordinary case, and mailNote()
-  // spells both.
+  // Whether the account can be promised mail at all. A pause and a lock each
+  // say something different from the ordinary case, and mailNote() spells
+  // both. Locked, the tick starts off: the search is still saved, and the
+  // line under the tick says what turning it on costs.
   const paused = mailPaused();
-  const special = paused || Boolean(mailTrialUntil());
+  const special = paused || mailLocked();
+  if (mailLocked()) saveNotify = false;
 
   // The mail is a tick again, and it is on before anyone touches it: a saved
   // søgning that writes to you is what the thing is for, and turning it off is
@@ -9792,9 +9808,8 @@ function renderSaveSheet() {
   else {
     const { row } = mailTick(saveNotify, (on) => { saveNotify = on; });
     form.append(row);
-    // A pause and a running trial each promise something different from the
-    // ordinary case, and the tick's own line may not promise more than the
-    // account has.
+    // A pause and a lock each promise something different from the ordinary
+    // case, and the tick's own line may not promise more than the account has.
     if (special) form.append(mailNote());
   }
   sheetBodyEl.replaceChildren(form);

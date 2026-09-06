@@ -107,7 +107,6 @@
         </div>
       </div>
 
-      <p class="fine">Du har mail til og med 12. sep..</p>
       <p class="fine">Betaling hos Stripe. Starter straks, fortryd inden 14 dage. <a>Handelsbetingelser</a> &#183; <a>Privatliv</a></p>
 
       </div>
@@ -120,7 +119,7 @@
       <p class="board">Hvilken halvdel der findes</p>
       <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
         <p class="note"><span class="strong">Kun kortvejen findes i kode.</span> Sm&#229;teksten hedder ordret &#8222;Betaling hos Stripe. Starter straks, fortryd inden 14 dage.&#8220; &#8212; <span class="mono">upgradeFine</span> n&#230;vner kun Stripe, fordi der kun er &#233;n knap at n&#230;vne.</p>
-        <p class="note"><span class="strong">De to punktummer er kodens.</span> <span class="mono">upgradeUntil</span> hedder &#8222;Du har mail til og med {date}.&#8220;, og <span class="mono">shortDate</span> leverer &#8222;12. sep.&#8220; med sit eget punktum &#8212; s&#229; siden skriver i dag &#8222;12. sep..&#8220; i elleve af &#229;rets tolv m&#229;neder. Boardet tegner, hvad der st&#229;r p&#229; sk&#230;rmen. Rettelsen h&#248;rer hjemme i <span class="mono">konto.html</span>, i begge sprog.</p>
+        <p class="note"><span class="strong">Ingen dato under knappen.</span> Linjen &#8222;Du har mail til og med {date}.&#8220; var pr&#248;veperiodens, og den gik ud med den 2026-09-02: en konto, der ikke betaler, har ingen dato at vise, og en betalende ser sin p&#229; abonnementssiden.</p>
         <p class="note"><span class="strong">MobilePay-halvdelen er tegnet og ikke bygget</span>, og den bliver st&#229;ende, fordi beslutningen er truffet: Stripes egen MobilePay er en engangsbetaling og kan ikke tr&#230;kke m&#229;nedligt, s&#229; aftalen skal gennem Vipps MobilePays <span class="mono">Recurring API</span>. Den dag den lander, f&#229;r siden sin anden knap, og sm&#229;teksten f&#229;r sit &#8222;eller MobilePay&#8220;.</p>
       </div>
     </div>
@@ -134,8 +133,8 @@
         </div>
         <p>Dine 3 gemte s&#248;gninger ligger, hvor du lagde dem.</p>
       </div>
-      <p class="note">Kun toppen skifter. Pris, knapper og betingelser er de samme, og datoen erstatter linjen &#8222;Du har mail til og med&#8220; i bunden, s&#229; den ikke st&#229;r to gange.</p>
-      <p class="note"><span class="strong">Ingen t&#230;lling af hvad man gik glip af.</span> Den ville v&#230;re s&#230;lgende og dyr: <span class="mono">?counts=1</span> blev fjernet i #214, fordi det var en listings-scanning pr. gemt s&#248;gning hver gang siden blev &#229;bnet. Tallet i udl&#248;bsmailen er noget andet, en opt&#230;lling af <span class="mono">agent_notified</span>, alts&#229; hvad vi faktisk sendte.</p>
+      <p class="note">Kun toppen skifter. Pris, knapper og betingelser er de samme.</p>
+      <p class="note"><span class="strong">Ingen t&#230;lling af hvad man gik glip af.</span> Den ville v&#230;re s&#230;lgende og dyr: <span class="mono">?counts=1</span> blev fjernet i #214, fordi det var en listings-scanning pr. gemt s&#248;gning hver gang siden blev &#229;bnet.</p>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px;">

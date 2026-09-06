@@ -111,14 +111,12 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-opgrader.dc.html` | `/konto?opgrader=1` — the offer, the price, card/Apple Pay against MobilePay, and where our page stops and Stripe's begins |
 | `Abo-status.dc.html` | `/konto?abonnement=1` — active, cancelled, past due, a MobilePay period, and the cancel dialog |
 | `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
-| `Abo-mail.dc.html` | The three mails: the lapse mail that names the price, the digest's last-three-days footer, the MobilePay reminder |
 | `Abo-tablet.dc.html` | 834px — the account, the upgrade page, and the one thing that changes shape: the saved searches as a full-width bottom sheet |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
-| `Abo-udloeb.dc.html` | The proposal: the date shown at every place the bell can be switched on, in both states |
 | `Brugere-idag.dc.html` | The admin shell as it ships: four tabs, none of which counts accounts, and the classes the new page reuses unchanged |
 | `Brugere-oversigt.dc.html` | The proposal at the real scale — six accounts — where the table IS the overview and the chart is nearly empty on purpose |
 | `Brugere-vokset.dc.html` | The same page at 340 accounts: what growth adds (search, paging, the login breakdown) and what deliberately stays put |
-| `Mails-oversigt.dc.html` | Every mail boligher sends — seven of them, all through `mailPage()`: trigger, recipient, subject, and which of them had a design |
+| `Mails-oversigt.dc.html` | Every mail boligher sends — six of them, all through `mailPage()`: trigger, recipient, subject, and which of them had a design |
 | `Mails-idag.dc.html` | The five plain ones as they go out today — one bare `<div>`, a client-blue link, no mark, no width |
 | `Mails-skal.dc.html` | The shell all six share, with its measures and the rules that keep it renderable |
 | `Mails-konto.dc.html` | Bekræft konto, nulstil adgangskode, bekræft mailadresse — one shape, three ledes |
@@ -127,12 +125,13 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Priser-fordeling.dc.html` | The other fane over the same rows: the histogram, the four percentile rules, and the one sentence left under it |
 | `Priser-mobil.dc.html` | 390px — both faner, and the three things the phone exposed: the dead sort, the daily series merged onto weeks, the axis carrying the number alone |
 | `Priser-tilstande.dc.html` | The four cases with no curve to draw, and the fifth that belongs on `Sheets` |
-| `Brugere-abonnement.dc.html` | The proposal: who pays, who is in a trial, who lapsed, and the MRR that follows |
+| `Brugere-abonnement.dc.html` | The proposal: who pays, who lapsed, and the MRR that follows |
 | `Model-trin.dc.html` | The three tiers — gæst, konto, mail — what each unlocks, where "koster ikke noget" may be said about the account, and what stays as Abonnement drew it |
 | `Model-link.dc.html` | The mechanics: four requests, the address only in the last one, the redirect's two answers, and the four decisions behind it |
 | `Model-opslag.dc.html` | The detail page's one button in its two states — logged out asks, logged in opens — side by side |
 | `Model-login.dc.html` | `/konto?login=1&next=/opslag/:id`: the lede chosen by `next`, and the way there and back in four steps |
 | `Model-mobil.dc.html` | 390px — the button logged out, the login page, the button logged in |
+| `Model-klokke.dc.html` | The bell as the teaser: the save form with the tick that stays off and the price under it, the same line on `/konto`, and the three account states |
 | `Tastatur-idag.dc.html` | 390px — the front page with the søgefelt focused and its foot under the keyboard, and where the `--kb` arithmetic went stale |
 | `Tastatur-forslag.dc.html` | The same phone with the bar seated on the keyboard's edge: the two listeners that fix it, and what deliberately stays |
 | `Soeg-idag.dc.html` | Desktop with the Filtre modal open as it ships: the søgefelt gone from the bar, standing as the modal's last section |
@@ -626,31 +625,34 @@ the same on a phone, so no mobile board was drawn.
 
 The Abonnement design (drawn 2026-08-29) is **built on the card rail** and
 deployed the same day; MobilePay through Vipps is the half that is still only
-drawn. Mail about
-new listings becomes the one thing on boligher that costs money: 14 days, then
-50 kr. a month. The whole model is **one column** — `users.mail_paid_until` —
-because "is this account in its trial" and "has this account paid" are the same
-question asked for two different reasons, and the digest only ever needs the
-answer. No `is_trialing`, no `plan`, no status enum that can drift from what
-Stripe thinks. Two more columns carry the rest: `stripe_customer_id` so the
-portal can find the customer again, and `mail_lapse_mailed_at` so the lapse mail
-goes out once rather than sixteen times a day.
+drawn. Mail about new listings is the one thing on boligher that costs money:
+50 kr. a month, from the first day. **There is no trial** — there was one,
+14 days from the first saved search with mail on, and it was removed on
+request on 2026-09-02 together with its lapse mail and the digest's
+last-three-days footer. The whole model is **one column** —
+`users.mail_paid_until` — which only Stripe's webhook writes, and which the
+digest and the web service's `mailAllowed()` both ask. No `is_trialing`, no
+`plan`, no status enum that can drift from what Stripe thinks. One more
+column carries the rest: `stripe_customer_id`, so the portal can find the
+customer again; `mail_lapse_mailed_at` is left behind and read by nothing.
 
-**The trial starts at the first saved search with mail on, not at signup.**
-Someone who created an account to message a landlord would otherwise spend the
-fourteen days without ever knowing they had them.
+**The bell is the teaser.** Without a trial, a bell that only says no is a
+dead control, so it can be pressed by anyone: the save form's tick stays off
+and the line under it names the price with the way to `/konto?opgrader=1`;
+"Slå mail til" on `/konto` prints the same line when the server answers 402.
+Only the off → on edge is gated — a lapsed subscriber's bells stay on and are
+skipped, so paying again finds them. `Model-klokke` draws it.
 
 **Discretion is a placement rule, and two honesty rules keep it from becoming a
-lie.** The price appears in exactly six places — the lapse mail, the upgrade
-page, Stripe's own checkout, the subscription page, the terms and the privacy
-page — and nowhere else: not on the front page, not in the save-search sheet,
-not on the saved searches while the mail still works, and not as a countdown on
-the account. The two rules: the word *gratis* and the word *altid* are never
-used about the mail, and **no card is ever taken up front**, so nothing can be
-charged automatically and nobody can be surprised by a debit. A silence nobody
-can be billed out of is discretion; a promise we don't keep would be something
-else. `agents.active` keeps meaning the reader's own bell — a pause must never
-switch bells off, or paying would not switch them back on.
+lie.** The price appears in the upgrade page, Stripe's own checkout, the
+subscription page, the terms, the privacy page — and, since 2026-09-02, under
+a bell the account cannot turn on. Nowhere else: not on the front page, not on
+the saved searches while the mail works, and never to an account that pays.
+The two rules: the word *gratis* and the word *altid* are never used about
+the mail, and **no card is ever taken up front**, so nothing can be charged
+automatically and nobody can be surprised by a debit. `agents.active` keeps
+meaning the reader's own bell — a pause must never switch bells off, or paying
+would not switch them back on.
 
 **One price, two providers.** 50 kr. a month, and nothing else to choose.
 Card, Apple Pay and Google Pay are a Stripe subscription (`mode: subscription`;
@@ -673,16 +675,12 @@ gains its second button on the day it lands. MobilePay's fixed 35 kr. monthly
 fee for Danish businesses follows MobilePay rather than the provider, so it is
 in the sum either way.
 
-**One new mail and one new footer line.** The lapse mail is the only new mail,
-and its argument is a measurement we already have — "det blev til 14 lejemål"
-is the count in `agent_notified` for the fourteen days, so a trial that
-delivered nothing sends nothing. The warning before expiry rides the digest's
-own footer for the last three days rather than being a second price mail to
-someone who did not ask. A MobilePay agreement renews itself like a card, so
-there is no period to warn about and no third mail; a failed charge ends where
-a failed card charge ends, in the paused state. Both sit on `Abo-mail` and not
-on the Agentmail page, the same way the Beskeder notification mail sits on
-`Beskeder-tilstande`: a feature's own mail is read beside the feature.
+**No mail of its own.** The subscription sends nothing by itself: the lapse
+mail and the last-three-days footer went with the trial, Stripe writes to the
+customer about cards and receipts, and a lapsed account sees the pause on the
+site — the strip over the saved searches, the card's foot, the row on the
+account. `Abo-mail` and `Abo-udloeb`, which drew the two mails and the trial
+date at the bell, were deleted with them.
 
 **One page that does not exist yet has to, before the first krone:**
 handelsbetingelser — price including VAT, the interval, that it runs until
@@ -721,24 +719,20 @@ four admin pages make. None of the five carries `List-Unsubscribe`: only the
 digest is something you asked to keep receiving.
 
 **What shipped, and where it differs from the boards.** The columns, the
-trial, the digest gate, the lapse mail, the last-three-days footer, the
-checkout, the webhook, the portal, cancelling and undoing it, the upgrade page,
-the subscription page, the row on the account, the paused strip on the front
-page and `/handelsbetingelser` are all live. Two deliberate departures. The
-lapse mail does **not** name the search the way `Abo-mail` draws it: with
-several saved searches it cannot point at one, so it states the count alone and
-stays one string instead of two. And the upgrade page carries **no count of
-what was missed** during a pause — that number is a listings scan per saved
-search, which is exactly the scan #214 deleted; the count in the mail is
-different, being `agent_notified`, which is what was actually sent.
+digest gate, the bell gate, the checkout, the webhook, the portal, cancelling
+and undoing it, the upgrade page, the subscription page, the row on the
+account, the paused strip on the front page and `/handelsbetingelser` are all
+live. One deliberate departure: the upgrade page carries **no count of what
+was missed** during a pause — that number is a listings scan per saved search,
+which is exactly the scan #214 deleted.
 
 Two switches guard it, and neither is drawn on the boards because both are
-about deployment rather than about the screen. `MAIL_PAYWALL` on the worker is
-what starts charging: without it the clock does not start, the digest does not
-gate and the lapse mail does not send, so shipping the code before payment
-works cannot take anyone's mail away. And a deployed container refuses to run
-on a `sk_test_` key at all, so the live site can never sell through a sandbox.
-Both are written up in `CLAUDE.md`.
+about deployment rather than about the screen. `MAIL_PAYWALL` on BOTH
+services is what charges: the worker's digest skips an account without a paid
+date and the web service refuses to turn a bell on without one; off, the bell
+is free, which is what local development wants. And a deployed container
+refuses to run on a `sk_test_` key at all, so the live site can never sell
+through a sandbox. Both are written up in `CLAUDE.md`.
 
 **Three widths, and only one of them is a real difference.** The account's
 `main` is a 560px column centred at every width, so the upgrade page is the
@@ -845,7 +839,7 @@ deleted.
 The lesson is the one already in this file, sharpened: a board that names a
 string must name a key that exists, and a board that draws a screen must draw
 the states the code has. When a board wants to argue for something not built, it
-says so on the board — `Brugere-abonnement` and `Abo-udloeb` both do.
+says so on the board — `Brugere-abonnement` does.
 
 **Forretningsmodel** (drawn and BUILT 2026-09-02). Three tiers, and each
 sits on the one before: a gæst reads everything, a konto — which costs
@@ -885,6 +879,16 @@ Four decisions, and the second is the one worth not re-deriving:
   than after it, so the label is right on first paint. The header's unread
   badge on `/opslag` gets its number out of the same call; it had been an
   empty node.
+- **No trial, and the bell is the teaser** (the same evening, `Model-klokke`).
+  The third tier is 50 kr. a month from the first day. The bell can still be
+  pressed by anyone: without a subscription the tick in the save form stays
+  off and the line under it says "Mail om nye lejemål koster 50 kr. om
+  måneden" with "Se abonnement", and "Slå mail til" on `/konto` prints the
+  same line when the server answers 402. The figure is `/api/me`'s
+  `mailPrice`, not a string's. The price therefore stands unasked in one place
+  on the site, and it is a decision: a bell that only says no is a dead
+  control. A lapsed subscriber sees the pause, not the teaser — they know the
+  price and need the way back.
 
 ## Editing
 
