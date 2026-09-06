@@ -914,7 +914,11 @@ const T = {
     agentImmediateMail: "Mail med det samme",
     agentNoMail: "Ingen mail",
     agentPendingVerify: "Sender, når du har bekræftet din mail",
-    agentMailUntil: "til og med {date}",
+    /* Prisen står her med vilje: uden prøveperiode er klokken det eneste sted,
+       en læser møder abonnementet, og en klokke der bare siger nej er en død
+       kontrol. Tallet kommer fra /api/me (mailPrice), ikke fra en streng. */
+    agentMailLocked: "Mail om nye lejemål koster {price} kr. om måneden.",
+    agentMailLockedLink: "Se abonnement",
     savedMailPaused: "Mailen er på pause. Dine søgninger virker som før.",
     savedMailPausedLink: "Slå den til",
     agentSavedOn: "Gemt {date}",
@@ -979,7 +983,6 @@ const T = {
     upgradeGo: "Fortsæt til betaling",
     upgradeCard: "Kort",
     upgradeRenews: "fornyes hver måned",
-    upgradeUntil: "Du har mail til og med {date}.",
     upgradeFine: "Betaling hos Stripe. Starter straks, fortryd inden 14 dage.",
 
     subJustPaid: "Betalingen er modtaget. Vi henter abonnementet…",
@@ -1156,7 +1159,8 @@ const T = {
     agentImmediateMail: "Mail right away",
     agentNoMail: "No mail",
     agentPendingVerify: "Sends once you have confirmed your mail",
-    agentMailUntil: "until {date}",
+    agentMailLocked: "Mail about new listings costs {price} kr. a month.",
+    agentMailLockedLink: "See subscription",
     savedMailPaused: "Mail is paused. Your searches work as before.",
     savedMailPausedLink: "Turn it on",
     agentSavedOn: "Saved {date}",
@@ -1215,7 +1219,6 @@ const T = {
     upgradeGo: "Continue to payment",
     upgradeCard: "Card",
     upgradeRenews: "renews monthly",
-    upgradeUntil: "You have mail until {date}.",
     upgradeFine: "Payment is handled by Stripe. Starts right away, cancel within 14 days.",
 
     subJustPaid: "Payment received. Fetching your subscription…",
@@ -2216,7 +2219,11 @@ function agentItem(agent, user, reload) {
     err.textContent = "";
     const { ok, data } = await postJson(path);
     if (!ok) {
-      err.textContent = data?.error ?? t("genericError");
+      // "Slå mail til" without a subscription: the server's 402 is the
+      // teaser's cue, and the answer is the price and the way to pay, not an
+      // error line.
+      if (data?.needsSubscription) err.replaceChildren(teaserLine(user));
+      else err.textContent = data?.error ?? t("genericError");
       return;
     }
     reload();
@@ -2266,10 +2273,7 @@ function agentItem(agent, user, reload) {
     ft.append(link);
   } else if (pending) ft.textContent = t("agentPendingVerify");
   else if (!agent.active) ft.textContent = t("agentNoMail");
-  else {
-    const until = trialUntil(user);
-    ft.textContent = until ? `${t("agentImmediateMail")} · ${t("agentMailUntil", { date: until })}` : t("agentImmediateMail");
-  }
+  else ft.textContent = t("agentImmediateMail");
   foot.append(ft);
   if (agent.createdAt) foot.append(el("span", "item-meta", t("agentSavedOn", { date: shortDate(agent.createdAt) ?? "" })));
   item.append(foot);
@@ -2608,23 +2612,29 @@ async function subscriptionData() {
 /** "50 kr." out of Stripe's minor units. */
 const money = (amount) => `${nf.format(amount / 100)} ${t("unitKr")}`;
 
-/** Mail this account cannot receive right now: the date has passed. A trial
-    that never started (null) is not a pause — nothing was promised — so it
-    reads the same as an ordinary account.
+/** Mail this account cannot receive right now: the date has passed. An
+    account that never paid (null) is not a pause — nothing was promised — so
+    it reads the same as an ordinary account.
     The DATE alone decides, never the customer id. A subscription that was
     cancelled or lapsed leaves stripe_customer_id behind for good, and asking
-    "and nobody is paying" put that account outside all four states: the row
+    "and nobody is paying" put that account outside every state: the row
     read green "Mail med det samme" while the digest, which asks only
     mail_paid_until > now(), had already stopped writing to it. index.html's
     mailPaused() asks the same question the same way. */
 const paused = (user) =>
   Boolean(user.mailPaidUntil) && new Date(user.mailPaidUntil) <= new Date();
 
-/** How long the mail is promised for, when the promise has an end. A paying
-    account has a date too, but the webhook moves it a month on every invoice,
-    so printing it would read as an expiry on something that does not expire. */
-const trialUntil = (user) =>
-  !user.paying && Boolean(user.mailPaidUntil) && !paused(user) ? shortDate(user.mailPaidUntil) : null;
+/** The teaser: the price and the way to pay, drawn where a bell was pressed
+    that the server answered 402 to. index.html's teaserNote() is the same
+    sentence in the same place. */
+function teaserLine(user) {
+  const frag = document.createDocumentFragment();
+  frag.append(t("agentMailLocked", { price: nf.format(user.mailPrice ?? 0) }) + " ");
+  const a = el("a", null, t("agentMailLockedLink"));
+  a.href = "/konto?opgrader=1";
+  frag.append(a);
+  return frag;
+}
 
 function tickLine(text) {
   const row = el("div", "tick");
@@ -2699,11 +2709,6 @@ function renderUpgrade(user) {
     box.append(go, marks, err);
 
     const fine = el("p", "fine");
-    if (!lapsed && data.paidUntil) {
-      const until = el("p", "fine");
-      until.append(t("upgradeUntil", { date: shortDate(data.paidUntil) ?? "" }));
-      box.append(until);
-    }
     fine.append(t("upgradeFine") + " ");
     const terms = el("a", null, t("terms"));
     terms.href = "/handelsbetingelser";

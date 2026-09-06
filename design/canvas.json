@@ -706,15 +706,6 @@
       "h": 1120
     },
     {
-      "file": "Abo-mail.dc.html",
-      "title": "Abonnement · Mailene",
-      "page": "page-abonnement",
-      "x": 1360,
-      "y": 3200,
-      "w": 1240,
-      "h": 1080
-    },
-    {
       "file": "Abo-mobil.dc.html",
       "title": "Abonnement · Telefon — 390px",
       "page": "page-abonnement",
@@ -854,15 +845,6 @@
       "y": 3180,
       "w": 470,
       "h": 924
-    },
-    {
-      "file": "Abo-udloeb.dc.html",
-      "title": "Abonnement · Udløbet, hvor klokken tændes",
-      "page": "page-abonnement",
-      "x": 0,
-      "y": 6880,
-      "w": 1240,
-      "h": 2220
     },
     {
       "file": "Brugere-abonnement.dc.html",
@@ -1027,6 +1009,15 @@
       "h": 980
     },
     {
+      "file": "Model-klokke.dc.html",
+      "title": "Forretningsmodel · Klokken som teaser",
+      "page": "page-model",
+      "x": 1480,
+      "y": 2640,
+      "w": 1560,
+      "h": 1240
+    },
+    {
       "file": "Tastatur-idag.dc.html",
       "title": "Tastatur · I dag, feltet dækket",
       "page": "page-tastatur",
@@ -1070,7 +1061,7 @@
       "x": 2740,
       "y": 0,
       "w": 330,
-      "text": "FORRETNINGSMODEL (tegnet og bygget 2026-09-02)\n\nTre trin: gæst, konto, mail. Gæsten kan læse alt. Kontoen koster ikke noget og er det, der åbner opslaget på Facebook. Mailen om nye lejemål er det eneste, der koster penge — 14 dage, derefter 50 kr./md., uændret fra Abonnement-siden.\n\nDet nye er linket bag login. Adressen står hverken i HTML'en eller i JSON'en: /api/listing/:id svarer link: true, og /opslag/:id/facebook svarer 302 — til Facebook med session, til login uden. At kopiere knappens adresse giver samme svar som knappen.\n\n„Koster ikke noget“ siges om kontoen fire steder og ikke flere. Om mailen gælder diskretionens regler som før: aldrig gratis, aldrig altid, og ingen af de nye linjer nævner den."
+      "text": "FORRETNINGSMODEL (tegnet og bygget 2026-09-02)\n\nTre trin: gæst, konto, mail. Gæsten kan læse alt. Kontoen koster ikke noget og er det, der åbner opslaget på Facebook. Mailen om nye lejemål er det eneste, der koster penge — 50 kr./md. fra første dag, ingen prøveperiode.\n\nLinket bag login: adressen står hverken i HTML'en eller i JSON'en. /api/listing/:id svarer link: true, og /opslag/:id/facebook svarer 302 — til Facebook med session, til login uden. At kopiere knappens adresse giver samme svar som knappen.\n\nKlokken bag betaling: mailAllowed() svarer 402 på at tænde en klokke uden mail_paid_until > now(), og klokken er samtidig teaseren — den kan trykkes på, og svaret er prisen. Kun kanten fra slukket til tændt er gated.\n\n„Koster ikke noget“ siges om kontoen fire steder og ikke flere. Om mailen: aldrig „gratis“, aldrig „altid“, og prisen kun over for en konto, der ikke betaler."
     },
     {
       "id": "valg",
@@ -1318,7 +1309,7 @@
       "x": 2680,
       "y": 0,
       "w": 330,
-      "text": "KORTVEJEN ER BYGGET (29. august), MOBILEPAY ER TEGNET.\n\nKort, Apple Pay og Google Pay kører gennem Stripe: kolonnerne, prøveperioden, digestens spærre, udløbsmailen, checkout, webhooken, portalen, opsigelsen og de to sider er live.\n\nMobilePay mangler stadig sin aftale gennem Vipps' Recurring API. Stripes egen MobilePay kan ikke trække gentagne betalinger, og det er derfor den anden udbyder findes.\n\nTo kontakter, som ingen af boardene viser, fordi de handler om udrulning og ikke om skærmen: MAIL_PAYWALL på worker'en er den, der starter opkrævningen, og en udrullet container nægter at køre på en testnøgle."
+      "text": "KORTVEJEN ER BYGGET (29. august), MOBILEPAY ER TEGNET.\n\nKort, Apple Pay og Google Pay kører gennem Stripe: kolonnerne, digestens spærre, checkout, webhooken, portalen, opsigelsen og de to sider er live.\n\nPrøveperioden er VÆK (2026-09-02): de 14 dage, udløbsmailen og digestens fod de sidste tre dage er slettet, og kun Stripes webhook skriver mail_paid_until. Klokken er teaseren i stedet — se siden Forretningsmodel.\n\nMobilePay mangler stadig sin aftale gennem Vipps' Recurring API. Stripes egen MobilePay kan ikke trække gentagne betalinger, og det er derfor den anden udbyder findes.\n\nTo kontakter, som ingen af boardene viser, fordi de handler om udrulning og ikke om skærmen: MAIL_PAYWALL skal stå på BEGGE services, og en udrullet container nægter at køre på en testnøgle."
     },
     {
       "id": "abo-diskretion",
@@ -1326,7 +1317,7 @@
       "x": 2680,
       "y": 1600,
       "w": 330,
-      "text": "DISKRETIONENS TO REGLER\n\nDer står aldrig „gratis“ og aldrig „altid“ om mailen, og der tages aldrig et kort ved oprettelsen. Prisen står første gang i udløbsmailen. På sitet står den kun bag „Opgrader konto“, som hverken bærer pris eller nedtælling.\n\nEn tavshed, ingen kan blive trukket penge af, er diskretion. Et løfte, vi ikke holder, ville være noget andet."
+      "text": "DISKRETIONENS TO REGLER\n\nDer står aldrig „gratis“ og aldrig „altid“ om mailen, og der tages aldrig et kort ved oprettelsen. En tavshed, ingen kan blive trukket penge af, er diskretion. Et løfte, vi ikke holder, ville være noget andet.\n\nTeaseren er undtagelsen, og den er en beslutning (2026-09-02). Uden prøveperiode ville en klokke, der bare siger nej, være en død kontrol, så prisen står under fluebenet — og kun der, og kun over for en konto, der ikke betaler. Alle andre steder står der stadig kun „Opgrader konto“."
     },
     {
       "id": "brugere",
@@ -1342,7 +1333,7 @@
       "x": 2720,
       "y": 0,
       "w": 340,
-      "text": "Agentmailen var den eneste af syv, der var bygget som en rigtig mail. Nu går alle syv gennem mailPage() i src/mail.ts: 600px kolonne, mærke, lede, knap, fod, farver som literal hex fra tokens.css.\n\nDen syvende er udløbsmailen, som siger at prøveperioden er slut og hvad mailen koster. Den er det ene sted, en pris bliver nævnt uopfordret."
+      "text": "Agentmailen var den eneste af seks, der var bygget som en rigtig mail. Nu går alle seks gennem mailPage() i src/mail.ts: 600px kolonne, mærke, lede, knap, fod, farver som literal hex fra tokens.css.\n\nDen syvende var udløbsmailen, som sagde at prøveperioden var slut og hvad mailen koster. Den gik ud med prøveperioden 2026-09-02, og abonnementet sender nu ingen mail af sig selv: prisen står under klokken på sitet i stedet."
     },
     {
       "id": "mails-regel",

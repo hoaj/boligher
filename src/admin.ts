@@ -1,5 +1,5 @@
 import { sql } from "./db/pg";
-import { GROUP_URLS, GROUP_NAMES } from "./config";
+import { GROUP_URLS, GROUP_NAMES, MAIL_PRICE_DKK } from "./config";
 
 /**
  * Read models for /admin/indhentning. Groups come from config joined with
@@ -367,9 +367,9 @@ export type UserRow = {
   agents: number;
   listings: number;
   messages: number;
-  /** Paid mail runs to and including this moment; null until the first saved search with mail on. */
+  /** Paid mail runs to and including this moment; null for an account that has never paid. */
   mailPaidUntil: string | null;
-  /** Has a Stripe customer — the one thing that separates a paying account from a trial. */
+  /** Has a Stripe customer — has paid at some point, whether or not the date still holds. */
   paying: boolean;
 };
 
@@ -384,10 +384,8 @@ export type UserOverview = {
   users: UserRow[];
   /** users is capped; this says whether anything was left out. */
   shown: number;
-  /** Trial running: the clock started and nobody has paid yet. */
-  mailTrial: number;
   mailPaying: number;
-  /** The date exists and has passed — an expired trial and a cancelled subscription land here alike. */
+  /** The date exists and has passed — a cancelled or failed subscription. */
   mailExpired: number;
   mrrDkk: number;
 };
@@ -400,7 +398,6 @@ export type UserOverview = {
  * Inclusive of VAT: mrrDkk is what customers are charged, not revenue. VAT and
  * Stripe's fee come off before any of it is money to us.
  */
-const MAIL_PRICE_DKK = 50;
 
 /** One page's worth of accounts. Not paginated — see LIST_CAP. */
 const LIST_CAP = 200;
@@ -421,8 +418,8 @@ const LIST_CAP = 200;
  * and nothing else — never Stripe. One column in our own database cannot
  * disagree with the paywall the site actually enforces, since runDigests() asks
  * only `mail_paid_until > now()`, and it costs no API call per page load. The
- * four states partition the accounts: paying, trial, expired, and a null date
- * for an account that has never saved a search with mail on.
+ * three states partition the accounts: paying, expired, and a null date for
+ * an account that has never paid.
  */
 export async function userOverview(from: string, to: string): Promise<UserOverview> {
   // A day here is a Danish day, the same bucket parsePeriod bounds by and
@@ -434,7 +431,6 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
       verified: number;
       active7: number;
       did_something: number;
-      mail_trial: number;
       mail_paying: number;
       mail_expired: number;
     }>
@@ -447,10 +443,7 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
                 OR EXISTS (SELECT 1 FROM user_listings ul WHERE ul.user_id = u.id)
                 OR EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = u.id)
            )::int AS did_something,
-           count(*) FILTER (WHERE u.stripe_customer_id IS NULL AND u.mail_paid_until > now())::int
-             AS mail_trial,
-           count(*) FILTER (WHERE u.stripe_customer_id IS NOT NULL AND u.mail_paid_until > now())::int
-             AS mail_paying,
+           count(*) FILTER (WHERE u.mail_paid_until > now())::int AS mail_paying,
            count(*) FILTER (WHERE u.mail_paid_until IS NOT NULL AND u.mail_paid_until <= now())::int
              AS mail_expired
       FROM users u`;
@@ -506,7 +499,6 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
     newInPeriod: daily.reduce((sum, row) => sum + row.n, 0),
     daily,
     shown: rows.length,
-    mailTrial: totals?.mail_trial ?? 0,
     mailPaying: totals?.mail_paying ?? 0,
     mailExpired: totals?.mail_expired ?? 0,
     mrrDkk: (totals?.mail_paying ?? 0) * MAIL_PRICE_DKK,

@@ -3,7 +3,7 @@ import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
 import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
-import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS } from "../config";
+import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS, MAIL_PAYWALL, MAIL_PRICE_DKK } from "../config";
 import {
   PASSWORD_BUSY,
   authCallback,
@@ -356,6 +356,24 @@ function facebookGroupUrl(raw: string): string | null {
 }
 
 /**
+ * Whether this account may switch a bell ON: paid mail to and including now,
+ * or no paywall at all. The three agent routes ask it before they write
+ * `active = true`, and answer 402 with `needsSubscription` when it says no —
+ * the page then draws the teaser rather than a generic error. Turning a bell
+ * OFF is never gated, and a bell already on is never switched off here: the
+ * digest simply skips a lapsed account, so paying again finds it still on.
+ */
+async function mailAllowed(userId: string): Promise<boolean> {
+  if (!MAIL_PAYWALL) return true;
+  const [row] = await sql<Array<{ ok: boolean | null }>>`
+    SELECT mail_paid_until > now() AS ok FROM users WHERE id = ${userId}`;
+  return row?.ok === true;
+}
+
+const needsSubscription = (request: Request, lang: Lang) =>
+  json({ error: t(lang, "agentMailNeedsSub"), needsSubscription: true }, request, noStore, 402);
+
+/**
  * The /api/me shape. Counts ride along so /konto can render its sections from
  * what the user actually has, not just the role preference.
  */
@@ -383,12 +401,17 @@ async function mePayload(user: AuthUser): Promise<unknown> {
       // null when the welcome step was skipped; the browser then resolves the
       // language itself (see the head script in public/konto.html).
       lang: user.lang,
-      // When the mail runs out, and whether a payment method stands behind
-      // that date. Every page already calls /api/me, so the paused strip on
-      // the front page and the row on /konto come for free rather than on a
-      // route of their own. null = the trial has not started.
+      // When the paid mail runs out, and whether a Stripe customer stands
+      // behind the account. Every page already calls /api/me, so the paused
+      // strip on the front page and the row on /konto come for free rather
+      // than on a route of their own. null = has never paid.
       mailPaidUntil: counts?.mail_paid_until ?? null,
       paying: counts?.paying ?? false,
+      // Whether a bell needs the subscription at all, and what it costs. The
+      // page reads these to draw the teaser before it ever calls the routes;
+      // mailAllowed() is the gate, the teaser is the courtesy.
+      paywall: MAIL_PAYWALL,
+      mailPrice: MAIL_PRICE_DKK,
       // Whether this deployment can take money at all. The upgrade row is
       // drawn from it, so a container without Stripe keys shows no door into a
       // page that could only answer 503 — the row appears the day the keys do.
@@ -1463,6 +1486,7 @@ async function handle(request: Request): Promise<Response> {
       // paused state the toggle on /konto sets, so there is one flag and one
       // list. Absent means on: that is what every caller before it sent.
       const active = body.notify !== false;
+      if (active && !(await mailAllowed(user.id))) return needsSubscription(request, lang);
 
       const id = newId("a");
       // Everything matching today counts as already seen: the first digest must
@@ -1495,8 +1519,8 @@ async function handle(request: Request): Promise<Response> {
       // The one ownership lookup every branch shares. A foreign id gets the
       // same 404 as a missing one — a 403 would leak that it exists.
       const id = decodeURIComponent(action[1]!);
-      const [owned] = await sql<Array<{ id: string; name: string; query: string }>>`
-        SELECT id, name, query FROM agents WHERE id = ${id} AND user_id = ${user.id}`;
+      const [owned] = await sql<Array<{ id: string; name: string; query: string; active: boolean }>>`
+        SELECT id, name, query, active FROM agents WHERE id = ${id} AND user_id = ${user.id}`;
       if (!owned) return json({ error: t(lang, "notFound") }, request, noStore, 404);
 
       /**
@@ -1525,6 +1549,11 @@ async function handle(request: Request): Promise<Response> {
         const givenName = typeof body.name === "string" ? body.name.trim() : "";
         const name = (givenName || owned.name).slice(0, 120);
         const active = typeof body.notify === "boolean" ? body.notify : undefined;
+        // Only the OFF → ON edge is gated: a lapsed subscriber renaming a
+        // søgning whose bell is still on sends notify: true unchanged.
+        if (active === true && !owned.active && !(await mailAllowed(user.id))) {
+          return needsSubscription(request, lang);
+        }
 
         // A widened query matches listings the agent has never mailed, and the
         // next digest would post the whole backlog as "nye boliger". Everything
@@ -1548,6 +1577,7 @@ async function handle(request: Request): Promise<Response> {
       }
 
       if (action[2] === "toggle") {
+        if (!owned.active && !(await mailAllowed(user.id))) return needsSubscription(request, lang);
         const [agent] = await sql<AgentRow[]>`
           UPDATE agents SET active = NOT active WHERE id = ${id}
           RETURNING id, name, query, active, created_at, last_run_at`;

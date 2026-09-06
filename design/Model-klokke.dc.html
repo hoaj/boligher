@@ -1,0 +1,246 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    a { color: #2e6b4f; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .cap { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    /* index.html's egne mål: .check er 44px høj med 10px gab, .agent-note 13px. */
+    .field { width: 100%; padding: 10px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 16px; font-weight: 600; }
+    .now { padding: 0 7px; border: 1px solid #2e6b4f; border-radius: 999px; color: #2e6b4f; font-size: 11px; font-weight: 600; line-height: 18px; }
+    .critbox { display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border: 1px dashed #2e6b4f; border-radius: 8px; background: #eaf0eb; }
+    .check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; margin: 0 -10px; border-radius: 8px; font-size: 14px; }
+    .check.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid #878d85; border-radius: 6px; background: #ffffff; color: #ffffff; }
+    .tick.on { border-color: #2e6b4f; background: #2e6b4f; }
+    .anote { margin: 5px 0 0; font-size: 13px; line-height: 1.45; color: #1c1e1c; }
+    .anote a { color: #2e6b4f; font-weight: 600; }
+    .amuted { margin: 5px 0 0; font-size: 13px; line-height: 1.45; color: #666b64; }
+    .hint { margin: 5px 0 0; font-size: 12px; line-height: 1.45; color: #70746e; }
+    .link { border: 0; background: none; padding: 0; color: #2e6b4f; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .spec { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .spec .st { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #70746e; }
+    .pill { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+    .pill.warn { background: #fbf3dd; color: #7a5c12; }
+    .pill.ok { background: #eaf0eb; color: #2e6b4f; }
+    .pill.grey { background: #e4e6e2; color: #666b64; }
+    /* kontosidens gemte kort */
+    .kcard { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .kname { font-size: 15px; font-weight: 600; }
+    .kchips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kchip { padding: 1px 9px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 12px; font-weight: 600; }
+    .kfoot { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #666b64; }
+    .kdots { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background: #f5f5f2; color: #666b64; font-weight: 700; letter-spacing: 1px; font-size: 13px; }
+    .menu { width: 210px; padding: 5px; border: 1px solid #e4e6e2; border-radius: 10px; background: #ffffff; box-shadow: 0 8px 24px rgba(20, 24, 21, 0.14); }
+    .mrow { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 9px; border-radius: 7px; font-size: 14px; }
+    .mrow.hi { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .mrow svg { flex: none; }
+    .err { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #1c1e1c; }
+    .err a { color: #2e6b4f; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 0 10px 7px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #70746e; }
+    td { padding: 8px 10px 8px 0; border-top: 1px solid #e4e6e2; vertical-align: top; line-height: 1.45; }
+  </style>
+</helmet>
+
+<div style="width: 1560px; height: 1240px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 24px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em;">Forretningsmodel &#183; klokken som teaser</h1>
+    <p class="note" style="max-width: 104ch;">Der er ingen pr&#248;veperiode (fjernet 2026-09-02), s&#229; klokken er det eneste sted p&#229; sitet, en l&#230;ser m&#248;der abonnementet. Den kan trykkes p&#229; af alle: uden abonnement bliver fluebenet st&#229;ende af, og linjen under det siger prisen og vejen til at betale. Serveren stiller det samme sp&#248;rgsm&#229;l og svarer <span class="mono">402</span>, s&#229; teaseren er en h&#248;flighed og ikke en gate.</p>
+  </div>
+
+  <div style="display: flex; gap: 32px;">
+
+    <!-- venstre: hele gem-sheeten, konto uden abonnement -->
+    <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">Gem s&#248;gning &#183; konto uden abonnement</p>
+      <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+
+        <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #e4e6e2;">
+          <span style="flex: none; display: inline-flex; color: #2e6b4f;">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"></path><path d="M10.3 20a2 2 0 0 0 3.4 0"></path></svg>
+          </span>
+          <h2 style="flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Gem s&#248;gning</h2>
+          <button style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 18px 20px 4px;">
+          <div>
+            <p class="cap">Navn</p>
+            <input class="field" value="V&#230;relse i N&#248;rrebro">
+            <p class="hint">Foresl&#229;et ud fra dine filtre.</p>
+          </div>
+
+          <div class="critbox">
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+              <span class="now">v&#230;relse</span>
+              <span class="now">N&#248;rrebro</span>
+              <span class="now">maks. 8.000 kr.</span>
+              <span class="now">6-12 mdr.</span>
+              <span class="now">M&#248;bleret</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="flex: 1 1 auto; font-size: 13px; font-weight: 600; color: #2e6b4f; font-variant-numeric: tabular-nums;">48 lejem&#229;l</span>
+              <button class="link">Ret filtre</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="check">
+              <span class="tick"></span>
+              <span>Send mig en mail, n&#229;r nye lejem&#229;l matcher</span>
+            </label>
+            <p class="anote">Mail om nye lejem&#229;l koster 50 kr. om m&#229;neden. <a>Se abonnement</a></p>
+          </div>
+        </div>
+
+        <div style="flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e4e6e2;">
+          <button style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600;">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"></path><path d="M12 8.5v5"></path><path d="M9.5 11h5"></path></svg>
+            <span>Gem s&#248;gning</span>
+          </button>
+        </div>
+
+      </div>
+      <p class="note"><span class="strong">S&#248;gningen bliver gemt.</span> Fluebenet er det eneste, der ikke kan s&#230;ttes &#8212; knappen i foden g&#248;r det samme som f&#248;r, og r&#230;kken lander p&#229; listen med klokken slukket.</p>
+    </div>
+
+    <!-- midten: mail-r&#230;kken i sine tre tilstande -->
+    <div style="flex: none; width: 430px; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">Specimen &#183; mail-r&#230;kken, tre tilstande</p>
+
+      <div class="spec">
+        <span class="st">Har aldrig betalt &#8212; teaseren</span>
+        <label class="check"><span class="tick"></span><span>Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></label>
+        <p class="anote">Mail om nye lejem&#229;l koster 50 kr. om m&#229;neden. <a>Se abonnement</a></p>
+        <p class="note" style="margin-top: 4px;">Fluebenet kan trykkes og springer tilbage. <span class="mono">saveMailLocked</span> + <span class="mono">saveMailLockedLink</span>; tallet er <span class="mono">/api/me</span>'s <span class="mono">mailPrice</span>.</p>
+      </div>
+
+      <div class="spec">
+        <span class="st">Betaler</span>
+        <label class="check on"><span class="tick on"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span><span>Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></label>
+        <p class="note" style="margin-top: 4px;">Ingen linje under. <span class="mono">mailNote()</span> tegner kun noget, n&#229;r tilstanden er en anden end den almindelige &#8212; en betalende konto ser aldrig prisen p&#229; sitet.</p>
+      </div>
+
+      <div class="spec">
+        <span class="st">P&#229; pause &#183; opsagt eller mislykket betaling</span>
+        <label class="check"><span class="tick"></span><span>Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></label>
+        <p class="amuted">S&#248;gningen bliver gemt her. Mailen er p&#229; pause lige nu.</p>
+        <p class="note" style="margin-top: 4px;"><span class="strong">Pausen sl&#229;r l&#229;sen.</span> Kontoen kender prisen og skal have vejen tilbage, ikke et tilbud. Strimlen over gemte s&#248;gninger b&#230;rer linket; <span class="mono">saveMailPausedNote</span> her.</p>
+      </div>
+    </div>
+
+    <!-- h&#248;jre: noter -->
+    <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">Fire beslutninger</p>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">En klokke, der bare siger nej, er en d&#248;d kontrol</p>
+        <p class="note">Med pr&#248;veperioden var klokken gratis at trykke p&#229;, og prisen kom f&#248;rste gang i udl&#248;bsmailen. Uden den skal svaret st&#229; ved kontrollen: hvad det koster, og hvor man betaler. Derfor er dette det ene sted p&#229; sitet, hvor en pris st&#229;r uopfordret &#8212; og kun over for en konto, der ikke betaler.</p>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Serveren er gaten, siden er h&#248;fligheden</p>
+        <p class="note"><span class="mono">mailAllowed()</span> i <span class="mono">server.ts</span> sp&#248;rger <span class="mono">mail_paid_until &gt; now()</span> foran alle tre klokke-ruter &#8212; opret, opdater og skift &#8212; og svarer <span class="mono">402</span> med <span class="mono">needsSubscription: true</span>. Siden tegner teaseren p&#229; forh&#229;nd, s&#229; trykket ikke f&#248;rst afsl&#248;rer det, men en forfalsket side eller en curl f&#229;r samme svar.</p>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Kun kanten fra slukket til t&#230;ndt</p>
+        <p class="note">En klokke, der allerede st&#229;r t&#230;ndt, r&#248;res aldrig: en opsagt konto beholder sine, digesten springer dem bare over, og en ny betaling t&#230;nder mailen igen uden at nogen skal finde dem frem. At slukke er heller ikke bag betalingen &#8212; man skal altid kunne sige fra.</p>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Gemte s&#248;gninger er ikke bag betalingen</p>
+        <p class="note">Kun mailen er. En konto uden abonnement gemmer sine fem s&#248;gninger, henter dem frem, retter dem og sletter dem som f&#248;r &#8212; <span class="mono">agents</span>-r&#230;kken skrives med <span class="mono">active = false</span>. Det er den samme r&#230;kke, en betaling senere t&#230;nder.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- nederst: kontosiden -->
+  <div style="display: flex; gap: 32px;">
+
+    <div style="flex: none; width: 560px; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">/konto &#183; &#8222;Sl&#229; mail til&#8220; p&#229; en konto uden abonnement</p>
+      <div class="kcard">
+        <div style="display: flex; align-items: flex-start; gap: 10px;">
+          <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 7px;">
+            <span class="kname">V&#230;relse i N&#248;rrebro</span>
+            <div class="kchips"><span class="kchip">maks. 8.000 kr.</span><span class="kchip">6-12 mdr.</span><span class="kchip">M&#248;bleret</span></div>
+            <div class="kfoot">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>
+              <span>Ingen mail</span>
+            </div>
+          </div>
+          <span class="kdots">&#8943;</span>
+        </div>
+        <p class="err">Mail om nye lejem&#229;l koster 50 kr. om m&#229;neden. <a>Se abonnement</a></p>
+      </div>
+      <p class="note">Linjen st&#229;r, hvor kortets fejl allerede st&#229;r &#8212; <span class="mono">statusMsg("msg error")</span> under r&#230;kken, ikke i en boks for sig. Samme ord som i sheeten, fra <span class="mono">agentMailLocked</span> i <span class="mono">konto.html</span>'s egen ordbog.</p>
+    </div>
+
+    <div style="flex: none; width: 430px; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">R&#230;kkens &#8943;-menu, u&#230;ndret</p>
+      <div class="menu">
+        <div class="mrow hi">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+          <span>Sl&#229; mail til</span>
+        </div>
+        <div class="mrow" style="color: #b3383d;">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>
+          <span>Slet</span>
+        </div>
+      </div>
+      <p class="note">Menupunktet forsvinder ikke og bliver ikke gr&#229;t. Det er stadig handlingen, og svaret p&#229; den er prisen &#8212; en skjult knap havde ikke kunnet sige noget.</p>
+    </div>
+
+    <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">&#201;n kolonne, tre tilstande</p>
+      <div class="card" style="padding: 12px 16px 4px;">
+        <table>
+          <tr><th>Tilstand</th><th><span class="mono">mail_paid_until</span></th><th>Klokken</th><th>Digesten</th></tr>
+          <tr>
+            <td><span class="pill grey">Aldrig betalt</span></td>
+            <td><span class="mono">NULL</span></td>
+            <td>Kan ikke t&#230;ndes &#8212; teaseren</td>
+            <td>Skriver ikke</td>
+          </tr>
+          <tr>
+            <td><span class="pill ok">Betaler</span></td>
+            <td>&gt; <span class="mono">now()</span></td>
+            <td>T&#230;ndes frit</td>
+            <td>Skriver</td>
+          </tr>
+          <tr>
+            <td><span class="pill warn">P&#229; pause</span></td>
+            <td>&lt; <span class="mono">now()</span></td>
+            <td>T&#230;ndte bliver st&#229;ende; slukkede kan ikke t&#230;ndes</td>
+            <td>Skriver ikke</td>
+          </tr>
+        </table>
+      </div>
+      <p class="note"><span class="mono">mailPaused()</span> og <span class="mono">mailLocked()</span> i <span class="mono">index.html</span> l&#230;ser de tre &#8212; l&#248;ftet ud og k&#248;rt i <span class="mono">mailstate.test.ts</span>, s&#229; en kopi ikke kan blive gr&#248;n, mens siden lyver. Kun Stripes webhook skriver kolonnen.</p>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

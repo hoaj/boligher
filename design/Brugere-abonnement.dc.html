@@ -78,7 +78,6 @@
     .pill-warn { background: #fbf3dd; color: #7a5c12; }
     /* Filled rather than outlined, so the state column reads straight down
        without colliding with the outlined labels in Login. */
-    .pill-trial { background: #e4e6e2; color: #1c1e1c; }
     .dots { display: inline-flex; gap: 4px; }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: #e4e6e2; }
     .dot.on { background: #2e6b4f; }
@@ -154,7 +153,6 @@
 
       <p class="cap">Mail om nye lejem&#229;l</p>
       <div class="strip">
-        <div><span class="kn">3</span><span class="kl">I pr&#248;veperiode</span></div>
         <div><span class="kn">2</span><span class="kl">Betaler</span></div>
         <div><span class="kn">2</span><span class="kl">Udl&#248;bet</span></div>
         <div><span class="kn">100 <small>kr./md.</small></span><span class="kl">MRR, inkl. moms</span></div>
@@ -186,7 +184,7 @@
                 <td>I dag<span class="sub">08:41</span></td>
                 <td>Lejer</td>
                 <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt s&#248;gning</span></td>
-                <td class="new"><span class="pill pill-trial">Pr&#248;ve &#183; 8 dage</span></td>
+                <td class="new"><span class="sub" style="display:inline">&#8212;</span></td>
               </tr>
               <tr>
                 <td>2. okt.</td>
@@ -195,7 +193,7 @@
                 <td>I dag<span class="sub">10:52</span></td>
                 <td>Lejer</td>
                 <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">2 gemte s&#248;gninger</span></td>
-                <td class="new"><span class="pill pill-trial">Pr&#248;ve &#183; 2 dage</span></td>
+                <td class="new"><span class="sub" style="display:inline">&#8212;</span></td>
               </tr>
               <tr>
                 <td>28. sep.</td>
@@ -222,7 +220,7 @@
                 <td>I g&#229;r</td>
                 <td>Lejer</td>
                 <td><span class="dots"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></span> <span class="sub" style="display:inline">1 gemt s&#248;gning</span></td>
-                <td class="new"><span class="pill pill-trial">Pr&#248;ve &#183; 11 dage</span></td>
+                <td class="new"><span class="sub" style="display:inline">&#8212;</span></td>
               </tr>
               <tr>
                 <td>12. sep.</td>
@@ -288,9 +286,9 @@
           <li><b>De fire tilstande deler konti imellem sig; ingen konto kan st&#229; i to.</b> Tallet i pr&#248;vepillen er dage tilbage, rundet op, s&#229; den sidste dag l&#230;ser "1 dag" og aldrig "0 dage". Den dag MobilePay-skinnen lander, bliver <b>Betaler</b> til <code>stripe_customer_id IS NOT NULL OR vipps_agreement_id IS NOT NULL</code> &#8212; den anden s&#248;jle findes ikke endnu. Uden <code>MAIL_PAYWALL</code> p&#229; workeren starter uret aldrig, og s&#229; st&#229;r alle ti konti som "&#8212;"; boardet tegner verdenen efter at den kontakt er sl&#229;et til.</li>
           <li><b>MRR er antal betalende gange 50 kr.</b> Det er inklusive moms: tallet er hvad kunderne tr&#230;kkes, ikke oms&#230;tning. Moms og Stripes gebyr skal af, f&#248;r det bliver til penge til os, og derfor st&#229;r der "inkl. moms" p&#229; etiketten frem for "oms&#230;tning".</li>
           <li><b>Tallet hentes ikke fra Stripe.</b> &#201;n s&#248;jle i vores egen base er billigere &#8212; ingen API-kald pr. sideindl&#230;sning, ingen ny fejlkilde n&#229;r Stripe er nede &#8212; og den kan ikke v&#230;re uenig med den betalingsmur sitet faktisk h&#229;ndh&#230;ver: digesten sp&#248;rger kun <code>mail_paid_until &gt; now()</code>.</li>
-          <li><b>Pillen st&#229;r ved siden af Aktivitet, fordi pr&#248;ven starter ved den f&#248;rste gemte s&#248;gning med mail sl&#229;et til</b> &#8212; ikke ved oprettelsen. Derfor er "&#8212;" ikke en ubrugt konto (Sofie har et lejem&#229;l og fire beskeder), og derfor er "Pr&#248;ve &#183; 11 dage" p&#229; en konto oprettet 14. september ingen fejl.</li>
-          <li><b>Ochre er en tilstand.</b> "Udl&#248;bet" bliver ikke r&#248;d: kontoen er p&#229; pause, s&#248;gningerne ligger der, klokkerne st&#229;r som de stod, og kun mailen st&#229;r stille. En opsagt betaler ender i samme tilstand som en udl&#248;bet pr&#248;veperiode, fordi det ogs&#229; er det digesten ser.</li>
-          <li><b>Ingen nye s&#248;jler i basen og ingen ny foresp&#248;rgsel.</b> Tre <code>count(*) FILTER (&#8230;)</code> mere i det totals-udtryk <code>userOverview()</code> allerede k&#248;rer &#8212; MRR er den midterste gange 50 og koster ingen foresp&#248;rgsel &#8212; og <code>mail_paid_until</code> plus <code>stripe_customer_id IS NOT NULL</code> med i r&#230;kkeforesp&#248;rgslen. Ny CSS er &#233;n klasse, <code>.pill-trial</code>. At prisen st&#229;r her, bryder ikke diskretionsreglen: den g&#230;lder det brugeren ser, og admin har &#233;n operat&#248;r, som selv har sat prisen.</li>
+          <li><b>Pillen st&#229;r ved siden af Aktivitet.</b> "&#8212;" er en konto, der aldrig har betalt &#8212; ikke en ubrugt konto (Sofie har et lejem&#229;l og fire beskeder). Der er ingen pr&#248;veperiode (fjernet 2026-09-02), s&#229; kun Stripes webhook skriver datoen, og tilstandene er tre: aldrig betalt, betaler, udl&#248;bet.</li>
+          <li><b>Ochre er en tilstand.</b> "Udl&#248;bet" bliver ikke r&#248;d: kontoen er p&#229; pause, s&#248;gningerne ligger der, klokkerne st&#229;r som de stod, og kun mailen st&#229;r stille. Det er ogs&#229; det, digesten ser.</li>
+          <li><b>Ingen nye s&#248;jler i basen og ingen ny foresp&#248;rgsel.</b> To <code>count(*) FILTER (&#8230;)</code> mere i det totals-udtryk <code>userOverview()</code> allerede k&#248;rer &#8212; MRR er den midterste gange 50 og koster ingen foresp&#248;rgsel &#8212; og <code>mail_paid_until</code> plus <code>stripe_customer_id IS NOT NULL</code> med i r&#230;kkeforesp&#248;rgslen. Ingen ny CSS. At prisen st&#229;r her, bryder ikke diskretionsreglen: den g&#230;lder det brugeren ser, og admin har &#233;n operat&#248;r, som selv har sat prisen.</li>
           <li><b>Stadig ingen handlinger p&#229; r&#230;kkerne.</b> Ingen "giv en m&#229;ned", ingen "opsig for brugeren". Siden t&#230;ller og viser; opsigelsen h&#248;rer hjemme p&#229; <code>/konto?abonnement=1</code>, hvor sp&#248;rgsm&#229;let stilles p&#229; dansk.</li>
         </ul>
       </div>

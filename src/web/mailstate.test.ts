@@ -2,19 +2,19 @@ import { expect, test } from "bun:test";
 
 /**
  * The paywall is one column, `users.mail_paid_until`, and the front page reads
- * it through two predicates. Everything they decide is a sentence about money
- * the reader is about to believe: what the strimmel over the gemte søgninger
- * says, and what the line under "Gem denne søgning" promises. A wrong branch
- * here is not a broken page — it is a promise of mail to an account the digest
- * skips, and that is the one failure the discretion about the price cannot
- * afford.
+ * it through two predicates: mailPaused() — the date has passed — and
+ * mailLocked() — the paywall is on and the date does not reach today. What
+ * they decide is a sentence about money the reader is about to believe: the
+ * strimmel over the gemte søgninger, and the line under the mail tick. A wrong
+ * branch is not a broken page — it is a promise of mail to an account the
+ * digest skips, or a price shown to someone who has paid it.
  *
- * The two predicates are lifted OUT of public/index.html and run, never copied:
+ * The predicates are lifted OUT of public/index.html and run, never copied:
  * a copy stays green while the page lies, which is how the account that paid
  * and then lapsed went unnoticed the first time.
  */
 
-type Me = { paying: boolean; mailPaidUntil: string | null } | null;
+type Me = { paying: boolean; mailPaidUntil: string | null; paywall: boolean } | null;
 
 async function readState() {
   const source = await Bun.file(`${import.meta.dir}/../../public/index.html`).text();
@@ -24,132 +24,80 @@ async function readState() {
     return source.slice(at, source.indexOf(";\n", at) + 1);
   };
   const build = new Function(
-    "shortDate",
     `let me = null;
      ${grab("mailPaused")}
-     ${grab("mailTrialUntil")}
-     return (u) => { me = u; return { paused: mailPaused(), until: mailTrialUntil() }; };`,
+     ${grab("mailLocked")}
+     return (u) => { me = u; return { paused: mailPaused(), locked: mailLocked() }; };`,
   );
-  // shortDate is the page's own; here the date only has to be recognisable.
-  return build((value: string) => `«${value}»`) as (me: Me) => { paused: boolean; until: string | null };
+  return build() as (me: Me) => { paused: boolean; locked: boolean };
 }
 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
 
-test("the four states each get one surface, and only the trial states a date", async () => {
+test("three states, and the pause outranks the lock", async () => {
   const read = await readState();
-  /** The board's table, one row per state: the strimmel, and the line under Gem. */
+  /** The strimmel, and the line under the tick — mailStrip() and mailNote(). */
   const surfaces = (me: Me) => {
-    const { paused, until } = read(me);
+    const { paused, locked } = read(me);
     return {
-      strip: paused ? "ochre" : until ? `neutral ${until}` : "none",
-      note: paused ? "saveMailPausedNote" : until ? `saveMailUntilNote ${until}` : "saveMailNote",
+      strip: paused ? "ochre" : "none",
+      note: paused ? "saveMailPausedNote" : locked ? "teaser" : "saveMailNote",
     };
   };
 
-  // Prøveperiode: the date is ahead and nobody is paying for it yet.
-  const trial = day(9);
-  expect(surfaces({ paying: false, mailPaidUntil: trial })).toEqual({
-    strip: `neutral «${trial}»`,
-    note: `saveMailUntilNote «${trial}»`,
+  // Never paid, paywall on: the tick stays off and the teaser names the price.
+  expect(surfaces({ paying: false, mailPaidUntil: null, paywall: true })).toEqual({
+    strip: "none",
+    note: "teaser",
   });
 
-  // Betaler: the date is next month's invoice, not an expiry. It is never shown.
-  expect(surfaces({ paying: true, mailPaidUntil: day(23) })).toEqual({
+  // Betaler: the date is next month's invoice, not an expiry. Nothing locked.
+  expect(surfaces({ paying: true, mailPaidUntil: day(23), paywall: true })).toEqual({
     strip: "none",
     note: "saveMailNote",
   });
 
-  // På pause. A subscription that lapsed or was cancelled lands here too: the
-  // digest gates on the date alone, so the customer id may not change the answer.
+  // Lapsed: paused AND locked, and the pause is what is said — the reader
+  // knows the price and needs the way back. The customer id may not change
+  // the answer: the digest gates on the date alone.
   for (const paying of [false, true]) {
-    expect(surfaces({ paying, mailPaidUntil: day(-1) })).toEqual({
+    expect(surfaces({ paying, mailPaidUntil: day(-1), paywall: true })).toEqual({
       strip: "ochre",
       note: "saveMailPausedNote",
     });
   }
 
-  // Intet lovet endnu, and logged out: nothing promised, so nothing said.
-  for (const me of [{ paying: false, mailPaidUntil: null }, null]) {
-    expect(surfaces(me)).toEqual({ strip: "none", note: "saveMailNote" });
-  }
+  // Paywall off — local development, a container without Stripe: the bell is
+  // free and nothing is promised beyond the ordinary.
+  expect(surfaces({ paying: false, mailPaidUntil: null, paywall: false })).toEqual({
+    strip: "none",
+    note: "saveMailNote",
+  });
+
+  // Logged out: nothing to lock, nothing to pause; login is the answer.
+  expect(surfaces(null)).toEqual({ strip: "none", note: "saveMailNote" });
 });
 
 /**
- * The account page reads the SAME column through its own two predicates, and
- * that is where the first fix missed: `paused()` asked "and nobody is paying",
- * so an account that had subscribed and then lapsed fell out of every state and
+ * The account page reads the SAME column through its own predicate, and that
+ * is where the first fix missed: `paused()` asked "and nobody is paying", so
+ * an account that had subscribed and then lapsed fell out of every state and
  * kept a green "Mail med det samme" on every saved search while the digest had
  * already stopped writing to it. Two pages, one question, one answer.
  */
 async function readAccountState() {
   const source = await Bun.file(`${import.meta.dir}/../../public/konto.html`).text();
-  const grab = (name: string) => {
-    const at = source.indexOf(`const ${name} = `);
-    if (at < 0) throw new Error(`${name} is gone from public/konto.html`);
-    return source.slice(at, source.indexOf(";\n", at) + 1);
-  };
-  const build = new Function(
-    "shortDate",
-    `${grab("paused")}
-     ${grab("trialUntil")}
-     return (u) => ({ paused: paused(u), until: trialUntil(u) });`,
-  );
-  return build((value: string) => `«${value}»`) as (
-    user: { paying: boolean; mailPaidUntil: string | null },
-  ) => { paused: boolean; until: string | null };
+  const at = source.indexOf("const paused = ");
+  if (at < 0) throw new Error("paused is gone from public/konto.html");
+  const build = new Function(`${source.slice(at, source.indexOf(";\n", at) + 1)} return paused;`);
+  return build() as (user: { paying: boolean; mailPaidUntil: string | null }) => boolean;
 }
 
-test("the account page answers the same four states the front page does", async () => {
-  const read = await readAccountState();
-  /** The foot on a saved card with its bell on, and the pill on the mail row. */
-  const surfaces = (user: { paying: boolean; mailPaidUntil: string | null }) => {
-    const { paused, until } = read(user);
-    return {
-      foot: paused ? "ochre pause" : until ? `grøn til «${until.slice(1, -1)}»` : "grøn",
-      pill: paused ? "Mail sat på pause" : user.paying ? "Aktivt" : "ingen",
-    };
-  };
-
-  const trial = day(9);
-  expect(surfaces({ paying: false, mailPaidUntil: trial })).toEqual({
-    foot: `grøn til «${trial}»`,
-    pill: "ingen",
-  });
-
-  // Betaler: a date exists, but it is next month's invoice and is never shown.
-  expect(surfaces({ paying: true, mailPaidUntil: day(23) })).toEqual({
-    foot: "grøn",
-    pill: "Aktivt",
-  });
-
-  // The regression this file exists for: a lapsed subscriber is paused, and the
-  // pill must say so rather than "Aktivt" — the customer id outlives the
-  // subscription, so it can never be what decides.
+test("the account page's pause is the front page's pause", async () => {
+  const paused = await readAccountState();
   for (const paying of [false, true]) {
-    expect(surfaces({ paying, mailPaidUntil: day(-1) })).toEqual({
-      foot: "ochre pause",
-      pill: "Mail sat på pause",
-    });
-  }
-
-  // Nothing promised yet: the row is the plain door, the foot the plain green.
-  expect(surfaces({ paying: false, mailPaidUntil: null })).toEqual({
-    foot: "grøn",
-    pill: "ingen",
-  });
-});
-
-test("both pages answer the same question the same way", async () => {
-  const front = await readState();
-  const account = await readAccountState();
-  for (const paying of [false, true]) {
-    for (const offset of [-30, -1, 1, 30]) {
-      const me = { paying, mailPaidUntil: day(offset) };
-      expect(account(me).paused).toBe(front(me).paused);
-    }
-    expect(account({ paying, mailPaidUntil: null }).paused).toBe(
-      front({ paying, mailPaidUntil: null }).paused,
-    );
+    expect(paused({ paying, mailPaidUntil: day(-1) })).toBe(true);
+    expect(paused({ paying, mailPaidUntil: day(23) })).toBe(false);
+    expect(paused({ paying, mailPaidUntil: null })).toBe(false);
   }
 });

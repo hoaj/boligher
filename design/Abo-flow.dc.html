@@ -33,40 +33,34 @@
 
   <div style="display: flex; flex-direction: column; gap: 8px;">
     <h1>Abonnement &#183; modellen</h1>
-    <p class="lede">Mail om nye lejem&#229;l er det eneste p&#229; boligher, der koster penge. Pr&#248;veperioden er 14 dage og starter ved den <span class="strong">f&#248;rste gemte s&#248;gning med mail sl&#229;et til</span>, ikke ved oprettelsen af kontoen. Der bliver aldrig tr&#230;kket penge af sig selv. Prisen st&#229;r f&#248;rste gang i udl&#248;bsmailen. Kontoen selv koster ikke noget, og siden 2026-09-02 er den det, der &#229;bner opslaget p&#229; Facebook &#8212; de tre trin st&#229;r p&#229; siden Forretningsmodel.</p>
+    <p class="lede">Mail om nye lejem&#229;l er det eneste p&#229; boligher, der koster penge: 50 kr. om m&#229;neden fra f&#248;rste dag. Der er <span class="strong">ingen pr&#248;veperiode</span> (fjernet 2026-09-02; den var 14 dage) &#8212; klokken kan trykkes p&#229; af alle, og uden abonnement svarer den med prisen. Der bliver aldrig tr&#230;kket penge af sig selv. Kontoen selv koster ikke noget, og den er det, der &#229;bner opslaget p&#229; Facebook &#8212; de tre trin og teaseren st&#229;r p&#229; siden Forretningsmodel.</p>
   </div>
 
   <div class="sec">
-    <h2>Fire tilstande, og de er alle sammen ét felt</h2>
+    <h2>Tre tilstande, og de er alle sammen ét felt</h2>
     <div style="display: flex; align-items: stretch; gap: 10px;">
       <div class="step">
-        <span class="t">Ingen mail</span>
+        <span class="t">Har aldrig betalt</span>
         <span class="q">mail_paid_until IS NULL</span>
-        <span class="b">Ingen gemt s&#248;gning med mail. Intet er lovet, intet er startet.</span>
-      </div>
-      <span class="arrow">&#8594;</span>
-      <div class="step" style="border-color: #2e6b4f;">
-        <span class="t">Pr&#248;veperiode &#183; 14 dage</span>
-        <span class="q">= now() + 14 dage</span>
-        <span class="b">S&#230;ttes &#233;n gang, af den f&#248;rste gemte s&#248;gning med mail. Sitet siger intet om pris eller udl&#248;b. De sidste tre dage b&#230;rer digesten en linje i foden.</span>
-      </div>
-      <span class="arrow">&#8594;</span>
-      <div class="step" style="border-color: #7a5c12; background: #fbf3dd;">
-        <span class="t" style="color: #7a5c12;">Sat p&#229; pause</span>
-        <span class="q" style="color: #7a5c12;">&lt; now()</span>
-        <span class="b" style="color: #6b5a2e;">Udl&#248;bsmailen g&#229;r ud &#233;n gang, og digesten springer kontoen over. S&#248;gningerne bliver liggende, filtrene virker, klokkerne st&#229;r. Kun mailen holder op.</span>
+        <span class="b">Klokken kan ikke t&#230;ndes: serveren svarer 402, og siden viser prisen under den. S&#248;gninger kan gemmes som f&#248;r, bare uden mail.</span>
       </div>
       <span class="arrow">&#8594;</span>
       <div class="step" style="border-color: #2e6b4f; background: #eaf0eb;">
         <span class="t" style="color: #2e6b4f;">Betalt &#183; 50 kr./md.</span>
         <span class="q">&gt; now()</span>
-        <span class="b" style="color: #33513f;">Webhooken skubber feltet en m&#229;ned frem ved hver betaling. Samme sp&#248;rgsm&#229;l som pr&#248;veperioden stiller.</span>
+        <span class="b" style="color: #33513f;">Webhooken skubber feltet en m&#229;ned frem ved hver betaling. Klokken t&#230;ndes frit, og digesten skriver.</span>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div class="step" style="border-color: #7a5c12; background: #fbf3dd;">
+        <span class="t" style="color: #7a5c12;">Sat p&#229; pause</span>
+        <span class="q" style="color: #7a5c12;">&lt; now()</span>
+        <span class="b" style="color: #6b5a2e;">Opsagt eller mislykket betaling. Digesten springer kontoen over; s&#248;gningerne bliver liggende, klokkerne st&#229;r t&#230;ndt, og en ny betaling t&#230;nder mailen igen uden at r&#248;re dem. En slukket klokke kan ikke t&#230;ndes f&#248;r da.</span>
       </div>
     </div>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
-      <p class="note"><span class="strong">&#201;t felt, fordi det er &#233;t sp&#248;rgsm&#229;l.</span> Har kontoen mail til og med i dag? Pr&#248;veperiode og abonnement er samme sp&#248;rgsm&#229;l stillet af to grunde, s&#229; de er samme kolonne. Digesten f&#229;r &#233;n ny betingelse og ikke mere: <span class="mono">u.mail_paid_until &gt; now()</span>.</p>
-      <p class="note">Ingen <span class="mono">is_trialing</span>, ingen <span class="mono">plan</span>, ingen status-enum der kan komme ud af trit med det, udbyderen mener. Tre ekstra kolonner d&#230;kker resten: <span class="mono">stripe_customer_id</span> og <span class="mono">vipps_agreement_id</span> (hvem har aftalen, og hvor siges der op) samt <span class="mono">mail_lapse_mailed_at</span> (udl&#248;bsmailen sendes &#233;n gang, ikke seksten gange i d&#248;gnet).</p>
-      <p class="note"><span class="mono">agents.active</span> betyder u&#230;ndret <span class="strong">brugerens egen klokke</span> &#8212; ikke om kontoen kan maile. De to akser blandes aldrig: en pause m&#229; ikke slukke klokker, for s&#229; ville en betaling ikke t&#230;nde dem igen.</p>
+      <p class="note"><span class="strong">&#201;t felt, fordi det er &#233;t sp&#248;rgsm&#229;l.</span> Har kontoen mail til og med i dag? Digesten stiller det (<span class="mono">u.mail_paid_until &gt; now()</span>), og serveren stiller det samme, f&#248;r den lader en klokke t&#230;nde (<span class="mono">mailAllowed()</span> i <span class="mono">server.ts</span>). Kun Stripes webhook skriver feltet.</p>
+      <p class="note">Ingen <span class="mono">is_trialing</span>, ingen <span class="mono">plan</span>, ingen status-enum der kan komme ud af trit med det, udbyderen mener. To ekstra kolonner d&#230;kker resten: <span class="mono">stripe_customer_id</span> og <span class="mono">vipps_agreement_id</span> (hvem har aftalen, og hvor siges der op). <span class="mono">mail_lapse_mailed_at</span> st&#229;r tilbage fra pr&#248;veperiodens udl&#248;bsmail og l&#230;ses af ingenting.</p>
+      <p class="note"><span class="mono">agents.active</span> betyder u&#230;ndret <span class="strong">brugerens egen klokke</span> &#8212; ikke om kontoen kan maile. De to akser blandes aldrig: en pause m&#229; ikke slukke klokker, for s&#229; ville en betaling ikke t&#230;nde dem igen. Kun kanten <span class="strong">fra slukket til t&#230;ndt</span> er bag betalingen.</p>
     </div>
   </div>
 
@@ -75,7 +69,7 @@
     <div style="display: flex; gap: 12px;">
       <div class="card" style="flex: 1 1 0; border-color: #2e6b4f; display: flex; flex-direction: column; gap: 8px;">
         <p style="font-size: 13px; font-weight: 700; color: #2e6b4f;">Her st&#229;r 50 kr./md. med rene ord</p>
-        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Udl&#248;bsmailen &#8212; det er dens &#230;rinde</span></div>
+        <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Under klokken, n&#229;r kontoen ikke har betalt &#8212; teaseren, siden 2026-09-02 (<span class="mono">saveMailLocked</span>, <span class="mono">agentMailLocked</span>)</span></div>
         <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Opgraderingssiden <span class="mono">/konto?opgrader=1</span></span></div>
         <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Betalingssiden hos Stripe</span></div>
         <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Abonnementssiden <span class="mono">/konto?abonnement=1</span></span></div>
@@ -84,17 +78,16 @@
       </div>
       <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
         <p style="font-size: 13px; font-weight: 700; color: #7a5c12;">Her n&#230;vnes penge ikke &#8212; heller ikke antydningsvis</p>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Forsiden, filtrene, kortene, headeren</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Gem s&#248;gning-sheeten &#8212; heller ikke &#8222;14 dage gratis&#8220;</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Gemte s&#248;gninger, s&#229; l&#230;nge mailen virker</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Forsiden, filtrene, kortene, headeren, opslagssiden og login-siden</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Gemte s&#248;gninger, s&#229; l&#230;nge mailen virker &#8212; en betalende konto ser aldrig prisen p&#229; siden</span></div>
         <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Velkomsttrinnet og opret lejem&#229;l</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Selve digesten &#8212; p&#229; n&#230;r foden de sidste tre dage</span></div>
-        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Opgraderingsr&#230;kken p&#229; kontoen: den siger &#8222;Opgrader konto&#8220;, ikke en pris og ikke et antal dage tilbage</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Selve digesten &#8212; foden de sidste tre dage gik ud med pr&#248;veperioden</span></div>
+        <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Opgraderingsr&#230;kken p&#229; kontoen: den siger &#8222;Opgrader konto&#8220;, ikke en pris</span></div>
       </div>
     </div>
     <div class="card" style="background: #eaf0eb; border-color: #2e6b4f; display: flex; flex-direction: column; gap: 8px;">
-      <p class="note" style="color: #33513f;"><span class="strong">To regler holder diskretionen p&#229; den rigtige side af sandheden.</span> Der st&#229;r aldrig <span class="strong">&#8222;gratis&#8220;</span> og aldrig <span class="strong">&#8222;altid&#8220;</span> om mailen. Et l&#248;fte, vi ikke holder, er v&#230;rre end en pris, vi ikke n&#230;vner. Og der <span class="strong">tages aldrig et kort ved oprettelsen</span>, s&#229; ingen kan blive overrasket af en h&#230;vning. Det er hele grunden til, at tavsheden er i orden.</p>
-      <p class="note" style="color: #33513f;">Den modsatte vej: en &#8222;pr&#248;veperiode&#8220;-plakat p&#229; forsiden ville v&#230;re en prisannonce med andre ord, og en nedt&#230;lling p&#229; kontoen ville v&#230;re den samme annonce hver dag i fjorten dage.</p>
+      <p class="note" style="color: #33513f;"><span class="strong">To regler holder diskretionen p&#229; den rigtige side af sandheden.</span> Der st&#229;r aldrig <span class="strong">&#8222;gratis&#8220;</span> og aldrig <span class="strong">&#8222;altid&#8220;</span> om mailen. Et l&#248;fte, vi ikke holder, er v&#230;rre end en pris, vi ikke n&#230;vner. Og der <span class="strong">tages aldrig et kort ved oprettelsen</span>, s&#229; ingen kan blive overrasket af en h&#230;vning.</p>
+      <p class="note" style="color: #33513f;"><span class="strong">Teaseren er undtagelsen, og den er en beslutning (2026-09-02).</span> Uden pr&#248;veperiode ville en klokke, der bare siger nej, v&#230;re en d&#248;d kontrol; s&#229; den kan trykkes p&#229; af alle, og svaret til en konto uden abonnement er prisen og vejen til at betale. Den st&#229;r kun d&#233;r &#8212; under et flueben, der ikke kan s&#230;ttes &#8212; og aldrig som plakat p&#229; forsiden.</p>
     </div>
   </div>
 
@@ -119,17 +112,16 @@
   </div>
 
   <div class="sec">
-    <h2>Én ny mail, ikke to</h2>
+    <h2>Ingen ny mail</h2>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
-      <p class="note"><span class="strong">Udl&#248;bsmailen er den eneste nye mail.</span> Varslet rider p&#229; digestens egen fod de sidste tre dage, en mail der allerede er p&#229; vej til pr&#230;cis den l&#230;ser. En selvst&#230;ndig varselsmail ville v&#230;re prismail nummer to til en, der ikke har spurgt.</p>
-      <p class="note">Udl&#248;bsmailen sendes &#233;n gang pr. konto, og <span class="mono">mail_lapse_mailed_at</span> er hele beskyttelsen: cronen k&#248;rer seksten gange i d&#248;gnet. Den g&#229;r <span class="strong">kun</span> til en konto, der faktisk brugte mailen &#8212; mindst &#233;n gemt s&#248;gning med klokken t&#230;ndt &#8212; og aldrig til en, der selv har slukket for det hele.</p>
+      <p class="note"><span class="strong">Abonnementet sender ingen mail af sig selv.</span> Udl&#248;bsmailen og digestens fod de sidste tre dage gik ud med pr&#248;veperioden: uden et ur, der l&#248;ber ud, er der intet at varsle om. Stripe skriver selv til kunden om kort og kvitteringer, og en opsagt konto ser pausen p&#229; sitet &#8212; strimlen over gemte s&#248;gninger, foden p&#229; kortet, r&#230;kken p&#229; kontoen.</p>
     </div>
   </div>
 
   <div class="sec">
     <h2>Hvad det rører ved, når det skal bygges</h2>
     <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
-      <p class="note"><span class="mono">src/db/pg.ts</span> fire kolonner &#183; <span class="mono">src/jobs/notify.ts</span> &#233;n betingelse i digesten, udl&#248;bsmailen, fodlinjen &#183; <span class="mono">src/i18n.ts</span> mailstrengene i begge halvdele &#183; <span class="mono">src/web/server.ts</span> to checkout-ruter, to webhooks, portalruten, og <span class="mono">/api/me</span> f&#229;r <span class="mono">mailPaidUntil</span> &#183; <span class="mono">public/konto.html</span> r&#230;kken, opgraderingssiden, abonnementssiden &#183; <span class="mono">public/index.html</span> den ene note i gem-sheeten &#183; <span class="mono">public/privatliv.html</span> Stripe som databehandler.</p>
+      <p class="note"><span class="mono">src/db/pg.ts</span> tre kolonner &#183; <span class="mono">src/jobs/notify.ts</span> &#233;n betingelse i digesten &#183; <span class="mono">src/config.ts</span> <span class="mono">MAIL_PAYWALL</span> og <span class="mono">MAIL_PRICE_DKK</span>, l&#230;st af begge services &#183; <span class="mono">src/web/server.ts</span> to checkout-ruter, to webhooks, portalruten, <span class="mono">mailAllowed()</span> foran de tre klokke-ruter, og <span class="mono">/api/me</span> f&#229;r <span class="mono">mailPaidUntil</span>, <span class="mono">paywall</span> og <span class="mono">mailPrice</span> &#183; <span class="mono">public/konto.html</span> r&#230;kken, opgraderingssiden, abonnementssiden, teaseren p&#229; kortet &#183; <span class="mono">public/index.html</span> teaseren under fluebenet &#183; <span class="mono">public/privatliv.html</span> Stripe som databehandler.</p>
       <p class="note"><span class="strong">Og en side, der ikke findes i dag: handelsbetingelser.</span> Et abonnement til forbrugere skal have pris inkl. moms, betalingsinterval, at det l&#248;ber til det siges op, hvordan man siger op, og fortrydelsesretten &#8212; med den s&#230;dvanlige linje om, at ydelsen begynder straks. Det er &#233;n side i samme form som <span class="mono">privatliv.html</span>, og den skal ligge, f&#248;r den f&#248;rste krone tages imod.</p>
     </div>
   </div>

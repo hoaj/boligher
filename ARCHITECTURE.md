@@ -157,7 +157,13 @@ læser og vælger samme kopi som siden (nyeste levende).
 
 ## Lejeagenter
 
-En lejeagent er en gemt søgning, der mailes som ét dagligt digest. `agents`
+En lejeagent er en gemt søgning med klokken tændt, og klokken kræver et
+abonnement: 50 kr. om måneden fra første dag, ingen prøveperiode (fjernet
+2026-09-02). `MAIL_PAYWALL` i `src/config.ts` læses af begge services —
+`mailAllowed()` i `server.ts` svarer 402 på at tænde en klokke uden
+`mail_paid_until > now()`, og digesten springer kontoen over. Klokken kan
+trykkes på af alle; uden abonnement svarer siden med prisen og vejen til
+`/konto?opgrader=1`. Søgningen mailes som ét digest pr. cyklus. `agents`
 gemmer selve wire-query-strengen fra `/api/listings`, kanoniseret ved
 oprettelse (parse → serialize i `src/web/query.ts`), så digestjobbet,
 kontosidens filter-chips og "se match"-linket alle læser præcis den samme

@@ -129,6 +129,22 @@ export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "danbolig.dk", 
 export const FRESH_DAYS = 7;
 
 /**
+ * Whether mail about new listings has to be paid for. Read by BOTH services:
+ * the web service refuses to turn a bell on without `mail_paid_until > now()`,
+ * and the worker's digest skips the account without it. One variable, set on
+ * both, so the site can never sell what the worker gives away or refuse what
+ * it would have sent. Off, the bell is free — which is what local development
+ * and a container without Stripe keys want. There is no trial and no clock:
+ * only Stripe's webhook ever writes the date.
+ */
+export const MAIL_PAYWALL = process.env.MAIL_PAYWALL === "1";
+
+/** What the mail costs, in whole kroner incl. VAT — the teaser under the bell
+ *  and the admin MRR read it. The charge itself reads Stripe's price object,
+ *  so this figure has to be kept in step with STRIPE_PRICE_MONTHLY by hand. */
+export const MAIL_PRICE_DKK = 50;
+
+/**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
  * secret — every query against it still needs RAILWAY_API_TOKEN.
  */

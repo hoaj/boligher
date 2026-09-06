@@ -171,25 +171,10 @@ const DA = {
   digestNoPrice: "Ingen pris fundet",
   digestAvailable: "ledig {date}",
 
-  // --- de sidste tre dage, og mailen der stopper ---
-  // The warning rides the digest that is already going out. It names a date
-  // and a way to keep it, never a price: the price belongs in the one mail
-  // whose errand it is.
-  digestEndsOn: "Mailen om nye lejemål virker til og med {date}.",
-  digestKeep: "Behold den",
-
-  // The only mail on boligher that states a price unasked. It goes out once in
-  // an account's lifetime, and its argument is a measurement: {n} is what we
-  // actually sent, counted in agent_notified.
-  lapseSubject: "Mailen om nye lejemål er sat på pause",
-  lapseLede: "{n} lejemål på {days} dage",
-  lapseNote:
-    "Så mange gange skrev vi til dig om et nyt lejemål. Fra i dag holder vi pause. Mailen koster 50 kr. om måneden.",
-  lapseCta: "Fortsæt med mail",
-  lapseFoot:
-    "Du får denne mail én gang, fordi du har brugt mailen om nye lejemål. Vi skriver ikke igen om det. Dine gemte søgninger bliver liggende, og du kan bruge boligher præcis som før.",
-
   // --- abonnement ---
+  // The answer to turning a bell on without a subscription. 402 with this
+  // text; the page draws the teaser with the price from its own /api/me.
+  agentMailNeedsSub: "Mail om nye lejemål kræver et abonnement",
   subNotConfigured: "Betaling er ikke sat op endnu. Prøv igen senere",
   subAlreadyActive: "Du har allerede et aktivt abonnement",
   subNone: "Du har ikke noget abonnement",
@@ -381,17 +366,7 @@ const EN: Partial<Record<Key, string>> = {
   digestNoPrice: "No price found",
   digestAvailable: "available {date}",
 
-  digestEndsOn: "Mail about new listings works until {date}.",
-  digestKeep: "Keep it",
-
-  lapseSubject: "Mail about new listings is paused",
-  lapseLede: "{n} listings in {days} days",
-  lapseNote:
-    "That is how often we wrote to you about a new listing. From today we are pausing. The mail costs 50 kr. a month.",
-  lapseCta: "Continue with mail",
-  lapseFoot:
-    "You get this mail once, because you have used the mail about new listings. We will not write about it again. Your saved searches stay where they are, and you can use boligher exactly as before.",
-
+  agentMailNeedsSub: "Mail about new listings needs a subscription",
   subNotConfigured: "Payments are not set up yet. Try again later",
   subAlreadyActive: "You already have an active subscription",
   subNone: "You have no subscription",

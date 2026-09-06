@@ -107,13 +107,8 @@
   /* Samme sted som .kpis går fra to til fire spor, så de to strimler brydes
      sammen frem for hver for sig. */
   @media (min-width: 720px) {
-    .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-  /* Fyldt frem for optrukket, så tilstandssøjlen læses lodret ned uden at støde
-     sammen med de optrukne mærker i Login. Kun denne side har en prøveperiode,
-     så klassen bliver her frem for i admin.css — den ville koste et ?v=-hop på
-     alle fem sider. */
-  .pill-trial { background: var(--line); color: var(--ink); }
 </style>
 
 <script type="module">
@@ -136,23 +131,17 @@
     return parts.length ? parts.join(" · ") : "ingenting endnu";
   }
 
-  /* De fire tilstande deler konti imellem sig; ingen konto kan stå i to. En
-     tankestreg er ikke en ubrugt konto: uret starter ved den første gemte
-     søgning med mail slået til, ikke ved oprettelsen, så en udlejer med lejemål
-     og beskeder står her med streg.
-
-     En opsagt betaler ender samme sted som en udløbet prøveperiode, fordi det
-     også er det digesten ser: den spørger kun mail_paid_until > now(). */
+  /* De tre tilstande deler konti imellem sig; ingen konto kan stå i to. En
+     tankestreg er en konto, der aldrig har betalt — kun Stripes webhook
+     skriver datoen. En opsagt betaler ender som udløbet, fordi det også er det
+     digesten ser: den spørger kun mail_paid_until > now(). */
   function mailState(user) {
     if (!user.mailPaidUntil) return el("span", { class: "sub", text: "—" });
     const left = Date.parse(user.mailPaidUntil) - Date.now();
     // Ochre, ikke rød: kontoen er på pause, søgningerne ligger der, og kun
     // mailen står stille.
     if (left <= 0) return el("span", { class: "pill pill-warn", text: "Udløbet" });
-    if (user.paying) return el("span", { class: "pill pill-ok", text: "Betaler" });
-    // Rundet op, så den sidste dag læser "1 dag" og aldrig "0 dage".
-    const days = Math.ceil(left / 86_400_000);
-    return el("span", { class: "pill pill-trial", text: `Prøve · ${plural(days, "dag", "dage")}` });
+    return el("span", { class: "pill pill-ok", text: "Betaler" });
   }
 
   /* Sidst set læses vandret gennem tabellen, så i dag og i går får ord frem
@@ -282,8 +271,6 @@
             el("span", { class: "sub", style: "display: inline", text: activityText(user) }),
           ]),
         ]),
-        // Ved siden af Aktivitet, fordi prøven starter ved den første gemte
-        // søgning med mail slået til.
         el("td", {}, [mailState(user)]),
       ]);
     })));
@@ -311,7 +298,6 @@
     // Hele tiden, som de fire ovenfor: hvem der betaler i dag er ikke et
     // periodespørgsmål.
     $("#mailstrip").replaceChildren(...[
-      { n: int(data.mailTrial), label: "I prøveperiode" },
       { n: int(data.mailPaying), label: "Betaler" },
       { n: int(data.mailExpired), label: "Udløbet" },
       { n: int(data.mrrDkk), unit: " kr./md.", label: "MRR, inkl. moms" },

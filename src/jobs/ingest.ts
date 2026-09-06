@@ -350,8 +350,6 @@ async function main(runStarted: Date): Promise<void> {
     const notify = await runNotify();
     console.log(
       `[notify] ${notify.digests} digests` +
-        (notify.trials ? `, ${notify.trials} prøveperioder startet` : "") +
-        (notify.lapsed ? `, ${notify.lapsed} udløbsmails` : "") +
         (notify.failed ? `, ${notify.failed} failed` : ""),
     );
   } catch (error) {
