@@ -1175,10 +1175,8 @@ export async function facets(f: Filters | null = null): Promise<unknown> {
     cpr: facetWhere(f, "cpr"),
     gender: facetWhere(f, "gender"),
     rooms: facetWhere(f, "rooms"),
-    rent: facetWhere(f, "rent"),
-    sqm: facetWhere(f, "sqm"),
   };
-  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows, rentRows, sqmRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows] = await Promise.all([
     // The coalesce is what gives the "Område ukendt" tick a count, out of the
     // same statement and the same gate as every named område: a landlord may
     // publish without naming one, and those rows are in scope with a NULL.
@@ -1272,26 +1270,6 @@ export async function facets(f: Filters | null = null): Promise<unknown> {
       FROM listings l
       LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
       WHERE ${PUBLIC_GATE} AND ${NOT_HIDDEN}`),
-    // The rent histogram. width_bucket answers 0 below the floor and N+1 above
-    // the ceiling, so the overflow bar comes for free and nothing is dropped
-    // off the right-hand end the way a plain division would drop it.
-    sql.unsafe<Array<{ b: number; n: number }>>(`
-      SELECT width_bucket(l.rent_all_in, 0, ${RENT_BUCKET_MAX}, ${RENT_BUCKET_MAX / RENT_BUCKET_WIDTH}) AS b,
-             count(*)::int AS n
-      ${SERIES_SOURCE}
-      WHERE ${w.rent.sql}
-        AND l.rent_all_in IS NOT NULL
-      GROUP BY 1 ORDER BY 1`, w.rent.params),
-    // The size histogram, the same shape and over DISPLAYED_SQM — the figure
-    // the card prints and the size filter reads, so the bars and the thumbs
-    // above them are counting one thing and not two.
-    sql.unsafe<Array<{ b: number; n: number }>>(`
-      SELECT width_bucket(${DISPLAYED_SQM}, 0, ${SQM_BUCKET_MAX}, ${SQM_BUCKET_MAX / SQM_BUCKET_WIDTH}) AS b,
-             count(*)::int AS n
-      ${SERIES_SOURCE}
-      WHERE ${w.sqm.sql}
-        AND ${DISPLAYED_SQM} IS NOT NULL
-      GROUP BY 1 ORDER BY 1`, w.sqm.params),
   ]);
 
   return {
@@ -1327,40 +1305,17 @@ export async function facets(f: Filters | null = null): Promise<unknown> {
       ...Object.fromEntries(roomsRows.map((r) => [r.rooms, r.n])) },
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
-    // The distribution the rent slider is drawn on top of. Narrowed by every
-    // other group, and deliberately NOT by the visitor's own rent choice,
-    // which is the point: the shape is what you are choosing *within*, and a
-    // histogram that emptied itself outside the thumbs would leave nothing to
-    // aim at. The other groups belong in it — the spread of rents among rooms
-    // in Nørrebro is a different shape from the corpus-wide one.
-    rent: {
-      width: RENT_BUCKET_WIDTH,
-      max: RENT_BUCKET_MAX,
-      // Index i covers [i×width, (i+1)×width). The last entry is the overflow
-      // above max, which is why the array is one longer than the bucket count.
-      counts: Array.from({ length: RENT_BUCKET_MAX / RENT_BUCKET_WIDTH + 1 }, (_, i) =>
-        rentRows.find((r) => r.b === i + 1)?.n ?? 0),
-    },
-    // Same for the size slider, on the expression the card and the filter read.
-    sqm: {
-      width: SQM_BUCKET_WIDTH,
-      max: SQM_BUCKET_MAX,
-      counts: Array.from({ length: SQM_BUCKET_MAX / SQM_BUCKET_WIDTH + 1 }, (_, i) =>
-        sqmRows.find((r) => r.b === i + 1)?.n ?? 0),
-    },
   };
 }
 
-/** The rent histogram's resolution. 1.000 kr. steps to 20.000, then one overflow bar. */
-const RENT_BUCKET_WIDTH = 1000;
-const RENT_BUCKET_MAX = 20_000;
-
-/** The size histogram's, at twice the rent one's resolution: 41 buckets against
- *  its 21. Not finer — 2 kvm was tried and draws a few hundred listings as
- *  noise, because the ladder gives the 5-30 kvm band half the track and a
- *  corpus this size has one or two rooms per 2 kvm step in it. */
-const SQM_BUCKET_WIDTH = 5;
-const SQM_BUCKET_MAX = 200;
+/* The rent and size distributions used to be counted here too — two
+   width_bucket statements feeding the bars drawn above each slider's rail.
+   Both went with the bars (2026-09-06, on request): the sliders are a rail and
+   a scale now, and nothing else ever read those two keys. If a shape above a
+   rail is ever wanted back, it is width_bucket over the same facetWhere() the
+   other eight statements use, and it must be blind to its OWN group for the
+   reason facetWhere exists — a histogram that emptied itself outside the thumbs
+   leaves nothing to aim at. */
 
 /**
  * The filter groups the empty state may offer to drop, in the order it offers
