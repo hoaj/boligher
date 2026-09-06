@@ -39,6 +39,13 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Opret-tablet.dc.html` | 834px — narrow header, "Dit opslag" strip |
 | `Opret-mobil.dc.html` | 390px — chat start, "Dit opslag" bottom sheet, chat underway |
 | `Opret-tekstcut.dc.html` | 390px — the instruction text as shipped, the cut that was built, and the tighter alternative that was not |
+| `Knap-idag.dc.html` | Gemte søgninger as it shipped, with the three things the row did not say pinned |
+| `Knap-liste.dc.html` | The list redrawn: funnel, bell, and a pencil that looks like a button |
+| `Knap-raekke.dc.html` | Specimen: the row in all seven states, and the six marks with nothing but their own names |
+| `Knap-agent.dc.html` | One søgning with the lejeagent on — the medallion instead of the sentence |
+| `Knap-laast.dc.html` | The same with it locked: the price pill where the tick cannot go |
+| `Knap-plade.dc.html` | The lejeagent row, shipped beside proposed, all three states |
+| `Knap-mobil.dc.html` | 390px — the list and the locked form as bottom sheets |
 | `Gemte-idag.dc.html` | Gemte søgninger as shipped, for comparison: the form on top, the list below the fold |
 | `Gemte-desktop.dc.html` | The proposal, 560x640: list first, gem in the sheet foot, one-storey rows |
 | `Gemte-moerk.dc.html` | The same in the dark palette |
@@ -946,6 +953,30 @@ Five decisions, and the last two are the ones that would be re-derived wrongly:
 
 `Bar-idag` is drawn from screenshots of the running site rather than from the
 CSS, which is how the 132px the pill was taking got measured in the first place.
+
+## Gemte søgninger, i tegn (2026-09-06)
+
+Three questions the list did not answer and two the single-søgning form
+answered only in prose — all five moved onto marks, on request, with no words
+added. The boards are the `Knap-*` set.
+
+- **A press on a row lays the filters, and the row now says so.** The funnel is
+  the toolbar's own; on the applied søgning it becomes the bookmark. The plate
+  around the row is the other half of it: nothing on the old row had an edge, so
+  nothing on it looked pressable.
+- **The bell carries no plate and never will.** It is a state, the pencil beside
+  it is a control, and the whole redraw turns on a reader being able to tell
+  those apart at a glance. Its third state is a padlock on the off bell, not a
+  glyph of its own.
+- **The price is the control the locked account gets.** A tick that springs back
+  is a worse lie than a sentence; the pill is the figure, the padlock and the
+  way to pay in one target, and the sentence it replaced rides its aria-label.
+- **Ochre, never red.** Locked is "stands still and has a way on" — the colour
+  the pause strip above the list already spends. Nothing is wrong.
+
+What was NOT done, and why: the bell in the list stays read-only. Making it a
+switch there would open the paywall teaser from a surface with no room to draw
+it, and the ask named the pencil as the thing to press.
 
 ## Skyderen er kun en skyder (2026-09-06)
 

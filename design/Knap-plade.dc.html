@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c;
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased; }
+
+    /* board furniture */
+    .cap { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #666b64; }
+    .meas { margin: 10px 0 0; font-size: 11px; line-height: 1.55; color: #70746e; }
+    .meas b { color: #1c1e1c; font-weight: 600; }
+    .meas + .meas { margin-top: 4px; }
+    .cols { display: flex; gap: 28px; align-items: flex-start; }
+    .col { flex: 1 1 0; min-width: 0; }
+
+    /* the modal, from .sheet at >=861px */
+    .sheet { width: 560px; display: flex; flex-direction: column; background: #ffffff;
+      border: 1px solid #878d85; border-radius: 12px;
+      box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden; }
+    .head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; }
+    .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+    .head .gi { flex: none; color: #2e6b4f; }
+    .back { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 4px;
+      border: 0; background: none; color: #2e6b4f; font: inherit; font-size: 14px; font-weight: 600; }
+    .x { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border: 0; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; }
+    .body { flex: 1 1 auto; padding: 0 20px; }
+    .foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+      border-top: 1px solid #e4e6e2; }
+    .danger-link { border: 0; background: none; color: #b3383d; font: inherit; font-size: 14px;
+      font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .btn { flex: 1 1 auto; min-height: 44px; padding: 10px 14px; border: 1px solid #2e6b4f;
+      border-radius: 8px; background: #2e6b4f; color: #ffffff; font: inherit; font-size: 14px;
+      font-weight: 600; text-align: center; }
+    .btn.off { opacity: 0.55; }
+
+    /* ---- the list as it ships ---- */
+    .old-list { margin: 0 -4px; padding: 0; list-style: none; }
+    .old-item { display: flex; align-items: center; gap: 4px; }
+    .old-pick { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 11px;
+      min-height: 52px; padding: 7px 10px; border-radius: 8px; }
+    .old-lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .old-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+    .old-crit { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip { padding: 1px 7px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f;
+      font-size: 11px; font-weight: 600; }
+    .old-open { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; color: #878d85; }
+
+    /* ---- the proposed row ---- */
+    .rows { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+    .row { display: flex; align-items: stretch; gap: 6px; padding: 6px 6px 6px 8px;
+      border: 1px solid #e4e6e2; border-radius: 10px; background: #ffffff; }
+    .row.on { border-color: #2e6b4f; background: #eaf0eb; }
+    .row.hover { border-color: #878d85; background: #f5f5f2; }
+    .row.focus { outline: 2px solid #2e6b4f; outline-offset: 2px; }
+    .pick { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px;
+      min-height: 48px; padding: 2px 2px 2px 0; border: 0; background: none; text-align: left; }
+    /* the leading mark: what a press DOES. filter glyph normally, bookmark when applied */
+    .mark { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; }
+    .row.on .mark { background: #ffffff; }
+    .lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row.on .name { color: #2e6b4f; }
+    .row.on .chip { background: #ffffff; }
+    /* the two things on the right: a STATE (no plate) and a BUTTON (plate) */
+    .state { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      position: relative; width: 32px; height: 32px; align-self: center; border-radius: 999px; }
+    .state.on { background: #eaf0eb; color: #2e6b4f; }
+    .row.on .state.on { background: #ffffff; }
+    .state.off { color: #878d85; }
+    .state.locked { color: #878d85; }
+    .lockdot { position: absolute; right: -1px; bottom: -1px; display: inline-flex;
+      align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 999px;
+      background: #fbf3dd; color: #7a5c12; border: 1.5px solid #ffffff; }
+    .edit { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px; align-self: center; padding: 0; border: 1px solid #878d85;
+      border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .edit.hover { border-color: #2e6b4f; color: #2e6b4f; background: #eaf0eb; }
+    .none-row { display: flex; align-items: center; gap: 12px; min-height: 44px;
+      padding: 4px 8px; color: #666b64; font-size: 15px; }
+    .none-mark { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 999px; border: 1px dashed #878d85; color: #878d85; }
+
+    /* ---- the agent form ---- */
+    .form { display: grid; gap: 16px; padding: 16px 0 4px; }
+    .field { display: grid; gap: 6px; }
+    .field > span { font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #70746e; }
+    .field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #878d85;
+      border-radius: 8px; background: #ffffff; color: #1c1e1c; font: inherit; font-size: 16px; }
+    .crit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px;
+      border: 1px solid #2e6b4f; border-radius: 8px; background: #eaf0eb; }
+    .crit .link { margin-left: auto; color: #2e6b4f; font-size: 14px; font-weight: 600;
+      text-decoration: underline; text-underline-offset: 3px; }
+    /* today's tick row */
+    .tickrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      border-radius: 8px; }
+    .tickrow.on { background: #eaf0eb; }
+    .box { flex: none; width: 22px; height: 22px; border: 1px solid #878d85;
+      border-radius: 6px; background: #ffffff; }
+    .box.on { display: inline-flex; align-items: center; justify-content: center;
+      border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .note { margin: 0; font-size: 13px; line-height: 1.45; color: #1c1e1c; }
+    .note a { color: #2e6b4f; }
+
+    /* the proposed agent plate */
+    .plate { display: flex; align-items: center; gap: 16px; padding: 16px;
+      border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; }
+    .plate.on { border-color: #2e6b4f; background: #eaf0eb; }
+    .plate.locked { border-color: #7a5c12; background: #fbf3dd; }
+    .medal { flex: none; position: relative; display: inline-flex; align-items: center;
+      justify-content: center; width: 60px; height: 60px; border-radius: 999px;
+      background: #f5f5f2; color: #878d85; }
+    .plate.on .medal { background: #ffffff; color: #2e6b4f; }
+    .plate.locked .medal { background: #ffffff; color: #7a5c12; }
+    .medal .lockdot { right: 0; bottom: 0; width: 24px; height: 24px; border-width: 2px;
+      border-color: #fbf3dd; }
+    .plate.on .medal .lockdot { border-color: #eaf0eb; }
+    /* the switch: the state, big enough to read across the modal */
+    .sw { flex: none; display: inline-flex; align-items: center; width: 62px; height: 34px;
+      padding: 3px; border-radius: 999px; background: #e4e6e2; border: 1px solid #878d85; }
+    .sw i { display: block; width: 26px; height: 26px; border-radius: 999px; background: #ffffff;
+      box-shadow: 0 1px 2px rgba(26, 34, 28, 0.28); }
+    .sw.on { justify-content: flex-end; background: #2e6b4f; border-color: #2e6b4f; }
+    .price { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px;
+      padding: 0 14px; border: 1px solid #7a5c12; border-radius: 999px; background: #ffffff;
+      color: #7a5c12; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .plate .grow { flex: 1 1 auto; min-width: 0; }
+    .big { font-size: 15px; font-weight: 600; }
+    .plate.locked .big { color: #7a5c12; }
+    .plate.on .big { color: #2e6b4f; }
+
+    /* pins on the today board */
+    .pin { position: absolute; display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 999px; background: #b3383d; color: #ffffff;
+      font-size: 12px; font-weight: 700; }
+    .legend { display: grid; gap: 6px; margin-top: 14px; }
+    .legend div { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #1c1e1c; }
+    .legend span.n { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 999px; background: #b3383d; color: #ffffff;
+      font-size: 11px; font-weight: 700; }
+  </style>
+</helmet>
+<div style="width: 940px; height: 620px; padding: 36px 40px; background: #f5f5f2;">
+  <p class="cap">Lejeagenten &#183; i dag og foresl&#229;et</p>
+  <div class="cols">
+    <div class="col">
+      <p style="margin:0 0 10px;font-size:12px;font-weight:600;color:#1c1e1c">I dag &#183; t&#230;ndt</p>
+      <div class="tickrow on"><span class="box on"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="big">Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></div><p class="note" style="margin-top:10px">Du f&#229;r en mail, s&#229; snart nye lejem&#229;l matcher.</p>
+      <p style="margin:22px 0 10px;font-size:12px;font-weight:600;color:#1c1e1c">I dag &#183; slukket og l&#229;st</p>
+      <div class="tickrow"><span class="box"></span><span style="font-size:15px">Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></div><p class="note" style="margin-top:10px">Mail om nye lejem&#229;l koster 50 kr. om m&#229;neden. <a href="#">Se abonnement</a></p>
+      <p class="meas" style="margin-top:20px">De to tilstande deler flade, kant og st&#248;rrelse. Forskellen er et flueben p&#229; 22px og en s&#230;tning under det &#8212; b&#229;de tilstanden og prisen er ord.</p>
+    </div>
+    <div class="col">
+      <p style="margin:0 0 10px;font-size:12px;font-weight:600;color:#1c1e1c">Foresl&#229;et &#183; tre tilstande</p>
+      <div style="display:grid;gap:12px">
+        <div class="plate on"><span class="medal"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span><span class="grow"><span class="big">Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></span><span class="box on"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span></div>
+        <div class="plate"><span class="medal"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg></span><span class="grow"><span class="big">Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></span><span class="box"></span></div>
+        <div class="plate locked"><span class="medal"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg><span class="lockdot"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span></span><span class="grow"><span class="big">Send mig en mail, n&#229;r nye lejem&#229;l matcher</span></span><span class="price"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>50 kr./md</span></div>
+      </div>
+      <p class="meas" style="margin-top:20px"><b>Tilstanden er fladen.</b> Gr&#248;n kant og gr&#248;n flade = t&#230;ndt; gr&#229; kant og hvid flade = slukket; okker kant, okker flade og h&#229;ngel&#229;s = koster penge. Medaljonen g&#248;r det samme igen p&#229; 60px, s&#229; det kan l&#230;ses p&#229; en armsl&#230;ngde.</p>
+      <p class="meas">Okker er sitets egen farve for &#187;st&#229;r stille og har en vej videre&#171; &#8212; den samme som pausestrimlen over listen bruger. Aldrig r&#248;d: der er ikke noget galt.</p>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
