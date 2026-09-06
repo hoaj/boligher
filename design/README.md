@@ -922,6 +922,14 @@ Five decisions, and the last two are the ones that would be re-derived wrongly:
   the key edits the word, emptying the word drops the fritekst filter, and
   only the press after that reaches a chip. On a gemt søgning it leaves the
   søgning, which does not delete it.
+- **The field carries one ✕ of its own, and it clears everything** (added
+  2026-09-06, on request). It stands only when clearing would otherwise take
+  more than one press: from two chips up, or when a word has been typed. One
+  chip already has its own ✕, and so does a gemt søgning's. The browser's
+  native search ✕ is switched off — it sits in the same spot, is unstyled
+  blue, and clears only the text. `position: sticky; right: 0` keeps ours at
+  the field's edge while the chips scroll under it, which on a 208px phone
+  field is the ordinary case.
 - **The counter stays beside the chips, and that is not the same fact twice.**
   The chips can scroll out of a 208px field; the number cannot. It is the
   total, they are the names — which is also why the field scrolls rather than

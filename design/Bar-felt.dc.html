@@ -48,7 +48,7 @@
   </style>
 </helmet>
 
-<div style="width: 1420px; height: 1270px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+<div style="width: 1420px; height: 1660px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
 
   <div style="display: flex; flex-direction: column; gap: 8px;">
     <h1>Baren &#183; s&#248;gefeltet som chipfelt</h1>
@@ -157,6 +157,31 @@
         <p class="note"><span class="strong">Kun n&#229;r boksen er tom.</span> Er der skrevet noget, retter tasten i ordet som altid; n&#229;r ordet er v&#230;k, falder fritekstfilteret med det, og f&#248;rst trykket <em>derefter</em> n&#229;r en chip. Rækkefølgen er den, man har foran sig: h&#248;jre mod venstre.</p>
         <p class="note"><span class="strong">Den trykker chippens eget &#215;.</span> Ikke en kopi af hvad &#215;'et g&#248;r &#8212; s&#229; en chip har &#233;n vej ud og ikke to, og fortrydelsen, genindl&#230;sningen og gentegningen bliver &#233;t sted.</p>
         <p class="note"><span class="strong">Ogs&#229; p&#229; en gemt s&#248;gning</span>, hvor den ene chip st&#229;r for dem alle: tasten forlader s&#248;gningen, pr&#230;cis som &#215;'et. S&#248;gningen slettes ikke &#8212; den ligger under bogm&#230;rket og er to tryk v&#230;k.</p>
+      </div>
+
+      <p class="board" style="margin-top: 6px;">Feltets eget &#215; &#183; rydder det hele</p>
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 9px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="fld" style="width: 340px;">
+              <span class="chip">v&#230;relse<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+              <span class="chip">N&#248;rrebro<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+              <span class="box"></span>
+              <span style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; color: #666b64;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+            </div>
+            <span style="font-size: 12px; font-weight: 600; color: #2e6b4f;">to chips &#8212; &#215; st&#229;r</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="fld" style="width: 340px;">
+              <span class="chip">v&#230;relse<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+              <span class="box"></span>
+            </div>
+            <span style="font-size: 12px; font-weight: 600; color: #7a5c12;">&#233;n chip &#8212; intet &#215;</span>
+          </div>
+        </div>
+        <p class="note"><span class="strong">Kun n&#229;r det sparer et tryk.</span> &#201;n chip b&#230;rer allerede sit eget &#215;, og det g&#248;r en gemt s&#248;gnings chip ogs&#229; &#8212; et kryds mere ved siden af ville v&#230;re det samme tryk to gange. Fra to chips og op tjener &#8222;ryd det hele&#8220; sin plads. Skrevet fritekst t&#230;ller med og henter &#215;'et frem alene, fordi det er det, browserens eget s&#248;ge-&#215; gjorde.</p>
+        <p class="note"><span class="strong">Browserens eget kryds er slukket.</span> <span class="mono">::-webkit-search-cancel-button</span> st&#229;r pr&#230;cis her, er ustylet bl&#229;t, og rydder kun teksten. To kryds en tomme fra hinanden, der betyder to ting, er v&#230;rre end &#233;t, der betyder det hele.</p>
+        <p class="note"><span class="strong">Det ruller ikke med.</span> <span class="mono">position: sticky; right: 0</span> holder det ved feltets kant, mens chipsene glider forbi under det &#8212; p&#229; en 208px telefon er det den almindelige tilstand, og et ryd-alt, der var rullet ud af syne, ville v&#230;re den ene kontrol man ikke kunne n&#229;, netop n&#229;r man ville bruge den. Skyggen b&#230;rer feltets bund ud over de 6px polstring til h&#248;jre, hvor en chip ellers dukkede op igen.</p>
       </div>
     </div>
 

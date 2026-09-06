@@ -986,6 +986,41 @@
     font-size: var(--fs-field);
   }
   .fb-search input:focus { outline: none; }
+  /* The UA's own ✕ on type=search: unstyled blue in WebKit, and it sits in the
+     exact spot #clearSearch now occupies. One control there, not two. */
+  .fb-search input::-webkit-search-cancel-button { display: none; }
+  /* The field's own ✕. 28px like the chips beside it, so the row inside the
+     field reads as one set, and muted until it is pointed at — it clears the
+     lot, so it may not look like the readiest thing on the bar. */
+  .fb-clear {
+    flex: none;
+    /* Pinned to the field's right edge rather than carried along by the
+       chips: with several of them the strip scrolls sideways, and a clear-all
+       that had scrolled out of reach would be the one control you cannot get
+       to when you most want it. On the phone that is the ordinary case. */
+    position: sticky;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    /* The field's own ground, not transparent: a chip passing underneath must
+       not read through the glyph. The shadow carries that ground out over the
+       field's own right padding, where a chip would otherwise reappear in the
+       6px between this button and the pill's edge, and feathers it on the left
+       so the strip fades under the button rather than being cut. */
+    background: var(--panel);
+    box-shadow: 8px 0 0 var(--panel), -7px 0 7px -3px var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fb-clear svg { width: 14px; height: 14px; }
+  .fb-clear:hover { background: var(--bg); color: var(--ink); }
+  .fb-clear[hidden] { display: none; }
   /* The round controls. 44px is the thumb floor; the row is 60 tall on a
      phone so they have somewhere to be missed into. */
   .fb-circle {
@@ -1215,7 +1250,9 @@
   }
   .filterbar .fb-search:has(.fb-chip)::-webkit-scrollbar,
   .filterbar .fb-search:has(.open-chip:not([hidden]))::-webkit-scrollbar { display: none; }
-  .sheet-body .open-chip, .sheet-body .fb-chip { display: none; }
+  /* In the sheet the field is Søg's own editor: the chips stay out of it, and
+     so does the ✕ that would clear every group around it. */
+  .sheet-body .open-chip, .sheet-body .fb-chip, .sheet-body .fb-clear { display: none; }
 
   /* The way out of an empty page: one row per filter that is set, each carrying
      the number of lejemål dropping it would return. A fact, not advice — and
@@ -3396,6 +3433,20 @@
                  data-t-ph="freeTextPlaceholder" aria-label="Søg i lejemålene" data-t-aria="searchAria"
                  role="combobox" aria-haspopup="listbox" aria-autocomplete="list"
                  aria-controls="qSuggest" aria-expanded="false">
+          <!-- Clears the whole search — every chip, and the typed word with
+               them. It stands at the field's right edge, where the browser's
+               own search ✕ used to be; that one is hidden, because two crosses
+               an inch apart meaning two different things is worse than one
+               that means all of it. Shown only when clearing would otherwise
+               take more than one press: a lone chip already carries its own ✕,
+               and so does a gemt søgning's. -->
+          <button type="button" class="fb-clear" id="clearSearch" hidden
+                  aria-label="Ryd filtre" data-t-aria="clearFilters">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" aria-hidden="true" focusable="false">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
         </div>
         <div class="suggest fb-suggest" id="qSuggest" role="listbox" hidden
              aria-label="Forslag" data-t-aria="suggestListAria"></div>
@@ -6111,9 +6162,11 @@ let fieldChips = [];
 function renderFieldChips() {
   for (const old of fieldChips) old.remove();
   fieldChips = [];
-  if (openSaved) return;
+  // A gemt søgning stands in for its filters, so it draws no chips of its own
+  // — but the ✕ still has to be re-settled, which is why this is a branch and
+  // not an early return.
   const q = qValue();
-  for (const { label, undo } of chipsFor()) {
+  for (const { label, undo } of openSaved ? [] : chipsFor()) {
     // The one entry chipsFor() makes for the typed term, told apart by the
     // quotes it wraps it in rather than by re-deriving it.
     if (q && label === `“${q}”`) continue;
@@ -6134,6 +6187,23 @@ function renderFieldChips() {
     $("#q").before(chip);
     fieldChips.push(chip);
   }
+  syncClearSearch();
+}
+
+/**
+ * The ✕ at the field's right edge, which clears the whole search.
+ *
+ * It stands only when clearing would otherwise take more than one press. One
+ * chip already carries its own ✕, and so does a gemt søgning's — a second
+ * cross beside either would be the same press twice. Two chips is where a
+ * "clear the lot" starts earning its place.
+ *
+ * The typed word counts as one of the things to clear, and on its own it also
+ * brings the ✕ back: it is what the browser's native search ✕ used to do, and
+ * that one is hidden now so this spot holds one control rather than two.
+ */
+function syncClearSearch() {
+  $("#clearSearch").hidden = !(qValue() || fieldChips.length > 1);
 }
 
 /* The bell stays on the bar whatever the filters hold: a control that came and
@@ -10051,6 +10121,18 @@ $("#apply").addEventListener("click", () => {
    ticking — the chips are behind the overlay now. Same two calls, and the panel
    stays open: clearing is where a search starts over, not where it ends. */
 $("#clearFilters").addEventListener("click", () => { openSaved = null; clearAll(); closeSheet(); load(); });
+// The field's own ✕: the same clearing, minus the sheet — this one is pressed
+// from the bar, where there is no sheet to close. Focus goes back into the box
+// the button just emptied, so the next thing typed lands where it is expected
+// and the press does not drop the keyboard on a phone.
+$("#clearSearch").addEventListener("click", () => {
+  openSaved = null;
+  clearAll();
+  closeSuggest();
+  load();
+  renderChips();
+  $("#q").focus();
+});
 // On the field itself: it lives in the bar, outside the panel the delegated
 // listener above watches. Typing does NOT search — it opens the forslag, and
 // the filter is set by the row that is picked. That is why #q's value is not
