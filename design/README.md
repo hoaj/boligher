@@ -107,6 +107,8 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Mail-tilstande.dc.html` | One listing, more than twenty, a search with no criteria, English |
 | `Mail-mobil.dc.html` | 390px — what a 188px text column does to the row |
 | `Mail-forslag.dc.html` | The proposal: a hidden preheader, so the inbox snippet carries the top listing instead of repeating the subject |
+| `Mail-knap.dc.html` | Where the mail sends people: the button on the front page before, the opslag after — one listing keeps the button, several give every row its own link |
+| `Mail-vej.dc.html` | The path from inbox to Facebook, two steps shorter, plus the row's new action line and the text part's half of it |
 | `Straks-idag.dc.html` | The panel as it stood the day the mail became immediate, with the two things that stopped being true marked |
 | `Straks-panel.dc.html` | The same panel corrected: the bell's state, and a badge that counts the last day |
 | `Straks-konto.dc.html` | The other surface — the foot line on each gemt kort under `/konto`, in all three states it actually has |
@@ -588,6 +590,34 @@ ignores `display: none` and shows the line twice; Gmail, Apple Mail and
 Outlook's Word engine do not, and it is what to look at in the first real mail
 that lands. Deliberately still untouched: the criteria line, which runs to four
 lines on a phone at five criteria and is a separate decision.
+
+**Knappen fører ind i opslaget** (`Mail-knap`, `Mail-vej`, drawn and BUILT
+2026-09-06, on request). The green button said "Se alle 3 på boligher" and
+opened the FRONT PAGE with the agent's filters re-applied — a list the reader
+then had to search a second time for the lejemål the mail had just picked out,
+and not even the same list: it holds the whole søgning, newest first, rather
+than what is new. One rule replaced it: **every press in the mail lands on an
+opslag.** Three things follow, and the third is the one to hold on to.
+
+- **The button stands where there is ONE place to go.** One listing keeps it,
+  now pointing at `/opslag/:id` and labelled "Se lejemålet" — «på boligher»
+  went, because the mail is from boligher and those words named the sender
+  instead of the action. Several listings get no button at all: a button cannot
+  point at three opslag, and aggregating them into a list is the thing that was
+  wrong.
+- **Then the row is the action.** Each row draws its own "Se lejemålet →" under
+  the meta line, and the photo joins the same link, because an image in a mail
+  gets pressed. The line appears exactly when the button does not — two presses
+  to the same page under each other is one too many.
+- **One search address survives, as a footnote.** Past twenty rows "…og N mere"
+  still opens the søgning, because no single opslag stands for "the other N",
+  and the text part now carries that URL since the closing CTA line that used
+  to hold it is gone. It is 13 px under the last row and it is unreachable in
+  practice: sixteen cycles a day means twenty new matches inside one hour.
+
+`scripts/mailpreview.ts` renders both shapes against real rows without sending
+anything (`--send` is opt-in and needs an address), which is how the two boards
+were checked against what actually goes out.
 
 **Mail med det samme** (drawn 2026-08-29, after the digest moved out of the
 `dailyJobs` gate). The mail went from once a night to every ingest cycle, and

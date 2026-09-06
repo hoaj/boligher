@@ -1,0 +1,172 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    .cap { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    .flag { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #fbf3dd; color: #7a5c12; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .flag.built { background: #eaf0eb; color: #2e6b4f; }
+    /* Mailen selv, skrevet af fra HEX-objektet og section()-kaldene i
+       src/jobs/notify.ts - ikke fra tokens.css: en mail har ingen custom
+       properties, saa de to holdes i trit i haanden. */
+    .mail { width: 520px; background: #ffffff; border: 1px solid #e4e6e2; box-sizing: border-box; }
+    .row { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #e4e6e2; }
+    .row:last-child { border-bottom: 0; }
+    .shot { flex: none; width: 96px; height: 72px; border-radius: 8px; background: #eaf0eb; }
+    .title { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: #2e6b4f; text-decoration: none; }
+    .price { padding-top: 4px; font-size: 17px; font-weight: 600; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .meta { padding-top: 4px; font-size: 13px; line-height: 1.5; color: #70746e; }
+    .go { display: inline-block; padding-top: 6px; font-size: 13px; font-weight: 600; color: #2e6b4f; text-decoration: none; }
+    .btn { display: block; padding: 14px 20px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 15px; font-weight: 600; text-align: center; }
+    .foot { padding: 18px 24px 20px; border-top: 1px solid #e4e6e2; background: #f5f5f2; font-size: 12px; line-height: 1.55; color: #70746e; }
+    .url { display: inline-block; margin-top: 8px; padding: 4px 9px; border-radius: 6px; background: #ffffff; border: 1px solid #e4e6e2; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: #1c1e1c; }
+    .url.bad { border-color: #e6d5a6; background: #fbf3dd; color: #7a5c12; }
+    .card { padding: 16px 18px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .miniwrap { display: flex; gap: 8px; }
+    .mini { flex: 1 1 0; border: 1px solid #e4e6e2; border-radius: 8px; overflow: hidden; background: #ffffff; }
+    .mini .ph { height: 44px; background: #dde2db; }
+    .mini .tx { padding: 6px 7px; font-size: 10px; line-height: 1.3; color: #70746e; }
+    .arrow { font-size: 20px; color: #70746e; text-align: center; }
+  </style>
+</helmet>
+<div style="width: 1240px; height: 1180px; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Knappen fører ind i opslaget</h1>
+      <span class="flag built">bygget 2026-09-06</span>
+    </div>
+    <p class="note" style="max-width: 900px">Mailen viser præcis de lejemål, der er nye i søgningen — og sendte så læseren hen på forsiden med filtrene lagt på, hvor de skulle findes én gang til. Knappen kender opslaget. Reglen herefter: <strong style="color: #1c1e1c">hvert tryk i mailen lander på et lejemål</strong>, og forsiden er ikke længere et sted, mailen sender nogen hen.</p>
+  </div>
+
+  <div style="display: flex; gap: 32px; align-items: flex-start">
+
+    <div style="flex: none; width: 520px">
+      <p class="cap">Før — knappen landede på forsiden</p>
+      <div class="mail">
+        <div style="padding: 6px 24px 0">
+          <div class="row">
+            <div class="shot"></div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+              <div class="price">6.500 kr.</div>
+              <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="shot"></div>
+            <div style="flex: 1 1 auto; min-width: 0">
+              <a href="#" class="title">Fremleje af 2-værelses ved Sortedams Sø</a>
+              <div class="price">9.200 kr.</div>
+              <div class="meta">54 kvm · Østerbro · ledig 1. okt.</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding: 20px 24px 22px"><span class="btn">Se alle 3 på boligher</span></div>
+        <div class="foot">Du får denne mail, fordi du har gemt søgningen "Værelse på Nørrebro" med mail slået til.</div>
+      </div>
+      <div class="url bad">boligher.dk/?forms=vaerelse&amp;neighborhood=Nørrebro&amp;rent_max=8000</div>
+      <div class="arrow" style="padding: 10px 0">↓</div>
+      <div class="card">
+        <div style="display: flex; align-items: center; gap: 8px; padding-bottom: 10px">
+          <div style="flex: 1 1 auto; height: 26px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff"></div>
+          <div style="flex: none; width: 26px; height: 26px; border: 1px solid #e4e6e2; border-radius: 999px"></div>
+        </div>
+        <div class="miniwrap">
+          <div class="mini"><div class="ph"></div><div class="tx">2-værelses, Østerbro<br>9.200 kr.</div></div>
+          <div class="mini"><div class="ph"></div><div class="tx">Værelse, Nørrebro<br>6.500 kr.</div></div>
+          <div class="mini"><div class="ph"></div><div class="tx">Værelse, Ryesgade<br>Ingen pris</div></div>
+        </div>
+        <p class="note" style="margin-top: 10px">Tre ting koster det. Læseren skal <strong style="color: #1c1e1c">finde opslaget igen</strong> i en liste, der sorterer efter nyeste og ikke efter mailens rækkefølge. Listen er levende — den kan rumme både flere og færre lejemål end mailen, fordi den viser hele søgningen og ikke kun det nye. Og på telefonen står filterbaren og tællingen over det første kort, så det, mailen lige har vist, ligger under folden.</p>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+
+      <div>
+        <p class="cap">Nu — ét lejemål: knappen er opslaget</p>
+        <div style="display: flex; gap: 18px; align-items: flex-start">
+          <div class="mail" style="width: 400px">
+            <div style="padding: 6px 24px 0">
+              <div class="row">
+                <div class="shot"></div>
+                <div style="flex: 1 1 auto; min-width: 0">
+                  <a href="#" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+                  <div class="price">6.500 kr.</div>
+                  <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+                </div>
+              </div>
+            </div>
+            <div style="padding: 20px 24px 22px"><span class="btn">Se lejemålet</span></div>
+            <div class="foot">Du får denne mail, fordi du har gemt søgningen "Værelse på Nørrebro" med mail slået til.</div>
+          </div>
+          <div style="flex: 1 1 auto; min-width: 0">
+            <div class="url">boligher.dk/opslag/2141416680093842</div>
+            <p class="note" style="margin-top: 10px">Ét lejemål er ét sted at komme hen, og knappen siger hvorhen. «på boligher» er ude af etiketten: mailen er fra boligher, så de ord gik til afsenderen i stedet for til handlingen.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="cap">Nu — flere lejemål: rækken bærer trykket</p>
+        <div style="display: flex; gap: 18px; align-items: flex-start">
+          <div class="mail" style="width: 400px">
+            <div style="padding: 6px 24px 0">
+              <div class="row">
+                <div class="shot"></div>
+                <div style="flex: 1 1 auto; min-width: 0">
+                  <a href="#" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+                  <div class="price">6.500 kr.</div>
+                  <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+                  <a href="#" class="go">Se lejemålet →</a>
+                </div>
+              </div>
+              <div class="row">
+                <div class="shot"></div>
+                <div style="flex: 1 1 auto; min-width: 0">
+                  <a href="#" class="title">Fremleje af 2-værelses ved Sortedams Sø</a>
+                  <div class="price">9.200 kr.</div>
+                  <div class="meta">54 kvm · Østerbro · ledig 1. okt.</div>
+                  <a href="#" class="go">Se lejemålet →</a>
+                </div>
+              </div>
+            </div>
+            <div class="foot" style="margin-top: 16px">Du får denne mail, fordi du har gemt søgningen "Værelse på Nørrebro" med mail slået til.</div>
+          </div>
+          <div style="flex: 1 1 auto; min-width: 0">
+            <div class="url">boligher.dk/opslag/…</div>
+            <p class="note" style="margin-top: 10px">Tre lejemål er tre steder at komme hen, og en knap kan kun pege ét. Så er der ingen knap: rækken er handlingen, og den siger det med sine egne ord i stedet for at lade titlen om det alene. Fotoet linker med — et billede i en mail bliver trykket på.</p>
+            <p class="note" style="margin-top: 8px"><strong style="color: #1c1e1c">Knappen står, hvor der er ét sted at gå hen.</strong> Ikke som pynt i bunden af hver mail, og aldrig som flere destinationer samlet under ét ord.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="cap" style="margin-bottom: 8px">Den ene undtagelse</p>
+        <p class="note">Over tyve rækker samles resten i «…og 4 mere», og det link går til søgningen på forsiden — der findes ikke ét opslag for «de øvrige fire». Den står som fodnote i 13 px under sidste række, ikke som knap, og den er den eneste adresse i mailen, der ikke er et lejemål. I praksis er den næsten uopnåelig: mailen sendes på hver cyklus, seksten gange i døgnet, så tyve nye match inden for én time findes ikke i det her korpus.</p>
+        <p class="note" style="margin-top: 10px"><strong style="color: #1c1e1c">Foden er ikke en handling.</strong> Afmeld, «Alle mine søgninger» og Privatliv står stadig i 12 px nederst — de går til <span class="mono">/agent/afmeld</span>, <span class="mono">/konto</span> og <span class="mono">/privatliv</span>, og ingen af dem er forsiden.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

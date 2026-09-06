@@ -503,6 +503,23 @@ on every path. Five strings promised the old cadence and moved with it:
 `public/index.html`, `agentMailOn`/`agentMailOff` in `public/konto.html`, and
 `agentDd` in `public/privatliv.html` — both halves of each.
 
+**Every press in the digest lands on an opslag — the front page is not a
+destination the mail has.** The button opened `/?<agent.query>` until
+2026-09-06, so a mail that had already picked the lejemål out sent the reader
+to a list to find it again — and to a different list, since that one holds the
+whole søgning newest first rather than what is new. `listingUrl()` in
+`src/jobs/notify.ts` is the one address builder now. Three rules hold it: the
+button is drawn ONLY for `n === 1` and points at that listing (`digestOpen`,
+one key for both places, replacing `digestCtaOne`/`digestCtaMany`); with several
+listings there is no button and each row draws its own "Se lejemålet →" with
+the photo on the same link; and `matchUrl` survives in exactly one place, the
+"…og N mere" footnote past `DIGEST_ROWS`, because no single opslag stands for
+"the other N" — the text part now carries that URL, which the deleted closing
+CTA line used to. `notify.test.ts` asserts no `boligher.dk/?` appears in either
+part, so putting the button back fails the test rather than the review. Render
+both shapes against real rows with `bun run scripts/mailpreview.ts <outdir>`;
+it writes files and sends nothing unless `--send <address>` is spelled out.
+
 **"N nye" counts the last 24 hours, NOT what has yet to be mailed.**
 `recentOnly` in `src/web/query.ts`, read by `/api/agents?counts=1` alone. The
 badge asked `excludeNotifiedFor` — the digest's own question — until the digest

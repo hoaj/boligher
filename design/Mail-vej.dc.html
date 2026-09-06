@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f2;
+      color: #1c1e1c;
+      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #2e6b4f; }
+    .cap { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .note { margin: 0; font-size: 13px; line-height: 1.55; color: #666b64; }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: #70746e; }
+    .step { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 10px; font-size: 13px; }
+    .step .n { flex: none; width: 20px; height: 20px; border-radius: 999px; background: #eaf0eb; color: #2e6b4f; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .step.cut { background: #fbf3dd; border-color: #e6d5a6; color: #7a5c12; }
+    .step.cut .n { background: #f2e6c4; color: #7a5c12; }
+    .tick { color: #70746e; text-align: center; font-size: 14px; line-height: 1; padding: 2px 0; }
+    .code { margin: 0; padding: 14px 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; line-height: 1.7; color: #1c1e1c; white-space: pre; overflow-x: auto; }
+    .code em { font-style: normal; color: #70746e; }
+    .code del { color: #7a5c12; text-decoration-color: #c9a94a; }
+    .row { display: flex; gap: 14px; padding: 14px 16px; background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; }
+    .shot { flex: none; width: 108px; height: 80px; border-radius: 8px; background: #eaf0eb; }
+    .title { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; color: #2e6b4f; text-decoration: none; }
+    .price { padding-top: 4px; font-size: 17px; font-weight: 600; color: #1c1e1c; font-variant-numeric: tabular-nums; }
+    .meta { padding-top: 4px; font-size: 13px; line-height: 1.5; color: #70746e; }
+    .go { display: inline-block; padding-top: 6px; font-size: 13px; font-weight: 600; color: #2e6b4f; text-decoration: none; }
+    .anat { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
+    .anat dt { margin: 0; font-size: 12px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #1c1e1c; }
+    .anat dd { margin: 0; font-size: 13px; line-height: 1.45; color: #666b64; }
+  </style>
+</helmet>
+<div style="width: 1160px; height: 900px; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background: #f5f5f2; box-sizing: border-box">
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Vejen fra mailen</h1>
+    <p class="note" style="max-width: 900px">Mailen findes, fordi nogen skal kunne skrive til udlejeren, før opslaget er læst af hundrede andre. Alt mellem indbakken og den knap er spildtid — og forsiden var to skridt af den slags.</p>
+  </div>
+
+  <div style="display: flex; gap: 32px; align-items: flex-start">
+
+    <div style="flex: none; width: 330px; display: flex; flex-direction: column; gap: 18px">
+      <div>
+        <p class="cap">Før</p>
+        <div style="display: flex; flex-direction: column">
+          <div class="step"><span class="n">1</span> Mailen i indbakken</div>
+          <div class="tick">↓</div>
+          <div class="step cut"><span class="n">2</span> Forsiden med filtrene lagt på</div>
+          <div class="tick">↓</div>
+          <div class="step cut"><span class="n">3</span> Find lejemålet i listen igen</div>
+          <div class="tick">↓</div>
+          <div class="step"><span class="n">4</span> Opslaget</div>
+          <div class="tick">↓</div>
+          <div class="step"><span class="n">5</span> Facebook — bag login</div>
+        </div>
+      </div>
+      <div>
+        <p class="cap">Nu</p>
+        <div style="display: flex; flex-direction: column">
+          <div class="step"><span class="n">1</span> Mailen i indbakken</div>
+          <div class="tick">↓</div>
+          <div class="step"><span class="n">2</span> Opslaget</div>
+          <div class="tick">↓</div>
+          <div class="step"><span class="n">3</span> Facebook — bag login</div>
+        </div>
+        <p class="note" style="margin-top: 10px">Skridt 3 var det dyre: listen sorterer efter nyeste og viser hele søgningen, så det, mailen lige har vist, skal genfindes blandt lejemål læseren allerede har set.</p>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+      <div>
+        <p class="cap">Rækken, når der ikke er nogen knap</p>
+        <div class="row">
+          <div class="shot"></div>
+          <div style="flex: 1 1 auto; min-width: 0">
+            <a href="#" class="title">Lyst værelse i kollektiv på Nørrebro</a>
+            <div class="price">6.500 kr.</div>
+            <div class="meta">16 kvm · Nørrebro · ledig 1. sep.</div>
+            <a href="#" class="go">Se lejemålet →</a>
+          </div>
+        </div>
+        <dl class="anat" style="margin-top: 12px">
+          <dt>13 px / 600</dt><dd>samme grad som metalinjen, men fed og i accenten — den skal kunne skelnes fra oplysningerne over den</dd>
+          <dt>6 px</dt><dd>luft over, så den hører til rækken og ikke til den næste</dd>
+          <dt>→</dt><dd>pilen står i markup, ikke i ordbogen: den er den samme på begge sprog</dd>
+          <dt>fotoet</dt><dd>linker nu med. Alt-teksten bliver tom — hele rækken er den samme adresse, og en oplæser skal ikke sige den tre gange</dd>
+        </dl>
+        <p class="note" style="margin-top: 10px">Linjen står præcis, når knappen ikke gør: ét lejemål får knappen, flere får hver sin linje. To gange det samme tryk under hinanden er ét for meget.</p>
+      </div>
+
+      <div>
+        <p class="cap">Tekstdelen siger det samme</p>
+        <pre class="code">Lyst værelse i kollektiv på Nørrebro
+6.500 kr.
+16 kvm · Nørrebro · ledig 1. sep.
+https://boligher.dk/opslag/2141416680093842   <em>← stod der allerede</em>
+
+<del>Se alle 3 på boligher: https://boligher.dk/?forms=…</del>  <em>← væk</em>
+…og 4 mere: https://boligher.dk/?forms=…            <em>← kun over 20 rækker</em></pre>
+        <p class="note" style="margin-top: 10px">Tekstdelen har hele tiden skrevet hver rækkes egen adresse ud — det var kun HTML-halvdelen, der sendte folk et andet sted hen. «…og N mere» arver den søgeadresse, den afsluttende linje havde, for ellers ville de sidste lejemål ikke kunne nås fra tekstdelen.</p>
+      </div>
+
+      <div>
+        <p class="cap">Uændret</p>
+        <p class="note">Emnefeltet, overskriften, kriterielinjen under den, den skjulte uddragslinje, foden med sine tre links og <span class="mono">List-Unsubscribe</span>. Afduplikeringen er også den samme: alle returnerede lejemål markeres som sendt, ikke kun de viste — rækkeloftet er stadig ren præsentation.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

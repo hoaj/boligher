@@ -1,7 +1,7 @@
 import { migrate, sql } from "../db/pg";
 import { MAIL_PAYWALL } from "../config";
 import { describe } from "../runner";
-import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
+import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, sendMail, type Mail } from "../mail";
 // src/i18n.ts and not src/web/server.ts: importing the server here would start
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
@@ -74,6 +74,17 @@ const asString = (value: unknown): string | null =>
   typeof value === "string" && value ? value : null;
 const asNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
+
+/**
+ * The one address this mail sends anyone to. The front page with the agent's
+ * filters re-applied was the button's target until 2026-09-06, and it made the
+ * reader search a second time for the lejemål they had just been shown — in a
+ * list that is not the mail's list, since it holds the whole søgning newest
+ * first rather than what is new. Only the "…og N mere" overflow still names a
+ * search, because there is no single opslag for "the other N".
+ */
+const listingUrl = (id: string): string =>
+  `${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(id)}`;
 
 /**
  * The language a digest is written in. Unlike the signup and reset mails, this
@@ -254,10 +265,15 @@ function thumbHtml(l: DigestListing): string {
  * One listing: the title as the link, then the price as the largest figure in
  * the row — it is what the eye looks for and what settles whether the link is
  * worth a click — then the same third line the card carries.
+ *
+ * `action` draws the row's own "Se lejemålet →" under that line, and it is
+ * passed exactly when the mail has no button: one listing gets the button,
+ * several get one line each. Two presses to the same page under each other is
+ * one too many.
  */
-function rowHtml(l: DigestListing, lang: Lang, last: boolean): string {
+function rowHtml(l: DigestListing, lang: Lang, last: boolean, action: boolean): string {
   const edge = last ? "" : ` border-bottom: 1px solid ${HEX.line};`;
-  const href = escapeHtml(`${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`);
+  const href = escapeHtml(listingUrl(l.id));
   const rent = rentOf(l, lang);
   const meta = metaOf(l, lang);
   const price = rent
@@ -265,11 +281,17 @@ function rowHtml(l: DigestListing, lang: Lang, last: boolean): string {
     : `<div style="padding-top: 4px; font-size: 15px; color: ${HEX.muted};">${escapeHtml(t(lang, "digestNoPrice"))}</div>`;
   return (
     `<tr>` +
-    `<td valign="top" width="108" style="width: 108px; padding: 16px 14px 16px 0;${edge}">${thumbHtml(l)}</td>` +
+    // The photo is part of the same link: an image in a mail gets pressed, and
+    // it points where the title does.
+    `<td valign="top" width="108" style="width: 108px; padding: 16px 14px 16px 0;${edge}">` +
+    `<a href="${href}" style="text-decoration: none;">${thumbHtml(l)}</a></td>` +
     `<td valign="top" style="padding: 16px 0;${edge}">` +
     `<a href="${href}" style="font-size: 15px; font-weight: 600; line-height: 1.35; color: ${HEX.accent}; text-decoration: none;">${escapeHtml(titleOf(l, lang))}</a>` +
     price +
     (meta ? `<div style="padding-top: 4px; font-size: 13px; line-height: 1.5; color: ${HEX.faint};">${escapeHtml(meta)}</div>` : "") +
+    (action
+      ? `<div style="padding-top: 6px;"><a href="${href}" style="font-size: 13px; font-weight: 600; color: ${HEX.accent}; text-decoration: none;">${escapeHtml(t(lang, "digestOpen"))} &rarr;</a></div>`
+      : "") +
     `</td></tr>`
   );
 }
@@ -278,7 +300,12 @@ function rowHtml(l: DigestListing, lang: Lang, last: boolean): string {
 const section = (padding: string, inner: string, extra = ""): string =>
   `<tr><td style="padding: ${padding};${extra}">${inner}</td></tr>`;
 
-async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestListing[]): Promise<void> {
+/**
+ * The whole mail, composed and not sent. Split out of sendDigest() so both
+ * halves can be read without a mail provider: notify.test.ts pins where every
+ * link in it points, and scripts/mailpreview.ts renders it against real rows.
+ */
+export function buildDigest(agent: AgentRow, filters: Filters, listings: DigestListing[]): Mail {
   const lang = langOf(agent);
   const n = listings.length;
   const subject =
@@ -289,11 +316,17 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
   const shown = listings.slice(0, DIGEST_ROWS);
   const unsubscribeUrl = `${PUBLIC_ORIGIN}/agent/afmeld?token=${encodeURIComponent(agent.unsubscribe_token)}`;
   // The stored query is already URLSearchParams-serialized, so it embeds as-is;
-  // only the HTML attribute context needs escaping.
+  // only the HTML attribute context needs escaping. Reached from the overflow
+  // line alone — see listingUrl().
   const matchUrl = `${PUBLIC_ORIGIN}/?${agent.query}`;
   const criteria = criteriaOf(filters, lang);
   const heading = n === 1 ? t(lang, "digestHeadingOne") : t(lang, "digestHeadingMany", { n });
-  const cta = n === 1 ? t(lang, "digestCtaOne") : t(lang, "digestCtaMany", { n });
+  // The button stands where there is ONE place to go; with several listings
+  // every row carries its own link instead, because a button cannot point at
+  // three opslag and must not aggregate them into a list.
+  const [first] = listings;
+  const cta =
+    n === 1 && first ? { href: listingUrl(first.id), label: t(lang, "digestOpen") } : null;
 
   // The mark is the wordmark alone: an inline SVG does not render in Gmail, and
   // a bitmap would be one more absolute asset to keep alive for years of
@@ -306,11 +339,14 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
     name: `<strong style="color: ${HEX.ink};">“${escapeHtml(agent.name)}”</strong>`,
   });
 
-  const rows = shown.map((l, i) => rowHtml(l, lang, i === shown.length - 1)).join("");
+  const rows = shown.map((l, i) => rowHtml(l, lang, i === shown.length - 1, !cta)).join("");
+  // A footnote and never the button: it names a search because no single
+  // opslag stands for "the other N". It only appears past twenty rows, which
+  // one hourly cycle does not reach.
   const more =
     n > DIGEST_ROWS
       ? section(
-          "0 28px 4px",
+          "0 28px 24px",
           `<a href="${escapeHtml(matchUrl)}" style="font-size: 13px; color: ${HEX.accent};">` +
             `${escapeHtml(t(lang, "digestMore", { n: n - DIGEST_ROWS }))}</a>`,
         )
@@ -351,16 +387,20 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
         `<div style="padding-top: 4px; font-size: 14px; line-height: 1.55; color: ${HEX.muted};">` +
         `${searchLine}${criteria ? ` — ${escapeHtml(criteria)}` : ""}</div>`,
     ) +
-    `<tr><td style="padding: 6px 28px 0;">` +
+    // Without a button the rows are the last band, and the 16px a row carries
+    // is not enough air before the foot's rule.
+    `<tr><td style="padding: 6px 28px ${cta || more ? "0" : "8px"};">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr>` +
     more +
-    section(
-      "22px 28px 26px",
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
-        `<td align="center" bgcolor="${HEX.accent}" style="border-radius: 999px;">` +
-        `<a href="${escapeHtml(matchUrl)}" style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: ${HEX.panel}; text-decoration: none;">${escapeHtml(cta)}</a>` +
-        `</td></tr></table>`,
-    ) +
+    (cta
+      ? section(
+          "22px 28px 26px",
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
+            `<td align="center" bgcolor="${HEX.accent}" style="border-radius: 999px;">` +
+            `<a href="${escapeHtml(cta.href)}" style="display: block; padding: 15px 22px; font-size: 15px; font-weight: 600; color: ${HEX.panel}; text-decoration: none;">${escapeHtml(cta.label)}</a>` +
+            `</td></tr></table>`,
+        )
+      : "") +
     section(
       "20px 28px 24px",
       `<div style="font-size: 12px; line-height: 1.55; color: ${HEX.faint};">${escapeHtml(t(lang, "digestWhy", { name: agent.name }))}</div>` +
@@ -380,20 +420,24 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
     .map((l) => {
       const rent = rentOf(l, lang) ?? t(lang, "digestNoPrice");
       const meta = metaOf(l, lang);
-      return `${titleOf(l, lang)}\n${rent}${meta ? `\n${meta}` : ""}\n${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(l.id)}`;
+      return `${titleOf(l, lang)}\n${rent}${meta ? `\n${meta}` : ""}\n${listingUrl(l.id)}`;
     })
     .join("\n\n");
-  const textMore = n > DIGEST_ROWS ? `\n\n${t(lang, "digestMore", { n: n - DIGEST_ROWS })}` : "";
+  // The overflow line inherits the search address the closing CTA line used to
+  // carry: it is the only way to the listings past the row cap, and the text
+  // part has no other link to them.
+  const textMore =
+    n > DIGEST_ROWS ? `\n\n${t(lang, "digestMore", { n: n - DIGEST_ROWS })}: ${matchUrl}` : "";
   const text =
     `${heading} ${t(lang, "digestInSearch", { name: `“${agent.name}”` })}\n` +
     (criteria ? `${t(lang, "digestCriteria")}: ${criteria}\n` : "") +
     `\n${textRows}${textMore}\n\n` +
-    `${cta}: ${matchUrl}\n\n` +
+    (cta ? `${cta.label}: ${cta.href}\n\n` : "") +
     `${t(lang, "digestWhy", { name: agent.name })}\n` +
     `${t(lang, "digestUnsubscribe")}: ${unsubscribeUrl}\n` +
     `${t(lang, "digestAllSearches")}: ${PUBLIC_ORIGIN}/konto\n`;
 
-  await sendMail({
+  return {
     to: agent.email,
     subject,
     html,
@@ -402,8 +446,11 @@ async function sendDigest(agent: AgentRow, filters: Filters, listings: DigestLis
       "List-Unsubscribe": `<${unsubscribeUrl}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     },
-  });
+  };
 }
+
+const sendDigest = (agent: AgentRow, filters: Filters, listings: DigestListing[]): Promise<void> =>
+  sendMail(buildDigest(agent, filters, listings));
 
 async function runDigests(): Promise<{ sent: number; failed: number }> {
   // Unverified users are simply skipped, not errors: an agent created before

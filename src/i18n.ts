@@ -157,8 +157,9 @@ const DA = {
   // string instead of three fragments the translator cannot see the order of.
   digestInSearch: "i din søgning {name}",
   digestMore: "…og {n} mere",
-  digestCtaOne: "Se lejemålet på boligher",
-  digestCtaMany: "Se alle {n} på boligher",
+  // One label for both places a lejemål is opened from: the button under a
+  // single listing, and the line under every row when there are several.
+  digestOpen: "Se lejemålet",
   digestCriteria: "Kriterier",
   digestWhy:
     "Du får denne mail, fordi du har gemt søgningen \"{name}\" med mail slået til. Vi sender, så snart der er noget nyt — og kun så.",
@@ -354,8 +355,7 @@ const EN: Partial<Record<Key, string>> = {
   digestHeadingMany: "{n} new listings",
   digestInSearch: "in your search {name}",
   digestMore: "…and {n} more",
-  digestCtaOne: "See the listing on boligher",
-  digestCtaMany: "See all {n} on boligher",
+  digestOpen: "See the listing",
   digestCriteria: "Criteria",
   digestWhy:
     "You get this mail because you saved the search \"{name}\" with mail turned on. We send as soon as there is something new — and only then.",
