@@ -75,10 +75,10 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-cpr.dc.html` | CPR-registrering |
 | `Filtre-koen.dc.html` | Køn |
 | `Filtre-visning.dc.html` | Visning |
-| `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full 2.362px: Boligform first, fritekst last, the menu's three captions in the rail |
-| `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, the three-stop rail, Boligform in two columns, and Område's field with its forslag open on "nord" |
-| `Filterside-pris.dc.html` | The rail's Lejeaftalen stop: scrolled so Pris' head sits under the rail, focus on its first control |
-| `Filterside-afsnit.dc.html` | Specimen: the section head with and without a value, the rail's four states, and the height ledger per group |
+| `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full height: Boligform first, fritekst last |
+| `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, Boligform in two columns, and Område's field with its forslag open on "nord" |
+| `Filterside-pris.dc.html` | Scrolled so Pris' head sits at the top of the body, focus on its first control |
+| `Filterside-afsnit.dc.html` | Specimen: the section head with and without a value, and the height ledger per group |
 | `Filterside-mobil.dc.html` | 390px — the bottom sheet as it opens, and scrolled to Lejeperiode with the ticks in one column |
 | `Beskeder-indbakke.dc.html` | The inbox, desktop: thread list beside the open thread |
 | `Beskeder-indgang.dc.html` | Where the thread starts — the button on a manual listing |
@@ -376,19 +376,20 @@ own. The five `Filterside-*` boards are generated from one section source, so
 the unrolled page, the two modal views and the phone cannot drift apart. Seven
 decisions, each with the alternative it beat:
 
-1. **The rail has three stops, not twelve.** Boligen · Lejeaftalen · Listen are
-   the menu's own captions and fit one row at 390px; twelve group names do not,
-   and a rail that scrolls sideways to reach a stop that scrolls down is two
-   scrollbars. The current stop follows the scroll (one `IntersectionObserver`
-   on the first group of each) and is marked the way the site header marks
-   `aria-current`: ink plus a 2px accent underline.
-2. **The captions live in the rail alone, and Søg is last.** Søg opened the
-   page in the first draft; moved to the bottom on request (2026-09-01), with
-   Boligform at the top. A `.sheet-cap` reading "Boligen" directly under a
-   stop reading "Boligen" is the word twice, so the in-page captions went with
-   it: Boligen is the top, Lejeaftalen scrolls to Pris, Listen to Visning, and
-   Søg stands under Listen because a word the list is filtered on belongs
-   there. In `ALL_SECTIONS` that is `q` moving from first to last.
+1. **The rail is GONE, and with it the last of the captions.** It had three
+   stops — Boligen · Lejeaftalen · Listen, the menu's own captions, marked the
+   way the site header marks `aria-current` — and it was removed on request
+   (2026-09-06) along with `syncRail()` and the three strings. The argument
+   that put it there was that twelve group names do not fit one row at 390px,
+   so three would stand for them; the argument that took it away is that a page
+   you can already scroll does not also need to be navigated, and a row of
+   chrome under the head is what the reader meets before a single filter. The
+   in-page captions had already gone when the rail arrived, so nothing came
+   back in their place: the modal is head, then groups.
+2. **Søg is last.** Søg opened the page in the first draft; moved to the bottom
+   on request (2026-09-01), with Boligform at the top — a word the list is
+   filtered on belongs after the filters. In `ALL_SECTIONS` that is `q` moving
+   from first to last.
 3. **There is no per-group entry any more, and none was needed.** The pill
    rail was already gone when this was drawn — the toolbar's button, the bell
    on an empty search and "Ret filtrene" were the only ways in, and all three
@@ -463,19 +464,19 @@ Still drawn only: Indflytning's three date shortcuts (1. sep. / 1. okt. /
 1. nov.) on `Filterside-hele` — the shipped fieldset is one date field.
 
 What it deleted in `index.html`: `openAll()`, `menuRow()` and its chips,
-`ALL_SECTIONS` and `.sheet-cap` (the three words are the rail now), and the
+`ALL_SECTIONS` and `.sheet-cap` (the three words became the rail, and the rail
+went too — see decision 1), and the
 group-level back arrow — `#sheetBack` and `sheetBackTo` survive for one gemt
 søgning's way back to the picker, which is a real level. The per-group move
 became the whole move: `openSheet()` moves all twelve `[data-group]` nodes into
 `#sheetBody` as `.sheet-sec` wrappers, one comment marker each, and
-`stashSheet()` sends them home. What it added: `#sheetRail` (static markup,
-`syncRail()` on the body's scroll), `pageSection()` with its head and Ryd,
-`syncPage()` on the renderChips() beat, and `firstControl()` — the one bug the
-build found was focus: the first control on the page is a head's hidden Ryd,
-and focus() on a display:none node is a no-op, so focus fell to `<body>` and
-Escape reached nothing. The rail sits OUTSIDE the scrolling body, so no
-`scroll-margin-top` was needed. Strings: `sectionClear` and `sectionClearAria`
-were added; the rail reads `capHome`, `capLease`, `capList`; Område's own
+`stashSheet()` sends them home. What it added: `pageSection()` with its head
+and Ryd, `syncPage()` on the renderChips() beat, and `firstControl()` — the one
+bug the build found was focus: the first control on the page is a head's hidden
+Ryd, and focus() on a display:none node is a no-op, so focus fell to `<body>`
+and Escape reached nothing. Strings: `sectionClear` and `sectionClearAria`
+were added; `capHome`, `capLease` and `capList` were the rail's and went with
+it; Område's own
 redesign (the "Vis 6 områder mere" fold) was not part of this and is still
 drawn only. Gemte søgninger and the bell's form share `#sheetBody` and still
 do: they are whole pages, not sections.

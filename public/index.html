@@ -1556,37 +1556,6 @@
 
   /* ---------- the page: every group on one scroll ---------- */
 
-  /* Three stops under the head, one per caption. The current one is marked the
-     way the site header marks aria-current — ink and a 2px accent underline —
-     so the mark is learned once. A sibling of the scrolling body rather than
-     sticky inside it, so a stop's group lands flush under it with no
-     scroll-margin to reckon. */
-  .sheet-rail {
-    flex: none;
-    display: flex;
-    gap: 4px;
-    padding: 0 6px;
-    border-bottom: 1px solid var(--line);
-  }
-  .sheet-rail[hidden] { display: none; }
-  .sheet-rail button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 8px;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .sheet-rail button:hover { color: var(--accent); }
-  .sheet-rail button[aria-current="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
-  /* Inward, or the ring is clipped by the rail's own edges. */
-  .sheet-rail button:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
-
   /* One group: its head, then its fieldset unchanged. The strong line between
      two groups is the ONLY line on the page: inside a group "Ikke oplyst i
      opslaget" is a tick like the others and stands in the grid with them. The
@@ -1678,7 +1647,6 @@
     .sheet-head { padding: 16px 20px 12px; }
     .sheet-body { padding: 0 20px; }
     .sheet-foot { padding: 14px 20px; }
-    .sheet-rail { padding: 0 12px; }
     /* A pointer needs no 44px target. */
     .sheet-sec-head, .sheet-sec-head .fb-reset { min-height: 34px; }
     /* A pointer needs no 44px target. */
@@ -1788,8 +1756,9 @@
   /* The one scrolling box. Overflow lives here and not on .sheet, so the footer
      button never scrolls away from the thumb that is about to press it. */
   .sheet-body {
-    /* A section's offsetTop is measured from here, which is what syncRail()
-       reads against scrollTop. */
+    /* The containing block for anything inside the page that places itself
+       absolutely, so a section's own geometry is measured from the box that
+       scrolls it rather than from the viewport. */
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
@@ -3522,13 +3491,6 @@
       </svg>
     </button>
   </div>
-  <!-- The page's three stops: the menu's three captions, as navigation. Hidden
-       on the three own sheets, which have no groups to stop at. -->
-  <div class="sheet-rail" id="sheetRail" hidden>
-    <button type="button" data-goto="form" data-t="capHome">Boligen</button>
-    <button type="button" data-goto="rent" data-t="capLease">Lejeaftalen</button>
-    <button type="button" data-goto="view" data-t="capList">Listen</button>
-  </div>
   <div class="sheet-body" id="sheetBody"></div>
   <div class="sheet-foot">
     <button type="button" class="fb-reset" id="sheetReset" data-t="reset">Nulstil</button>
@@ -3822,9 +3784,6 @@ const T = {
     filters: "Filtre",
     saveSearch: "Gem søgning",
     /* Overskrifterne i filtermenuen: elleve grupper læses som tre. */
-    capHome: "Boligen",
-    capLease: "Lejeaftalen",
-    capList: "Listen",
     legendForm: "Boligform",
     legendArea: "Område",
     legendPrice: "Pris",
@@ -4223,9 +4182,6 @@ const T = {
     quickShared: "Shared living",
     filters: "Filters",
     saveSearch: "Save search",
-    capHome: "The home",
-    capLease: "The tenancy",
-    capList: "The list",
     legendForm: "Type of home",
     legendArea: "Area",
     legendPrice: "Price",
@@ -5517,13 +5473,6 @@ const ALL = "__all";
    summarises it: the head's Ryd and its accent glyph say "this one is set",
    and the ticks say what to. */
 const PAGE_ORDER = ["form", "neighborhood", "rooms", "sqm", "rent", "availableFrom", "period", "furnishing", "cpr", "gender", "view", "q"];
-/* The rail's three stops are the menu's three captions, each standing for the
-   first group under it. Three and not twelve: twelve names do not fit one row
-   at 390px, and a rail that scrolls sideways to find a stop that scrolls down
-   is two scrollbars. The captions live in the rail alone — one in the body,
-   under a stop reading the same word, was the word twice. */
-const RAIL_STOPS = ["form", "rent", "view"];
-
 function openSheet() {
   // One surface: a second press on the toolbar's button closes it.
   if (sheetKey === ALL) { closeSheet(); return; }
@@ -5549,8 +5498,8 @@ function openSheet() {
     // the field leaving for the modal's last section read as the bar losing
     // its søgefelt every time Filtre opened (2026-09-02, on request). It is in
     // the modal only on a phone, where the bar is hidden under the sheet and a
-    // gemt søgning's q= could otherwise neither be read nor dropped. The rail,
-    // gotoGroup() and syncPage() all skip a section that is not there.
+    // gemt søgning's q= could otherwise neither be read nor dropped.
+    // syncPage() skips a section that is not there.
     if (key === "q" && wideFilters.matches) continue;
     const field = document.querySelector(`[data-group="${key}"]`);
     if (!field) continue;
@@ -5573,7 +5522,6 @@ function openSheet() {
   // and no Vis-knap until a reload (2026-09-02, from a screenshot). The foot
   // is a per-sheet property, so this opener sets it like the other one does.
   $(".sheet-foot").hidden = false;
-  $("#sheetRail").hidden = false;
   syncPage();
   // The page is the one surface that does not come through renderChips() on
   // its way in, and the foot's reset only shows when it would clear something.
@@ -5582,7 +5530,6 @@ function openSheet() {
   // After the paint, or a display:none box has no scroll to set: a reopen
   // starts at the top, whatever the body remembers of the last visit.
   sheetBodyEl.scrollTop = 0;
-  syncRail();
   updateToggle();
 }
 
@@ -5637,44 +5584,7 @@ function syncPage() {
     section.querySelector(".fb-reset").hidden = !set.has(key);
   }
   renderHoodChips();
-  syncRail();
 }
-
-/** A press on a stop: the group's head lands under the rail, and the keyboard
-    on the group's first control. */
-function gotoGroup(key) {
-  const section = sheetBodyEl.querySelector(`.sheet-sec[data-key="${key}"]`);
-  if (!section || section.hidden) return;
-  section.scrollIntoView({ block: "start" });
-  firstControl(section)?.focus({ preventScroll: true });
-  syncRail();
-}
-
-/**
- * Which stop the reader is under, read off the body's own scroll: the last
- * stop whose group has reached the top — or Listen once the page is scrolled
- * out, because its two groups are shorter than the box and never reach it.
- */
-function syncRail() {
-  if (sheetKey !== ALL) return;
-  const top = sheetBodyEl.scrollTop + 1;
-  const atEnd = sheetBodyEl.scrollTop + sheetBodyEl.clientHeight >= sheetBodyEl.scrollHeight - 1;
-  let current = RAIL_STOPS[0];
-  for (const key of RAIL_STOPS) {
-    const section = sheetBodyEl.querySelector(`.sheet-sec[data-key="${key}"]`);
-    if (section && section.offsetTop <= top) current = key;
-  }
-  if (atEnd) current = RAIL_STOPS[RAIL_STOPS.length - 1];
-  for (const stop of $("#sheetRail").children) {
-    if (stop.dataset.goto === current) stop.setAttribute("aria-current", "true");
-    else stop.removeAttribute("aria-current");
-  }
-}
-sheetBodyEl.addEventListener("scroll", syncRail, { passive: true });
-$("#sheetRail").addEventListener("click", (event) => {
-  const stop = event.target.closest("[data-goto]");
-  if (stop) gotoGroup(stop.dataset.goto);
-});
 
 /**
  * Put the open content home WITHOUT closing the modal: the first half of both
@@ -5689,7 +5599,6 @@ function stashSheet() {
   // Gemte søgninger's block leaves the foot the same way the fieldsets leave
   // the body, so the seat is empty whoever takes it next.
   $("#sheetSave").replaceChildren();
-  $("#sheetRail").hidden = true;
   const key = sheetKey;
   sheetKey = null;
   // The område søgefelt narrows the boxes, not the query, so it must not follow

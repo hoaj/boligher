@@ -410,10 +410,12 @@ knowing: the delegated `input` listener is on `document` with an explicit
 guard (a listener bound to `#filters` stops seeing its own controls the moment
 they are the ones on screen); `#apply` is one node moved into the sheet's
 footer, so the sheet's count and the toolbar's cannot disagree mid-request;
-the rail's three stops (`#sheetRail`, the menu's old captions) sit OUTSIDE the
-scrolling body, so a stop's group lands flush under it and `syncRail()` reads
-the current stop off `scrollTop` against each section's `offsetTop` — which is
-why `.sheet-body` is `position: relative`; and **focus must never be handed to
+the head is followed straight by the scrolling body — a three-stop rail
+(Boligen · Lejeaftalen · Listen, with `syncRail()` reading the current stop off
+`scrollTop`) stood between them until 2026-09-06 and was removed on request:
+twelve groups on one page is a scroll, and a second navigation over a surface
+you can already scroll is a row of chrome for nothing; and **focus must never
+be handed to
 a hidden control**: the first control on the page is a group head's Ryd,
 hidden until the group holds something, and `focus()` on a `display:none` node
 is a no-op — focus stayed on the toggle, the toggle went inert, and the fixup
