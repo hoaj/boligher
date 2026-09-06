@@ -2373,8 +2373,33 @@ async function handle(request: Request): Promise<Response> {
     return htmlResponse(share, request, "public, max-age=60");
   }
 
+  // The counts beside the ticks. They follow the filters now, so the body is a
+  // function of them and the flat five-minute cache had to go: it is the
+  // listings route's ETag, on the same basis, because it is the same question
+  // asked of the same rows. A panel opened twice on one search revalidates to
+  // 304 rather than recounting.
+  //
+  // No filters in the query string is not the same as "no filters": the page
+  // asks for the corpus-wide totals that way on its first paint, and passing
+  // DEFAULT_FILTERS would build the same WHERE the long way round. facets()
+  // takes null for it and interpolates VISIBLE_LISTING as before.
   if (url.pathname === "/api/facets") {
-    return json(await facets(), request, { "cache-control": "public, max-age=300" });
+    // Bump on any change to the SHAPE of the body, in the same commit — the
+    // rule /api/prices' PRICE_SHAPE already carries, and for the same failure:
+    // the ETag is otherwise the corpus's version, which does not move for a
+    // deploy, so a body cached before the change revalidates 304 and the panel
+    // reads a key that is no longer there. 2 seeded every furnishing and CPR
+    // bucket at zero, so a tick a filter has emptied prints 0 rather than the
+    // dash that means "not counted".
+    const FACETS_SHAPE = 2;
+    const filtered = url.search.length > 1;
+    const filters = filtered ? parseFilters(url) : null;
+    const etag = `"${await cachedDataVersion()}-f${shortHash(JSON.stringify([filters, FACETS_SHAPE]))}"`;
+    const headers = { etag, "cache-control": "public, max-age=0, must-revalidate" };
+    if (matchesEtag(request.headers.get("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return json(await facets(filters), request, headers);
   }
 
   if (url.pathname.startsWith("/img/")) {

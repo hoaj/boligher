@@ -450,6 +450,33 @@ For the same reason the `view` group carries a separate `relax()`: the server
 counts the quality relaxation with `includeExpired` untouched, so the row that
 prints that number may only clear the one tick it was counted for.
 
+**The facet counts follow the filters, and each group is BLIND TO ITS OWN.**
+`facets(f)` takes the search on screen and counts every group under the *other*
+groups' filters; `facetWhere()` drops the group's own by borrowing the same
+`RELAX_GROUPS[].clear()` the empty state uses, so the two can never disagree
+about what a group is. Counting under all the filters instead is the trap: tick
+Nørrebro and every other område reads 0, the panel only ever lets you narrow,
+and a second område can never be reached. Four riders.
+
+- **The `totals` statement stays corpus-wide** — the first-run lede and the
+  summary's fallback denominator are sentences about what boligher holds, not
+  about what is on screen. `scripts/facets.ts` pins that along with both halves
+  of the blindness rule; run `bun run facets-check` against a throwaway local
+  Postgres after touching any of it.
+- **Every group must ship all its keys, seeded at zero.** A GROUP BY only emits
+  buckets that have rows, and corpus-wide they all did — under a filter they do
+  not, and `.check .count:empty::before` renders a missing key as the dash that
+  means "not counted", which is a different claim from "ticking this returns
+  none".
+- **`FACETS_SHAPE` in `server.ts` is the ETag basis, exactly like
+  `PRICE_SHAPE`.** The version half is the corpus's and does not move for a
+  deploy, so a body cached before a shape change revalidates 304 forever.
+- **The område list is built once and never repainted.** `#hoods` is
+  `display: none` at every width; what the reader sees is the forslag row's
+  count, read live out of `hoodCounts` by `areaCount()`, so replacing that map
+  in `paintFacets()` IS the repaint. Rebuilding the list would fold every open
+  kommune and take the checkbox out from under the finger that just ticked it.
+
 **Agents store the wire-format query string.** `agents.query` is the canonical
 `/api/listings` querystring, produced by parse → `serializeFilters()` at
 creation and re-parsed with `parseFilters()` on every cycle by the digest job.
