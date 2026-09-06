@@ -5079,6 +5079,11 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
   };
   control.reset();
   control.scale();
+  // Which marks fit is a question about pixels, and the rail has none until the
+  // filters are opened — it is display:none in #filters until openSheet() moves
+  // the fieldset in. This is also the only thing that redraws the scale when the
+  // window is resized; the rail runs from 292px on a phone to 530px on the desk.
+  if (scaleBox) new ResizeObserver(() => renderScale(scaleBox, stops, ticks)).observe(scaleBox);
   return control;
 }
 
@@ -5095,19 +5100,21 @@ function posOnLadder(stops, value) {
   return ((i - 1) + (value - stops[i - 1]) / (stops[i] - stops[i - 1])) / last;
 }
 
-/* How close two labels may come before the later one is dropped, as a fraction
-   of the track. 0.16 is ~45px on the 280px panel, which is what "10.000 kr."
-   takes at 12px — measured in fractions rather than pixels because the rail has
-   no width until the sheet it lives in is opened. */
-const TICK_GAP = 0.16;
+/* The air two labels must leave between them, in pixels. It is pixels because a
+   label's width is: the gap used to be a fraction of the track, and the day the
+   ceiling label moved to the right end of the rail one fraction had to be right
+   for two rails at once. 0.204 of the track separates "100 kvm" from "200+ kvm",
+   which is 108px of air on a 530px desktop rail and 60px on a phone's 362px one
+   — where the two labels themselves take 108px and printed on top of each
+   other. A fraction wide enough for the phone drops 5.000 kr. on the desktop. */
+const TICK_GAP = 8;
 
 /**
  * The scale under a range control: a mark at each quarter of the range, sitting
  * where its VALUE falls on the ladder rather than at an even quarter of the
  * rail. A mark carries its label or it is not drawn — dropping the label alone
  * left a bare tick the reader takes for a midpoint, which it happens to be for
- * rent and is not for kvm. TICK_GAP is what keeps the compressed top end
- * legible.
+ * rent and is not for kvm.
  *
  * BOTH ends are placed before anything between them and neither is ever
  * dropped: they are what the rail's travel means, and the ceiling is the one
@@ -5115,24 +5122,24 @@ const TICK_GAP = 0.16;
  * axis break, beside the bar for everything above the ladder — that compartment
  * went with the distribution, and the ceiling came back here, where the right
  * end of the rail has always been the "no cap" position. What gives way instead
- * is whichever middle mark lands inside TICK_GAP of one of them: on the price
- * ladder that is 15.000 kr., a mark the reader can read off the two either side.
+ * is whichever middle mark cannot clear its neighbour: on the price ladder that
+ * is 15.000 kr., a mark the reader can read off the two either side.
+ *
+ * Every mark is written and the crowded ones are then taken out again, because
+ * what a label takes is not known until it is on the page — measuring one span
+ * to place the next would be the same two passes with a hidden ruler. A rail
+ * that is not on screen has no width at all, so this draws the two ends alone;
+ * the ResizeObserver in rangeControl() runs it again when the rail gets one.
  */
 function renderScale(box, stops, ticks) {
   if (!box) return;
   const last = ticks.length - 1;
-  const placed = [0, last];
-  for (let i = 1; i < last; i++) {
-    const at = posOnLadder(stops, ticks[i].value);
-    if (placed.every((j) => Math.abs(at - posOnLadder(stops, ticks[j].value)) >= TICK_GAP)) placed.push(i);
-  }
-  placed.sort((a, b) => a - b);
-  box.replaceChildren(...placed.map((i) => {
-    const at = posOnLadder(stops, ticks[i].value);
+  box.replaceChildren(...ticks.map((tick, i) => {
+    const at = posOnLadder(stops, tick.value);
     const wrap = document.createDocumentFragment();
     const mark = el("span", "tick");
     mark.style.left = `${at * 100}%`;
-    const label = el("span", "tick-label", ticks[i].label());
+    const label = el("span", "tick-label", tick.label());
     // The two ends hug their own edge; everything between them is centred on
     // its mark. Half a centred label at an edge would hang outside the panel.
     if (i === 0) label.style.left = "0";
@@ -5141,6 +5148,17 @@ function renderScale(box, stops, ticks) {
     wrap.append(mark, label);
     return wrap;
   }));
+  const labels = [...box.querySelectorAll(".tick-label")];
+  const ceiling = labels[last].getBoundingClientRect().left;
+  // The right edge of the last label that stayed, so a dropped mark hands its
+  // room to the next one rather than to nobody.
+  let edge = labels[0].getBoundingClientRect().right;
+  for (let i = 1; i < last; i++) {
+    const at = labels[i].getBoundingClientRect();
+    if (at.left - TICK_GAP >= edge && at.right + TICK_GAP <= ceiling) { edge = at.right; continue; }
+    labels[i].previousElementSibling.remove();
+    labels[i].remove();
+  }
 }
 
 /**
