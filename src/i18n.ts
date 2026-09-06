@@ -384,7 +384,7 @@ const EN: Partial<Record<Key, string>> = {
   chipAllotment: "allotment house",
   chipFormUnknown: "type of home not stated",
   chipAreaUnknown: "area unknown",
-  chipShared: "shared flat/hall of residence",
+  chipShared: "shared living/dormitory",
   chipWholeHome: "whole home",
   chipFurnished: "furnished",
   chipPartlyFurnished: "partly furnished",

@@ -13,7 +13,8 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
 Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side,
-Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren. One canvas because every page is
+Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren.
+One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
 is a new page here, never a new artifact. `canvas.json` owns the pages, the
@@ -132,6 +133,10 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Model-login.dc.html` | `/konto?login=1&next=/opslag/:id`: the lede chosen by `next`, and the way there and back in four steps |
 | `Model-mobil.dc.html` | 390px — the button logged out, the login page, the button logged in |
 | `Model-klokke.dc.html` | The bell as the teaser: the save form with the tick that stays off and the price under it, the same line on `/konto`, and the three account states |
+| `Bar-idag.dc.html` | The filter bar as it ships, both widths, drawn from screenshots: the green that means state, and the field that says nothing while three filters are on |
+| `Bar-forslag.dc.html` | The proposal: neutral controls, ink counters, one chip per filter in the field, and the two lists of where green may and may not stand |
+| `Bar-felt.dc.html` | The field as a chip field: five states, the chip's anatomy and measures, what happens past the field's width, and a table of every chip's label and undo |
+| `Bar-mobil.dc.html` | 390px before and after, with the arithmetic the icon-only bell buys: 120px of field becomes 208 |
 | `Tastatur-idag.dc.html` | 390px — the front page with the søgefelt focused and its foot under the keyboard, and where the `--kb` arithmetic went stale |
 | `Tastatur-forslag.dc.html` | The same phone with the bar seated on the keyboard's edge: the two listeners that fix it, and what deliberately stays |
 | `Soeg-idag.dc.html` | Desktop with the Filtre modal open as it ships: the søgefelt gone from the bar, standing as the modal's last section |
@@ -889,6 +894,43 @@ Four decisions, and the second is the one worth not re-deriving:
   on the site, and it is a decision: a bell that only says no is a dead
   control. A lapsed subscriber sees the pause, not the teaser — they know the
   price and need the way back.
+
+**Baren** (drawn 2026-09-06, on request). Green stops meaning "there is
+something here" and goes back to meaning "you are touching this". The gear no
+longer lights when filters are set, and neither counter is accent any more —
+they are ink on white, because a number is a number. What replaces the green is
+the thing it was standing in for: **the søgefelt now holds one chip per filter
+value**, each with its own ✕, exactly as an open gemt søgning's name already
+stood there.
+
+Five decisions, and the last two are the ones that would be re-derived wrongly:
+
+- **The chips are neutral, and so is the saved-søgning chip.** Eight accent
+  chips in a white field is an accent bar; the point was to take the colour
+  down, not move it. With everything grey, ochre — "Ændret" on an open
+  søgning — is the one state colour left in the row, which is what it should
+  always have been.
+- **The saved-søgning chip REPLACES the filter chips.** A gemt søgning IS those
+  filters under a name. Drawing both is the same sentence twice in a box that
+  has no room for it.
+- **Free text stays in the box and never becomes a chip.** You have to be able
+  to edit a word you are in the middle of, and `setQ()` writes it into the box.
+  The box shows what you typed; the chips show what you ticked.
+- **The counter stays beside the chips, and that is not the same fact twice.**
+  The chips can scroll out of a 208px field; the number cannot. It is the
+  total, they are the names — which is also why the field scrolls rather than
+  cutting to a "+2" chip that has to be pressed before it says anything.
+- **The bell gives up its two words below 861px, not below 460.** The bar
+  changes character at 861 — sticky under the header becomes fixed to the
+  bottom edge, every control rises to 44px — and the words belong to that same
+  decision. It buys the field 88px: 120 becomes 208, which is what the chips
+  need. It also retires
+  `.filterbar:has(.open-chip) .fb-pill { display: none }`, a rule that only
+  existed because the name and the two words could not share one row. The
+  `aria-label` stays, so the control keeps its name for a screen reader.
+
+`Bar-idag` is drawn from screenshots of the running site rather than from the
+CSS, which is how the 132px the pill was taking got measured in the first place.
 
 ## Editing
 

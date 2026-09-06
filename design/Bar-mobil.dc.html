@@ -1,0 +1,172 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .lede { font-size: 14px; line-height: 1.6; color: #666b64; max-width: 100ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .phone { width: 390px; height: 700px; display: flex; flex-direction: column; background: #f5f5f2; border: 1px solid #878d85; border-radius: 20px; overflow: hidden; }
+    .phdr { flex: none; display: flex; align-items: center; height: 52px; padding: 0 12px; background: #ffffff; border-bottom: 1px solid #e4e6e2; }
+    .wm { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .burger { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: #f5f5f2; }
+    .pbody { flex: 1 1 auto; min-height: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .cntrow { display: flex; align-items: center; font-size: 13px; color: #666b64; }
+    .cntrow .s { margin-left: auto; }
+    .kort { border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; overflow: hidden; }
+    .kort .ph { height: 96px; background: #eef0ec; }
+    .kort .b { padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; }
+    .kort .t { font-size: 14px; font-weight: 600; }
+    .kort .p { font-size: 15px; font-weight: 600; }
+    .kort .m { font-size: 12px; color: #70746e; }
+    .pbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: #ffffff; border-top: 1px solid #e4e6e2; box-shadow: 0 -3px 14px rgba(20, 24, 21, 0.09); }
+    .fld { flex: 1 1 0; min-width: 96px; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; overflow: hidden; }
+    .fld.plain { gap: 8px; padding: 0 11px; }
+    .fld > svg { flex: none; width: 17px; height: 17px; color: #666b64; }
+    .fld .ph2 { flex: 1 1 auto; min-width: 0; font-size: 16px; color: #878d85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fld .box { flex: 1 1 40px; min-width: 40px; }
+    .chip { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 2px 0 10px; border: 1px solid #878d85; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .chip .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: 999px; color: #666b64; }
+    .chip .x svg { width: 11px; height: 11px; }
+    .chip.saved { padding-left: 4px; gap: 6px; }
+    .chip.saved .mk { display: inline-flex; color: #666b64; }
+    .chip.saved .mk svg { width: 14px; height: 14px; }
+    .circ { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .circ svg { width: 19px; height: 19px; }
+    .circ.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #ffffff; border-radius: 999px; background: #1c1e1c; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+    .badge.old { background: #2e6b4f; }
+    .pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 11px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .pill svg { flex: none; width: 17px; height: 17px; }
+    .pill.icon { width: 44px; padding: 0; justify-content: center; }
+    .measure { display: flex; gap: 6px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .measure span { text-align: center; padding: 3px 0; border-radius: 4px; }
+    .m-warn { background: #fbf3dd; color: #7a5c12; }
+    .m-ok { background: #eaf0eb; color: #2e6b4f; }
+    .m-n { background: #eef0ec; color: #666b64; }
+    .row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.5; }
+    .row .n { flex: none; display: grid; place-items: center; width: 19px; height: 19px; margin-top: 1px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+  </style>
+</helmet>
+
+<div style="width: 1420px; height: 1020px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 20px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Baren &#183; telefonen, 390px</h1>
+    <p class="lede">Klokken beholder sin glyf og giver sine to ord fra sig under 861px, hvor baren st&#229;r p&#229; bundkanten og r&#230;kken er tommelbred. Det er ikke bare mindre st&#248;j: det er de 88px, chipsene skal bruge. Feltet g&#229;r fra 120px til 208px, og dermed fra &#8222;fx N&#248;rr&#8220; til to filtre, man kan l&#230;se.</p>
+  </div>
+
+  <div style="display: flex; gap: 26px;">
+
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">I dag</p>
+      <div class="phone">
+        <div class="phdr"><span class="wm"><i>bo</i>lig<i>her</i></span><span class="burger">&#9776;</span></div>
+        <div class="pbody">
+          <div class="cntrow"><span>84 lejem&#229;l fra de sidste 7 dage</span><span class="s">Dato &#8964; &#8693;</span></div>
+          <div class="kort"><div class="ph"></div><div class="b"><span class="t">Lyst v&#230;relse p&#229; N&#248;rrebro</span><span class="p">5.800 kr.</span><span class="m">14 kvm &#183; N&#248;rrebro &#183; 3 dage siden</span></div></div>
+          <div class="kort"><div class="ph"></div><div class="b"><span class="t">V&#230;relse i kollektiv</span><span class="p">4.900 kr.</span><span class="m">18 kvm &#183; Amager &#183; 1 dag siden</span></div></div>
+        </div>
+        <div class="pbar">
+          <div class="fld plain" style="max-width: 120px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <span class="ph2">fx N&#248;rr</span>
+          </div>
+          <span class="circ on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+            <span class="badge old">3</span>
+          </span>
+          <span class="circ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>
+            <span class="badge old">5</span>
+          </span>
+          <span class="pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+            <span>Gem s&#248;gning</span>
+          </span>
+        </div>
+      </div>
+      <div class="measure" style="width: 358px;">
+        <span class="m-warn" style="width: 120px;">felt 120</span>
+        <span class="m-n" style="width: 44px;">44</span>
+        <span class="m-n" style="width: 44px;">44</span>
+        <span class="m-warn" style="width: 132px;">pillen 132</span>
+      </div>
+    </div>
+
+    <div style="flex: none; display: flex; flex-direction: column; gap: 10px;">
+      <p class="board">Forslaget &#183; to filtre sat</p>
+      <div class="phone">
+        <div class="phdr"><span class="wm"><i>bo</i>lig<i>her</i></span><span class="burger">&#9776;</span></div>
+        <div class="pbody">
+          <div class="cntrow"><span>84 lejem&#229;l fra de sidste 7 dage</span><span class="s">Dato &#8964; &#8693;</span></div>
+          <div class="kort"><div class="ph"></div><div class="b"><span class="t">Lyst v&#230;relse p&#229; N&#248;rrebro</span><span class="p">5.800 kr.</span><span class="m">14 kvm &#183; N&#248;rrebro &#183; 3 dage siden</span></div></div>
+          <div class="kort"><div class="ph"></div><div class="b"><span class="t">V&#230;relse i kollektiv</span><span class="p">4.900 kr.</span><span class="m">18 kvm &#183; Amager &#183; 1 dag siden</span></div></div>
+        </div>
+        <div class="pbar">
+          <div class="fld" style="max-width: 208px;">
+            <span class="chip">v&#230;relse<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+            <span class="chip">N&#248;rrebro<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+            <span class="box"></span>
+          </div>
+          <span class="circ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+            <span class="badge">2</span>
+          </span>
+          <span class="circ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>
+            <span class="badge">5</span>
+          </span>
+          <span class="pill icon" aria-label="Gem s&#248;gning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+          </span>
+        </div>
+      </div>
+      <div class="measure" style="width: 358px;">
+        <span class="m-ok" style="width: 208px;">felt 208</span>
+        <span class="m-n" style="width: 44px;">44</span>
+        <span class="m-n" style="width: 44px;">44</span>
+        <span class="m-ok" style="width: 44px;">44</span>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">Fire ting, telefonen afg&#248;r</p>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
+        <div class="row"><span class="n">1</span><span><span class="strong">Regnestykket.</span> 390 &#8722; 32 sidepolstring = 358px. Tre 44px-kontroller og tre 6px-mellemrum tager 150, s&#229; feltet f&#229;r <span class="strong">208px</span> mod 120 i dag. Nok til to chips og de 40px, der altid skal kunne skrives i.</span></div>
+        <div class="row"><span class="n">2</span><span><span class="strong">Glyffen alene er ikke en ny knap.</span> Klokken var en glyf, f&#248;r den fik ord. Den beholder sit <span class="mono">aria-label</span>, s&#229; en sk&#230;rml&#230;ser stadig h&#248;rer &#8222;Gem s&#248;gning&#8220; &#8212; ordene forsvinder fra sk&#230;rmen, ikke fra kontrollen.</span></div>
+        <div class="row"><span class="n">3</span><span><span class="strong">Reglen, der forsvandt.</span> <span class="mono">.filterbar:has(.open-chip) .fb-pill { display: none }</span> kan g&#229; ud. Den fandtes kun, fordi navnet og de to ord ikke kunne st&#229; i samme r&#230;kke; uden ordene kan de. Klokken bliver alts&#229; <span class="strong">st&#229;ende</span>, ogs&#229; mens en gemt s&#248;gning er &#229;ben, hvor den f&#248;r forsvandt.</span></div>
+        <div class="row"><span class="n">4</span><span><span class="strong">Man ser ikke chippen blive lagt til.</span> Under 861px er baren skjult, mens modalen er oppe (<span class="mono">body.sheet-open .filterbar</span>), s&#229; chipsene m&#248;der l&#230;seren, n&#229;r modalen lukker &#8212; sammen med listen, de har &#230;ndret. P&#229; desktop st&#229;r baren ved siden af modalen, og chippen kommer, mens fluebenet s&#230;ttes.</span></div>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Hvorfor ikke ogs&#229; skjule ordene p&#229; desktop</p>
+        <p class="note">Fordi de ikke koster noget der. Over 861px st&#229;r baren under headeren med t&#230;llelinjen og sorteringen i samme r&#230;kke, og der er slup tilovers &#8212; feltet har endda et 320px-loft, som forslaget kun h&#230;ver til 560, n&#229;r der er chips at holde. &#8222;Gem s&#248;gning&#8220; er den ene handling i r&#230;kken, som en glyf ikke kan forklare, s&#229; den beholder sine ord, hvor der er plads til dem.</p>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p style="font-size: 14px; font-weight: 600;">Br&#230;kpunktet er 861px, ikke 460</p>
+        <p class="note">Der findes allerede en <span class="mono">@media (max-width: 460px)</span>-regel, der kn&#230;kker pillens polstring. Den er ikke stedet: baren skifter karakter ved <span class="strong">861px</span>, hvor den g&#229;r fra sticky under headeren til fast p&#229; bundkanten og alle kontroller stiger til 44px. Ordene h&#248;rer til den samme beslutning og g&#229;r ud d&#233;r. 460px-reglen kan blive, den r&#248;rer kun glyffens polstring.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

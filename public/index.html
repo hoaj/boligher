@@ -1004,10 +1004,16 @@
     cursor: pointer;
   }
   .fb-circle svg { width: 18px; height: 18px; }
+  /* Green is a PRESS, never a state (2026-09-06, on request). The gear used to
+     stand accent-on-accent-soft the whole time filters were set, which put the
+     site's one action colour on a control nobody was touching — and said "there
+     is something" without saying what. What is set is named in the søgefelt
+     now, one chip per value, and the control goes back to answering the
+     pointer: accent on hover, accent-soft under a finger that is down. */
   .fb-circle:hover { border-color: var(--accent); color: var(--accent); }
-  /* Lit while it holds something, so the row says at a glance that the list is
-     narrowed even when every pill has scrolled off to the right. */
-  .fb-circle[data-on] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .fb-circle:active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  /* Ink, not accent: a number is a number. Panel-on-ink inverts by itself in
+     the dark palette, where --ink is light and --panel is dark. */
   .fb-badge {
     position: absolute;
     top: -3px;
@@ -1017,7 +1023,7 @@
     padding: 0 4px;
     border: 2px solid var(--bg);
     border-radius: 999px;
-    background: var(--accent);
+    background: var(--ink);
     color: var(--panel);
     font-size: 10px;
     font-weight: 700;
@@ -1060,6 +1066,46 @@
   @media (max-width: 460px) {
     .fb-pill { padding: 0 11px; font-size: 13px; }
   }
+  /* The chips the søgefelt carries: one per filter VALUE, in chipsFor()'s
+     order, each with the ✕ that runs that value's own undo. Neutral on
+     purpose — eight accent chips in a white field is an accent bar, and the
+     whole point of this pass was to take the colour down rather than move it.
+     That also leaves ochre, the "· ændret" state on an open gemt søgning, as
+     the one state colour in the row. 28px inside the 40px field, the same
+     measures .open-chip already had. */
+  .fb-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 2px 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* The label is not a control — it only says what is set. The ✕ is, and it
+     gets the chip's whole height as its target the way .open-chip-x does. */
+  .fb-chip-x {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fb-chip-x svg { width: 11px; height: 11px; }
+  .fb-chip-x:hover { background: var(--panel); color: var(--ink); }
   .fb-reset {
     flex: none;
     /* The underline is the whole shape, so the box was only as tall as the
@@ -1082,8 +1128,9 @@
      search is, so the field is what says which søgning is open (2026-09-02, on
      request — it used to ride the count-and-order row, where on a phone it
      pushed the count off the line). A 28px pill inside the 40px field, at the
-     row's 13px. Accent while the filters still spell the søgning out; ochre
-     once a tick has been changed, which is the one state that asks for a press. */
+     row's 13px. Neutral like the filter chips beside it — the bookmark glyph is
+     what says this one is a stored søgning, not the colour — and ochre once a
+     tick has been changed, which is the one state that asks for a press. */
   .open-chip {
     /* It shrinks and the name ellipsises inside it; the input beside it holds
        its 40px, so the field can always still be typed in. */
@@ -1093,13 +1140,15 @@
     align-items: center;
     height: 28px;
     padding: 0 3px 0 4px;
-    border: 1px solid var(--accent);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--bg);
+    color: var(--ink);
   }
   .open-chip[hidden] { display: none; }
+  .open-chip-mark { color: var(--muted); }
   .open-chip.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+  .open-chip.warn .open-chip-mark { color: var(--warn); }
   .open-chip-name {
     min-width: 0;
     display: inline-flex;
@@ -1127,10 +1176,12 @@
     padding: 0;
     border: 0;
     border-radius: var(--radius-pill);
-    background: var(--panel);
-    color: inherit;
+    background: none;
+    color: var(--muted);
     cursor: pointer;
   }
+  .open-chip.warn .open-chip-x { color: inherit; }
+  .open-chip-x:hover { background: var(--panel); }
   .open-chip-x svg { width: 11px; height: 11px; }
   .open-chip-x:hover { color: var(--ink); }
   /* With the chip in, the field gives it the magnifier's seat and most of its
@@ -1140,14 +1191,31 @@
      like "Værelse i Nørrebro" stand unclipped beside a box that can still be
      typed in. Scoped to the bar: in the sheet the field is Søg's own editor and
      the chip stays out of it, since its ✕ would clear every group around it. */
-  .filterbar .fb-search:has(.open-chip:not([hidden])) { padding-left: 6px; }
-  .filterbar .fb-search:has(.open-chip:not([hidden])) > svg { display: none; }
+  .filterbar .fb-search:has(.open-chip:not([hidden])),
+  .filterbar .fb-search:has(.fb-chip) { padding-left: 6px; gap: 6px; }
+  .filterbar .fb-search:has(.open-chip:not([hidden])) > svg,
+  .filterbar .fb-search:has(.fb-chip) > svg { display: none; }
   /* basis 40, not auto: the input's intrinsic ~170px is a basis it shrinks
      from in step with the chip, and the two ended up as "Vær…" beside an
      empty box. From 40 it only ever grows. */
-  .filterbar .fb-search:has(.open-chip:not([hidden])) input { flex-basis: 40px; min-width: 40px; }
-  .filterbar .fb-search:has(.open-chip:not([hidden])) input::placeholder { color: transparent; }
-  .sheet-body .open-chip { display: none; }
+  .filterbar .fb-search:has(.open-chip:not([hidden])) input,
+  .filterbar .fb-search:has(.fb-chip) input { flex-basis: 40px; min-width: 40px; }
+  .filterbar .fb-search:has(.open-chip:not([hidden])) input::placeholder,
+  .filterbar .fb-search:has(.fb-chip) input::placeholder { color: transparent; }
+  /* 320 is the cap for a field holding one placeholder; three chips need more.
+     Raised rather than lifted: a field that took the whole row's slack would
+     be a white bar with three chips at one end. Past 560 the chips scroll —
+     the gear's count is the part that cannot scroll away, which is why it
+     stays beside them rather than being the same fact twice. */
+  .filterbar .fb-search:has(.fb-chip),
+  .filterbar .fb-search:has(.open-chip:not([hidden])) {
+    max-width: 560px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filterbar .fb-search:has(.fb-chip)::-webkit-scrollbar,
+  .filterbar .fb-search:has(.open-chip:not([hidden]))::-webkit-scrollbar { display: none; }
+  .sheet-body .open-chip, .sheet-body .fb-chip { display: none; }
 
   /* The way out of an empty page: one row per filter that is set, each carrying
      the number of lejemål dropping it would return. A fact, not advice — and
@@ -2758,12 +2826,18 @@
        uncapped: on a phone the row is the whole width. */
     .filterbar { gap: 6px; }
     .fb-search { height: 44px; max-width: none; min-width: 96px; }
-    /* One row cannot hold the chip's name and the worded Gem-knap at once: at
-       390px the field fell to 120px and the name inside the chip to nothing.
-       While a gemt søgning is open the chip is the way on — ochre, it opens
-       the søgning's own form — so the pill, already the bar's one control
-       that comes and goes, is what gives way here. Above 861px both fit. */
-    .filterbar:has(.open-chip:not([hidden])) .fb-pill { display: none; }
+    /* The words go, the glyph stays (2026-09-06, on request). The bar changes
+       character here — sticky under the header becomes fixed to the bottom
+       edge, every control rises to 44px — and two words that cost 88px belong
+       to that same decision: the field goes from 120px to 208px, which is what
+       the chips need to be readable at all. The aria-label carries the name,
+       so the control keeps it for a screen reader.
+
+       This retires the rule that used to hide the whole button while a gemt
+       søgning was open: that existed only because the name and the two words
+       could not share one row, and without the words they can. */
+    .fb-pill { width: 44px; height: 44px; padding: 0; justify-content: center; }
+    .fb-pill > span { display: none; }
     /* The bar sits on the bottom edge here, so the forslag open UPWARD and take
        its whole width — there is no room beside them. The insets repeat the
        bar's own side padding: an absolutely positioned child resolves against
@@ -3376,12 +3450,16 @@
            unfiltered first paint has nothing to save. Its label is an ordinary
            data-t, so paintChrome() and setLang() keep it in the right
            language like every other word on this bar. -->
-      <button type="button" class="fb-pill" id="agentBell" hidden>
+      <button type="button" class="fb-pill" id="agentBell" hidden
+              aria-label="Gem søgning" data-t-aria="saveSearchTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/>
           <path d="M10.3 20a2 2 0 0 0 3.4 0"/>
         </svg>
+        <!-- The words are hidden below 861px, where they cost the søgefelt
+             88px it needs for the filter chips. The aria-label above carries
+             the name at every width, so only the screen loses them. -->
         <span data-t="saveSearchTitle">Gem søgning</span>
       </button>
     </div>
@@ -3936,7 +4014,7 @@ const T = {
     hoodSearchPh: "Søg kvarter, kommune eller postnummer",
     hoodSearchAria: "Søg i områderne",
     hoodSearchNone: "Ingen områder matcher.",
-    hoodChipRemove: "Fjern {name}",
+    chipRemove: "Fjern {name}",
 
     /* --- sortering og listens hoved --- */
     sortBy: "Sortér lejemålene efter",
@@ -4202,7 +4280,7 @@ const T = {
     chipAllotment: "allotment house",
     chipFormUnknown: "type of home not stated",
     chipAreaUnknown: "area unknown",
-    chipShared: "shared flat/hall of residence",
+    chipShared: "shared living/dormitory",
     chipFurnished: "furnished",
     chipPartlyFurnished: "partly furnished",
     chipUnfurnished: "unfurnished",
@@ -4263,7 +4341,7 @@ const T = {
     tickAllotment: "Allotment house",
     tickNotStated: "Not stated in the post",
     tickAreaUnknown: "Area unknown",
-    tickSharedOnly: "Shared flat/hall of residence only",
+    tickSharedOnly: "Shared living and dormitories only",
     tickPeriodLt3: "Under 3 months",
     tickPeriod3to6: "3-6 months",
     tickPeriod6to12: "6-12 months",
@@ -4339,7 +4417,7 @@ const T = {
     hoodSearchPh: "Search neighbourhood, municipality or postcode",
     hoodSearchAria: "Search the areas",
     hoodSearchNone: "No areas match.",
-    hoodChipRemove: "Remove {name}",
+    chipRemove: "Remove {name}",
 
     sortBy: "Sort the listings by",
     sortDate: "Date",
@@ -4367,14 +4445,14 @@ const T = {
 
     badgeRoom: "Room",
     badgeFlat: "Flat",
-    badgeRoomShared: "Room in a shared flat",
-    badgeShared: "Shared flat",
+    badgeRoomShared: "Room in shared living",
+    badgeShared: "Shared living",
     badgeRoomHouse: "Room in a house",
     badgeHouse: "House",
     badgeRoomAnnex: "Room in an annex",
     badgeAnnex: "Annex",
-    badgeDormRoom: "Hall of residence room",
-    badgeDorm: "Hall of residence",
+    badgeDormRoom: "Dormitory room",
+    badgeDorm: "Dormitory",
     badgeRoomAllotment: "Room in an allotment house",
     badgeAllotment: "Allotment house",
     srcBoligher: "Created on boligher",
@@ -5528,7 +5606,10 @@ function renderChips() {
   syncFilterBadge();
   syncKommuneBoxes();
   syncPage();
+  // After syncEditBar(), which settles whether a gemt søgning is open — the
+  // chips stand down when one is, so they have to be drawn knowing that.
   syncEditBar();
+  renderFieldChips();
 }
 
 /* ---------- the sheet ---------- */
@@ -6013,7 +6094,58 @@ function syncFilterBadge() {
   const badge = $("#filterBadge");
   badge.textContent = String(n);
   badge.hidden = n === 0;
-  $("#filterToggle").toggleAttribute("data-on", n > 0);
+}
+
+/** The chips currently in the field, so the next render can take them out
+    again. Declared ahead of the function: renderChips() runs during boot, and
+    a `let` read before its own line is a ReferenceError, not an empty array. */
+let fieldChips = [];
+
+/**
+ * The filters, named in the søgefelt — one chip per VALUE, in chipsFor()'s
+ * order, each carrying that value's own undo (2026-09-06, on request). Before
+ * this the bar said only how many there were, and said it by turning the gear
+ * green; the count stays, the green does not, and the names are here.
+ *
+ * A THIRD reader of chipsFor(), not a fourth projection of the filter state:
+ * the entries already hold both the label and the undo, which is exactly what
+ * a chip is.
+ *
+ * The fritekst entry is dropped. The term lives in the box — setQ() writes it
+ * there and emptying the box clears it — so a chip for it would be the same
+ * word twice, and would turn something you are still typing into something you
+ * can only delete.
+ *
+ * An open gemt søgning REPLACES the chips rather than standing beside them: the
+ * søgning IS those filters under a name, and drawing both is one sentence twice
+ * in a box with no room for it.
+ */
+function renderFieldChips() {
+  for (const old of fieldChips) old.remove();
+  fieldChips = [];
+  if (openSaved) return;
+  const q = qValue();
+  for (const { label, undo } of chipsFor()) {
+    // The one entry chipsFor() makes for the typed term, told apart by the
+    // quotes it wraps it in rather than by re-deriving it.
+    if (q && label === `“${q}”`) continue;
+    const chip = el("span", "fb-chip", label);
+    const drop = el("button", "fb-chip-x");
+    drop.type = "button";
+    drop.setAttribute("aria-label", t("chipRemove", { name: label }));
+    drop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
+      + 'stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>';
+    drop.addEventListener("click", () => {
+      undo();
+      load();
+      renderChips();
+    });
+    chip.append(drop);
+    // Ahead of the input and after the saved-søgning chip's seat, so the row
+    // reads left to right in the order the chips were made.
+    $("#q").before(chip);
+    fieldChips.push(chip);
+  }
 }
 
 /* The bell stays on the bar whatever the filters hold: a control that came and
@@ -7228,7 +7360,7 @@ function renderHoodChips() {
   chips.replaceChildren(...areaBoxes().filter((box) => box.checked).map((box) => {
     const chip = el("button", "hood-chip");
     chip.type = "button";
-    chip.setAttribute("aria-label", t("hoodChipRemove", { name: box.value }));
+    chip.setAttribute("aria-label", t("chipRemove", { name: box.value }));
     chip.append(document.createTextNode(box.value), svgIcon("x"));
     chip.addEventListener("click", () => {
       box.checked = false;
