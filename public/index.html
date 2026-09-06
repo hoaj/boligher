@@ -810,49 +810,159 @@
      ticked would be two different searches asking to be one. The list is the
      modal's body, so it takes part of the body's own inset back and the tint
      reaches the sheet's edges. */
-  .saved-list { margin: 0 -4px; padding: 0; list-style: none; }
-  .saved-item { position: relative; display: flex; align-items: center; gap: 4px; }
-  /* The label is the row: the radio, the name and the criteria are one press,
-     and the chevron beside it takes its own. */
+  /* minmax(0, 1fr), never a bare 1fr: a grid track's floor is its content, so
+     one long name — "Værelse i hele byen, maks. 9.000 kr." — widened the track
+     and every row with it, and the pencils hung off the edge of the sheet at
+     390px. */
+  .saved-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Every row is a PLATE — its own edge, its own ground, its own radius. It was
+     a line of text with a faint glyph at the far end, and nothing on it said it
+     could be pressed at all; a reader had to have tried it once. The plate is
+     the whole of that fix: a bordered box with an icon in it is a button in
+     every other place on this site, so it is one here. */
+  .saved-item {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px 6px 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+  }
   .saved-pick {
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 11px;
-    min-height: 52px;
-    padding: 7px 10px;
-    border-radius: var(--radius-sm);
+    gap: 12px;
+    min-height: 48px;
+    padding: 2px 2px 2px 0;
     color: var(--ink);
     font-size: 14px;
     cursor: pointer;
   }
   @media (hover: hover) {
-    .saved-pick:hover { background: var(--accent-soft); }
+    .saved-item:has(.saved-pick:hover) { border-color: var(--line-strong); background: var(--bg); }
   }
-  .saved-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  /* The ring goes round the PLATE, not round the half of it the button covers:
+     drawn on .saved-pick it stopped short of the bell and the pencil and cut
+     the row in two. */
+  .saved-item:has(.saved-pick:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .saved-pick:focus-visible { outline: none; }
   .saved-pick { border: 0; background: none; font: inherit; text-align: left; }
+  /* What a press DOES, said in front of the name: the funnel is the glyph the
+     toolbar's own "Alle filtre" button carries, so the mark is learned once and
+     spent here. On the søgning that is already applied it becomes the bookmark
+     — the site's mark for "this one" — because there the press changes nothing
+     to filter and the row is answering a different question. */
+  .saved-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .saved-mark svg { width: 18px; height: 18px; }
+  .saved-item.on .saved-mark { background: var(--panel); }
+  /* The lejeagent, as a glyph and never as a control. It carries no plate on
+     purpose: the pencil beside it has one, and two round things side by side
+     that are not both pressable is the confusion this row was redrawn to end.
+     Lit and green when it mails, struck through and grey when it does not, and
+     with a padlock when turning it on is a thing you have to pay for. */
+  .saved-state {
+    position: relative;
+    flex: none;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    color: var(--line-strong);
+  }
+  .saved-state svg { width: 19px; height: 19px; }
+  .saved-state.on { background: var(--accent-soft); color: var(--accent); }
+  .saved-item.on .saved-state.on { background: var(--panel); }
+  /* Ochre, the colour this site spends on "stands still and has a way on" —
+     the same the pause strip above the list uses. Never red: nothing is wrong. */
+  .saved-lock {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid var(--panel);
+    border-radius: var(--radius-pill);
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  .saved-lock svg { width: 9px; height: 9px; }
+  .saved-item.on .saved-lock { border-color: var(--accent-soft); }
+  /* "Ingen" is not a søgning and gets no plate: a dashed ring says the same
+     "nothing here" its own word does, and keeps the row out of the set of
+     things that look pressable in the same way. */
+  .saved-none {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+  @media (hover: hover) { .saved-none:hover { background: var(--accent-soft); } }
+  .saved-none-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-pill);
+    color: var(--line-strong);
+  }
+  .saved-none-mark svg { width: 16px; height: 16px; }
   .saved-lbl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
   /* A handle, not an inventory: "Værelse i Nørrebro" — two of the eleven
      filter groups, with the rest as chips beneath. It fits a line, so the
      ellipsis is a guard against a name somebody typed, not the normal case. */
+  /* Not a flex row any more: it held the bookmark beside the text, and the mark
+     in front carries that now. A flex container cannot ellipsise its own child,
+     so the long name ran on instead of being cut. */
   .saved-name {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     font-size: 15px;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* The bookmark is the mark of a søgning that is APPLIED, and it is the same
-     glyph the Filtre-menu's row and the bar's strip carry. Never a bell here:
-     mail is not a filter, and this list is a filter's values. */
-  .saved-name svg { flex: none; width: 14px; height: 14px; }
-  /* The tint is the ROW's, not the label's: the chevron sits outside the label
-     and a tint that stopped short of it cut the row in two. */
-  .saved-item.on { background: var(--accent-soft); border-radius: var(--radius-sm); }
+  /* The tint and the edge are the ROW's: the bell and the pencil sit outside
+     the label, and a tint that stopped at the label cut the row in two. */
+  .saved-item.on { border-color: var(--accent); background: var(--accent-soft); }
   .saved-item.on .saved-name { color: var(--accent); }
   .saved-crit { display: flex; flex-wrap: wrap; gap: 4px; }
   .saved-chip {
@@ -867,28 +977,113 @@
      that one row they must take the panel's ground instead, or the pills
      dissolve into it and the criteria read as a run of loose words. */
   .saved-item.on .saved-chip { background: var(--panel); }
-  /* 44px where the row is pressed with a thumb; the >=861px block takes it to 36. */
+  /* A real button now: an edge, a ground and the ink colour. It was a bare
+     --line-strong glyph with neither, in a row that had no edge either, and it
+     read as decoration — the one thing on the row you could press and the one
+     thing that did not look it. Dressed like the toolbar's round buttons, which
+     is where this site says "press me". 44px on a phone, 40 above 861px: the
+     plate around it is the thumb's target for the other press. */
   .saved-open {
     flex: none;
+    align-self: center;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 0;
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-pill);
-    background: none;
-    color: var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
     cursor: pointer;
   }
-  .saved-open svg { width: 17px; height: 17px; }
-  .saved-open:hover { background: var(--accent-soft); color: var(--accent); }
+  .saved-open svg { width: 18px; height: 18px; }
+  .saved-open:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
   /* The two forms in the modal: saving the søgning on screen, and one that
      already exists. They are the same three parts in the same order — what the
      søgning is, what it is called, and whether it mails — so they share a
      stylesheet and the reader learns one layout. */
+  /* The lejeagent, as a surface rather than a sentence. It was a 22px tick with
+     a line of prose under it, and both of the things a reader wants at a glance
+     — is it on, and can I turn it on — were words. Now the plate itself is the
+     answer: green edge and green ground when it mails, plain when it does not,
+     ochre with a padlock when turning it on costs money. The medallion says the
+     same thing again at 60px, so it carries across the modal. */
+  .mail-plate {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .mail-plate:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .mail-plate.locked { border-color: var(--warn); background: var(--warn-bg); }
+  .mail-plate:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mail-plate input:focus-visible { outline: none; }
+  .mail-medal {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--line-strong);
+  }
+  .mail-medal svg { width: 30px; height: 30px; }
+  .mail-plate:has(:checked) .mail-medal { background: var(--panel); color: var(--accent); }
+  .mail-plate.locked .mail-medal { background: var(--panel); color: var(--warn); }
+  .mail-medal .saved-lock {
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    height: 24px;
+    border-width: 2px;
+    border-color: var(--warn-bg);
+  }
+  .mail-medal .saved-lock svg { width: 13px; height: 13px; }
+  .mail-plate .mail-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; }
+  .mail-plate:has(:checked) .mail-name { color: var(--accent); }
+  .mail-plate.locked .mail-name { color: var(--warn); }
+  /* Where the tick would be, on the account that cannot tick it. A tick you can
+     press and that springs back is a lie; the price is the honest control, and
+     it is also the way to pay — one target, and the figure comes from
+     /api/me's mailPrice so the page and the charge cannot drift apart. */
+  .mail-price {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-pill);
+    background: var(--panel);
+    color: var(--warn);
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .mail-price svg { width: 15px; height: 15px; }
+  .mail-price:hover { background: var(--warn-bg); }
+  /* The tick keeps its own 22px box and loses the row it used to sit in. */
+  .mail-plate input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
   .save-form { display: grid; gap: 16px; padding: 16px 0 4px; }
   .save-form .field { display: grid; gap: 6px; }
   .save-form .field > span {
@@ -1650,7 +1845,7 @@
     /* A pointer needs no 44px target. */
     .sheet-sec-head, .sheet-sec-head .fb-reset { min-height: 34px; }
     /* A pointer needs no 44px target. */
-    .saved-open { width: 36px; height: 36px; }
+    .saved-open { width: 40px; height: 40px; }
     /* The remaining groups' ticks in two columns: four to six short rows read
        as one list in a 560px box rather than as a column half as long as the
        sheet. An odd count leaves the last cell empty, which is fine. */
@@ -4037,10 +4232,20 @@ const T = {
     nowSearchCarried: "Din nuværende søgning · følger med",
     saveThisSearch: "Gem denne søgning",
     pickFilters: "Vælg filtre",
-    saveMailNote: "Du får en mail, så snart nye lejemål matcher.",
-    /* Søsterstreng til den ovenfor. Under en pause er løftet om en mail
-       ikke sandt, og det er hele forskellen mellem at være diskret om
-       prisen og at tage fejl af sine egne løfter. */
+    /* Prisen som pille, dér hvor fluebenet ville stå på en konto der ikke kan
+       sætte det. Samme tal som sætningen nedenfor, kortet ned til det tallet
+       er — pillen er selv vejen til kassen, så resten af sætningen står på
+       dens aria-label og ikke på skærmen. */
+    mailPricePill: "{price} kr./md",
+    /* Klokken i listen har ingen ord på sig. De her tre er dens navn for en
+       skærmlæser, og de siger nøjagtig det de tre tegn siger. */
+    savedAgentOn: "Lejeagent slået til",
+    savedAgentOff: "Lejeagent slået fra",
+    savedAgentLocked: "Lejeagent slået fra. Koster penge at slå til",
+    /* Under en pause er løftet om en mail ikke sandt, og det er hele
+       forskellen mellem at være diskret om prisen og at tage fejl af sine
+       egne løfter. Det er den ene ting billedet ikke kan tegne: en pause
+       hører til kontoen, ikke til søgningen, og den bærer vejen tilbage. */
     saveMailPausedNote: "Søgningen bliver gemt her. Mailen er på pause lige nu.",
     savedMailPaused: "Mailen er på pause. Dine søgninger virker som før.",
     savedMailPausedLink: "Slå den til",
@@ -4421,7 +4626,10 @@ const T = {
     nowSearchCarried: "Your current search · comes with you",
     saveThisSearch: "Save this search",
     pickFilters: "Choose filters",
-    saveMailNote: "You get a mail as soon as new listings match.",
+    mailPricePill: "{price} kr./mo",
+    savedAgentOn: "Rental agent on",
+    savedAgentOff: "Rental agent off",
+    savedAgentLocked: "Rental agent off. Costs money to turn on",
     saveMailPausedNote: "The search is saved here. Mail is paused right now.",
     savedMailPaused: "Mail is paused. Your searches work as before.",
     savedMailPausedLink: "Turn it on",
@@ -5295,6 +5503,15 @@ const PILL_ICONS = {
   bell: '<path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>',
   bookmarkPlus: '<path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/><path d="M12 8.5v5"/><path d="M9.5 11h5"/>',
   pencil: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+  /* A bare rule: "none of them", on the row that clears the lot. Not an x —
+     nothing is being deleted — and not an empty circle, which reads as a radio
+     nobody has picked rather than as a choice of its own. */
+  minus: '<path d="M6 12h12"/>',
+  /* The bell with a line through it: the lejeagent that is NOT on. Same path as
+     the #iconMailOff template the pause strip clones, so the two surfaces draw
+     one glyph — a gemt søgning that mails nothing looks the same wherever it
+     is said. */
+  bellOff: '<path d="M18 9a6 6 0 0 0-9.3-5"/><path d="M6 9c0 6-2.5 7-2.5 7h13"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/>',
   /* The two halves of "you are not logged in": the shut list, and the way in. */
   lock: '<rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
@@ -8898,8 +9115,8 @@ function renderSavedSearches() {
   const match = openSaved;
   const rows = [];
 
-  const none = el("li", "saved-item");
-  const nonePick = el("button", "saved-pick");
+  const none = el("li");
+  const nonePick = el("button", "saved-none");
   nonePick.type = "button";
   if (!match) nonePick.setAttribute("aria-current", "true");
   nonePick.addEventListener("click", () => {
@@ -8910,9 +9127,9 @@ function renderSavedSearches() {
     load();
     closeSheet();
   });
-  const noneLbl = el("span", "saved-lbl");
-  noneLbl.append(el("span", "saved-name", t("savedNoneChosen")));
-  nonePick.append(noneLbl);
+  const noneMark = el("span", "saved-none-mark");
+  noneMark.append(svgIcon("minus"));
+  nonePick.append(noneMark, el("span", null, t("savedNoneChosen")));
   none.append(nonePick);
   rows.push(none);
 
@@ -8930,12 +9147,16 @@ function renderSavedSearches() {
       closeSheet();
     });
 
+    // The mark in front says what the press DOES — the toolbar's own funnel,
+    // because a press lays this søgning's filters on the page and closes the
+    // modal. On the søgning already applied it is the bookmark instead: there
+    // the press changes nothing, and the row is answering "which one is on".
+    const mark = el("span", "saved-mark");
+    mark.append(svgIcon(agent === match ? "bookmark" : "filters"));
+    pick.append(mark);
+
     const lbl = el("span", "saved-lbl");
     const name = el("span", "saved-name");
-    // The bookmark marks the søgning that is APPLIED, and it is the same glyph
-    // the Filtre-menu's row and the bar's strip carry. Never a bell: whether it
-    // also mails is a question this list does not answer.
-    if (agent === match) name.append(svgIcon("bookmark"));
     name.append(el("span", null, agent.name));
     lbl.append(name);
 
@@ -8956,6 +9177,27 @@ function renderSavedSearches() {
     if (chips.children.length) lbl.append(chips);
     pick.append(lbl);
 
+    // Whether it also MAILS, which this list refused to answer until now: the
+    // reader had five identical rows and no way to tell the two that write to
+    // them from the three that do not. A glyph and no plate — it is a state,
+    // and the pencil beside it is the only thing on the row's right you press.
+    // The padlock is the third state, not a fourth glyph: a bell that is off
+    // AND costs money to turn on, which the row would otherwise draw as an
+    // ordinary off.
+    const on = agent.active;
+    const locked = !on && mailLocked();
+    const state = el("span", on ? "saved-state on" : "saved-state");
+    state.append(svgIcon(on ? "bell" : "bellOff"));
+    if (locked) {
+      const lock = el("span", "saved-lock");
+      lock.append(svgIcon("lock"));
+      state.append(lock);
+    }
+    // Nothing on it is a word, so the sentence lives on the element itself.
+    state.setAttribute("role", "img");
+    state.setAttribute("aria-label",
+      t(on ? "savedAgentOn" : locked ? "savedAgentLocked" : "savedAgentOff"));
+
     // A pencil, not a chevron: the row already goes somewhere, and this is the
     // other thing you can do to a søgning rather than a deeper level of it.
     const open = el("button", "saved-open");
@@ -8964,7 +9206,7 @@ function renderSavedSearches() {
     open.append(svgIcon("pencil"));
     open.addEventListener("click", () => openAgentSheet(agent));
 
-    row.append(pick, open);
+    row.append(pick, state, open);
     rows.push(row);
   }
 
@@ -9457,16 +9699,10 @@ const mailLocked = () =>
   Boolean(me) && me.paywall === true &&
   !(Boolean(me.mailPaidUntil) && new Date(me.mailPaidUntil) > new Date());
 
-/** The teaser: the price, and the way to pay. Under a tick that stays off,
-    and under a list whose bell was refused. The figure is /api/me's, never a
-    string's, so the page and the charge cannot drift apart. */
-function teaserNote() {
-  const p = el("p", "agent-note", t("saveMailLocked", { price: nf.format(me?.mailPrice ?? 0) }) + " ");
-  const a = el("a", null, t("saveMailLockedLink"));
-  a.href = "/konto?opgrader=1";
-  p.append(a);
-  return p;
-}
+/* The teaser used to be a paragraph under a tick that stayed off — the price
+   and the way to pay, in a sentence. It is the .mail-price pill inside
+   mailPlate() now, standing where the tick would be: the same two strings, one
+   of them as a figure and the other on the link's own aria-label. */
 
 /** One line above the list, or none at all. Ochre is the state that stands
     still and carries the way back. */
@@ -9551,32 +9787,66 @@ function critBox(query, saved, onEdit) {
   return box;
 }
 
-/** The mail row both forms carry. A real tick, because saving a søgning IS
-    turning the mail on and that has to be something you can take off. */
-function mailTick(checked, onChange) {
-  const row = el("label", "check");
+/**
+ * The lejeagent, in both forms: whether this søgning mails, drawn rather than
+ * described. A real tick underneath, because saving a søgning IS turning the
+ * mail on and that has to be something you can take off — but the tick is the
+ * mechanism and the plate is the statement.
+ *
+ * The locked account gets no tick at all. It used to get one it could press
+ * and that sprang back, with the price in a sentence below; the price stands
+ * in the tick's place now, and pressing it goes to the till. Nothing is lost
+ * to a screen reader: the plate names its own state and the link carries the
+ * whole sentence the paragraph used to.
+ */
+function mailPlate(checked, onChange) {
+  const locked = !checked && mailLocked();
+  const plate = el(locked ? "div" : "label", locked ? "mail-plate locked" : "mail-plate");
+
+  const medal = el("span", "mail-medal");
+  medal.append(svgIcon(checked ? "bell" : "bellOff"));
+  if (locked) {
+    const lock = el("span", "saved-lock");
+    lock.append(svgIcon("lock"));
+    medal.append(lock);
+  }
+  plate.append(medal, el("span", "mail-name", t("saveMailTick")));
+
+  if (locked) {
+    // The price IS the button: the figure, a padlock, and the way to pay.
+    const price = el("a", "mail-price");
+    price.href = "/konto?opgrader=1";
+    price.append(svgIcon("lock"), el("span", null, t("mailPricePill", { price: nf.format(me?.mailPrice ?? 0) })));
+    price.setAttribute("aria-label", t("saveMailLocked", { price: nf.format(me?.mailPrice ?? 0) }) + " " + t("saveMailLockedLink"));
+    plate.append(price);
+    // A dead box would be one more thing to read; the caller still needs an
+    // object with the answer on it.
+    return { row: plate, box: { checked: false } };
+  }
+
   const box = document.createElement("input");
   box.type = "checkbox";
   box.checked = checked;
   box.addEventListener("change", () => {
-    // The teaser is a tick that can be pressed and answers with the price
-    // rather than turning on: mailNote() under it says what it costs, and the
-    // server refuses the same press with a 402. A tick that is already on
-    // (a lapsed subscriber's bell) can still be taken off.
-    if (box.checked && mailLocked()) { box.checked = false; return; }
+    // The plate's ground follows the tick on its own (:has(:checked)), but the
+    // bell is a glyph and has to be swapped: it was drawn once from the stored
+    // value and stayed struck through under a ticked box.
+    medal.replaceChildren(svgIcon(box.checked ? "bell" : "bellOff"));
     onChange(box.checked);
   });
-  row.append(box, el("span", null, t("saveMailTick")));
-  return { row, box };
+  plate.append(box);
+  return { row: plate, box };
 }
 
-/** What the mail will actually do, said before the press rather than discovered
-    in the inbox. The pause outranks the lock: a lapsed subscriber knows the
-    price and needs the way back; an account that never paid gets the teaser. */
+/**
+ * The one thing the picture cannot say. A lapsed subscription is not a state of
+ * this søgning — it is a state of the account, and it carries a way back that
+ * no glyph can spell. Everything else the plate above has already said: the
+ * bell is lit or struck through, and the price stands where the tick would be.
+ */
 function mailNote() {
   if (mailPaused()) return el("p", "agent-note", t("saveMailPausedNote"));
-  if (mailLocked()) return teaserNote();
-  return el("p", "agent-note", t("saveMailNote"));
+  return null;
 }
 
 function renderAgentSheet() {
@@ -9618,8 +9888,9 @@ function renderAgentSheet() {
   const save = el("button", "btn primary", t("applyToSearch"));
   save.type = "button";
 
-  const { row: mail, box: tick } = mailTick(agent.active, () => sync());
-  form.append(mail, mailNote());
+  const { row: mail, box: tick } = mailPlate(agent.active, () => sync());
+  const note = mailNote();
+  form.append(mail, ...(note ? [note] : []));
   name.addEventListener("input", () => sync());
   function sync() {
     const named = name.value.trim();
@@ -9709,12 +9980,9 @@ function renderSaveSheet() {
   const status = el("p", "agent-status");
   status.setAttribute("role", "status");
 
-  // Whether the account can be promised mail at all. A pause and a lock each
-  // say something different from the ordinary case, and mailNote() spells
-  // both. Locked, the tick starts off: the search is still saved, and the
-  // line under the tick says what turning it on costs.
+  // Locked, the tick starts off: the søgning is still saved, and the plate
+  // shows the price where the tick would be.
   const paused = mailPaused();
-  const special = paused || mailLocked();
   if (mailLocked()) saveNotify = false;
 
   // The mail is a tick again, and it is on before anyone touches it: a saved
@@ -9725,11 +9993,11 @@ function renderSaveSheet() {
   // way back.
   if (!me) form.append(el("p", "agent-note", t("savedLoginLede")));
   else {
-    const { row } = mailTick(saveNotify, (on) => { saveNotify = on; });
+    const { row } = mailPlate(saveNotify, (on) => { saveNotify = on; });
     form.append(row);
-    // A pause and a lock each promise something different from the ordinary
-    // case, and the tick's own line may not promise more than the account has.
-    if (special) form.append(mailNote());
+    // The pause is the one thing the plate cannot draw: it belongs to the
+    // account, not to this søgning, and it carries the way back.
+    if (paused) form.append(mailNote());
   }
   sheetBodyEl.replaceChildren(form);
 

@@ -546,6 +546,52 @@ names for one row. The table, the API path and the `opretagent` resume flag keep
 the old spelling; only the Danish strings moved. Boligsiden's wording is the
 reference: "Gem søgning", "Gemte søgninger", "Filtre", "Nulstil søgning".
 
+**The gemte-søgninger row answers three questions and spends no words on any
+of them (2026-09-06, on request).** It was a line of text with a faint pencil
+at the far end, and it said none of them: that a press LAYS THE FILTERS on the
+page, whether the lejeagent is on, and that the pencil is a button at all.
+Three marks now do it, and the rule that ties them together is that a thing
+which can be pressed carries a plate and a thing which cannot does not.
+
+- **The row is a plate** — its own edge, ground and radius — because a bordered
+  box with an icon in it is what this site means by "press me" everywhere else.
+  In front of the name is the toolbar's own FUNNEL, so the glyph is learned
+  once; on the søgning already applied it is the BOOKMARK instead, the site's
+  mark for "this one".
+- **The bell is a STATE and never a control.** It has no plate for exactly that
+  reason: the pencil beside it has one, and two round things side by side that
+  are not both pressable is the confusion this row was redrawn to end. Lit and
+  green when it mails, struck through and grey when it does not, and carrying a
+  padlock when turning it on costs money — that third state is not a fourth
+  glyph, it is the off bell plus `mailLocked()`. This reverses the old rule
+  that the list must never draw a bell; the list has room for it now, and a
+  reader with five identical rows could not tell which two write to them.
+- **`.saved-list` is `grid-template-columns: minmax(0, 1fr)`, never a bare
+  `1fr`.** A grid track's floor is its content, so one long name widened the
+  track and every row with it, and the pencils hung off the sheet's edge at
+  390px. `.saved-name` stopped being a flex row for the same class of reason: a
+  flex container cannot ellipsise its own child.
+
+**The lejeagent is a SURFACE in both forms, and the price stands where a tick
+would be.** `mailPlate()` replaced a 22px tick with a paragraph under it — both
+"is it on" and "can I turn it on" were words. The plate is the answer: green
+edge and ground when it mails, plain when it does not, ochre with a padlocked
+bell when it costs money. Three things about it.
+
+- **The locked account gets no tick at all.** It used to get one it could press
+  and that sprang back, with `teaserNote()`'s sentence below. A tick you cannot
+  tick is a lie; the `.mail-price` pill stands in its place, carries the figure
+  from `/api/me`'s `mailPrice`, and IS the link to `/konto?opgrader=1`. The
+  sentence it replaced lives on the link's `aria-label`, so nothing is lost to
+  a screen reader — the words only became a picture on screen.
+- **The medallion must be repainted on `change`.** The plate's ground follows
+  the tick by itself (`:has(:checked)`), but the bell is a glyph: drawn once
+  from the stored value it stayed struck through under a ticked box.
+- **`mailNote()` returns null now, except under a pause.** Everything else it
+  used to say the plate draws. A pause is the one thing a glyph cannot: it
+  belongs to the ACCOUNT rather than to this søgning, and it carries the way
+  back.
+
 **A gemt søgning's name is a HANDLE, not an inventory: two filter groups, and
 the chips carry the rest.** `src/agent-name.ts` owns it. `shortAgentName()` is
 "Værelse i Nørrebro" — what, and where — where the old generator joined all
