@@ -1,7 +1,7 @@
 import { migrate, sql } from "../db/pg";
 import { MAIL_PAYWALL } from "../config";
 import { describe } from "../runner";
-import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, mailPage, sendMail } from "../mail";
+import { MAIL_FONT, MAIL_HEX, PUBLIC_ORIGIN, escapeHtml, sendMail } from "../mail";
 // src/i18n.ts and not src/web/server.ts: importing the server here would start
 // Bun.serve inside the cron container and the run would never exit.
 import { t, type Key, type Lang } from "../i18n";
