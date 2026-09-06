@@ -504,7 +504,14 @@ const maskRoomCounts = (s: string) =>
     // "4 værelser", "3-værelses", "min 2 værelses lejlighed". The SINGULAR is
     // left alone on purpose — "jeg udlejer et værelse i min lejlighed" is an
     // offer of one room, and masking it would flip the commonest room ad there is.
-    .replace(/\b\d+[.,]?\d*\s*-?\s*værelses\b/g, " ")
+    // The number is as often spelled out as written, and then written solid:
+    // "etværelses", "to-værelses", "stor toværelses på 68kvm". DWELLING_RULES
+    // has read that form since it was written; this mask knew only digits, so
+    // the flat's own room count read as a room on offer and held a reported
+    // Søborg etværelses at "Værelse". Measured over the corpus the spelled-out
+    // form appears 24 times and is a count every time — never the genitive
+    // "et værelses størrelse", which is the only other thing it could be.
+    .replace(/\b(\d+[.,]?\d*|en|et|to|tre|fire|fem|seks|syv|otte|ni|ti)\s*-?\s*værelses\b/g, " ")
     .replace(/\b(\d+|to|tre|fire|fem|seks|syv|otte|ni|ti)\s*-?\s*værelser\b/g, " ")
     // English counts the dwelling by naming it right after: "2 bedroom
     // apartment", "1-bedroom/studio apartment", "four room flat". Bare "1 room"
@@ -525,6 +532,19 @@ const ROOM_ON_OFFER =
   /værelse|roomie|room\s?-?mate|flat\s?-?mate|house\s?-?mate|medbeboer|bofælle|sambo|kollektiv|kollegi|\b(bed\s?-?)?rooms?\b|delelejlighed|shared\s+(apartment|flat|house|room)/;
 
 /**
+ * A rent quoted BY THE ROOM is a room on offer, whatever the first line says
+ * the flat is: "Each bedroom costs 6500 DKK/month", "Pris pr. værelse: 4.000
+ * kr." Both posts in the corpus that say it open by letting the whole home —
+ * "private 2 bedroom apartment available for rent", "Lejlighed med 4 værelser
+ * udlejes" — and the second one then offers the rooms singly a line further
+ * down, so the subject rules below read them as homes and hang a room's rent
+ * on a flat. The price is the offer, and it is the one wording that says so
+ * after the subject has already spoken.
+ */
+const ROOM_PRICED_ALONE =
+  /\b(pr\.?|per)\s*-?\s*(v(æ|ae)relse|room)|\b(each|every|hvert)\s+(bed\s?-?)?(room|v(æ|ae)relse)/;
+
+/**
  * The writer letting the whole home, in the words a Danish post opens with:
  * "Jeg udlejer min lejlighed", "Lejlighed til leje", "Lejligheden udlejes",
  * "renting out my apartment". The verb arm walks at most two words from the
@@ -538,12 +558,19 @@ const ROOM_ON_OFFER =
  * lejlighed", safe for the same reason: "udlejer et værelse" stops at the
  * room. Read on the masked text, so "2-værelses lejlighed" is a lejlighed
  * here too.
+ *
+ * The noun arm walks two words as well, and for the same reason the verb arm
+ * does: "studio apartment available for rent" and "lejligheden er til leje"
+ * are the ordinary way to write it, and the glued form this arm used to demand
+ * is the exception. It carries the same room veto, so "lejlighed med værelse
+ * til leje" still cannot reach the leje — position alone would not save that
+ * one, since the lejlighed is what stands first.
  */
 const HOME_NOUN =
   "(le[ji]e?lighed\\w*|andel(?!\\s+af\\b)\\w*|bolig\\w*|lejem(å|aa)l\\w*|r(æ|ae)kkehus\\w*|villa\\w*|\\bhus(et)?\\b|apartment\\w*|flat\\b|house\\b|home\\b|studio\\b)";
 const WHOLE_HOME_LET = new RegExp(
   `(udlejer|fremlejer|udleje|fremleje|overtage)\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,2}(min|mit|vores|vor|vort|denne|dette|hele|en|et)\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,5}${HOME_NOUN}` +
-    `|${HOME_NOUN}\\s+(til\\s+(leje|fremleje)|lejes\\s+ud|udlejes|fremlejes|for\\s+rent|to\\s+rent|to\\s+let|for\\s+sublet)` +
+    `|${HOME_NOUN}\\s+(?:(?!\\S*(v(æ|ae)relse|room|andel))\\S+\\s+){0,2}(til\\s+(leje|fremleje)|lejes\\s+ud|udlejes|fremlejes|for\\s+rent|to\\s+rent|to\\s+let|for\\s+sublet)` +
     `|(rent|renting|sublet|subletting)\\s+(out\\s+)?(my|our|this|the\\s+whole|the\\s+entire)\\s+(?:(?!\\S*room)\\S+\\s+){0,3}${HOME_NOUN}`,
 );
 
@@ -592,6 +619,10 @@ export function repairRecordType<T extends ExtractedListing>(listing: T, postTex
   // that mentioned no room — the same guard repairRestrictions() carries.
   if (!text.trim()) return listing;
   if (!ROOM_ON_OFFER.test(text)) return { ...listing, record_type: "home_offer" };
+  // A room with a price of its own is the offer, and it outranks every rule
+  // below: those read the post's opening, and a flat let one room at a time
+  // opens by describing the flat.
+  if (ROOM_PRICED_ALONE.test(text)) return listing;
   // The post names a room somewhere. Silence over the whole text is the
   // wrong question for a post that opens "Jeg udlejer min 90 m² lejlighed"
   // and inventories its rooms six lines down — soveværelse and badeværelse

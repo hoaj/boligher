@@ -432,13 +432,36 @@ test("a room the size of the whole home is the home", () => {
   expect(kind("Lejlighed til leje", "Jeg udlejer min lejlighed på 61 m².", 16, { home_sqm: 61, rent: 5000 })).toBe("room_offer");
 });
 
+/**
+ * Two reported flats, both one-room homes. Danish and English each have a way
+ * of saying "a flat with one room in it" that reads, word for word, like an
+ * offer of a room, and the model takes it: it answered room_offer for both.
+ */
+test("a one-room home is a home, not the room in it", () => {
+  // The reported Søborg flat, verbatim. The count is spelled out and written
+  // solid, which the room-count mask knew only in digits.
+  expect(kind("Stor etværelses lejlighed med skøn sydvestvendt altan", "**Tinghøjvej 44, 2860 Søborg**\n\n**Stor etværelses lejlighed med skøn sydvestvendt altan**\n\nTil leje: rummelig etværelses lejlighed på 46 kvm. med en dejlig 6 meter lang altan vendt mod sydvest.\n\n**Indretning**\nStue og soveværelse er i ét rum. Badeværelset har separat brusenicche.", null, { home_sqm: 46, rent: 7100 })).toBe("home_offer");
+  expect(kind("", "Stor toværelses lejlighed på 68kvm udlejes i 2-3 måneder fra starten af oktober.", null, { home_sqm: 68, rent: 14500 })).toBe("home_offer");
+  // The reported Amager studio: the letting phrase is one adjective away from
+  // the dwelling, which is the ordinary way to write it in both languages.
+  expect(kind("Fully furnished one bedroom studio apartment available for rent", "Hi 👋 Copenhagen!\n\n*** Fully furnished one bedroom studio apartment available for rent. It is situated at the beginning of Amagerbrogade Shopping Street. This apartment have a central heating, an iron and ironing board. The spacious room comprise a sitting area and a kitchenette area.")).toBe("home_offer");
+  expect(kind("", "Lejligheden er til leje fra 1. november. Den ligger på Vesterbro og er nyistandsat.")).toBe("home_offer");
+});
+
 test("a room stays a room, however the post counts the flat", () => {
   // The singular is an offer, never a count: masking "et værelse" the way
   // "4 værelser" is masked would flip the commonest room ad on the site.
   expect(kind("", "Min mand og jeg udlejer et værelse i vores hus i Brønshøj.")).toBe("room_offer");
   // A flat let one room at a time. "2 bedroom apartment" is a count and is
-  // masked; the second sentence is what keeps the post a room offer.
+  // masked; the room's own PRICE is what keeps the post a room offer, since
+  // the first line lets the flat and the subject rules read the first line.
   expect(kind("", "I have a private 2 bedroom apartment available for rent. Each bedroom costs 6500 DKK/month.")).toBe("room_offer");
+  expect(kind("", "Lejlighed med 4 værelser udlejes. Huset kan lejes samlet for 12.000 kr. Pris pr. værelse: 4.000 kr. om måneden.")).toBe("room_offer");
+  // The count is spelled out and written solid — but only where the word ENDS
+  // there. "etværelseslejlighed" is the dwelling itself, and this post is the
+  // corpus's own guard against masking it: it offers a room and says in as
+  // many words that it is not a one-room flat.
+  expect(kind("Værelse til leje i Valby", "Hyggeligt værelse med god beliggenhed. OBS: Det er et værelse i en delt lejlighed – ikke en etværelseslejlighed. Du kommer til at dele lejligheden med to andre.")).toBe("room_offer");
   // "1 room" without a dwelling behind it is the room itself.
   expect(kind("", "I have 1 room for short term period. 15th of September to 28th of September. 3000dkk.")).toBe("room_offer");
   // A stated room size IS the model reading a room; its answer stands.
