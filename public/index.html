@@ -2058,6 +2058,15 @@
        used to leave. */
     align-items: stretch;
   }
+  /* Half again as wide once there is room for it. auto-fill quantises, so the
+     floor is what is raised — 240 -> 360 — and the column count follows: three
+     across the 1200-1460px band where there were four or five, and cards of
+     376-457px against the 265-284px they were. The gate is 1200px rather than
+     the sidebar's 861px because between the two the same floor drops the grid
+     to TWO columns of over 500px, which is not a bigger card, it is a list. */
+  @media (min-width: 1200px) {
+    .cards { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  }
   /* 0.7, not 0.45: at 0.45 the card titles measured 2.75:1 and the body text
      1.8:1, so every 250ms debounce made the results the user is still reading
      illegible. aria-busy carries the same news to a screen reader. */
@@ -6900,6 +6909,11 @@ async function load({ append = false } = {}) {
     // The chart reads the same filters. In grid view it is left stale on
     // purpose and reloads when the view opens.
     if (chartView) loadPrices();
+    // So do the counts beside the ticks. Not awaited: the list is what the
+    // reader is waiting for, and refreshFacets() returns at once when the
+    // filters are the ones it already counted under — which is what keeps
+    // "Hent flere", a sort and a view change from asking again.
+    refreshFacets();
     offset = 0;
     matchCount = null;
     renderMore(null);
@@ -7777,6 +7791,96 @@ function renderHist(box, overSlot, overNum, stops, data) {
   }
 }
 
+/**
+ * Every number the panel prints, written from one payload.
+ *
+ * Split out of loadFacets() because it now runs twice over: once at boot,
+ * beside the list, and again on every filter change — the counts follow the
+ * filters (see facets() in query.ts), so leaving them at their boot values
+ * would have the panel promising rows the list does not hold.
+ *
+ * It writes numbers and never structure. The område list is built once, in
+ * loadFacets(): rebuilding it here would fold every open kommune and pull the
+ * checkbox out from under the finger that had just ticked it.
+ */
+function paintFacets(data) {
+  totals = data.totals ?? null;
+  formCounts = data.forms ?? null;
+  renderQuickPicks();
+  renderCounts("form", data.forms);
+  renderCounts("period", data.periods);
+  renderCounts("furnishing", data.furnishing);
+  renderCounts("cpr", data.cpr);
+  renderCounts("gender", data.gender);
+  renderCounts("rooms", data.rooms);
+
+  // The område numbers are not written into boxes: #hoods is display:none at
+  // every width, and what the reader actually sees — the count on a forslag
+  // row, and the same sum on a kommune row — is read live out of hoodCounts by
+  // areaCount(). Replacing the map IS the repaint.
+  const counts = new Map();
+  for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
+    if (row?.neighborhood) counts.set(row.neighborhood, Number(row.n) || 0);
+  }
+  hoodCounts = counts;
+  // The one område tick that IS on screen, and it comes as its own figure
+  // rather than as a row among the områder — see the split in facets().
+  // undefined on an edge-cached body from before it existed, which renderCounts
+  // prints as the dash, not as a zero.
+  renderCounts("neighborhood", { unknown: data.areaUnknown });
+
+  // Both guard internally: the payload from a deploy ago may have no `sqm` key.
+  rentRange.hist(data.rent);
+  sqmRange.hist(data.sqm);
+}
+
+/**
+ * The filters the numbers on screen were counted under. It starts at the empty
+ * search rather than at null because that is what the panel opens on: loadFacets
+ * is already fetching it, and a null would have the first load() ask for the
+ * same payload a second time.
+ */
+let facetQuery = "";
+let facetSeq = 0;
+
+/**
+ * One facets request, painted only if it is still the newest one asked for.
+ *
+ * A boot whose URL carries filters has two in flight at once — the corpus-wide
+ * read the område list is built from, and the refresh under those filters — and
+ * the one that started first may land second. The sequence number makes the
+ * last request win rather than the last response.
+ */
+async function fetchFacets(qs) {
+  const seq = (facetSeq += 1);
+  const res = await fetch(`/api/facets${qs ? `?${qs}` : ""}`, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (seq === facetSeq) {
+    facetQuery = qs;
+    paintFacets(data);
+  }
+  return data;
+}
+
+/**
+ * Re-count under the filters now on screen. Fired beside load(), never awaited
+ * by it: the list is what the reader is waiting for, and the panel's numbers
+ * are a beat behind at worst. They are left at their previous values while the
+ * request is in flight rather than blanked, so nothing flickers to a dash and
+ * back.
+ */
+async function refreshFacets() {
+  const qs = filterParams().toString();
+  if (qs === facetQuery) return;
+  try {
+    await fetchFacets(qs);
+  } catch {
+    // The counts stay as they were. They are a help, not the filter itself:
+    // every tick still works, and the next change asks again.
+  }
+}
+
 async function loadFacets(boot) {
   const box = $("#hoods");
   // The sentinel is filtered out here and not further down, because everything
@@ -7786,33 +7890,16 @@ async function loadFacets(boot) {
   const wanted = boot.getAll("neighborhood").filter((name) => name && name !== AREA_UNKNOWN);
   const wantedKommuner = boot.getAll("kommune").filter(Boolean);
   try {
-    const res = await fetch("/api/facets", { headers: { accept: "application/json" } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    totals = data.totals ?? null;
-    formCounts = data.forms ?? null;
-    renderQuickPicks();
-    renderCounts("form", data.forms);
-    renderCounts("period", data.periods);
-    renderCounts("furnishing", data.furnishing);
-    renderCounts("cpr", data.cpr);
-    renderCounts("gender", data.gender);
-    renderCounts("rooms", data.rooms);
-    // The one område tick that is not in the list, and it comes as its own
-    // figure rather than as a row among the områder — see the split in
-    // facets(). undefined on an edge-cached body from before it existed, which
-    // renderCounts prints as the dash, not as a zero.
-    renderCounts("neighborhood", { unknown: data.areaUnknown });
-    // Both guard internally: /api/facets is edge-cached, so for a few minutes
-    // after a deploy a returning visitor's payload has no `sqm` key at all.
-    rentRange.hist(data.rent);
-    sqmRange.hist(data.sqm);
-
+    // Deliberately the UNFILTERED payload, whatever the boot URL carries: the
+    // list below is built once, and a kommune that holds nothing under today's
+    // rent cap must still get its box, or raising the cap could never bring it
+    // back. What the reader sees beside an område — the forslag row's count —
+    // follows the filters anyway, because it reads hoodCounts live.
+    const data = await fetchFacets("");
     const counts = new Map();
     for (const row of Array.isArray(data.neighborhoods) ? data.neighborhoods : []) {
       if (row?.neighborhood) counts.set(row.neighborhood, Number(row.n) || 0);
     }
-    hoodCounts = counts;
     // The known list arrives in postnummer order (NEIGHBORHOODS in src/schema.ts)
     // and the filter follows it, lowest first; anything only the URL knows about
     // goes last. Every option gets a box even at zero, because the counts see

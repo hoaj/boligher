@@ -946,6 +946,23 @@ Five decisions, and the last two are the ones that would be re-derived wrongly:
 `Bar-idag` is drawn from screenshots of the running site rather than from the
 CSS, which is how the 132px the pill was taking got measured in the first place.
 
+## Tællingen ved hvert filter, og kortets bredde (2026-09-06)
+
+Two changes with no board of their own, written down here because both make a
+board somewhere else wrong if they are forgotten.
+
+- **A count beside a tick follows the filters, and is blind to its own group.**
+  `facets(f)` counts each group with that group's own filters dropped —
+  `RELAX_GROUPS` is what says which ones those are. Blind to itself, or ticking
+  Nørrebro takes every other område to 0 and the second one can never be
+  reached. `Filtre-*` and `Filterside-*` draw numbers beside their ticks; those
+  are the corpus-wide case, which is what the page opens on.
+- **The card grid's floor is 360px above 1200px, not 240.** Half again as wide
+  where there is room for it, which is three columns across the 1200-1460px
+  band instead of four or five. `Forside-idag` and `Forside-desktop` moved with
+  it. `Forside-taelling` did not: its cards sit inside an inset frame and are
+  scenery under the toolbar it is actually about.
+
 ## Editing
 
 Each `.dc.html` is a self-contained artboard (inline styles, no build step —

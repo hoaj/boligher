@@ -1117,20 +1117,76 @@ export async function ownerListingById(id: string) {
   if (!row) return null;
   return { ...shape(row), text: String(row.text ?? ""), status: row.manual_status };
 }
-/** Facet counts for the sidebar, so empty options can be shown as disabled. */
-export async function facets(): Promise<unknown> {
+/**
+ * The WHERE one facet group's own counts are computed under: every OTHER
+ * group's filters, and this group's dropped.
+ *
+ * Dropping its own is the whole rule, and it is what keeps the promise this
+ * file makes elsewhere — a count printed beside a tick is what ticking it
+ * returns. With nothing ticked in the group that holds exactly. With something
+ * ticked, its siblings still show what they would bring instead of collapsing
+ * to zero, which is what counting under ALL the filters does: tick Nørrebro
+ * and every other område reads 0, and a second one can never be reached.
+ *
+ * RELAX_GROUPS is the one place that knows which Filters fields a panel group
+ * owns — Boligform writes three of them, Område two — so the clearing is
+ * borrowed from it rather than written out a second time and left to drift.
+ *
+ * With no filters this resolves to VISIBLE_LISTING, which is what the page
+ * asked for before any of this: listingWhere seeds the same in_scope and
+ * PUBLIC_GATE, adds the same three freshness predicates, and NOT_HIDDEN is
+ * appended here the way every other list-shaped caller appends it.
+ */
+function facetWhere(f: Filters | null, key: string | null): { sql: string; params: unknown[] } {
+  const params: unknown[] = [];
+  if (!f) return { sql: VISIBLE_LISTING, params };
+  const group = key === null ? null : RELAX_GROUPS.find((g) => g.key === key);
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere({ ...f, ...(group ? group.clear(f) : {}) }, bind);
+  return { sql: `${where.join(" AND ")} AND ${NOT_HIDDEN}`, params };
+}
+
+/**
+ * Facet counts for the panel, so empty options can be shown as disabled.
+ *
+ * `f` is the search on screen. Pass it and every group's counts narrow to the
+ * other groups' filters — see facetWhere for the rule; omit it and they are
+ * the corpus-wide totals the page opens on. The counts have to follow, or the
+ * panel promises rows the list will not return: with a rent cap set, "Værelse
+ * 12" beside a list holding two of them is the panel and the list disagreeing
+ * about the same question.
+ *
+ * SERIES_SOURCE rather than the bare `FROM listings l` these statements used
+ * to carry: it brings the `p` alias listingWhere's fritekst clause needs, and
+ * its canonical-post JOIN is the one LISTING_SOURCE already applies — so a
+ * listing whose cluster has been re-keyed now drops out of the counts the same
+ * way it drops out of the list.
+ */
+export async function facets(f: Filters | null = null): Promise<unknown> {
   // sql.unsafe, not a tagged template: an interpolation inside sql`` becomes a
-  // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". There is
-  // no user input in either statement.
+  // bind parameter, so ${notExpired("l")} would compile to "WHERE $1". The
+  // visitor's own values are the exception and ride the params array that
+  // facetWhere builds beside each statement.
+  const w = {
+    hood: facetWhere(f, "neighborhoods"),
+    form: facetWhere(f, "forms"),
+    period: facetWhere(f, "periods"),
+    furnish: facetWhere(f, "furnishing"),
+    cpr: facetWhere(f, "cpr"),
+    gender: facetWhere(f, "gender"),
+    rooms: facetWhere(f, "rooms"),
+    rent: facetWhere(f, "rent"),
+    sqm: facetWhere(f, "sqm"),
+  };
   const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows, rentRows, sqmRows] = await Promise.all([
     // The coalesce is what gives the "Område ukendt" tick a count, out of the
     // same statement and the same gate as every named område: a landlord may
     // publish without naming one, and those rows are in scope with a NULL.
     sql.unsafe<Array<{ neighborhood: string; n: number }>>(`
-      SELECT coalesce(l.neighborhood, '${AREA_UNKNOWN}') AS neighborhood, count(*)::int AS n FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
-      GROUP BY 1 ORDER BY n DESC`),
+      SELECT coalesce(l.neighborhood, '${AREA_UNKNOWN}') AS neighborhood, count(*)::int AS n
+      ${SERIES_SOURCE}
+      WHERE ${w.hood.sql}
+      GROUP BY 1 ORDER BY n DESC`, w.hood.params),
     // The merged panel axis plus its shared-living refinement. Same combos the
     // forms clause in queryListings filters on, or the counts would lie.
     sql.unsafe<Array<Record<string, number>>>(`
@@ -1144,9 +1200,8 @@ export async function facets(): Promise<unknown> {
         -- frontend reads counts[input.value] to decide whether to show the row.
         (count(*) FILTER (WHERE l.record_type = 'home_offer' AND ${DWELLING_UNKNOWN}))::int AS "unknown",
         (count(*) FILTER (WHERE l.dwelling IN ('kollektiv', 'kollegium')))::int AS shared
-      FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}`),
+      ${SERIES_SOURCE}
+      WHERE ${w.form.sql}`, w.form.params),
     // periodMatch verbatim, not a paraphrase: the number printed beside a tick
     // has to be the number of rows that ticking it returns. `unknown` is the
     // half of the corpus that states no length — printed as a note under the
@@ -1158,34 +1213,33 @@ export async function facets(): Promise<unknown> {
         ${PERIODS.map((p) => `(count(*) FILTER (WHERE ${periodMatch(p)}))::int AS "${p.key}"`).join(",\n        ")},
         (count(*) FILTER (WHERE l.lease_term = 'open_ended'))::int AS "open",
         (count(*) FILTER (WHERE l.stay_min_months IS NULL))::int AS "unknown"
-      FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}`),
+      ${SERIES_SOURCE}
+      WHERE ${w.period.sql}`, w.period.params),
     // Møblering, same contract as the period counts: exact, not floors, because
     // the ticks partition the corpus. A GROUP BY rather than a column per value
     // so a new enum member shows up without editing this statement — the panel
     // decides which keys it has a row for.
     sql.unsafe<Array<{ furnishing: string; n: number }>>(`
-      SELECT coalesce(l.furnishing, 'unknown') AS furnishing, count(*)::int AS n FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
-      GROUP BY 1`),
+      SELECT coalesce(l.furnishing, 'unknown') AS furnishing, count(*)::int AS n
+      ${SERIES_SOURCE}
+      WHERE ${w.furnish.sql}
+      GROUP BY 1`, w.furnish.params),
     // CPR-registrering, same shape again. The coalesce is what folds the rows
     // extracted before the field existed into 'unknown', so the tick's count is
     // the number ticking it returns from day one.
     sql.unsafe<Array<{ cpr: string; n: number }>>(`
-      SELECT coalesce(l.cpr_registration, 'unknown') AS cpr, count(*)::int AS n FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
-      GROUP BY 1`),
+      SELECT coalesce(l.cpr_registration, 'unknown') AS cpr, count(*)::int AS n
+      ${SERIES_SOURCE}
+      WHERE ${w.cpr.sql}
+      GROUP BY 1`, w.cpr.params),
     // Køn, folded to the panel's four ticks by GENDER_BUCKET — the same
     // expression the filter matches on, so each number is what ticking it
     // returns rather than a paraphrase that can drift from it.
     sql.unsafe<Array<{ gender: string; n: number }>>(`
-      SELECT ${GENDER_BUCKET} AS gender, count(*)::int AS n FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
-      GROUP BY 1`),
+      SELECT ${GENDER_BUCKET} AS gender, count(*)::int AS n
+      ${SERIES_SOURCE}
+      WHERE ${w.gender.sql}
+      GROUP BY 1`, w.gender.params),
     // Antal værelser, scoped to hele boliger and to nothing else — the same
     // gate the filter carries, so the number beside a tick is exactly what
     // ticking it returns. It was scoped to lejligheder while that was the only
@@ -1196,10 +1250,10 @@ export async function facets(): Promise<unknown> {
     // lie the Boligform folding taught. ROOMS_BUCKET verbatim, never a
     // paraphrase.
     sql.unsafe<Array<{ rooms: string; n: number }>>(`
-      SELECT ${ROOMS_BUCKET} AS rooms, count(*)::int AS n FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING} AND l.record_type = 'home_offer'
-      GROUP BY 1`),
+      SELECT ${ROOMS_BUCKET} AS rooms, count(*)::int AS n
+      ${SERIES_SOURCE}
+      WHERE ${w.rooms.sql} AND l.record_type = 'home_offer'
+      GROUP BY 1`, w.rooms.params),
     // The totals statement had no WHERE — its conditions are FILTER clauses —
     // so the visibility gate becomes a new top-level WHERE: without it the
     // sidebar would count hidden manual listings and disagree with the list.
@@ -1224,22 +1278,20 @@ export async function facets(): Promise<unknown> {
     sql.unsafe<Array<{ b: number; n: number }>>(`
       SELECT width_bucket(l.rent_all_in, 0, ${RENT_BUCKET_MAX}, ${RENT_BUCKET_MAX / RENT_BUCKET_WIDTH}) AS b,
              count(*)::int AS n
-      FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
+      ${SERIES_SOURCE}
+      WHERE ${w.rent.sql}
         AND l.rent_all_in IS NOT NULL
-      GROUP BY 1 ORDER BY 1`),
+      GROUP BY 1 ORDER BY 1`, w.rent.params),
     // The size histogram, the same shape and over DISPLAYED_SQM — the figure
     // the card prints and the size filter reads, so the bars and the thumbs
     // above them are counting one thing and not two.
     sql.unsafe<Array<{ b: number; n: number }>>(`
       SELECT width_bucket(${DISPLAYED_SQM}, 0, ${SQM_BUCKET_MAX}, ${SQM_BUCKET_MAX / SQM_BUCKET_WIDTH}) AS b,
              count(*)::int AS n
-      FROM listings l
-      LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
-      WHERE ${VISIBLE_LISTING}
+      ${SERIES_SOURCE}
+      WHERE ${w.sqm.sql}
         AND ${DISPLAYED_SQM} IS NOT NULL
-      GROUP BY 1 ORDER BY 1`),
+      GROUP BY 1 ORDER BY 1`, w.sqm.params),
   ]);
 
   return {
@@ -1251,8 +1303,18 @@ export async function facets(): Promise<unknown> {
     areaUnknown: counts.find((r) => r.neighborhood === AREA_UNKNOWN)?.n ?? 0,
     forms: formRows[0] ?? {},
     periods: periodRows[0] ?? {},
-    furnishing: Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])),
-    cpr: Object.fromEntries(cprRows.map((r) => [r.cpr, r.n])),
+    // Seeded at zero for the reason gender and rooms below are. These two used
+    // to need no seed: corpus-wide every bucket has rows, so the GROUP BY
+    // emitted them all. Under a filter it does not — "Umøbleret" is empty under
+    // a low enough rent cap — and an empty count renders as the dash that means
+    // "not counted", which is a different claim from "ticking this returns
+    // none". tenant_choice among them, so its optional row can keep hiding
+    // itself: renderCounts hides that row on 0 and leaves it standing on a
+    // missing key.
+    furnishing: { furnished: 0, partly_furnished: 0, unfurnished: 0, tenant_choice: 0, unknown: 0,
+      ...Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])) },
+    cpr: { allowed: 0, not_allowed: 0, unknown: 0,
+      ...Object.fromEntries(cprRows.map((r) => [r.cpr, r.n])) },
     // Seeded at zero, because a GROUP BY only emits the buckets that exist and
     // "Andet" is empty most days: without this its tick would stand with no
     // number at all beside three that have one, and never dim itself.
@@ -1265,9 +1327,12 @@ export async function facets(): Promise<unknown> {
       ...Object.fromEntries(roomsRows.map((r) => [r.rooms, r.n])) },
     all: NEIGHBORHOODS,
     totals: totalRows[0] ?? {},
-    // The distribution the rent slider is drawn on top of. Same gate as every
-    // other facet — global, not narrowed by the visitor's own rent choice,
-    // which is the point: the shape is what you are choosing *within*.
+    // The distribution the rent slider is drawn on top of. Narrowed by every
+    // other group, and deliberately NOT by the visitor's own rent choice,
+    // which is the point: the shape is what you are choosing *within*, and a
+    // histogram that emptied itself outside the thumbs would leave nothing to
+    // aim at. The other groups belong in it — the spread of rents among rooms
+    // in Nørrebro is a different shape from the corpus-wide one.
     rent: {
       width: RENT_BUCKET_WIDTH,
       max: RENT_BUCKET_MAX,
