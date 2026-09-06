@@ -1547,16 +1547,6 @@
   }
   .recent-chip:hover { border-color: var(--accent); color: var(--accent); }
   .recent-chip svg { flex: none; width: 14px; height: 14px; color: var(--faint); }
-  .suggest-hint {
-    display: flex;
-    gap: 10px;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-  .suggest-hint svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--faint); }
-  .suggest-hint span { font-size: 12px; line-height: 1.5; color: var(--muted); }
-
   /* The forslag box under the bar's field. The bar is already positioned —
      sticky under the header above 861px, fixed to the bottom edge below — so it
      is the containing block and nothing here has to be measured. It is also a
@@ -3992,7 +3982,6 @@ const T = {
     suggestKindHood: "Område",
     suggestPostnr: "Postnummer {nr}",
     suggestListAria: "Forslag",
-    suggestHint: "Et område sætter Område-filtret. Teksten sætter Fritekst.",
     resetSearch: "Nulstil søgning",
     hoodsEmpty: "Ingen områder endnu.",
     hoodsLoadFailed: "Vi kunne ikke hente områderne.",
@@ -4396,7 +4385,6 @@ const T = {
     suggestKindHood: "Area",
     suggestPostnr: "Postcode {nr}",
     suggestListAria: "Suggestions",
-    suggestHint: "An area sets the Area filter. Text sets Free text.",
     resetSearch: "Reset search",
     hoodsEmpty: "No areas yet.",
     hoodsLoadFailed: "We could not load the areas.",
@@ -7589,10 +7577,6 @@ function renderSuggest() {
   const free = suggestRow(svgIcon("q"), t("suggestFreeText", { q: typed }),
     t("suggestTextSub"), null, "", () => { setQ(typed); closeSuggest(); load(); });
   suggestGroup(suggestEl, t("suggestText"), [free]);
-
-  const hint = el("div", "suggest-hint");
-  hint.append(svgIcon("info"), el("span", null, t("suggestHint")));
-  suggestEl.append(hint);
 
   suggestEl.hidden = false;
   $("#q").setAttribute("aria-expanded", "true");
