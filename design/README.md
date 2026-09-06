@@ -66,7 +66,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-fritekst.dc.html` | Søg — the free-text sheet with its suggestions and recent searches |
 | `Filtre-boligform.dc.html` | Boligform — one control language instead of tiles plus checkboxes |
 | `Filtre-omraade.dc.html` | Område — pinned search, kommuner collapsed to one row each, an "Område ukendt" tick |
-| `Filtre-pris.dc.html` | Pris — the dual slider, the overflow bucket past a visible break |
+| `Filtre-pris.dc.html` | Pris — the dual slider alone: its name, what it is set to, the rail, its scale and the step legend |
 | `Filtre-stoerrelse.dc.html` | Størrelse — the same control, told apart by axis and unit |
 | `Filtre-vaerelser.dc.html` | Antal værelser |
 | `Filtre-indflytning.dc.html` | Indflytning |
@@ -75,7 +75,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Filtre-cpr.dc.html` | CPR-registrering |
 | `Filtre-koen.dc.html` | Køn |
 | `Filtre-visning.dc.html` | Visning |
-| `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full 3.500px: Boligform first, fritekst last, the menu's three captions in the rail |
+| `Filterside-hele.dc.html` | Filtre as ONE page, unrolled to its full 2.362px: Boligform first, fritekst last, the menu's three captions in the rail |
 | `Filterside-top.dc.html` | The same 560x640 box as it opens: head without a back button, the three-stop rail, Boligform in two columns, and Område's field with its forslag open on "nord" |
 | `Filterside-pris.dc.html` | The rail's Lejeaftalen stop: scrolled so Pris' head sits under the rail, focus on its first control |
 | `Filterside-afsnit.dc.html` | Specimen: the section head with and without a value, the rail's four states, and the height ledger per group |
@@ -945,6 +945,31 @@ Five decisions, and the last two are the ones that would be re-derived wrongly:
 
 `Bar-idag` is drawn from screenshots of the running site rather than from the
 CSS, which is how the 132px the pill was taking got measured in the first place.
+
+## Skyderen er kun en skyder (2026-09-06)
+
+Pris and Størrelse lost the distribution above the rail and the two typed
+readout boxes under the label, on request. What is left is the control itself:
+its name, what it is currently set to, the rail, its scale and the step legend.
+
+- **The chosen range moved onto the naming line.** With the boxes gone the rail
+  would otherwise be the only thing on screen saying what is filtered, and a
+  thumb has no figure on it. It is written by `rangeLabel()`, the same sentence
+  the chip in the søgefelt carries, so the two cannot word it differently. At
+  390px the name ellipsises before the figure does.
+- **The ceiling came back onto the scale.** It used to live in a compartment of
+  its own past an axis break, beside the bar for everything above the ladder;
+  that compartment was a histogram device. `renderScale()` now places BOTH ends
+  first and never drops either — what gives way to TICK_GAP is a middle mark,
+  which on the price ladder is 15.000 kr.
+- **The typed path is gone with the boxes.** A value can still arrive exact from
+  a link or a stored søgning, and `posOf()` still snaps it to the nearest stop;
+  what a reader cannot do any more is type one. That is the trade the request
+  makes, and the ladder is dense where the listings are precisely so the rail
+  can carry it.
+- **`/api/facets` stopped counting them.** `rent` and `sqm` were the two slider
+  histograms and nothing else read them, so both statements went — the payload
+  is eight counts now, not ten, and `FACETS_SHAPE` went 2 → 3.
 
 ## Tællingen ved hvert filter, og kortets bredde (2026-09-06)
 

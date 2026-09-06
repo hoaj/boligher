@@ -50,9 +50,9 @@
     .one { display: grid; row-gap: 4px; }
   </style>
 </helmet>
-<div style="width: 640px; height: 724px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
+<div style="width: 640px; height: 384px; display: flex; align-items: center; justify-content: center; background: #f5f5f2;">
 
-  <div style="width: 560px; height: 640px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
+  <div style="width: 560px; height: 300px; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #878d85; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 24, 21, 0.18); overflow: hidden;">
 
     <div class="head">
       <button class="back" type="button">
@@ -71,109 +71,49 @@
     <div class="body">
       <div style="display: flex; flex-direction: column; gap: 16px;">
 
-        <!-- the group's own label — the string that names the money this axis counts -->
-        <span style="font-size: 13px; line-height: 20px; color: #666b64;">Husleje inkl. faste udgifter</span>
-
-        <!-- the precise path: two 48px boxes, each carrying its unit -->
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="flex: 1 1 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid #2e6b4f; border-radius: 8px; background: #ffffff; outline: 2px solid #2e6b4f; outline-offset: 2px;">
-            <span style="flex: none; font-size: 13px; color: #666b64;">Fra</span>
-            <input type="text" inputmode="numeric" autocomplete="off" value="6.500" aria-label="Laveste husleje i kroner" style="flex: 1 1 auto; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: #1c1e1c; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right;">
-            <span style="flex: none; font-size: 13px; font-weight: 600; color: #666b64;">kr.</span>
-          </div>
-          <span aria-hidden="true" style="flex: none; color: #70746e;">&#8211;</span>
-          <div style="flex: 1 1 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid #878d85; border-radius: 8px; background: #ffffff;">
-            <span style="flex: none; font-size: 13px; color: #666b64;">Til</span>
-            <input type="text" inputmode="numeric" autocomplete="off" value="12.500" aria-label="H&#248;jeste husleje i kroner" style="flex: 1 1 auto; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; color: #1c1e1c; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right;">
-            <span style="flex: none; font-size: 13px; font-weight: 600; color: #666b64;">kr.</span>
-          </div>
+        <!-- the naming line carries what the control is set to: with the readout
+             boxes gone this is the only place the figure is written -->
+        <div style="display: flex; align-items: baseline; gap: 10px;">
+          <span style="font-size: 13px; line-height: 20px; color: #666b64;">Husleje inkl. faste udgifter</span>
+          <span style="margin-left: auto; font-size: 13px; line-height: 20px; font-weight: 600; color: #1c1e1c; font-variant-numeric: tabular-nums;">6.500-12.500 kr.</span>
         </div>
 
-        <!-- the plot: 448px main zone + 20px break gutter + 62px overflow plate -->
-        <div style="position: relative; width: 530px; height: 234px;">
-
-          <!-- the overflow bucket is its own compartment, not the last slot of the ladder -->
-          <div style="position: absolute; top: 0; left: 468px; width: 62px; height: 206px; border-radius: 8px; background: #f5f5f2;"></div>
-
-          <!-- count lane: the overflow bar states its own number, because nothing else can -->
-          <div style="position: absolute; top: 0; left: 468px; width: 62px; height: 18px; text-align: center; font-size: 12px; line-height: 18px; color: #666b64; font-variant-numeric: tabular-nums;">4</div>
-
-          <!-- histogram, main zone -->
-          <div style="position: absolute; top: 18px; left: 0; width: 448px; height: 108px;">
-            <span style="position: absolute; bottom: 0; left: 0px; width: 48.4px; height: 31.6px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 48.4px; width: 48.4px; height: 55.3px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 96.8px; width: 48.4px; height: 89.6px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 145.2px; width: 48.4px; height: 108px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 193.6px; width: 48.4px; height: 86.9px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 242px; width: 24.2px; height: 68.5px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 266.2px; width: 24.2px; height: 47.4px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 290.4px; width: 24.2px; height: 34.2px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 314.6px; width: 24.2px; height: 23.7px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 338.8px; width: 24.2px; height: 15.8px; border-radius: 3px 3px 0 0; background: #4a9c73;"></span>
-            <span style="position: absolute; bottom: 0; left: 363px; width: 12.1px; height: 13.2px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 375.1px; width: 12.1px; height: 7.9px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 387.2px; width: 12.1px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 399.3px; width: 12.1px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 411.4px; width: 12.1px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 423.5px; width: 12.1px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-            <span style="position: absolute; bottom: 0; left: 435.6px; width: 12.1px; height: 6.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
+        <!-- rail, scale, step legend. No distribution above it and no compartment
+             past a break: the right-hand end of the rail is the "no cap" position,
+             so the ceiling is an ordinary mark on the scale again -->
+        <div style="position: relative; width: 530px; height: 102px;">
+          <div style="position: absolute; top: 0; left: 0; width: 530px; height: 44px;">
+            <span style="position: absolute; left: 0; width: 530px; top: 20px; height: 4px; border-radius: 999px; background: #e4e6e2;"></span>
+            <span style="position: absolute; left: 203.8px; width: 203.8px; top: 20px; height: 4px; background: #2e6b4f;"></span>
+            <span style="position: absolute; top: 10px; left: 191.8px; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #2e6b4f; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);"></span>
+            <span style="position: absolute; top: 10px; left: 395.7px; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #2e6b4f; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);"></span>
           </div>
 
-          <!-- histogram, overflow bar: its own slot, past the break -->
-          <div style="position: absolute; top: 18px; left: 468px; width: 62px; height: 108px;">
-            <span style="position: absolute; bottom: 0; left: 11px; width: 40px; height: 10.5px; border-radius: 3px 3px 0 0; background: #dde7df;"></span>
-          </div>
-
-          <!-- rail, main zone -->
-          <div style="position: absolute; top: 132px; left: 0; width: 448px; height: 44px;">
-            <span style="position: absolute; left: 0; width: 448px; top: 20px; height: 4px; border-radius: 999px; background: #e4e6e2;"></span>
-            <span style="position: absolute; left: 169.5px; width: 181.6px; top: 20px; height: 4px; background: #2e6b4f;"></span>
-            <span style="position: absolute; top: 10px; left: 157.5px; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #2e6b4f; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);"></span>
-            <span style="position: absolute; top: 10px; left: 339.1px; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #2e6b4f; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(26, 34, 28, 0.05);"></span>
-          </div>
-
-          <!-- the break itself, on the axis line where it belongs -->
-          <div style="position: absolute; top: 132px; left: 448px; width: 20px; height: 44px;">
-            <svg viewBox="0 0 20 18" width="20" height="18" fill="none" stroke="#878d85" stroke-width="1.9" stroke-linecap="round" style="position: absolute; top: 13px; left: 0;"><path d="M4 15 10 3"></path><path d="M10 15 16 3"></path></svg>
-          </div>
-
-          <!-- rail, overflow slot: the max thumb can still travel here, so the track continues -->
-          <div style="position: absolute; top: 132px; left: 468px; width: 62px; height: 44px;">
-            <span style="position: absolute; left: 8px; width: 46px; top: 20px; height: 4px; border-radius: 999px; background: #e4e6e2;"></span>
-          </div>
-
-          <!-- scale: every mark carries its label, or it is not drawn -->
-          <div style="position: absolute; top: 180px; left: 0; width: 448px; height: 26px;">
-            <span style="position: absolute; top: 0; left: 0; width: 1px; height: 5px; background: #878d85;"></span>
-            <span style="position: absolute; top: 0; left: 96.9px; width: 1px; height: 5px; background: #878d85;"></span>
-            <span style="position: absolute; top: 0; left: 290.6px; width: 1px; height: 5px; background: #878d85;"></span>
-            <span style="position: absolute; top: 0; left: 387.5px; width: 1px; height: 5px; background: #878d85;"></span>
+          <div style="position: absolute; top: 48px; left: 0; width: 530px; height: 26px;">
+            <span style="position: absolute; top: 0; left: 0px; width: 1px; height: 5px; background: #878d85;"></span>
+            <span style="position: absolute; top: 0; left: 114.6px; width: 1px; height: 5px; background: #878d85;"></span>
+            <span style="position: absolute; top: 0; left: 343.8px; width: 1px; height: 5px; background: #878d85;"></span>
+            <span style="position: absolute; top: 0; left: 529px; width: 1px; height: 5px; background: #878d85;"></span>
             <span style="position: absolute; top: 8px; left: 0; font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">0 kr.</span>
-            <span style="position: absolute; top: 8px; left: 96.9px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">5.000 kr.</span>
-            <span style="position: absolute; top: 8px; left: 290.6px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">10.000 kr.</span>
-            <span style="position: absolute; top: 8px; left: 387.5px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">15.000 kr.</span>
+            <span style="position: absolute; top: 8px; left: 114.6px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">5.000 kr.</span>
+            <span style="position: absolute; top: 8px; left: 343.8px; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">10.000 kr.</span>
+            <span style="position: absolute; top: 8px; left: 530px; transform: translateX(-100%); font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums; white-space: nowrap;">20.000+ kr.</span>
           </div>
 
-          <div style="position: absolute; top: 188px; left: 464px; width: 66px; text-align: center; white-space: nowrap; font-size: 12px; line-height: 18px; color: #70746e; font-variant-numeric: tabular-nums;">20.000+ kr.</div>
-
-          <!-- the break in the scale, named: one step of the rail is always this wide,
-               and it buys 250 kr. down here and 1.000 kr. up there -->
-          <span style="position: absolute; top: 218px; left: 242.2px; width: 1px; height: 12px; background: #878d85;"></span>
-          <span style="position: absolute; top: 218px; left: 351.1px; width: 1px; height: 12px; background: #878d85;"></span>
-
-          <div style="position: absolute; top: 216px; left: 121.1px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
+          <span style="position: absolute; top: 86px; left: 286.5px; width: 1px; height: 12px; background: #878d85;"></span>
+          <span style="position: absolute; top: 86px; left: 429.7px; width: 1px; height: 12px; background: #878d85;"></span>
+          <div style="position: absolute; top: 84px; left: 143.2px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
             <span style="box-sizing: border-box; width: 12px; height: 6px; border: 1px solid #878d85; border-top: 0;"></span>
             <span style="font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; white-space: nowrap;">250 kr.</span>
           </div>
-          <div style="position: absolute; top: 216px; left: 296.7px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
+          <div style="position: absolute; top: 84px; left: 358.1px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
             <span style="box-sizing: border-box; width: 12px; height: 6px; border: 1px solid #878d85; border-top: 0;"></span>
             <span style="font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; white-space: nowrap;">500 kr.</span>
           </div>
-          <div style="position: absolute; top: 216px; left: 399.6px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
+          <div style="position: absolute; top: 84px; left: 479.9px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;">
             <span style="box-sizing: border-box; width: 12px; height: 6px; border: 1px solid #878d85; border-top: 0;"></span>
             <span style="font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; white-space: nowrap;">1.000 kr.</span>
           </div>
-
         </div>
 
       </div>
