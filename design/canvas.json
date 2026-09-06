@@ -75,6 +75,10 @@
     {
       "id": "page-soeg",
       "name": "Søgefeltet bliver i baren"
+    },
+    {
+      "id": "page-bar",
+      "name": "Baren"
     }
   ],
   "artboards": [
@@ -1052,6 +1056,42 @@
       "y": 0,
       "w": 1240,
       "h": 820
+    },
+    {
+      "file": "Bar-idag.dc.html",
+      "title": "Baren · Som den ligger i dag",
+      "page": "page-bar",
+      "x": 0,
+      "y": 0,
+      "w": 1420,
+      "h": 950
+    },
+    {
+      "file": "Bar-forslag.dc.html",
+      "title": "Baren · Forslaget",
+      "page": "page-bar",
+      "x": 1540,
+      "y": 0,
+      "w": 1420,
+      "h": 1140
+    },
+    {
+      "file": "Bar-felt.dc.html",
+      "title": "Baren · Søgefeltet som chipfelt",
+      "page": "page-bar",
+      "x": 0,
+      "y": 1180,
+      "w": 1420,
+      "h": 1270
+    },
+    {
+      "file": "Bar-mobil.dc.html",
+      "title": "Baren · Telefonen — 390px",
+      "page": "page-bar",
+      "x": 1540,
+      "y": 1180,
+      "w": 1420,
+      "h": 1020
     }
   ],
   "annotations": [
@@ -1422,6 +1462,14 @@
       "y": -270,
       "w": 1400,
       "text": "BESLUTNING\nPå desktop bliver søgefeltet i baren, når Filtre-modalen åbner, og modalen slutter ved Visning: der er ingen Søg-sektion. Feltet er stadig det ene #q på siden; det flytter bare ikke. Baren står under scrimmen som resten af siden, så feltet kan ses men ikke skrives i, mens modalen er oppe — det samme som tælleren og bogmærket ved siden af.\nTelefonen beholder arket som i dag: baren er skjult under arket, så feltet SKAL være inde i det for at en gemt søgning med q= kan læses og ryddes. Det er den ene grund til, at feltet nogensinde flyttede, og den gælder kun der.\nHvad det koster: på desktop kan et q= fra en gemt søgning ikke ryddes inde fra modalen. Det står i baren, ét Escape væk, og pillen for Søg rydder det stadig.\nÉn linje i openSheet(): spring \"q\" over i PAGE_ORDER, når wideFilters.matches. Valgt på spørgsmålet 2026-09-02: »i baren, kun desktop«."
+    },
+    {
+      "id": "bar-beslutning",
+      "page": "page-bar",
+      "x": 3060,
+      "y": 0,
+      "w": 340,
+      "text": "BAREN (tegnet 2026-09-06, på anmodning)\n\nGrøn bliver tryk og ikke tilstand. Tandhjulet står ikke længere grønt, fordi der er filtre, og de to tællere er blæk i stedet for accent. En kontrol bliver grøn, når man peger på den eller trykker — ellers ikke.\n\nTil gengæld siger søgefeltet nu, hvad søgningen er: én neutral chip pr. filterværdi, med sit eget ×, præcis som en åben gemt søgnings navn allerede står der. Chippen for en gemt søgning ERSTATTER filterchipsene — søgningen ER de filtre — og bliver selv neutral, så okker (»Ændret«) er den ene tilstandsfarve tilbage i rækken.\n\nFritekst bliver ikke en chip: boksen viser hvad du skrev, chipsene hvad du valgte.\n\nPå telefonen giver klokken sine to ord fra sig under 861px. Det er ikke kun mindre støj: feltet går fra 120px til 208px, og det er de chips, der skal stå i det. Reglen, der skjulte hele knappen, når en gemt søgning var åben, kan gå ud med ordene."
     }
   ],
   "launch": {

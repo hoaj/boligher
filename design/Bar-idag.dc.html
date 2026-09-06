@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .lede { font-size: 14px; line-height: 1.6; color: #666b64; max-width: 100ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    /* baren, som den ligger i index.html */
+    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; }
+    .fld { flex: 1 1 0; min-width: 110px; max-width: 320px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; }
+    .fld > svg { flex: none; width: 17px; height: 17px; color: #666b64; }
+    .fld .ph { flex: 1 1 auto; min-width: 0; font-size: 16px; color: #878d85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .circ { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .circ svg { width: 18px; height: 18px; }
+    .circ.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #f5f5f2; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+    .pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .pill svg { flex: none; width: 17px; height: 17px; }
+    .cnt { font-size: 13px; color: #666b64; margin-left: 6px; white-space: nowrap; }
+    .sortg { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    /* telefonen */
+    .phone { width: 390px; display: flex; flex-direction: column; background: #f5f5f2; border: 1px solid #878d85; border-radius: 20px; overflow: hidden; }
+    .phdr { display: flex; align-items: center; height: 52px; padding: 0 12px; background: #ffffff; border-bottom: 1px solid #e4e6e2; }
+    .wm { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .burger { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: #f5f5f2; }
+    .pbody { flex: 1 1 auto; padding: 14px 16px; font-size: 13px; color: #70746e; }
+    .pbar { display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: #ffffff; border-top: 1px solid #e4e6e2; box-shadow: 0 -3px 14px rgba(20, 24, 21, 0.09); }
+    .pbar .circ { width: 44px; height: 44px; }
+    .pbar .circ svg { width: 19px; height: 19px; }
+    .pbar .badge { border-color: #ffffff; }
+    .pbar .fld { height: 44px; max-width: none; min-width: 96px; padding: 0 11px; }
+    .pbar .pill { height: 44px; padding: 0 11px; font-size: 13px; }
+    /* markeringer */
+    .flag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 999px; background: #fbf3dd; color: #7a5c12; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+    .ruler { display: flex; align-items: center; gap: 0; font-size: 11px; font-weight: 600; color: #7a5c12; font-variant-numeric: tabular-nums; }
+    .ruler i { display: block; height: 1px; background: #7a5c12; flex: 1 1 auto; }
+    .measure { display: flex; align-items: center; gap: 8px; }
+    .swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+    .row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.5; }
+    .row .n { flex: none; display: grid; place-items: center; width: 19px; height: 19px; margin-top: 1px; border-radius: 999px; background: #7a5c12; color: #ffffff; font-size: 11px; font-weight: 700; }
+  </style>
+</helmet>
+
+<div style="width: 1420px; height: 950px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Baren &#183; som den ligger i dag</h1>
+    <p class="lede">Tegnet af skærmbilleder af den kørende side, 6. september 2026, med tre filtre sat og fem gemte søgninger. To ting st&#229;r frem: gr&#248;n bruges som <span class="strong">tilstand</span> og ikke som tryk, og s&#248;gefeltet siger ingenting om, hvad der er filtreret &#8212; det st&#229;r der med sin pladsholder, mens tre filtre er i kraft.</p>
+  </div>
+
+  <div style="display: flex; gap: 28px;">
+
+    <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">1280px &#183; tre filtre sat, ingen gemt s&#248;gning &#229;ben</p>
+      <div class="bar">
+        <div class="fld">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <span class="ph">fx N&#248;rrebro, 2200, v&#230;relse</span>
+        </div>
+        <span class="circ on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+          <span class="badge">3</span>
+        </span>
+        <span class="circ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>
+          <span class="badge">5</span>
+        </span>
+        <span class="pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+          <span>Gem s&#248;gning</span>
+        </span>
+        <span class="cnt">0 lejem&#229;l fra de sidste 7 dage</span>
+        <span class="sortg">Dato &#8964; &#8693;</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;">
+        <div class="row"><span class="n">1</span><span><span class="strong">Tandhjulet er gr&#248;nt, fordi der er filtre.</span> <span class="mono">.fb-circle[data-on]</span> giver gr&#248;n kant, gr&#248;n bund og gr&#248;n glyf, s&#229; l&#230;nge <span class="mono">chipsFor().length &gt; 0</span>. Gr&#248;n er sitets tryk-farve alle andre steder &#8212; her betyder den &#8222;der er noget&#8220;.</span></div>
+        <div class="row"><span class="n">2</span><span><span class="strong">Begge t&#230;llere er gr&#248;nne prikker.</span> <span class="mono">.fb-badge</span> er fyldt med <span class="mono">--accent</span>. De to t&#230;ller vidt forskellige ting &#8212; 3 filtre og 5 gemte s&#248;gninger &#8212; og ligner hinanden til forveksling, fordi farven er det, &#248;jet ser f&#248;rst.</span></div>
+        <div class="row"><span class="n">3</span><span><span class="strong">S&#248;gefeltet siger ingenting.</span> Tre filtre er i kraft, og feltet st&#229;r med sin pladsholder. Det ene sted p&#229; siden, der hedder &#8222;s&#248;gningen&#8220;, ved ikke, hvad s&#248;gningen er. Kun tallet 3 antyder det, og det siger ikke <em>hvilke</em>.</span></div>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px; margin-top: 2px;">
+        <p class="note"><span class="strong">Der er ingen pille-r&#230;kke mere.</span> Den gik ud, da Filtre blev &#233;n side (#285): grupperne bor inde i modalen nu. Det efterlod baren med t&#230;lleren som eneste spor af, hvad der er sat &#8212; og det er derfor punkt 3 er det tunge af de tre.</p>
+      </div>
+    </div>
+
+    <div style="flex: none; width: 390px; display: flex; flex-direction: column; gap: 12px;">
+      <p class="board">390px &#183; samme tilstand</p>
+      <div class="phone">
+        <div class="phdr"><span class="wm"><i>bo</i>lig<i>her</i></span><span class="burger">&#9776;</span></div>
+        <div class="pbody" style="height: 300px;">
+          <p style="font-size: 13px; color: #70746e;">0 lejem&#229;l fra de sidste 7 dage</p>
+        </div>
+        <div class="pbar">
+          <div class="fld">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <span class="ph">fx N&#248;rr</span>
+          </div>
+          <span class="circ on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+            <span class="badge">3</span>
+          </span>
+          <span class="circ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>
+            <span class="badge">5</span>
+          </span>
+          <span class="pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+            <span>Gem s&#248;gning</span>
+          </span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 7px;">
+        <div class="ruler" style="width: 358px;"><span>&#124;</span><i></i><span>&#160;358px r&#230;kke&#160;</span><i></i><span>&#124;</span></div>
+        <div style="display: flex; gap: 6px; font-size: 11px; font-weight: 600; color: #7a5c12; font-variant-numeric: tabular-nums;">
+          <span style="width: 120px; text-align: center; padding: 3px 0; border-radius: 4px; background: #fbf3dd;">felt 120</span>
+          <span style="width: 44px; text-align: center; padding: 3px 0; border-radius: 4px; background: #eef0ec; color: #666b64;">44</span>
+          <span style="width: 44px; text-align: center; padding: 3px 0; border-radius: 4px; background: #eef0ec; color: #666b64;">44</span>
+          <span style="width: 132px; text-align: center; padding: 3px 0; border-radius: 4px; background: #fbf3dd;">pillen 132</span>
+        </div>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <p class="note"><span class="strong">Ordene koster feltet.</span> 390 &#8722; 32 sidepolstring = 358px r&#230;kke. &#8222;Gem s&#248;gning&#8220; tager 132 af dem, alts&#229; <span class="strong">37&#160;%</span>, og efterlader s&#248;gefeltet med 120px &#8212; nok til &#8222;fx N&#248;rr&#8220; og ikke mere.</p>
+        <p class="note">Derfor findes reglen <span class="mono">.filterbar:has(.open-chip) .fb-pill { display: none }</span>: n&#229;r en gemt s&#248;gning er &#229;ben, kan r&#230;kken ikke rumme b&#229;de dens navn og de to ord, s&#229; hele knappen forsvinder. En kontrol, der g&#229;r sin vej, fordi en anden fik brug for pladsen.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

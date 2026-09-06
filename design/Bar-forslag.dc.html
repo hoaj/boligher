@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color: #1c1e1c; }
+    p { margin: 0; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .board { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666b64; }
+    .lede { font-size: 14px; line-height: 1.6; color: #666b64; max-width: 100ch; }
+    .note { font-size: 13px; line-height: 1.55; color: #666b64; }
+    .strong { color: #1c1e1c; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #eef0ec; padding: 1px 5px; border-radius: 4px; color: #1c1e1c; }
+    .card { background: #ffffff; border: 1px solid #e4e6e2; border-radius: 12px; padding: 14px 16px; }
+    .bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #f5f5f2; border-bottom: 1px solid #e4e6e2; }
+    /* feltet: uden loft n&#229;r det b&#230;rer chips */
+    .fld { flex: 1 1 0; min-width: 110px; max-width: 560px; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px 0 6px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; overflow: hidden; }
+    .fld.plain { max-width: 320px; gap: 8px; padding: 0 13px; }
+    .fld > svg { flex: none; width: 17px; height: 17px; color: #666b64; }
+    .fld .ph { flex: 1 1 auto; min-width: 0; font-size: 16px; color: #878d85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fld .box { flex: 1 1 40px; min-width: 40px; height: 100%; }
+    /* filterchip: neutral, ikke gr&#248;n */
+    .chip { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 2px 0 10px; border: 1px solid #878d85; border-radius: 999px; background: #f5f5f2; color: #1c1e1c; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .chip .x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: 999px; color: #666b64; }
+    .chip .x svg { width: 11px; height: 11px; }
+    .chip.saved { padding-left: 4px; gap: 6px; }
+    .chip.saved .mk { display: inline-flex; color: #666b64; }
+    .chip.saved .mk svg { width: 14px; height: 14px; }
+    .chip.warn { border-color: #7a5c12; background: #fbf3dd; color: #7a5c12; }
+    .chip.warn .x, .chip.warn .mk { color: #7a5c12; }
+    .circ { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; }
+    .circ svg { width: 18px; height: 18px; }
+    .circ.press { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    /* t&#230;lleren: bl&#230;k, ikke gr&#248;n */
+    .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid #f5f5f2; border-radius: 999px; background: #1c1e1c; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+    .pill { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px; border: 1px solid #878d85; border-radius: 999px; background: #ffffff; color: #1c1e1c; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .pill svg { flex: none; width: 17px; height: 17px; }
+    .cnt { font-size: 13px; color: #666b64; margin-left: 6px; white-space: nowrap; }
+    .sortg { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    .row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.5; }
+    .row .n { flex: none; display: grid; place-items: center; width: 19px; height: 19px; margin-top: 1px; border-radius: 999px; background: #2e6b4f; color: #ffffff; font-size: 11px; font-weight: 700; }
+    .tick { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .tick .m { flex: none; font-weight: 700; }
+  </style>
+</helmet>
+
+<div style="width: 1420px; height: 1140px; padding: 30px 32px 34px; background: #f5f5f2; display: flex; flex-direction: column; gap: 22px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <h1>Baren &#183; forslaget</h1>
+    <p class="lede">Baren bliver stille, og s&#248;gefeltet begynder at sige, hvad s&#248;gningen er. Gr&#248;n bliver <span class="strong">tryk</span> og ikke tilstand: ingen kontrol st&#229;r gr&#248;n, fordi der findes filtre eller gemte s&#248;gninger. Til geng&#230;ld st&#229;r hvert filter i feltet som en chip, pr&#230;cis som en gemt s&#248;gnings navn allerede g&#248;r &#8212; og p&#229; telefonen giver klokken sine to ord fra sig, s&#229; der er plads til dem.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    <p class="board">1280px &#183; tre filtre sat, ingen gemt s&#248;gning &#229;ben</p>
+    <div class="bar">
+      <div class="fld">
+        <span class="chip">v&#230;relse<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+        <span class="chip">N&#248;rrebro<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+        <span class="chip">maks. 9.000 kr.<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+        <span class="box"></span>
+      </div>
+      <span class="circ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+        <span class="badge">3</span>
+      </span>
+      <span class="circ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg>
+        <span class="badge">5</span>
+      </span>
+      <span class="pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>
+        <span>Gem s&#248;gning</span>
+      </span>
+      <span class="cnt">84 lejem&#229;l fra de sidste 7 dage</span>
+      <span class="sortg">Dato &#8964; &#8693;</span>
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-top: 2px;">
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
+        <div class="row"><span class="n">1</span><span><span class="strong">Tandhjulet st&#229;r hvidt.</span> <span class="mono">.fb-circle[data-on]</span> udg&#229;r. Kontrollen bliver gr&#248;n, n&#229;r man peger p&#229; den og n&#229;r man trykker &#8212; og ellers ikke. Hvad der er sat, st&#229;r i feltet ved siden af.</span></div>
+        <div class="row"><span class="n">2</span><span><span class="strong">T&#230;llerne er bl&#230;k p&#229; hvidt.</span> <span class="mono">--ink</span> i stedet for <span class="mono">--accent</span>. Et tal er et tal; det skal l&#230;ses, ikke tolkes som en tilstand. I m&#248;rkt tema bytter <span class="mono">--ink</span> og <span class="mono">--panel</span> plads af sig selv, s&#229; prikken vender med.</span></div>
+        <div class="row"><span class="n">3</span><span><span class="strong">Feltet b&#230;rer filtrene.</span> &#201;n chip pr. v&#230;rdi, i <span class="mono">chipsFor()</span>'s r&#230;kkef&#248;lge, hver med sit &#215; der k&#248;rer gruppens egen <span class="mono">undo</span>. Feltets loft g&#229;r fra 320 til <span class="strong">560px</span>, n&#229;r det b&#230;rer chips &#8212; ikke v&#230;k: et felt, der tog hele r&#230;kkens slup, ville v&#230;re en hvid bj&#230;lke med tre chips i den ene ende.</span></div>
+      </div>
+      <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 9px;">
+        <div class="row"><span class="n">4</span><span><span class="strong">Skrivefeltet beholder 40px.</span> Samme regel, som chippen for en gemt s&#248;gning allerede har: <span class="mono">flex-basis: 40px</span>, s&#229; der altid er et sted at skrive, uanset hvor mange chips der st&#229;r foran.</span></div>
+        <div class="row"><span class="n">5</span><span><span class="strong">Det, man har skrevet, bliver ikke en chip.</span> Fritekst bor i boksen, som den altid har &#8212; man kan rette i den, og <span class="mono">setQ()</span> skriver den derind. Chips er de <em>ticks</em>, man har sat. Boksen viser hvad du skrev; chipsene viser hvad du valgte.</span></div>
+        <div class="row"><span class="n">6</span><span><span class="strong">T&#230;lleren bliver st&#229;ende ved siden af chipsene.</span> Ikke det samme sagt to gange: chipsene kan rulle ud af syne i et smalt felt, tallet kan ikke. Det er totalen, de er navnene.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 12px;">
+    <div class="card" style="flex: 1 1 0; border-color: #2e6b4f; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 13px; font-weight: 700; color: #2e6b4f;">Her m&#229; gr&#248;n st&#229;: n&#229;r der r&#248;res ved noget</p>
+      <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Musen p&#229; en kontrol &#8212; <span class="mono">:hover</span> giver gr&#248;n kant og gr&#248;n glyf</span></div>
+      <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Fingeren eller musen nede &#8212; <span class="mono">:active</span> l&#230;gger <span class="mono">--accent-soft</span> under</span></div>
+      <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Tastaturet st&#229;r p&#229; den &#8212; sitets egen fokusring, u&#230;ndret</span></div>
+      <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Fluebenet i en filtergruppe, inde i modalen: det ER trykket</span></div>
+      <div class="tick"><span class="m" style="color: #2e6b4f;">&#183;</span><span>Den gr&#248;nne Vis-knap i modalens fod &#8212; sidens prim&#230;re handling</span></div>
+    </div>
+    <div class="card" style="flex: 1 1 0; border-color: #7a5c12; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 13px; font-weight: 700; color: #7a5c12;">Her m&#229; gr&#248;n ikke st&#229;: n&#229;r noget bare ER</p>
+      <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Tandhjulet, fordi der er filtre &#8212; <span class="mono">[data-on]</span> udg&#229;r</span></div>
+      <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Begge t&#230;llere, uanset hvad de t&#230;ller</span></div>
+      <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Bogm&#230;rket, fordi der findes gemte s&#248;gninger</span></div>
+      <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Chippen for en gemt s&#248;gning &#8212; den bliver neutral som de andre; bogm&#230;rkeglyffen er det, der siger, at den er gemt</span></div>
+      <div class="tick"><span class="m" style="color: #7a5c12;">&#183;</span><span>Filterchipsene i feltet</span></div>
+    </div>
+    <div class="card" style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px;">
+      <p style="font-size: 13px; font-weight: 700;">Okker bliver den eneste tilstandsfarve i baren</p>
+      <p class="note">Og det er hele pointen med at gøre resten neutral: <span class="strong">&#8222;&#198;ndret&#8220;</span> p&#229; en &#229;ben gemt s&#248;gning er den ene tilstand i r&#230;kken, der beder om et tryk. Med gr&#248;n som hviletilstand overalt var okker bare en tredje farve; med gr&#229;t rundt om er den det eneste, der lyser.</p>
+      <div style="display: flex; align-items: center; gap: 8px; padding-top: 2px;">
+        <span class="chip saved"><span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg></span>V&#230;relse i N&#248;rrebro<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+        <span style="font-size: 18px; color: #878d85;">&#8594;</span>
+        <span class="chip saved warn"><span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l7-4Z"/></svg></span>V&#230;relse i N&#248;rrebro &#183; &#198;ndret<span class="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+    <p class="note"><span class="strong">Hvad det r&#248;rer ved.</span> Alt sammen i <span class="mono">public/index.html</span>: <span class="mono">.fb-circle[data-on]</span> slettes &#183; <span class="mono">.fb-badge</span> f&#229;r <span class="mono">--ink</span> &#183; <span class="mono">.fb-pill</span> f&#229;r en regel under 861px, der skjuler ordene &#183; <span class="mono">.open-chip</span> bliver neutral &#183; en ny <span class="mono">renderFieldChips()</span> t&#230;ller ikke, men tegner &#8212; den l&#230;ser <span class="mono">chipsFor()</span>, som allerede findes og allerede b&#230;rer b&#229;de etiket og <span class="mono">undo</span>. Ingen ny projektion af filtertilstanden: det er den tredje l&#230;ser af den samme.</p>
+    <p class="note"><span class="strong">Hvad det ikke r&#248;rer.</span> Modalen, grupperne, facetterne, kortene, sorteringen og t&#230;llelinjen. Ingen ny streng: &#215;'ets <span class="mono">aria-label</span> er &#8222;Fjern {name}&#8220;, som allerede st&#229;r i begge halvdele af ordbogen som <span class="mono">hoodChipRemove</span> &#8212; omd&#248;bt til <span class="mono">chipRemove</span>, fordi den nu tjener alle grupper og ikke kun omr&#229;de.</p>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
