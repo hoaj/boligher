@@ -618,46 +618,31 @@
   /* The price control, hand-built from two native range inputs: no build step
      and no libraries, and the native element is the only thing that arrives
      with arrow keys, Home/End and role="slider" already working. */
-  .range-label { font-size: 13px; color: var(--muted); }
-  .range-head { display: flex; align-items: center; gap: 12px; color: var(--faint); }
-  /* The readout is the precise path — a finger on the rail lands within a stop
-     or two of where it aimed — so it is dressed as the field it is: 48px, its
-     own border, and the unit printed beside the figure. It was a 33px box with
-     no frame and no unit, under this file's own 44px floor for anything a
-     finger has to hit, in the one place the range is set exactly. */
-  .range-box {
-    flex: 1 1 0;
+  /* The control's name on the left, what it is currently set to on the right.
+     The two typed readout boxes that used to stand under this line are gone
+     (2026-09-06, on request) and so is the distribution above the rail: the
+     rail is the control. This is what replaces them — one line, written by
+     render() on every drag frame, holding the same sentence the chip carries. */
+  .range-label {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 10px;
-    min-width: 0;
-    height: 48px;
-    padding: 0 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    font-size: var(--fs-meta);
+    font-size: 13px;
     color: var(--muted);
   }
-  /* The ring belongs to the box, for the reason the tick row's does: drawn on
-     the input it would frame the figure and leave its own frame outside. */
-  .range-box:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
-  .range-box .range-unit { font-weight: 600; }
-  .range-head .range-num {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-size: var(--fs-num);
-    font-weight: 600;
-    /* Tabular figures, or the readout shoves its neighbour sideways on every
-       step as "9.000" becomes "10.000". Right-aligned, so the figure ends
-       against its unit rather than floating between two labels. */
+  /* The name gives way, never the figure: at 390px "Husleje inkl. faste
+     udgifter" and "13.000-20.000 kr." are within a few px of the rail's whole
+     width, and the half worth reading is the one that changes. */
+  .range-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .range-now {
+    flex: none;
+    margin-left: auto;
+    /* Tabular, or the figure shoves its own left edge about as "9.000" becomes
+       "10.000" under a moving thumb. */
     font-variant-numeric: tabular-nums;
-    text-align: right;
+    font-weight: 600;
+    color: var(--ink);
   }
-  .range-head .range-num:focus-visible { outline: none; }
   /* The scale under the track. Not two ends any more but a mark at each quarter
      of the range, so the travel can be read at a glance — and the marks sit
      where their VALUE falls on the ladder, not at even quarters of the rail:
@@ -1285,8 +1270,9 @@
      grålige grøn the site spends everywhere else. --accent-soft cannot simply be
      borrowed for the second: its dark value (#263229) on the sheet's --panel
      (#252725) is an invisible bar. Decorative, and every surface they
-     paint — the slider bars and the fordeling's histogram — names its numbers
-     in text beside it, so no contrast floor applies. Page-local rather than in tokens.css, beside --series-avg
+     paint — the fordeling's histogram, and the filter's own slider bars until
+     they were removed — names its numbers in text beside it, so no contrast
+     floor applies. Page-local rather than in tokens.css, beside --series-avg
      below and for its reason: touching that file forces a ?v= bump on every
      page. */
   :root { --hist-in: #4a9c73; --hist-out: #dde7df; }
@@ -1295,85 +1281,13 @@
   }
   :root[data-theme="dark"] { --hist-in: #5fb98c; --hist-out: #39433b; }
 
-  /* The plot: the ladder's own zone, a gutter carrying the break, and the
-     compartment past it. One grid rather than four boxes each placing itself,
-     because the bar above the break and the bar below it are the same
-     measurement — the overflow's slot has to be the bars row exactly, or a
-     height in percent means two different things on either side of the break.
-     It also settles the rail: the inputs sit in the ladder's column and no
-     wider, so the travel ends where the ladder does. */
-  .plot {
-    /* The count over the overflow bar, and the height every bar is drawn in. */
-    --lane: 18px;
-    --bars: 108px;
-    display: grid;
-    grid-template-columns: 1fr 20px 62px;
-    grid-template-rows: var(--lane) var(--bars) 44px auto auto;
-    /* Stacks on .field's own 5px gap: 12px between the readouts and the shape. */
-    margin-top: 7px;
-  }
-  .plot > .hist { grid-area: 2 / 1; }
-  .plot > .range { grid-area: 3 / 1; }
-  .plot > .plot-break { grid-area: 3 / 2; }
-  .plot > .slider-scale { grid-area: 4 / 1; }
-  .plot > .slider-steps { grid-area: 5 / 1; }
-  .plot > .plot-over { grid-area: 1 / 3 / 5 / 4; }
-
-  /* Bars above the track, not behind it: the track is 4px and reads --from/--to
-     to paint the chosen span, and a bar crossing it would fight that. The row
-     is a fixed height, so the control's own box never moves when the numbers
-     land. */
-  .hist { position: relative; }
-  .hist-bar, .plot-bar { border-radius: 3px 3px 0 0; background: var(--hist-in); }
-  .hist-bar { position: absolute; bottom: 0; }
-  /* Outside the chosen range — still drawn, because what you left out is half
-     of what the shape tells you. */
-  .hist-bar.out, .plot-bar.out { background: var(--hist-out); }
-
-  /* Everything above the ladder's ceiling, in a compartment of its own. It used
-     to be handed the last stop's position and painted over the bar already
-     standing there, so listings above 20.000 kr. were drawn as if they were
-     19-20.000 — and on the size ladder the same bar covered 39 and half of 38.
-     Its own plate says the axis has stopped; the tint is the compartment, not
-     another bar's background. The rail row inside it stays empty on purpose:
-     the ladder's travel ends at the break, and what lies past it is a bucket
-     rather than more track. */
-  .plot-over {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-  }
-  /* The one bar whose span the axis under it cannot name, so it states its own
-     count instead. */
-  .plot-n {
-    flex: none;
-    height: var(--lane);
-    text-align: center;
-    /* The scale's size, not the ticks' 13px: everything drawn inside the plot
-       reads at one size, and this is the only number among them. */
-    font-size: 12px;
-    line-height: var(--lane);
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .plot-slot { flex: none; display: flex; align-items: flex-end; height: var(--bars); padding: 0 11px; }
-  .plot-bar { width: 100%; }
-  .plot-cap {
-    /* Pushed onto the scale row, where the marks it stands beside are. */
-    margin-top: auto;
-    text-align: center;
-    /* "20.000+ kr." is wider than the plate and may say so: it is centred on
-       the compartment it names, and there is nothing either side of it to hit. */
-    white-space: nowrap;
-    font-size: 12px;
-    color: var(--faint);
-    font-variant-numeric: tabular-nums;
-  }
-  /* The break, drawn on the axis line and not left to the plate's own edge to
-     imply: two slashes are what a reader already knows means "the scale jumps
-     here". margin-top centres it on the 4px track .range lays at 20px. */
-  .plot-break { align-self: start; width: 20px; height: 18px; margin-top: 13px; color: var(--line-strong); }
+  /* The rail, its scale and its step legend, stacked. It was a three-column
+     grid — a lane of bars, a gutter carrying an axis break, and a compartment
+     for everything above the ladder's ceiling — and all three went with the
+     distribution. The ceiling's "+" label went back onto the scale, where the
+     right-hand end of the rail already means "no cap". Stacks on .field's own
+     5px gap: 12px between the name of the control and the rail. */
+  .plot { margin-top: 7px; }
 
   /* One step of the rail is the same width the whole way along and does not buy
      the same thing: 3.000-8.000 kr. takes 54% of the track and 13.000-20.000 kr.
@@ -3147,55 +3061,22 @@
     <fieldset data-group="rent">
       <legend data-t="legendPrice">Pris</legend>
       <div class="field">
-        <span class="range-label" data-t="rentRangeLabel">Husleje inkl. faste udgifter</span>
-        <!-- Real inputs, not <output>s: a finger on a 280px track lands within
-             ±2 stops of where it aimed, so the precise path is typing. Each one
-             writes its own end of the range; the ladder snaps a typed value.
-             type=text, not number: the readouts are grouped the Danish way —
-             8.500, the same figure the card and the chips print — and a number
-             input refuses to hold a value with a separator in it, silently
-             blanking itself. inputmode keeps the phone's numeric keypad; the
-             typed value is read back through its digits alone, so a visitor may
-             type 8500 or 8.500. -->
-        <div class="range-head">
-          <div class="range-box">
-            <span data-t="rangeFrom">Fra</span>
-            <input type="text" class="range-num" id="rentMinNum" inputmode="numeric" autocomplete="off"
-                   aria-label="Laveste husleje i kroner" data-t-aria="ariaRentMinKr">
-            <span class="range-unit" data-t="unitKr">kr.</span>
-          </div>
-          <span aria-hidden="true">–</span>
-          <div class="range-box">
-            <span data-t="rangeTo">Til</span>
-            <input type="text" class="range-num" id="rentMaxNum" inputmode="numeric" autocomplete="off"
-                   aria-label="Højeste husleje i kroner" data-t-aria="ariaRentMaxKr">
-            <span class="range-unit" data-t="unitKr">kr.</span>
-          </div>
-        </div>
+        <!-- The rail is the whole control now, so the chosen range is printed
+             beside its name: with the readout boxes gone this is the only thing
+             on screen that says what the thumbs are worth while they move.
+             rangeLabel() writes it — the same sentence the chip in the søgefelt
+             carries, so the control and the chip cannot word it differently. -->
+        <span class="range-label">
+          <span data-t="rentRangeLabel">Husleje inkl. faste udgifter</span>
+          <span class="range-now" id="rentNow"></span>
+        </span>
         <div class="plot">
-          <!-- The corpus's own price distribution, drawn above the track the two
-               thumbs run along, so the reader picks a cap against the shape of
-               what is actually offered rather than against an empty rail. Bars
-               are positioned on the LADDER, not on kroner: the stops are dense
-               below 8.000 and sparse above 13.000, so a linear bar would not line
-               up with the thumb it sits under. aria-hidden — it is the same fact
-               the ticks' own counts carry, and 21 bars read aloud is noise. -->
-          <div class="hist" id="rentHist" aria-hidden="true"></div>
-          <!-- The compartment past the break: the opslag above the ladder's
-               ceiling, their count, and the only axis label that can name them.
-               renderHist() and renderScale() write into it. -->
-          <div class="plot-over" id="rentOver" aria-hidden="true">
-            <span class="plot-n"></span>
-            <span class="plot-slot"><span class="plot-bar"></span></span>
-            <span class="plot-cap"></span>
-          </div>
           <!-- max/value are set in JS from RENT_STOPS, so the ladder and the two
                thumbs cannot drift apart. -->
           <div class="range">
             <input type="range" id="rentMin" min="0" step="1" aria-label="Laveste husleje" data-t-aria="ariaRentMin">
             <input type="range" id="rentMax" min="0" step="1" aria-label="Højeste husleje" data-t-aria="ariaRentMax">
           </div>
-          <svg class="plot-break" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 15 10 3"/><path d="M10 15 16 3"/></svg>
           <!-- Marks and labels are written by renderScale(): both carry a formatted
                figure, which data-t cannot hold, and which of them get a label
                depends on how close they land. -->
@@ -3236,37 +3117,16 @@
         <!-- The server filters on the figure the card prints — the room for
              a room offer, otherwise the whole home — so the label cannot
              say "værelse". -->
-        <span class="range-label" data-t="sqmRangeLabel">Størrelse (kvm)</span>
-        <div class="range-head">
-          <div class="range-box">
-            <span data-t="rangeFrom">Fra</span>
-            <input type="text" class="range-num" id="sqmMinNum" inputmode="numeric" autocomplete="off"
-                   aria-label="Mindste størrelse i kvm" data-t-aria="ariaSqmMinUnit">
-            <span class="range-unit" data-t="unitSqm">kvm</span>
-          </div>
-          <span aria-hidden="true">–</span>
-          <div class="range-box">
-            <span data-t="rangeTo">Til</span>
-            <input type="text" class="range-num" id="sqmMaxNum" inputmode="numeric" autocomplete="off"
-                   aria-label="Største størrelse i kvm" data-t-aria="ariaSqmMaxUnit">
-            <span class="range-unit" data-t="unitSqm">kvm</span>
-          </div>
-        </div>
+        <span class="range-label">
+          <span data-t="sqmRangeLabel">Størrelse (kvm)</span>
+          <span class="range-now" id="sqmNow"></span>
+        </span>
         <div class="plot">
-          <!-- Same distribution regime as the price range, over the figure the
-               card prints and the filter reads — see DISPLAYED_SQM. -->
-          <div class="hist" id="sqmHist" aria-hidden="true"></div>
-          <div class="plot-over" id="sqmOver" aria-hidden="true">
-            <span class="plot-n"></span>
-            <span class="plot-slot"><span class="plot-bar"></span></span>
-            <span class="plot-cap"></span>
-          </div>
           <!-- Same ladder regime as the price range above, from SQM_STOPS. -->
           <div class="range">
             <input type="range" id="sqmMin" min="0" step="1" aria-label="Mindste størrelse" data-t-aria="ariaSqmMin">
             <input type="range" id="sqmMax" min="0" step="1" aria-label="Største størrelse" data-t-aria="ariaSqmMax">
           </div>
-          <svg class="plot-break" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 15 10 3"/><path d="M10 15 16 3"/></svg>
           <div class="slider-scale" id="sqmScale" aria-hidden="true"></div>
           <div class="slider-steps" id="sqmSteps" aria-hidden="true"></div>
         </div>
@@ -4010,14 +3870,8 @@ const T = {
        vejen, men det køber ikke det samme. {n} er tallet med sin enhed —
        "250 kr.", "5 kvm" — sat med nf og unitKr/unitSqm som alle andre steder. */
     stepSize: "{n} pr. trin",
-    rangeFrom: "Fra",
-    rangeTo: "Til",
-    ariaRentMinKr: "Laveste husleje i kroner",
-    ariaRentMaxKr: "Højeste husleje i kroner",
     ariaRentMin: "Laveste husleje",
     ariaRentMax: "Højeste husleje",
-    ariaSqmMinUnit: "Mindste størrelse i kvm",
-    ariaSqmMaxUnit: "Største størrelse i kvm",
     ariaSqmMin: "Mindste størrelse",
     ariaSqmMax: "Største størrelse",
     moveInBy: "Indflytning senest",
@@ -4411,14 +4265,8 @@ const T = {
     rentRangeLabel: "Rent incl. fixed costs",
     sqmRangeLabel: "Size (sqm)",
     stepSize: "{n} per step",
-    rangeFrom: "From",
-    rangeTo: "To",
-    ariaRentMinKr: "Lowest rent in kroner",
-    ariaRentMaxKr: "Highest rent in kroner",
     ariaRentMin: "Lowest rent",
     ariaRentMax: "Highest rent",
-    ariaSqmMinUnit: "Smallest size in sqm",
-    ariaSqmMaxUnit: "Largest size in sqm",
     ariaSqmMin: "Smallest size",
     ariaSqmMax: "Largest size",
     moveInBy: "Move in by",
@@ -4942,21 +4790,13 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
   const OFF = stops.length + 1;
   const minEl = $(`#${ids.min}`);
   const maxEl = $(`#${ids.max}`);
-  const minNumEl = $(`#${ids.minNum}`);
-  const maxNumEl = $(`#${ids.maxNum}`);
-  // The distribution above this control's rail, the scale under it, the
-  // compartment past the break and the step legend. Cached as nodes rather than
-  // re-queried: openSheet() MOVES the fieldsets into the sheet and back, never
-  // clones it, so the references survive the trip.
-  const histBox = ids.hist ? $(`#${ids.hist}`) : null;
+  // The line that says what the control is set to, the scale under the rail and
+  // the step legend. Cached as nodes rather than re-queried: openSheet() MOVES
+  // the fieldsets into the sheet and back, never clones them, so the references
+  // survive the trip.
+  const nowEl = ids.now ? $(`#${ids.now}`) : null;
   const scaleBox = ids.scale ? $(`#${ids.scale}`) : null;
   const stepsBox = ids.steps ? $(`#${ids.steps}`) : null;
-  const overBox = ids.over ? $(`#${ids.over}`) : null;
-  // The slot and not the bar, so paintHist() can walk it like any other box of
-  // bars — it holds exactly one, and it is the only bar with no ceiling.
-  const overSlot = overBox?.querySelector(".plot-slot") ?? null;
-  const overNum = overBox?.querySelector(".plot-n") ?? null;
-  const overCap = overBox?.querySelector(".plot-cap") ?? null;
   const track = minEl.parentElement;
   minEl.max = String(OFF);
   maxEl.max = String(OFF);
@@ -4968,18 +4808,18 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
   const high = () => (Number(maxEl.value) >= OFF ? null : stopAt(Number(maxEl.value)));
 
   /**
-   * Nearest stop to a value from a URL this page did not write, or typed by
-   * hand. The thumb and the applied filter have to agree, and load() rewrites
-   * the address bar from currentParams(), so the snapped value is the one that
-   * actually ran. The null guard is load-bearing: an absent parameter must rest
+   * Nearest stop to a value from a URL this page did not write, or from a
+   * stored søgning. The thumb and the applied filter have to agree, and load()
+   * rewrites the address bar from currentParams(), so the snapped value is the
+   * one that actually ran. The null guard is load-bearing: an absent parameter must rest
    * at its own OFF position, and Number(null) is 0, which would otherwise snap
    * every cold visit onto the bottom stop and a near-empty page.
    */
   function posOf(value, off) {
     if (value == null || value === "") return off;
-    // Digits only: the readout boxes hold a grouped figure ("8.500"), and both
-    // that and a plain "8500" have to mean the same stop. A number arriving
-    // from the URL or from set() is already one and passes through.
+    // Digits only, so a grouped figure ("8.500") and a plain "8500" mean the
+    // same stop — an old link may carry either. A number arriving from set()
+    // is already one and passes through.
     const n = typeof value === "number" ? value : Number(String(value).replace(/\D/g, ""));
     if (!Number.isFinite(n) || n <= 0) return off;
     // A bound past the end of the ladder is no bound at all: a 25.000 kr. cap
@@ -4995,26 +4835,20 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
 
   /**
    * Runs on every `input`, so it stays free of layout reads and network: the
-   * readouts have to track the thumbs at 60fps while the query behind them is
+   * readout has to track the thumbs at 60fps while the query behind them is
    * debounced.
    */
   function render() {
     track.style.setProperty("--from", `${(Number(minEl.value) / OFF) * 100}%`);
     track.style.setProperty("--to", `${(Number(maxEl.value) / OFF) * 100}%`);
-    // Never fight the person typing in it. Grouped through nf, the same
-    // formatter the chips, the cards and the scale under the track use — a
-    // four-digit rent read as "8500" in the one place the reader sets it and
-    // "8.500 kr." everywhere it came back.
-    if (document.activeElement !== minNumEl) minNumEl.value = low() == null ? "" : nf.format(low());
-    if (document.activeElement !== maxNumEl) maxNumEl.value = high() == null ? "" : nf.format(high());
+    // rangeLabel, which is what the chip in the søgefelt is built from too:
+    // "4.000-8.500 kr.", "maks. 8.500 kr." — the same wording in both places,
+    // and empty when neither end is set, because then nothing is filtered.
+    if (nowEl) nowEl.textContent = rangeLabel(low(), high(), unit()) ?? "";
     // role="slider" announces aria-valuenow, which here is a ladder index and
     // means nothing out loud.
     minEl.setAttribute("aria-valuetext", text(low(), "min"));
     maxEl.setAttribute("aria-valuetext", text(high(), "max"));
-    // A class toggle per bar, nothing read back — a style write like the two
-    // --from/--to above it, so the 60fps contract this function is under holds.
-    paintHist(histBox, low(), high());
-    paintHist(overSlot, low(), high());
   }
 
   /**
@@ -5034,21 +4868,6 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
     minEl.value = String(posOf(from, 0));
     maxEl.value = String(posOf(to, OFF));
   };
-
-  // A typed number is applied on change (blur/Enter), never mid-keystroke —
-  // "6" on the way to "6000" must not run as a 3.000 kr. floor.
-  for (const el of [minNumEl, maxNumEl]) {
-    el.addEventListener("change", () => {
-      assign(minNumEl.value, maxNumEl.value);
-      settle(el === minNumEl ? minEl : maxEl);
-      debounced();
-    });
-    // render() refuses to write into the box that has focus, and `change` fires
-    // while it still does — so a typed 8500 stayed ungrouped, and the snap onto
-    // the nearest stop was invisible too. focusout, when the focus has already
-    // moved on, is the first moment the box may be rewritten.
-    el.addEventListener("focusout", render);
-  }
 
   /* A press on the rail itself jumps the nearer thumb to it. The two inputs are
      pointer-transparent and only their thumbs take events (see .range in the
@@ -5083,19 +4902,14 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
       settle(maxEl);
     },
     reset: () => control.set(null, null),
-    /** The ladder, so the scale and the distribution can place a value on it. */
+    /** The ladder, so the scale can place a value on it. */
     stops,
     /** Redraw the marks, their labels and the step legend — every figure is
-     *  formatted, so a language change is a repaint. */
+     *  formatted, so a language change is a repaint. It repaints the readout
+     *  too, which carries formatted figures of its own. */
     scale() {
-      renderScale(scaleBox, overCap, stops, ticks);
+      renderScale(scaleBox, stops, ticks);
       renderSteps(stepsBox, stops, unit);
-    },
-    /** The distribution, when /api/facets lands. The bars arrive after the
-     *  thumbs are already somewhere — a shared link sets a range before the
-     *  counts answer — so render() paints which half is kept. */
-    hist(data) {
-      renderHist(histBox, overSlot, overNum, stops, data);
       render();
     },
   };
@@ -5106,9 +4920,8 @@ function rangeControl({ stops, ids, ticks, text, unit }) {
 
 /**
  * Where a value sits along a ladder, 0..1. Between two stops it is
- * interpolated, so a figure that is not itself a stop still lands right — a
- * histogram bucket edge, or a round number on the scale. Shared by both, so a
- * bar and the mark under it cannot drift apart.
+ * interpolated, so a figure that is not itself a stop still lands right: a
+ * round number on the scale is rarely one of the ladder's own.
  */
 function posOnLadder(stops, value) {
   const last = stops.length - 1;
@@ -5130,31 +4943,36 @@ const TICK_GAP = 0.16;
  * rail. A mark carries its label or it is not drawn — dropping the label alone
  * left a bare tick the reader takes for a midpoint, which it happens to be for
  * rent and is not for kvm. TICK_GAP is what keeps the compressed top end
- * legible; the bottom end is placed first and always keeps its label.
+ * legible.
  *
- * The ladder's ceiling is not one of these marks: everything at or above it is
- * the compartment past the break, so its label — the only one carrying a "+" —
- * is written there instead. That is also what gives 15.000 kr. its label back:
- * it was inside TICK_GAP of a ceiling that no longer stands beside it.
+ * BOTH ends are placed before anything between them and neither is ever
+ * dropped: they are what the rail's travel means, and the ceiling is the one
+ * label carrying the "+". It used to live in a compartment of its own past an
+ * axis break, beside the bar for everything above the ladder — that compartment
+ * went with the distribution, and the ceiling came back here, where the right
+ * end of the rail has always been the "no cap" position. What gives way instead
+ * is whichever middle mark lands inside TICK_GAP of one of them: on the price
+ * ladder that is 15.000 kr., a mark the reader can read off the two either side.
  */
-function renderScale(box, cap, stops, ticks) {
+function renderScale(box, stops, ticks) {
   if (!box) return;
-  if (cap) cap.textContent = ticks[ticks.length - 1].label();
-  const marks = ticks.slice(0, -1);
-  const placed = [0];
-  for (let i = 1; i < marks.length; i++) {
-    const at = posOnLadder(stops, marks[i].value);
-    if (placed.every((j) => Math.abs(at - posOnLadder(stops, marks[j].value)) >= TICK_GAP)) placed.push(i);
+  const last = ticks.length - 1;
+  const placed = [0, last];
+  for (let i = 1; i < last; i++) {
+    const at = posOnLadder(stops, ticks[i].value);
+    if (placed.every((j) => Math.abs(at - posOnLadder(stops, ticks[j].value)) >= TICK_GAP)) placed.push(i);
   }
+  placed.sort((a, b) => a - b);
   box.replaceChildren(...placed.map((i) => {
-    const at = posOnLadder(stops, marks[i].value);
+    const at = posOnLadder(stops, ticks[i].value);
     const wrap = document.createDocumentFragment();
     const mark = el("span", "tick");
     mark.style.left = `${at * 100}%`;
-    const label = el("span", "tick-label", marks[i].label());
-    // The bottom end hugs its own edge; everything above it is centred on its
-    // mark. Half a centred label at the edge would hang outside the panel.
+    const label = el("span", "tick-label", ticks[i].label());
+    // The two ends hug their own edge; everything between them is centred on
+    // its mark. Half a centred label at an edge would hang outside the panel.
     if (i === 0) label.style.left = "0";
+    else if (i === last) { label.style.left = "100%"; label.style.transform = "translateX(-100%)"; }
     else { label.style.left = `${at * 100}%`; label.style.transform = "translateX(-50%)"; }
     wrap.append(mark, label);
     return wrap;
@@ -5200,21 +5018,6 @@ function renderSteps(box, stops, unit) {
 }
 
 /**
- * Which half of the distribution the chosen range keeps. A bucket covers
- * [from, to), so it is out when it ends at or below the floor or starts above
- * the cap — a null end is no bound at all. Write-only: called from render(),
- * which runs on every drag frame.
- */
-function paintHist(box, low, high) {
-  if (!box) return;
-  const floor = low ?? -Infinity;
-  const cap = high ?? Infinity;
-  for (const bar of box.children) {
-    bar.classList.toggle("out", Number(bar.dataset.to) <= floor || Number(bar.dataset.from) > cap);
-  }
-}
-
-/**
  * Stops in kroner, finest where the listings are. Over the live corpus 70 of
  * the 77 visible opslag carry a price: median 6.150, p75 8.900, p90 12.500,
  * max 17.500 — and 49 of them sit at or below 8.000, which is why that band
@@ -5235,8 +5038,7 @@ for (let kr = 13000; kr <= 20000; kr += 1000) RENT_STOPS.push(kr);
  */
 const rentRange = rangeControl({
   stops: RENT_STOPS,
-  ids: { min: "rentMin", max: "rentMax", minNum: "rentMinNum", maxNum: "rentMaxNum",
-         hist: "rentHist", scale: "rentScale", steps: "rentSteps", over: "rentOver" },
+  ids: { min: "rentMin", max: "rentMax", now: "rentNow", scale: "rentScale", steps: "rentSteps" },
   unit: () => t("unitKr"),
   // The range divided in four, which is what the marks under the track name.
   // The last one is the ladder's ceiling and means "and above", so it carries
@@ -5263,8 +5065,7 @@ for (let kvm = 110; kvm <= 200; kvm += 10) SQM_STOPS.push(kvm);
 
 const sqmRange = rangeControl({
   stops: SQM_STOPS,
-  ids: { min: "sqmMin", max: "sqmMax", minNum: "sqmMinNum", maxNum: "sqmMaxNum",
-         hist: "sqmHist", scale: "sqmScale", steps: "sqmSteps", over: "sqmOver" },
+  ids: { min: "sqmMin", max: "sqmMax", now: "sqmNow", scale: "sqmScale", steps: "sqmSteps" },
   unit: () => t("unitSqm"),
   ticks: [0, 50, 100, 150, 200].map((kvm, i, all) => ({
     value: kvm,
@@ -7731,67 +7532,6 @@ function renderCounts(key, counts) {
 }
 
 /**
- * A distribution above a range control's rail. The server counts in flat
- * buckets of `data.width` — the honest shape of the data — while the ladder is
- * what the control is indexed by, so each bar is placed and sized by where its
- * own two edges fall on the ladder.
- *
- * The bucket above the ladder's ceiling is not one of these bars. It used to be
- * given the last stop's own position, which is the rect the last real bar
- * already occupies — two spans on one rect, and four opslag over 20.000 kr.
- * drawn as if they were 19-20.000 — so it now stands in its own slot past the
- * break, with its own count, where the axis has stopped and nothing else can
- * name it.
- */
-function renderHist(box, overSlot, overNum, stops, data) {
-  if (!box) return;
-  if (!data || !Array.isArray(data.counts) || !data.counts.some(Boolean)) {
-    box.replaceChildren();
-    if (overNum) overNum.textContent = "";
-    if (overSlot) overSlot.firstElementChild.style.height = "0%";
-    return;
-  }
-  // The ladder starts above zero — 3.000 kr., 5 kvm — so every bucket below its
-  // first stop maps to position 0 and would draw as nothing. They are folded
-  // into the first bar the ladder can hold instead: the cheapest rooms and the
-  // smallest ones are exactly what a reader setting a cap wants to see. The
-  // buckets they came from are not drawn at all: three spans of zero width and
-  // zero height on the price ladder, one on the size ladder, on every repaint.
-  const first = Math.floor(stops[0] / data.width);
-  const folded = data.counts.map((n, i) =>
-    i < first ? 0 : i === first ? data.counts.slice(0, first + 1).reduce((a, b) => a + b, 0) : n);
-  const peak = Math.max(...folded);
-  const overflow = folded.length - 1;
-  // Every bar is drawn against the same peak, on both sides of the break, or
-  // the compartment past it would be a second chart at a second scale.
-  const height = (n) => `${Math.max((n / peak) * 100, n ? 6 : 0)}%`;
-  const bars = [];
-  for (let i = first; i < overflow; i++) {
-    const from = i * data.width;
-    const to = from + data.width;
-    const left = posOnLadder(stops, from);
-    const bar = el("span", "hist-bar");
-    bar.style.left = `${left * 100}%`;
-    bar.style.width = `${Math.max(posOnLadder(stops, to) - left, 0) * 100}%`;
-    bar.style.height = height(folded[i]);
-    // The span this bar actually COVERS, which the drawn geometry does not say:
-    // the folded bar reaches down to zero.
-    bar.dataset.from = String(i === first ? 0 : from);
-    bar.dataset.to = String(to);
-    bars.push(bar);
-  }
-  box.replaceChildren(...bars);
-  if (overNum) overNum.textContent = folded[overflow] ? nf.format(folded[overflow]) : "";
-  if (overSlot) {
-    const bar = overSlot.firstElementChild;
-    bar.style.height = height(folded[overflow]);
-    // No ceiling, which is the whole of what this bar says.
-    bar.dataset.from = String(overflow * data.width);
-    bar.dataset.to = String(Infinity);
-  }
-}
-
-/**
  * Every number the panel prints, written from one payload.
  *
  * Split out of loadFacets() because it now runs twice over: once at boot,
@@ -7829,9 +7569,6 @@ function paintFacets(data) {
   // prints as the dash, not as a zero.
   renderCounts("neighborhood", { unknown: data.areaUnknown });
 
-  // Both guard internally: the payload from a deploy ago may have no `sqm` key.
-  rentRange.hist(data.rent);
-  sqmRange.hist(data.sqm);
 }
 
 /**
@@ -10173,12 +9910,8 @@ document.addEventListener("input", (event) => {
   // so the guard above starts seeing it: typing opens the forslag and sets no
   // filter, which is the whole reason qApplied is a separate thing.
   if (event.target.id === "hoodSearch" || event.target.id === "q") return;
-  // A typed number is applied on change (blur/Enter) by the range control
-  // itself, never mid-keystroke — "6" on the way to "6000" must not run as a
-  // 3.000 kr. cap.
-  if (event.target.classList.contains("range-num")) return;
-  // The readout is the only feedback during a drag, so it is not debounced
-  // with the query.
+  // The readout beside the control's name is the only feedback during a drag,
+  // so it is not debounced with the query.
   for (const range of [rentRange, sqmRange]) {
     if (range.owns(event.target)) range.drag(event.target);
   }

@@ -886,12 +886,31 @@ freshness on cards that already carry a date, at four times the traffic against
 an endpoint we would rather stay welcome at. Tune from the `[links]` line,
 which prints what each run found.
 
-**The rent and size readouts are `type="text"`, deliberately.** They print the
-grouped Danish figure ("8.500"), and `input[type=number]` refuses to hold a
-value with a separator in it — it blanks itself instead. `posOf()` reads them
-back through their digits alone, so 8500 and 8.500 are the same stop, and a
-`focusout` listener re-renders because `render()` will not write into a box that
-still has focus. `inputmode="numeric"` keeps the phone keypad.
+**Pris and Størrelse are a rail and nothing else, and both halves of what
+stood around it were removed on request (2026-09-06).** The distribution above
+the rail is gone, and so are the two typed readout boxes under the label. What
+replaced them is one line: `.range-now`, on the control's own naming row,
+written by `render()` on every drag frame out of `rangeLabel()` — the same
+sentence the chip in the søgefelt carries, so the control and the chip cannot
+word the same filter differently. Four riders.
+
+- **A value can arrive exact but can no longer be typed.** `posOf()` still
+  snaps whatever a link or a stored søgning carries onto the nearest stop, and
+  still reads a figure through its digits alone so "8.500" and "8500" are one
+  stop. What is gone is the box that let a reader enter one. That is the trade
+  the request makes; the ladders are dense where the listings are (250 kr.
+  steps below 8.000, 1 kvm below 30) precisely so the rail can carry it.
+- **The ceiling is an ordinary mark on the scale again.** It used to sit in a
+  compartment past a drawn axis break, beside the bar for everything above the
+  ladder — that compartment was a histogram device. `renderScale()` places BOTH
+  ends first and never drops either; a middle mark is what gives way to
+  `TICK_GAP`, which on the price ladder is 15.000 kr.
+- **`/api/facets` no longer counts them.** The `rent` and `sqm` keys were those
+  two histograms and nothing else ever read them, so both `width_bucket`
+  statements went with the bars. `FACETS_SHAPE` went 2 → 3 in the same commit,
+  for the reason that constant exists.
+- **`--hist-in` / `--hist-out` stay.** Prisudvikling's fordeling still paints
+  with them; they were never only the slider's.
 
 **Prisudvikling has two faner over the same rows: Udvikling draws one line and
 one måling — the average rent — and Fordeling draws the spread.** The median
@@ -921,8 +940,8 @@ until the rows are in, and the browser re-bins for free on every resize.
 `quantile()` in `index.html` is the same linear interpolation `percentile_cont`
 does, so a figure drawn there and one from the database are the same number.
 The array is the period's row count — ~12 kB at 90 dage. If a period ever
-carries thousands, bin it in SQL with `width_bucket`, the way `facets()`
-already does for the slider histograms.
+carries thousands, bin it in SQL with `width_bucket` — which is what `facets()`
+did for the slider histograms until those were removed.
 
 **Bumping the payload's shape means bumping `PRICE_SHAPE` in `server.ts`, in
 the same commit.** It is the ETag basis: a body cached before `rents` existed
