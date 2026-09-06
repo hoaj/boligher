@@ -10080,6 +10080,26 @@ $("#q").addEventListener("input", () => {
 });
 $("#q").addEventListener("focus", renderSuggest);
 $("#q").addEventListener("keydown", (event) => {
+  // Backspace with nothing left in the box takes the chip in front of it: the
+  // last filter, or the gemt søgning when one is open. That is what a field
+  // holding tokens is expected to do, and it is the only way to drop a chip
+  // from the keyboard without tabbing onto its ✕.
+  //
+  // It presses that chip's own ✕ rather than repeating what the ✕ does, so a
+  // chip has one removal path and not two — the undo, the reload and the
+  // re-render all stay in one place.
+  //
+  // Only on an EMPTY box. With a fritekst filter set the box holds the word,
+  // so the key edits it down first; emptying it drops the fritekst (the input
+  // listener above), and only the press after that reaches a chip.
+  if (event.key === "Backspace" && !$("#q").value) {
+    const last = fieldChips[fieldChips.length - 1];
+    const drop = last ? last.querySelector(".fb-chip-x") : (openSaved ? openChipDrop : null);
+    if (!drop) return;
+    event.preventDefault();
+    drop.click();
+    return;
+  }
   if (event.key === "Tab") { closeSuggest(); return; }
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     if (suggestEl.hidden) { renderSuggest(); return; }
