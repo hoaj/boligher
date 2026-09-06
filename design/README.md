@@ -1003,6 +1003,19 @@ plus `canvas.json`), and publish the page back to the same URL. Strip the
 injected first line — the `<base href>` and frame runtime the viewer adds — or
 the republished page carries a stale build id.
 
+**Escape every `<` in that JSON as `\u003c`, and check the result parses.**
+The state lives in a `<script type="application/json">`, so one literal `<`
+ends the block at the first `</script>` a board's own markup carries — and
+every board opens with `<script src="./support.js"></script>`. A plain
+`JSON.stringify` / `json.dumps` does not escape it; the original publisher
+does, which is why the published block holds 30.987 `\u003c` and not one raw
+`<`. Getting this wrong publishes a page that still LOOKS right in a raw read
+— the bytes are all there — and is empty in the browser, because the parser
+stopped at board one. It happened on 2026-09-06 and the canvas was broken for
+about half an hour. The check is one line: re-read the artifact and pull the
+block out with the same naive `(.*?)</script>` regex a parser would use. If
+that parses and yields 114 boards, the page is fine.
+
 There used to be a second canvas holding the Opret boards alone
 (`9de63150-b2b7-4c77-897f-2feceafd3a60`). It is superseded by this one and no
 longer maintained.
