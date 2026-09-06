@@ -3,11 +3,16 @@ import { derive, repairContact, repairNeighborhood, repairRecordType, repairRest
 import type { ExtractedListing } from "../src/schema";
 
 /**
- * The regex classifiers in derive.ts — dwelling, and the wanted/swap/place
- * gates behind in_scope — are calibrated against the corpus, not against
- * examples. derive.test.ts pins the handful of edges a reader would not guess;
- * this is the other half: every row in the archive, so a rule widened for one
- * post cannot quietly move fifty others.
+ * The regex classifiers in derive.ts — dwelling, record_type, and the
+ * wanted/swap/place gates behind in_scope — are calibrated against the corpus,
+ * not against examples. derive.test.ts pins the handful of edges a reader would
+ * not guess; this is the other half: every row in the archive, so a rule
+ * widened for one post cannot quietly move fifty others.
+ *
+ * record_type joined the verdict late, and its absence is why it had to: a
+ * room/home flip changes neither dwelling nor in_scope, so repairRecordType
+ * was the one classifier here that could move rows in silence. Two widenings
+ * of it shipped a whole flat as "Værelse" before anyone read the diff.
  *
  * Read-only, and deliberately keyed on post id rather than post text: the
  * corpus is 1.7 MB of prose, which is the same size as the whole repository —
@@ -45,7 +50,7 @@ for (const row of rows) {
   const text = row.text ?? "";
   const listing = repairRecordType(repairContact(repairRestrictions(repairNeighborhood(stored), text)), text);
   const d = derive(listing, text, row.listed_on);
-  now[row.listing_group] = `${d.dwelling}/${d.in_scope}`;
+  now[row.listing_group] = `${d.dwelling}/${d.in_scope}/${listing.record_type}`;
 }
 
 if (write) {
