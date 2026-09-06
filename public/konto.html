@@ -307,18 +307,6 @@
     background: var(--accent-soft); font-size: var(--fs-body); line-height: 1.5;
   }
 
-  /* A quiet card that explains rather than acts. */
-  .note {
-    display: flex; align-items: flex-start; gap: 10px;
-    padding: 14px;
-    border: 1px solid var(--line); border-radius: var(--radius);
-    background: var(--panel);
-    font-size: var(--fs-meta); line-height: 1.5; color: var(--muted);
-  }
-  .note .ic { color: var(--faint); }
-  .note strong { color: var(--ink); }
-  .note p { max-width: 60ch; }
-
   /* ---------- piller og tællere ---------- */
 
   .pill {
@@ -617,7 +605,6 @@
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16.5 14.5 12 10 7.5"/><path d="M14.5 12H4"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8h.01"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 4.5 7.5v5c0 4.6 3.2 7.4 7.5 8.5 4.3-1.1 7.5-3.9 7.5-8.5v-5Z"/><path d="M9.5 12.2 11.3 14l3.4-3.6"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><path d="m3 3 18 18"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
@@ -820,8 +807,6 @@ const T = {
     noAccountYet: "Ingen konto endnu?",
     createOne: "Opret en",
     haveAccount: "Har du allerede en konto?",
-    separateAccountsLead: "Google og mail er to adskilte konti.",
-    separateAccountsBody: "Vi slår dem aldrig sammen, heller ikke når mailadressen er den samme. Logger du ind med den anden knap, får du din anden konto.",
     checkYourMail: "Tjek din mail",
     signupMailSent: "Vi har sendt et link til {email}. Tryk på det for at aktivere din konto. Linket virker i 24 timer.",
     resetMailSent: "Findes der en konto med {email}, har vi sendt et link til en ny adgangskode. Linket virker i én time.",
@@ -1070,8 +1055,6 @@ const T = {
     noAccountYet: "No account yet?",
     createOne: "Create one",
     haveAccount: "Already have an account?",
-    separateAccountsLead: "Google and mail are two separate accounts.",
-    separateAccountsBody: "We never merge them, not even when the email address is the same. Log in with the other button and you get your other account.",
     checkYourMail: "Check your mail",
     signupMailSent: "We have sent a link to {email}. Follow it to activate your account. The link works for 24 hours.",
     resetMailSent: "If an account exists for {email}, we have sent a link for choosing a new password. The link works for one hour.",
@@ -1462,19 +1445,6 @@ const statusMsg = (cls) => {
   return p;
 };
 
-/** The explaining card: an icon, then a sentence that acts on nothing. */
-function noteCard(iconName, lead, body) {
-  const note = el("div", "note");
-  note.append(icon(iconName, "sm"));
-  const p = el("p");
-  if (lead) {
-    p.append(el("strong", null, lead), " ");
-  }
-  p.append(body);
-  note.append(p);
-  return note;
-}
-
 const pill = (cls, iconName, text) => {
   const span = el("span", cls);
   if (iconName) span.append(icon(iconName, "sm"));
@@ -1691,14 +1661,6 @@ function renderAuth(mode) {
       line.append(back);
     }
     main.append(line);
-  }
-
-  // Three doors, three accounts, and no merge on the address — see resolveUser()
-  // in src/auth.ts. Written on the screen where the choice is made, because the
-  // day it surprises someone is the day they log in with the other button and
-  // find an empty account.
-  if (mode === "login" || mode === "opret") {
-    main.append(noteCard("shield", t("separateAccountsLead"), t("separateAccountsBody")));
   }
 }
 
