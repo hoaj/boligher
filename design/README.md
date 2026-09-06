@@ -916,6 +916,12 @@ Five decisions, and the last two are the ones that would be re-derived wrongly:
 - **Free text stays in the box and never becomes a chip.** You have to be able
   to edit a word you are in the middle of, and `setQ()` writes it into the box.
   The box shows what you typed; the chips show what you ticked.
+- **Backspace on an empty box takes the last chip** (added 2026-09-06, on
+  request). It presses that chip's own ✕ rather than repeating what the ✕
+  does, so a chip has one way out. Only on an empty box: with free text in it
+  the key edits the word, emptying the word drops the fritekst filter, and
+  only the press after that reaches a chip. On a gemt søgning it leaves the
+  søgning, which does not delete it.
 - **The counter stays beside the chips, and that is not the same fact twice.**
   The chips can scroll out of a 208px field; the number cannot. It is the
   total, they are the names — which is also why the field scrolls rather than
