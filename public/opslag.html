@@ -612,7 +612,6 @@
   <svg data-i="washer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><circle cx="12" cy="14" r="4"/><path d="M8 6.4h.01"/><path d="M11 6.4h.01"/></svg>
   <svg data-i="dishwasher" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M4.5 8.2h15"/><path d="M9.5 11.5v6"/><path d="M12 11.5v6"/><path d="M14.5 11.5v6"/></svg>
   <svg data-i="external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M14 4h6v6"/><path d="m10.5 13.5 9-9"/></svg>
-  <svg data-i="login" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>
   <svg data-i="mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 8.5 8 5.5 8-5.5"/></svg>
   <svg data-i="phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3.5h2.8l1.4 3.9-2 1.4a12.5 12.5 0 0 0 6 6l1.4-2 3.9 1.4V17a3 3 0 0 1-3 3A16.5 16.5 0 0 1 4 6.5a3 3 0 0 1 3-3Z"/></svg>
   <svg data-i="chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 11.8a7.7 7.7 0 0 1-11.2 6.9L4 20l1.4-4.6a7.7 7.7 0 1 1 15.1-3.6Z"/></svg>
@@ -845,11 +844,6 @@ const T = {
     /* Pilen er væk af strengen: knappen bærer nu ikonet, og to udgange på én
        knap er én for meget. */
     ctaOpenPost: "Åbn opslaget på Facebook",
-    /* Logget ud: knappen siger, hvad der sker, og linjen under den er det
-       ene sted på siden, der forklarer hvorfor. "Konto", ikke "profil" —
-       det er ordet i headeren og på /konto. */
-    ctaLoginToOpen: "Log ind for at åbne opslaget",
-    ctaLoginLede: "Opslaget ligger på Facebook. Du skal have en konto på boligher for at åbne det, og kontoen koster ikke noget.",
     ctaNoPostLink: "Der er ikke noget link til det oprindelige opslag.",
 
     /* --- afsnit og kilde --- */
@@ -1031,8 +1025,6 @@ const T = {
     ctaCallLandlord: "Call the landlord",
     ctaNoContact: "The landlord gave no email or phone number.",
     ctaOpenPost: "Open the post on Facebook",
-    ctaLoginToOpen: "Log in to open the post",
-    ctaLoginLede: "The post is on Facebook. You need an account on boligher to open it, and the account costs nothing.",
     ctaNoPostLink: "There is no link to the original post.",
 
     sectionPost: "The post",
@@ -1960,21 +1952,14 @@ function render(l) {
     }
   } else if (l.link !== true) {
     cta.append(el("p", null, t("ctaNoPostLink")));
-  } else if (me) {
+  } else {
     // The address is not in the page: /opslag/:id/facebook asks the server,
-    // which checks the session and answers with a redirect. Same tab rules as
-    // before — the post opens beside the lejemål, not over it.
+    // which answers with the redirect. Same tab rules as before — the post
+    // opens beside the lejemål, not over it.
     const a = action("external", t("ctaOpenPost"));
     a.href = `/opslag/${encodeURIComponent(l.id)}/facebook`;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-  } else {
-    // Logged out, the button says what will happen rather than pretending to
-    // open the post. Login comes back here, and the line under the button is
-    // the one place the page says why an account is asked for.
-    action("login", t("ctaLoginToOpen")).href =
-      `/konto?login=1&next=${encodeURIComponent(`/opslag/${encodeURIComponent(l.id)}`)}`;
-    cta.append(el("p", null, t("ctaLoginLede")));
   }
   main.append(cta);
 
@@ -2024,8 +2009,8 @@ function setUnread(n) {
   );
 }
 
-/** The session user, or null. The one thing on this page that reads it is
-    the outbound button: logged in it opens the post, logged out it asks. */
+/** The session user, or null. Read for the header's unread badge; the outbound
+    button no longer asks (the route is open — see /opslag/:id/facebook). */
 let me = null;
 async function loadMe() {
   try {
@@ -2034,7 +2019,8 @@ async function loadMe() {
     me = body?.user ?? null;
     if (me) setUnread(me.counts?.unread ?? 0);
   } catch {
-    // A failed lookup reads as logged out; the login page is the way back.
+    // A failed lookup reads as logged out: no badge, and nothing else on this
+    // page depends on the session.
   }
 }
 
@@ -2045,8 +2031,8 @@ async function load() {
     return;
   }
   try {
-    // Alongside the listing, not after it: the button is drawn in render(),
-    // and the session answer must be in hand by then.
+    // Alongside the listing, not after it: the header's unread badge is drawn
+    // from it, and a number that arrives late reads as a repaint.
     const [res] = await Promise.all([fetch(`/api/listing/${encodeURIComponent(id)}`), loadMe()]);
     if (res.status === 404) {
       const body = await res.json().catch(() => null);

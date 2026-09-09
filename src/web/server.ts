@@ -2322,11 +2322,14 @@ async function handle(request: Request): Promise<Response> {
     return json(listing, request, { "cache-control": "public, max-age=60" });
   }
 
-  // The one door out to Facebook, and the one thing on the site behind a
-  // login. The address is never in the page or the JSON — /api/listing/:id is
-  // public and cached — so a reader who copies this URL gets the same answer
-  // the button gives: the login page, with the way back. 302 both ways and
-  // no-store, because the answer depends on the cookie.
+  // The one door out to Facebook, and still the only reader of the address:
+  // /api/listing/:id is public and cached, so the address stays out of the page
+  // and out of the JSON however open this route is. no-store because the body
+  // is a redirect to one listing's post.
+  // ponytail: the login gate is switched off (2026-09-09, on request) — a gæst
+  // opens the post like anyone else. Turning it back on is this route refusing
+  // a session-less request with 302 to /konto?login=1&next=/opslag/:id, plus
+  // the logged-out branch in the CTA in public/opslag.html.
   const outbound = /^\/opslag\/([^/]+)\/facebook$/.exec(url.pathname);
   if (outbound) {
     let id = "";
@@ -2334,11 +2337,6 @@ async function handle(request: Request): Promise<Response> {
       id = decodeURIComponent(outbound[1] ?? "");
     } catch {
       // A malformed escape is not an id; the 404 below answers for it.
-    }
-    const user = await currentUser(request);
-    if (!user) {
-      const next = `/opslag/${encodeURIComponent(id)}`;
-      return Response.redirect(`${origin}/konto?login=1&next=${encodeURIComponent(next)}`, 302);
     }
     const link = id ? await listingLink(id) : null;
     if (!link) return json({ error: t(lang, "listingNotFound") }, request, noStore, 404);

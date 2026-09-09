@@ -1099,7 +1099,8 @@ export async function listingById(id: string) {
 /**
  * The Facebook address behind a listing — the newest copy that still opens,
  * the same choice LISTING_SOURCE makes for the page. The only reader is the
- * login-gated redirect in server.ts; nothing public may call this.
+ * redirect in server.ts, which is where the address stops being data; no
+ * cached or JSON-shaped route may call this.
  */
 export async function listingLink(id: string): Promise<string | null> {
   const row = await listingRow(id, true);
