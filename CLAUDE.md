@@ -242,29 +242,30 @@ real break:
   is what makes a failed read cost the landlord nothing, and it is why a dead
   provider is an okker line rather than lost work.
 
-**The Facebook link is behind a login, and the address never leaves the
-server as data.** The model since 2026-09-02 is three tiers: a gæst reads
-everything, a konto (free, and the page says so) opens the post on Facebook,
-and mail about new listings is the one thing that costs money. `shape()` in
-`src/web/query.ts` emits `link: boolean` and no `url` — `/api/listing/:id`
-and `/api/listings` are public, cached bodies that must not vary by session,
-so a `url` field there would be a copy-and-paste around the login. The only
-reader of the address is `listingLink()`, called by `GET /opslag/:id/facebook`
-in `src/web/server.ts`, which looks the session up itself and answers 302 to
-Facebook with one and 302 to `/konto?login=1&next=/opslag/:id` without, both
-`no-store`. Copying the button's href therefore buys exactly what the button
-gives. Three things that follow. **"Koster ikke noget" is said about the
-KONTO** in four places — `ctaLoginLede` on `/opslag`, `loginPostLede` on the
-login page, the terms' lead, the privacy page's short answer — and the
-discretion rules about the mail (never "gratis", never "altid", the price in
-its six places) are untouched; none of the login copy mentions the mail. **Do
-not put `url` back in `shape()` for a convenience**: the card, the digest and
-the og-tags all link to `/opslag/:id` and never needed it, `query.test.ts`
-pins the shape, and `scripts/copies.ts` asserts both that the list carries no
-address and which copy the redirect picks. And **`/opslag` now calls
-`/api/me`** beside the listing so the button is right on first paint; the
-route is the gate, the label is a courtesy. The boards are the
-Forretningsmodel page in `design/`.
+**The Facebook link is OPEN again (2026-09-09, on request), and the address
+still never leaves the server as data.** The gate built 2026-09-02 — a gæst
+reads everything, a konto opens the post — is switched off, not deleted in
+spirit: mail about new listings remains the one thing that costs money, and
+the user expects to enforce the konto tier again later. Turning it back on is
+two edits, named in a `ponytail:` comment on the route: `GET
+/opslag/:id/facebook` refuses a session-less request with 302 to
+`/konto?login=1&next=/opslag/:id`, and the CTA in `public/opslag.html` gets
+its logged-out branch back (`ctaLoginToOpen`/`ctaLoginLede`, plus the `login`
+sprite, went with it; `loginPostLede` on the login page is left standing for
+that day). `konto.html` still picks it off a `next` beginning `/opslag/`.
+
+What did NOT move is the address. `shape()` in `src/web/query.ts` emits `link:
+boolean` and no `url` — `/api/listing/:id` and `/api/listings` are public,
+cached bodies that must not vary by session, and a `url` field there would
+also be one more thing to unpick the day the gate returns. The only reader is
+`listingLink()`, called by that one route, which answers 302 to Facebook,
+`no-store`. **Do not put `url` back in `shape()` for a convenience**: the
+card, the digest and the og-tags all link to `/opslag/:id` and never needed
+it, `query.test.ts` pins the shape, and `scripts/copies.ts` asserts both that
+the list carries no address and which copy the redirect picks. `/opslag` still
+calls `/api/me`, now only for the header's unread badge. The discretion rules
+about the mail (never "gratis", never "altid", the price in its six places)
+are untouched. The boards are the Forretningsmodel page in `design/`.
 
 **Facebook CDN image URLs expire in about 4.5 days** (the `oe=` query parameter
 is a hex unix expiry). Hotlinking is not an option; images are downloaded during

@@ -113,7 +113,7 @@ const livePublic = await listingById("A1");
 const res = await queryListings(parseFilters(new URL("https://x/api/listings?limit=50")));
 const got = res.listings as Array<{ id: string; url?: string }>;
 const ids = got.map((g) => g.id);
-// The address rides the login-gated redirect and nothing else, so it is read
+// The address rides the outbound redirect and nothing else, so it is read
 // the way that route reads it.
 const linkB = await listingLink("B1");
 
