@@ -150,7 +150,7 @@ turns over in `FRESH_DAYS` regardless.
 carries a 7-day cooldown so an unparseable post is not re-paid for nightly, and
 a listing disappears after 7 days — so benching a good listing over a provider
 outage can drop it before it is ever read. `providerNeverAnswered()` in
-`src/runner.ts` (timeout, abort, 429, 5xx) is what keeps an outage out of that
+`src/runner.ts` (timeout, abort, 402, 429, 5xx) is what keeps an outage out of that
 log; those posts stay pending and are picked up by the next healthy cycle
 instead. Extraction calls also carry an explicit `CALL_TIMEOUT_MS`, because
 without one a hung provider ate the whole 1800 s cron budget on four posts.

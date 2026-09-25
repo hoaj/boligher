@@ -23,7 +23,8 @@ group("providerNeverAnswered", () => {
     expect(providerNeverAnswered(error)).toBe(true);
   });
 
-  test("rate limits and 5xx never reached a verdict", () => {
+  test("an empty balance, rate limits and 5xx never reached a verdict", () => {
+    expect(providerNeverAnswered(apiError(402))).toBe(true);
     expect(providerNeverAnswered(apiError(429))).toBe(true);
     expect(providerNeverAnswered(apiError(500))).toBe(true);
     expect(providerNeverAnswered(apiError(503))).toBe(true);
