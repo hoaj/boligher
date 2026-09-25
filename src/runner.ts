@@ -22,9 +22,10 @@ export async function mapLimit<T, R>(
 }
 
 /**
- * Did the provider ever hand back a verdict? A timeout, a 429 or a 5xx means
- * no: nothing was generated, nothing was billed, and the post itself is still
- * unexamined. Callers use this to keep an outage out of a failure log that is
+ * Did the provider ever hand back a verdict? A timeout, a 402, a 429 or a 5xx
+ * means no: nothing was generated, nothing was billed, and the post itself is
+ * still unexamined. 402 is an empty DeepInfra balance — two days of it
+ * (2026-09-23) benched 134 good posts for a week before this line existed. Callers use this to keep an outage out of a failure log that is
  * meant to record "the model could not parse this text".
  */
 export function providerNeverAnswered(error: unknown): boolean {
@@ -32,7 +33,7 @@ export function providerNeverAnswered(error: unknown): boolean {
     return true;
   }
   const status = APICallError.isInstance(error) ? error.statusCode : undefined;
-  return status === 429 || (status !== undefined && status >= 500);
+  return status === 402 || status === 429 || (status !== undefined && status >= 500);
 }
 
 /**
