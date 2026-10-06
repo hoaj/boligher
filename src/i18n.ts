@@ -248,6 +248,23 @@ const DA = {
   msgMailSomeone: "En bruger",
   msgMailNoTitle: "dit lejemål",
 
+  // --- landingssider (/lejemaal, /vaerelser, /lejligheder) ---
+  // Danish only: they exist to be found by people searching in Danish, and
+  // src/web/seo.ts always asks for "da".
+  seoPlaceAll: "København og omegn",
+  seoHeadAll: "Lejemål i {place}",
+  seoHeadRooms: "Værelser til leje i {place}",
+  seoHeadFlats: "Lejligheder til leje i {place}",
+  seoLede: "{n} lejemål fra Facebook-grupperne de sidste {days} dage. Hvert lejemål står her én gang, også når det er slået op i flere grupper.",
+  seoLedeOne: "1 lejemål fra Facebook-grupperne de sidste {days} dage.",
+  seoEmpty: "Der er ingen lejemål her lige nu. Listen opdateres hver time.",
+  seoDescription: "{head}: {n} aktuelle lejemål fra Facebook-grupperne, samlet ét sted og opdateret hver time. Filtrér på pris, størrelse og lejeperiode.",
+  seoOpenAll: "Se listen med filtre",
+  seoMore: "…og {n} mere på listen",
+  seoOtherKinds: "Andre boligtyper",
+  seoPlaces: "Områder",
+  seoNoPrice: "Ingen pris fundet",
+
 } as const;
 
 export type Key = keyof typeof DA;

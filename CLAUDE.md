@@ -738,6 +738,29 @@ whose address is not `email_verified` gets nothing but the header badge, which
 `/konto` already explains. The send is fire-and-forget AFTER the write — a dead
 mail provider must never lose a message that is already stored.
 
+**Search engines index the landing pages and NOT the listings (2026-10-06,
+on request).** `/opslag/:id` answers `X-Robots-Tag: noindex` and is in no
+sitemap: the page carries the poster's name and often a phone number or a mail
+address copied from Facebook, and putting a private person's number into
+Google is not ours to do. It is also gone in `FRESH_DAYS`. What IS indexed is
+`src/web/seo.ts`: `/lejemaal`, `/vaerelser`, `/lejligheder`, each alone and
+per område or multi-område kommune (`/vaerelser/noerrebro`,
+`/lejemaal/koebenhavn`), rendered on the server with title, rent, size and
+område and nothing that names a person — `seo.test.ts` asserts the leak list.
+Four things hold it together. **Do not add `/opslag/` to `robots.txt`**: a
+crawler has to fetch the page to read its noindex, and a disallowed URL can
+still be indexed from links alone. **A landing under `MIN_INDEXED` (3) is
+`noindex, follow` and out of the sitemap** — it still renders and links on,
+because a one-room page is thin and would flicker in and out of the index as
+the corpus turns over. **One query feeds every landing, the sitemap and
+`/llms.txt`**, cached on `dataVersion()`, and `belongs()` mirrors
+`listingWhere()`'s `form=`/`neighborhood=`/`kommune=` rules in JS — change
+one and change the other, or a landing's count disagrees with the list behind
+its button. **`TOKENS_VERSION` in seo.ts must equal index.html's `?v=`**; the
+test reads the file. The front page carries `<link rel="canonical">` to `/`
+and the WebSite/Organization JSON-LD; every filtered view is the same page to
+a search engine.
+
 ## Behaviour that looks like a bug but is not
 
 **A quiet group is not fetched every cycle, on purpose.** An empty Apify run
@@ -1608,7 +1631,8 @@ non-obvious rule inside it: the cluster's auto margin lives in the `#userNav`
 rule, not on `.user-nav`, because the `margin: 0` there is what undoes the UA's
 popover sheet — and an id shorthand beats a class longhand wherever it stands.
 
-**Changing `tokens.css` requires bumping the `?v=` string in both HTML files.**
+**Changing `tokens.css` requires bumping the `?v=` string in both HTML files**
+(and `TOKENS_VERSION` in `src/web/seo.ts`, which the landing pages link).
 Cloudflare's proxy edge-caches CSS for hours regardless of origin cache
 headers, so a deploy that edits the stylesheet without renaming its URL serves
 new HTML against the old file — and a `font:` shorthand referencing a token
