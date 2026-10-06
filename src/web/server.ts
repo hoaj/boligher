@@ -31,7 +31,7 @@ import {
   verifySignature,
 } from "../stripe";
 import { listingOg, ogListing, OG_BLOCK } from "./og";
-import { belongs, landingCounts, landingHtml, llmsTxt, parseLanding, robotsTxt, sitemapXml } from "./seo";
+import { belongs, frontPage, landingCounts, landingHtml, llmsTxt, parseLanding, robotsTxt, sitemapXml } from "./seo";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -2464,6 +2464,13 @@ async function handle(request: Request): Promise<Response> {
   }
 
   if (url.pathname === "/") {
+    // /?lang=en is the English alternate the head's hreflang names; see frontPage().
+    if (url.searchParams.get("lang") === "en") {
+      const file = Bun.file(`${PUBLIC_DIR}/index.html`);
+      if (!(await file.exists())) return new Response("public/index.html mangler", { status: 500 });
+      const shell = (await cachedSource("/index.html", file)).body;
+      return htmlResponse(frontPage(shell, "en"), request, "public, max-age=60");
+    }
     const shell = await serveStatic("/index.html", "public, max-age=60", request);
     if (shell) return shell;
     return new Response("public/index.html mangler", { status: 500 });

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { t } from "../i18n";
 import {
   belongs,
+  frontPage,
   landingCounts,
   landingHtml,
   landingPath,
@@ -131,4 +133,23 @@ test("llms.txt names the landings with listings", () => {
 test("the stylesheet version matches the front page's", async () => {
   const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
   expect(index).toContain(`/tokens.css?v=${TOKENS_VERSION}"`);
+});
+
+test("/?lang=en is an English page in the HTML itself, and / stays Danish", async () => {
+  const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
+  expect(frontPage(index, "da")).toBe(index);
+  const en = frontPage(index, "en");
+  expect(en).toContain('<html lang="en">');
+  expect(en).toContain("<title>boligher · homes to rent in Copenhagen</title>");
+  expect(en).toContain('<meta name="description" content="Rental posts from the Facebook groups');
+  expect(en).toContain('<link rel="canonical" href="https://boligher.dk/?lang=en">');
+  // The alternates stay as they are: both versions must name the same pair.
+  expect(en).toContain('<link rel="alternate" hreflang="en" href="https://boligher.dk/?lang=en">');
+  expect(en).toContain('<link rel="alternate" hreflang="da" href="https://boligher.dk/">');
+});
+
+test("the Danish front title and description match the dictionary", async () => {
+  const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
+  expect(index).toContain(`<title>${t("da", "frontTitle")}</title>`);
+  expect(index).toContain(`<meta name="description" content="${t("da", "frontDescription")}">`);
 });

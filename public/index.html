@@ -34,6 +34,9 @@
 <!-- Every filtered view is the same page to a search engine; the indexable
      cuts are the landing pages in src/web/seo.ts. -->
 <link rel="canonical" href="https://boligher.dk/">
+<link rel="alternate" hreflang="da" href="https://boligher.dk/">
+<link rel="alternate" hreflang="en" href="https://boligher.dk/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://boligher.dk/">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://boligher.dk/#website","name":"boligher","url":"https://boligher.dk/","inLanguage":["da","en"],"description":"Boligopslag fra Facebook-grupperne i København og omegn. Hvert lejemål står her én gang, og du kan filtrere på pris, størrelse, bydel og periode.","publisher":{"@id":"https://boligher.dk/#org"}},{"@type":"Organization","@id":"https://boligher.dk/#org","name":"boligher","url":"https://boligher.dk/","logo":"https://boligher.dk/apple-touch-icon.png"}]}</script>
 <link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -43,8 +46,10 @@
 <!-- Sproget, før maling og i samme form som temaet ovenfor. Rækkefølgen er
      ?lang= → localStorage → brugerens lang fra /api/me → navigator.language →
      dansk; de to sidste led kan et head-script se, det tredje kan det ikke, så
-     siden spejler brugerens valg i localStorage og rammer det herfra. -->
-<script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
+     siden spejler brugerens valg i localStorage og rammer det herfra.
+     data-lang-chosen skelner et valg fra et gæt: kun et valg omdøber fanen,
+     se paintChrome(). -->
+<script>try{const d=document.documentElement,q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang"),c=p??(s==="da"||s==="en"?s:null);d.lang=c??((navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(c)d.dataset.langChosen="1";if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Bump ?v= whenever tokens.css changes: Cloudflare edge-caches CSS for
      hours regardless of origin cache headers, so only a new URL is a new file.
      Ten pages link it — the five other public ones and the four under /admin —
@@ -4709,7 +4714,11 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
   // Facettallene på hurtigvalgene bærer samme slags sætning.
   renderQuickPicks();
-  document.title = t("docTitle");
+  // Only a CHOSEN language renames the tab. A guess from navigator.language is
+  // what Googlebot gets (en-US), and it put an English title over the Danish
+  // description in the search result. The English page is /?lang=en, which
+  // counts as a choice and which the server already titles in English.
+  if (document.documentElement.dataset.langChosen) document.title = t("docTitle");
   // De tre navngiver den visning, der er på skærmen: springlinkets mål er
   // display:none i den anden, og landmærket ville beholde det forkerte navn.
   const skip = $(".skip");
@@ -4739,6 +4748,7 @@ function paintChrome() {
 function setLang(lang) {
   LANG = lang;
   document.documentElement.lang = lang;
+  document.documentElement.dataset.langChosen = "1";
   try { localStorage.setItem(LANG_STORE, lang); } catch { /* privat tilstand */ }
   buildFormats();
   paintChrome();

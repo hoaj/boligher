@@ -264,6 +264,10 @@ const DA = {
   seoOtherKinds: "Andre boligtyper",
   seoPlaces: "Områder",
   seoNoPrice: "Ingen pris fundet",
+  // The front page's <title> and description, which the server writes for
+  // /?lang=en. The Danish pair is the static one in public/index.html.
+  frontTitle: "boligher · lejemål i København",
+  frontDescription: "Boligopslag fra Facebook-grupperne i København og omegn. Hvert lejemål står her én gang, og du kan filtrere på pris, størrelse, bydel og periode.",
 
 } as const;
 
@@ -443,6 +447,9 @@ const EN: Partial<Record<Key, string>> = {
     "You are getting this email because someone wrote to you about a listing on boligher. Reply on the site — there is no email per message, only when a conversation has something new you have not seen.",
   msgMailSomeone: "A user",
   msgMailNoTitle: "your listing",
+
+  frontTitle: "boligher · homes to rent in Copenhagen",
+  frontDescription: "Rental posts from the Facebook groups in Copenhagen and around. Every listing appears here once, and you can filter by price, size, area and period.",
 
 };
 
