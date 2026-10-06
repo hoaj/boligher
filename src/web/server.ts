@@ -31,6 +31,7 @@ import {
   verifySignature,
 } from "../stripe";
 import { listingOg, ogListing, OG_BLOCK } from "./og";
+import { belongs, landingCounts, landingHtml, llmsTxt, parseLanding, robotsTxt, sitemapXml } from "./seo";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -60,6 +61,7 @@ import {
 import { moderateCreated, moderateEdited } from "../moderate";
 import {
   AREA_UNKNOWN,
+  DEFAULT_FILTERS,
   dataVersion,
   facets,
   groupListingCounts,
@@ -201,6 +203,24 @@ async function cachedDataVersion(): Promise<string> {
   const value = await dataVersion();
   versionCache = { value, at: now };
   return value;
+}
+
+/**
+ * The current list, once per data version, for every landing page, the
+ * sitemap and llms.txt. One query answers ~130 pages: the corpus is a few
+ * hundred rows, and filtering them in JS with belongs() is cheaper than a
+ * query per page, which a crawler walking the sitemap would otherwise cost.
+ */
+let landingCache: { version: string; listings: Array<Record<string, unknown>>; counts: Map<string, number> } | null = null;
+
+async function landingSource() {
+  const version = await cachedDataVersion();
+  if (landingCache?.version === version) return landingCache;
+  // The default view's filters, so a landing shows what the front page shows.
+  const { listings } = await queryListings({ ...DEFAULT_FILTERS, limit: 2000 });
+  const rows = listings as Array<Record<string, unknown>>;
+  landingCache = { version, listings: rows, counts: landingCounts(rows) };
+  return landingCache;
 }
 
 /** If-None-Match is a list, and a proxy may have weakened our tag on the way out. */
@@ -2368,7 +2388,11 @@ async function handle(request: Request): Promise<Response> {
       listing && !("inactive" in listing) && listing.deleted !== true
         ? shell.replace(OG_BLOCK, listingOg(listing, id))
         : shell;
-    return htmlResponse(share, request, "public, max-age=60");
+    const page = htmlResponse(share, request, "public, max-age=60");
+    // Readable, shareable and never indexed: the page carries the poster's
+    // name and often their number or address. See src/web/seo.ts.
+    page.headers.set("x-robots-tag", "noindex");
+    return page;
   }
 
   // The counts beside the ticks. They follow the filters now, so the body is a
@@ -2414,6 +2438,29 @@ async function handle(request: Request): Promise<Response> {
         "cache-control": "public, max-age=31536000, immutable",
       },
     });
+  }
+
+  // What a crawler can read without running the page's script. See src/web/seo.ts.
+  if (url.pathname === "/robots.txt") {
+    return new Response(robotsTxt(), {
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" },
+    });
+  }
+  if (url.pathname === "/sitemap.xml" || url.pathname === "/llms.txt") {
+    const { counts } = await landingSource();
+    const xml = url.pathname === "/sitemap.xml";
+    return new Response(xml ? sitemapXml(counts) : llmsTxt(counts), {
+      headers: {
+        "content-type": xml ? "application/xml; charset=utf-8" : "text/markdown; charset=utf-8",
+        "cache-control": "public, max-age=900",
+      },
+    });
+  }
+  const landing = parseLanding(url.pathname);
+  if (landing) {
+    const { listings, counts } = await landingSource();
+    const own = listings.filter((listing) => belongs(landing, listing));
+    return htmlResponse(landingHtml(landing, own, counts), request, "public, max-age=300");
   }
 
   if (url.pathname === "/") {
