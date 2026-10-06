@@ -20,7 +20,7 @@
  */
 import { FRESH_DAYS } from "../config";
 import { kommuneFor } from "../derive";
-import { t } from "../i18n";
+import { t, type Lang } from "../i18n";
 import { escapeHtml, PUBLIC_ORIGIN } from "../mail";
 import { NEIGHBORHOODS } from "../schema";
 
@@ -364,4 +364,23 @@ export function llmsTxt(counts: Map<string, number>): string {
     `- [Facebook-grupperne](${PUBLIC_ORIGIN}/grupper): hvilke grupper boligher læser`,
     "",
   ].join("\n");
+}
+
+/**
+ * The front page as Google should index it in each language. public/index.html
+ * is the Danish page; /?lang=en is its English alternate (hreflang in the
+ * head), so its title, description, canonical and `lang` must say English in
+ * the HTML itself — a crawler that runs no script would otherwise index the
+ * English URL as a Danish page, and one that does would see the canonical
+ * pointing away from the URL it was told is the English version.
+ * seo.test.ts runs this against the real file, so a markup change that stops
+ * a pattern matching fails there rather than silently serving Danish.
+ */
+export function frontPage(html: string, lang: Lang): string {
+  if (lang === "da") return html;
+  return html
+    .replace('<html lang="da">', '<html lang="en">')
+    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(t("en", "frontTitle"))}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeHtml(t("en", "frontDescription"))}">`)
+    .replace('<link rel="canonical" href="https://boligher.dk/">', `<link rel="canonical" href="${PUBLIC_ORIGIN}/?lang=en">`);
 }
