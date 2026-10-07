@@ -102,6 +102,7 @@ test("only landings with MIN_INDEXED listings are indexed, and the sitemap never
   const counts = landingCounts(listings);
   const xml = sitemapXml(counts);
   expect(xml).toContain("<loc>https://boligher.dk/vaerelser/noerrebro</loc>");
+  expect(xml).toContain("<loc>https://boligher.dk/?lang=en</loc>");
   expect(xml).not.toContain("/lejligheder/valby<");
   expect(xml).not.toContain("/opslag/");
 
