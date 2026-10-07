@@ -323,9 +323,10 @@ export function robotsTxt(): string {
   ].join("\n");
 }
 
-/** The front page, the group list and every landing that holds something. */
+/** The front page in both languages, the group list and every landing that holds something. */
 export function sitemapXml(counts: Map<string, number>): string {
-  const paths = ["/", "/grupper", ...allLandings().map(landingPath).filter((p) => indexable(counts, p))];
+  // /?lang=en is the front page's English alternate (hreflang), with its own canonical.
+  const paths = ["/", "/?lang=en", "/grupper", ...allLandings().map(landingPath).filter((p) => indexable(counts, p))];
   const urls = paths.map((p) => `  <url><loc>${PUBLIC_ORIGIN}${p}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
