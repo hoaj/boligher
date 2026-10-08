@@ -212,7 +212,7 @@ export function dwellingFor(listing: ExtractedListing, postText: string): Dwelli
  * mentions its lejlighed a sentence later is not caught.
  */
 const SWAP_RE =
-  /bytt[^.!?\n]{0,25}(bolig|lejlighed|lejemål)|(bolig|lejlighed|lejemål)[^.!?\n]{0,25}bytt/i;
+  /bytt[^.!?\n]{0,25}(bolig|lejlighed|lejemål)|(bolig|lejlighed|lejemål)[^.!?\n]{0,25}bytt|\b(exchange|swap)\s+(my|our)\b[^.!?\n]{0,30}(apartment|flat|studio|home|house)|\b(apartment|flat|home|house)\s+(swap|exchange)\b/i;
 
 export const isHousingSwap = (title: string, postText: string) =>
   SWAP_RE.test(`${scrub(title)}\n${subjectOf(scrub(postText))}`);
@@ -344,11 +344,15 @@ const RAW_ALIASES: ReadonlyArray<[string, Neighborhood]> = [
   ["Kastrup", "Tårnby"],
   ["Vangede", "Gentofte"], ["Dyssegård", "Gentofte"], ["Charlottenlund", "Gentofte"],
   ["Lyngby", "Lyngby-Taarbæk"],
-  ["Brønshøj", "Brønshøj-Husum"], ["Husum", "Brønshøj-Husum"],
+  ["Brønshøj", "Brønshøj-Husum"], ["Husum", "Brønshøj-Husum"], ["Tingbjerg", "Brønshøj-Husum"],
+  // The town is one word with its quarter, so the bare kommune name never
+  // matches inside it; and English posts drop the ø.
+  ["Brøndbyøster", "Brøndby"], ["Brøndbyvester", "Brøndby"], ["Brondby", "Brøndby"],
+  ["Vigerslev", "Valby"],
   ["Bispebjerg", "Bispebjerg / Nordvest"],
   ["Værløse", "Furesø"], ["Farum", "Furesø"],
   ["Hedehusene", "Høje-Taastrup"], ["Taastrup", "Høje-Taastrup"], ["Tåstrup", "Høje-Taastrup"],
-  ["Holte", "Rudersdal"], ["Birkerød", "Rudersdal"],
+  ["Holte", "Rudersdal"], ["Birkerød", "Rudersdal"], ["Nærum", "Rudersdal"],
   ["Karlslunde", "Greve"],
   ["Sorgenfri", "Lyngby-Taarbæk"], ["Virum", "Lyngby-Taarbæk"],
   // Streets and acronyms only when a real post stranded on them; they match
@@ -403,13 +407,19 @@ export function repairNeighborhood(listing: ExtractedListing): ExtractedListing 
  * animal cannot have stated a pet rule.
  *
  * Deliberately loose, and every false match is the safe kind: "et par uger"
- * keeps a couples rule, "dyrt" keeps a pet rule, "rygsæk" keeps a smoking rule.
- * The gate only fires when the post carries NO word on the subject at all.
+ * keeps a couples rule, "rygsæk" keeps a smoking rule. The gate only fires
+ * when the post carries NO word on the subject at all.
+ *
+ * Loose stops at the start of a word, though. A bare "ryg" matched every
+ * Islands/Enghave Brygge address and a bare "dyr" matched "dyrket" and "dyrt",
+ * so an invented rule survived on exactly the posts most likely to carry those
+ * strings; a bare "hund" matched "hundrede". Found by the 2026-10-08 audit.
  */
+const W = "(?<!\\p{L})";
 const RESTRICTION_SUBJECT: Record<string, RegExp> = {
-  no_pets: /kæledyr|husdyr|dyr|allergi|allerg|pets?\b|\bkat|hund|\bdog/,
-  pets_welcome: /kæledyr|husdyr|dyr|pets?\b|\bkat|hund|\bdog/,
-  no_smoking_indoors: /ryg|røg|smok|tobak|snus|cigar/,
+  no_pets: new RegExp(`kæledyr|husdyr|${W}dyr(?!k|t(?!\\p{L}))|allerg|pets?\\b|\\bkat|${W}hund(?!red)|\\bdog`, "u"),
+  pets_welcome: new RegExp(`kæledyr|husdyr|${W}dyr(?!k|t(?!\\p{L}))|pets?\\b|\\bkat|${W}hund(?!red)|\\bdog`, "u"),
+  no_smoking_indoors: new RegExp(`${W}(?:ikke-?)?(?:ryg|røg)|smok|tobak|snus|cigar`, "u"),
   no_children: /børn|barn|children|kids?\b|familie/,
   children_welcome: /børn|barn|children|kids?\b|familie/,
   no_couples: /\bpar\b|kærest|couple|to personer|2 personer|single|alene/,
