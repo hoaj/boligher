@@ -1,4 +1,4 @@
-import { APICallError } from "ai";
+import { APICallError, RetryError } from "ai";
 
 /** Run async work over a list with bounded concurrency, preserving order. */
 export async function mapLimit<T, R>(
@@ -32,6 +32,10 @@ export function providerNeverAnswered(error: unknown): boolean {
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return true;
   }
+  // The SDK's own retries wrap the last APICallError in a RetryError, and it
+  // only retries 408/409/429/5xx - so a wrapped busy/rate-limit answer is an
+  // outage too. Missing this benched two good posts on 2026-10-08.
+  if (RetryError.isInstance(error)) return providerNeverAnswered(error.lastError);
   const status = APICallError.isInstance(error) ? error.statusCode : undefined;
   return status === 402 || status === 429 || (status !== undefined && status >= 500);
 }
