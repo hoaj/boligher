@@ -132,6 +132,10 @@ test("a housing swap is not a rental", () => {
   expect(isHousingSwap("Byttebolig – hus med stor grund i Hedehusene", "Vi ønsker at bytte vores lejemål.")).toBe(true);
   expect(isHousingSwap("", "Jeg tilbyder en 2 værelses lejlighed TIL BYTTE i KBH NV på 3.etage til 8000kr")).toBe(true);
   expect(isHousingSwap("", "🏡 BOLIGBYTTE – Kirke Såby 4060 → Roskilde")).toBe(true);
+  expect(isHousingSwap("", "Looking to exchange my 45sqm studio apartment at Kobenhavn S")).toBe(true);
+  expect(isHousingSwap("Apartment swap Nørrebro ↔ Aarhus", "")).toBe(true);
+  // An exchange student is a tenant, not a swap.
+  expect(isHousingSwap("Room for exchange students in our apartment", "Perfect for an exchange semester.")).toBe(false);
   expect(isHousingSwap("", "**ANDELSBOLIG I SKYDEBANEGADE (86 m²) – KUN BYTTE TIL 2 MINDRE**\nVi ønsker at bytte vores skønne andelslejlighed i Skydebanegade.")).toBe(true);
 });
 
@@ -326,6 +330,24 @@ test("a rule the post never raised is dropped", () => {
   expect(rules(["no_smoking_indoors", "children_welcome"], "Der ryges ikke indendørs.")).toEqual(["no_smoking_indoors"]);
 });
 
+test("a subject word must start a word, not sit inside another one", () => {
+  // Each of these kept an invented rule alive on 2026-10-08.
+  expect(rules(["no_smoking_indoors"], "Ca. 8 min. gang til Enghave Brygge Metro")).toEqual([]);
+  expect(rules(["pets_welcome"], "Udspringstræner, en sport jeg selv har dyrket i 10+ år.")).toEqual([]);
+  expect(rules(["pets_welcome"], "Det er ikke dyrt, kun 5.000 kr.")).toEqual([]);
+  expect(rules(["pets_welcome"], "Two hundred metres from the metro.")).toEqual([]);
+  // The real words still count, in every form a post uses.
+  expect(rules(["no_smoking_indoors"], "Husdyr og rygning ikke tilladt.")).toEqual(["no_smoking_indoors"]);
+  expect(rules(["no_smoking_indoors"], "Vi er alle ikkerygere.")).toEqual(["no_smoking_indoors"]);
+  expect(rules(["no_smoking_indoors"], "Røgfrit hjem.")).toEqual(["no_smoking_indoors"]);
+  expect(rules(["no_pets"], "Ingen dyr, desværre.")).toEqual(["no_pets"]);
+  expect(rules(["pets_welcome"], "Hunden Simba bor her også.")).toEqual(["pets_welcome"]);
+  expect(rules(["pets_welcome"], "Dyrene er velkomne.")).toEqual(["pets_welcome"]);
+  // Compounds are the commonest spelling in a lejekontrakt.
+  expect(rules(["pets_welcome"], "• dyretilladelse")).toEqual(["pets_welcome"]);
+  expect(rules(["no_pets"], "Der er ikke mulighed for dyrehold.")).toEqual(["no_pets"]);
+});
+
 /** The placeholder the model writes instead of leaving the field null. */
 const contact = (contact_email: string | null, contact_phone: string | null) => {
   const r = repairContact({ contact_email, contact_phone } as unknown as ExtractedListing);
@@ -490,6 +512,17 @@ test("a confidently wrong kommune is repaired from the model's own quote", () =>
   expect(hood("Køge", "Kgs. Lyngby")).toBe("Lyngby-Taarbæk");
   expect(hood("Uden for Danmark", "Virum")).toBe("Lyngby-Taarbæk");
   expect(hood("Andet Danmark", "Rødovre Station")).toBe("Rødovre");
+});
+
+test("a suburb the model quotes but files as Andet Danmark is repaired", () => {
+  // The audit of 2026-10-08: each of these was a real home hidden from the list.
+  expect(hood("Andet Danmark", "brøndbyøster")).toBe("Brøndby");
+  expect(hood("Andet Danmark", "Brondby")).toBe("Brøndby");
+  expect(hood("Andet Danmark", "Nærum")).toBe("Rudersdal");
+  expect(hood("Andet Danmark", "Tingbjerg")).toBe("Brønshøj-Husum");
+  expect(hood("Andet Danmark", "Vigerslev Allé Station")).toBe("Valby");
+  // A region is not a place: "vestegnen" spans six kommuner.
+  expect(hood("Andet Danmark", "vestegnen")).toBe("Andet Danmark");
 });
 
 test("the repair never overrides an answer that is already in scope", () => {
