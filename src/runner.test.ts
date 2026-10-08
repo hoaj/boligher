@@ -1,4 +1,4 @@
-import { APICallError } from "ai";
+import { APICallError, RetryError } from "ai";
 import { describe as group, expect, test } from "bun:test";
 import { providerNeverAnswered } from "./runner";
 
@@ -28,6 +28,14 @@ group("providerNeverAnswered", () => {
     expect(providerNeverAnswered(apiError(429))).toBe(true);
     expect(providerNeverAnswered(apiError(500))).toBe(true);
     expect(providerNeverAnswered(apiError(503))).toBe(true);
+  });
+
+  test("the SDK's own retry wrapper is read through to its last error", () => {
+    const wrap = (lastError: unknown) =>
+      new RetryError({ message: "Failed after 3 attempts.", reason: "maxRetriesExceeded", errors: [lastError] });
+    expect(providerNeverAnswered(wrap(apiError(503)))).toBe(true);
+    expect(providerNeverAnswered(wrap(apiError(429)))).toBe(true);
+    expect(providerNeverAnswered(wrap(apiError(400)))).toBe(false);
   });
 
   // The distinction the failure cooldown rests on: these are the model
