@@ -13,7 +13,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
 Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side,
-Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren.
+Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren, Tagline.
 One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
@@ -150,6 +150,9 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Tastatur-forslag.dc.html` | The same phone with the bar seated on the keyboard's edge: the two listeners that fix it, and what deliberately stays |
 | `Soeg-idag.dc.html` | Desktop with the Filtre modal open as it ships: the søgefelt gone from the bar, standing as the modal's last section |
 | `Soeg-forslag.dc.html` | The same with the field kept in the bar and the modal ending at Visning — desktop only; the phone's sheet keeps the field inside |
+| `Tagline-placering.dc.html` | The header today beside three places for the site's one sentence: A beside the name behind a hairline (built), B under it, C above the list |
+| `Tagline-bredder.dc.html` | Where the line stands and where it goes: shown from 960px, the measured one-row floor, and the phone where the name is already `.sr-only` |
+| `Tagline-ord.dc.html` | The wording in place, two alternatives and why they lost, and the English half |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
@@ -1049,6 +1052,22 @@ board somewhere else wrong if they are forgotten.
   band instead of four or five. `Forside-idag` and `Forside-desktop` moved with
   it. `Forside-taelling` did not: its cards sit inside an inset frame and are
   scenery under the toolbar it is actually about.
+
+## Tagline (2026-10-11)
+
+One sentence beside the wordmark on all eight public pages: "Lejemål fra
+Facebook-opslag samlet ét sted", in English "Rentals from Facebook posts, all
+in one place". It uses the site's two words the way the rest of it does —
+lejemål for what we show, opslag for where it came from — and it says "ét",
+not "alle": it is ten groups, and the site never claims all or always about
+itself.
+
+Placement A won because it costs no height. The header is sticky, so option B's
+extra 15px is 15px less list on every page all the way down. The line is
+dropped below 960px rather than wrapped; that figure is measured, not chosen —
+every header held one row down to 900-920px with the line forced on. The rule
+lives in `tokens.css` beside `.nav-count`, so changing it is a `?v=` bump on
+every page that loads the file.
 
 ## Editing
 

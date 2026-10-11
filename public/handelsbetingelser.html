@@ -17,7 +17,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as index.html — bump both together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen7">
 <style>
   .site-header {
     position: sticky; top: 0; z-index: 20;
@@ -273,6 +273,7 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
+  <p class="tagline" data-t="tagline">Lejemål fra Facebook-opslag samlet ét sted</p>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <!-- ONE cluster: the two views, then the hairline, then what the visitor
@@ -385,6 +386,7 @@ const T = {
     navCreate: "Opret lejemål",
     navAccount: "Konto",
     navMessages: "Beskeder",
+    tagline: "Lejemål fra Facebook-opslag samlet ét sted",
     navMessagesUnread: "Beskeder, {n} ulæste",
     navMenu: "Menu",
     skipToContent: "Spring til indholdet",
@@ -430,6 +432,7 @@ const T = {
     navCreate: "Post a listing",
     navAccount: "Account",
     navMessages: "Messages",
+    tagline: "Rentals from Facebook posts, all in one place",
     navMessagesUnread: "Messages, {n} unread",
     navMenu: "Menu",
     skipToContent: "Skip to the content",
@@ -496,6 +499,7 @@ function paintChrome() {
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
   $('#navMessages [data-t]').textContent = t("navMessages");
+  $(".tagline").textContent = t("tagline");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
 }
 paintChrome();
