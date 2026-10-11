@@ -16,7 +16,7 @@
      siden spejler brugerens valg i localStorage og rammer det herfra. -->
 <script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
 <!-- Same version string as the other pages — bump them together. -->
-<link rel="stylesheet" href="/tokens.css?v=kbhgroen6">
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen7">
 <style>
   /* Typeskalaen fra tokens.css er den eneste her, der må sætte en tekststørrelse.
      Headeren nedenfor er en ordret kopi fra konto.html, så dens 13/19px hører
@@ -483,6 +483,7 @@
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
+  <p class="tagline" data-t="tagline">Lejemål fra Facebook-opslag samlet ét sted</p>
   <button type="button" class="burger" id="burger" popovertarget="userNav"
           aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
   <!-- ONE cluster: the two views, then the hairline, then what the visitor
@@ -570,6 +571,7 @@ const T = {
     navPrices: "Prisudvikling",
     navCreate: "Opret lejemål",
     navMessages: "Beskeder",
+    tagline: "Lejemål fra Facebook-opslag samlet ét sted",
     navMessagesUnread: "Beskeder, {n} ulæste",
     navAccount: "Konto",
     navMenu: "Menu",
@@ -636,6 +638,7 @@ const T = {
     navPrices: "Price trend",
     navCreate: "Post a listing",
     navMessages: "Messages",
+    tagline: "Rentals from Facebook posts, all in one place",
     navMessagesUnread: "Messages, {n} unread",
     navAccount: "Account",
     navMenu: "Menu",
@@ -760,6 +763,7 @@ function paintChrome() {
   $("#burger").setAttribute("aria-label", t("navMenu"));
   $('#userNav a[href="/opret"]').textContent = t("navCreate");
   $('#navMessages [data-t]').textContent = t("navMessages");
+  $(".tagline").textContent = t("tagline");
   $('#userNav a[href="/konto"]').textContent = t("navAccount");
 }
 

@@ -30,7 +30,7 @@ import { NEIGHBORHOODS } from "../schema";
  * asking for an older ?v= renders against an older palette. seo.test.ts reads
  * index.html and fails when the two part.
  */
-export const TOKENS_VERSION = "kbhgroen6";
+export const TOKENS_VERSION = "kbhgroen7";
 
 /** How many listings a landing page prints before pointing at the full list. */
 export const LANDING_ROWS = 40;
