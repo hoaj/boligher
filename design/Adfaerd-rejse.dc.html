@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { padding: 28px 32px 36px; }
+    .lede { max-width: 780px; margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: #666b64; }
+    .lede b { color: #1c1e1c; }
+
+    .shell { border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; overflow: hidden; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .top { display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 16px; border-bottom: 1px solid #e4e6e2; background: #ffffff; }
+    .wm { display: inline-flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 600; letter-spacing: -0.025em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .wm span { padding-left: 8px; margin-left: 2px; border-left: 1px solid #e4e6e2; font-size: 13px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .tabs { display: flex; gap: 4px; }
+    .tab { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    .tab.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tab.new { box-shadow: inset 0 0 0 1px #2e6b4f; }
+    .tab svg { width: 17px; height: 17px; flex: none; }
+    .tabbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #b3383d; color: #ffffff; font-size: 11px; font-weight: 600; }
+
+    .body { padding: 20px 16px 22px; }
+    .pagehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 16px; }
+    .pagehead h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+    .pagehead .hint { font-size: 13px; line-height: 1.5; color: #70746e; }
+
+    .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg b { display: inline-flex; align-items: center; height: 34px; padding: 0 13px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; font-weight: 600; color: #666b64; }
+    .seg b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .kn { min-height: 28px; font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kn small { font-size: 14px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .kl { font-size: 13px; line-height: 1.4; color: #666b64; }
+
+    .panel { border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); margin-bottom: 16px; }
+    .panel-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #e4e6e2; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    .panel-head .side { margin-left: auto; font-size: 13px; color: #70746e; font-variant-numeric: tabular-nums; }
+    .panel-body { padding: 14px 16px 16px; }
+
+    .chart { position: relative; height: 132px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 20px; border-bottom: 1px solid #e4e6e2; }
+    .chart i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: #2a78d6; display: block; }
+    .chart i.z { background: #e4e6e2; }
+    .xax { display: flex; justify-content: space-between; padding-top: 7px; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { padding: 0 12px 9px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; border-bottom: 1px solid #e4e6e2; white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid #e4e6e2; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mail { font-weight: 500; }
+    .sub { display: block; font-size: 12px; color: #70746e; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .pill-ok { background: #eaf0eb; color: #0f7a4c; }
+    .pill-mute { background: #f5f5f2; color: #666b64; box-shadow: inset 0 0 0 1px #e4e6e2; }
+    .pill-warn { background: #fbf3dd; color: #7a5c12; }
+    .dots { display: inline-flex; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #e4e6e2; }
+    .dot.on { background: #2e6b4f; }
+
+    .callout { display: flex; gap: 10px; margin-top: 6px; padding: 13px 15px; border: 1px solid #e4e6e2; border-left: 3px solid #2e6b4f; border-radius: 10px; background: #ffffff; font-size: 13.5px; line-height: 1.6; }
+    .callout.warn { border-left-color: #7a5c12; background: #fbf3dd; }
+    .callout b { display: block; margin-bottom: 3px; }
+    .notes { margin-top: 20px; }
+    .notes h3 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin-bottom: 7px; font-size: 13.5px; line-height: 1.6; color: #666b64; }
+    .notes li b { color: #1c1e1c; }
+  
+    .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+    .fun { display: grid; gap: 10px; }
+    .frow { display: grid; grid-template-columns: 210px minmax(0,1fr) 70px; align-items: center; gap: 12px; }
+    .flab { font-size: 13.5px; line-height: 1.35; }
+    .flab .sub { font-size: 12px; }
+    .fbar { position: relative; height: 26px; border-radius: 6px; background: #f5f5f2; overflow: hidden; }
+    .fbar i { display: block; height: 100%; border-radius: 6px; background: #2e6b4f; }
+    .fbar i.c { background: repeating-linear-gradient(135deg, #2e6b4f 0 6px, #4f8a6d 6px 12px); }
+    .fnum { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .fdrop { margin: -6px 0 2px 222px; font-size: 12px; color: #70746e; }
+    .fdrop b { color: #1c1e1c; }
+    .hb { display: grid; grid-template-columns: 150px minmax(0,1fr) 46px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+    .hb .t { height: 14px; border-radius: 4px; background: #f5f5f2; overflow: hidden; }
+    .hb .t i { display: block; height: 100%; background: #2a78d6; border-radius: 4px; }
+    .hb .n { text-align: right; font-variant-numeric: tabular-nums; color: #666b64; }
+    .legend { display: flex; gap: 18px; margin-top: 12px; font-size: 12px; color: #70746e; }
+    .sw { display: inline-block; width: 18px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: #2e6b4f; }
+    .sw.c { background: repeating-linear-gradient(135deg, #2e6b4f 0 4px, #4f8a6d 4px 8px); }
+    .steps { display: flex; align-items: stretch; gap: 0; margin: 4px 0 6px; }
+    .step { flex: 1; min-width: 0; padding: 12px 12px 12px; border: 1px solid #e4e6e2; background: #ffffff; border-radius: 10px; }
+    .step h4 { margin: 0 0 4px; font-size: 13.5px; }
+    .step code, .ev { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #2e6b4f; background: #eaf0eb; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+    .step p { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: #666b64; }
+    .arr { flex: none; width: 34px; display: flex; align-items: center; justify-content: center; color: #878d85; font-size: 18px; }
+    .arr.link { color: #2e6b4f; font-weight: 700; }
+    .arr.cnt { color: #b5761b; }
+    .tag { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #70746e; }
+    .chart2 { position: relative; height: 120px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid #e4e6e2; }
+    .chart2 span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; height: 100%; }
+    .chart2 span i { display: block; border-radius: 2px 2px 0 0; background: #2a78d6; }
+    .chart2 span i.fb { background: #2e6b4f; border-radius: 0; }
+    .tabs2 { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tabs2 b { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #666b64; border: 1px solid #e4e6e2; background: #fff; font-weight: 600; }
+    .tabs2 b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+  </style>
+</helmet>
+<div style="width:1240px;height:900px;overflow:hidden;background:#f5f5f2">
+<div class="wrap">
+<p class="lede"><b>Rejsen, i tre tragte.</b> Hvert trin er én hændelse, og hver hændelse er noget en besøgende gør. Grøn pil: trinene er koblet til den samme sidevisning, så tallet er præcist ("af de sidevisninger der søgte, åbnede 38 % et lejemål"). Orange pil: trinene ligger på hver sin side, og uden et id der følger dig fra side til side kan de kun tælles hver for sig og sammenlignes. Det er det, privatlivssiden lover i dag.</p><div class="panel"><div class="panel-head"><h2>1 · Lejer: fra forsiden til Facebook</h2><span class="side">hovedtragten</span></div><div class="panel-body"><div class="steps"><div class="step"><h4>Ser forsiden</h4><span class="ev">view · forside</span><p>Siden er indlæst i en browser. Bots kører ikke script, så tallet er uden de 57 % bots, Cloudflare tæller med.</p></div><div class="arr link">&#8594;</div><div class="step"><h4>Søger eller filtrerer</h4><span class="ev">search</span><p>Listen hentes efter en ændring. Hvilke filtergrupper, om der er søgetekst (ikke selve teksten), og hvor mange svar.</p></div><div class="arr link">&#8594;</div><div class="step"><h4>Trykker på et kort</h4><span class="ev">open</span><p>Før siden skifter. Kortets plads i listen og sorteringen, så vi kan se om nogen kommer forbi plads 10.</p></div><div class="arr cnt">&#8674;</div><div class="step"><h4>Ser lejemålet</h4><span class="ev">view · opslag</span><p>Hvor de kom fra: listen, en mail, en søgemaskine, en delt link eller direkte. Kun domænet, aldrig den fulde adresse.</p></div><div class="arr cnt">&#8674;</div><div class="step"><h4>Åbner opslaget på Facebook</h4><span class="ev">facebook</span><p>Logges på serveren i den viderestilling, der allerede findes. Virker også uden script.</p></div></div><div class="legend"><span><span class="sw"></span>koblet til samme sidevisning: præcis andel</span><span><span class="sw c"></span>talt hver for sig: andel er et forhold mellem to tal</span></div></div></div><div class="grid2"><div class="panel"><div class="panel-head"><h2>2 · Gem søgning og mail</h2><span class="side">vejen til abonnement</span></div><div class="panel-body"><div class="steps"><div class="step"><h4>Klokken</h4><span class="ev">bell</span><p>Trykket i baren eller i Gem-formen.</p></div><div class="arr link">&#8594;</div><div class="step"><h4>Gemt</h4><span class="ev">save</span><p>Med mail til eller fra.</p></div><div class="arr link">&#8594;</div><div class="step"><h4>Låst mail</h4><span class="ev">bell_locked</span><p>Prisen trykket, hvor fluebenet ikke kan sættes.</p></div><div class="arr cnt">&#8674;</div><div class="step"><h4>Opgrader</h4><span class="ev">upgrade</span><p>Siden vist, og Stripe startet.</p></div></div><p class="sub" style="margin-top:8px">Sidste trin, betalt, står allerede i <b>users.mail_paid_until</b> via Stripes webhook og tælles derfra.</p></div></div><div class="panel"><div class="panel-head"><h2>3 · Udlejer: opret et lejemål</h2><span class="side">siden /opret</span></div><div class="panel-body"><div class="steps"><div class="step"><h4>Ser /opret</h4><span class="ev">view · opret</span><p></p></div><div class="arr link">&#8594;</div><div class="step"><h4>Læser teksten</h4><span class="ev">read</span><p>Lykkedes eller ej, og hvor lang tid det tog.</p></div><div class="arr link">&#8594;</div><div class="step"><h4>Udgiver</h4><span class="ev">publish</span><p>Med eller uden billeder.</p></div></div><p class="sub" style="margin-top:8px">Hele tragten ligger på én side, så alle trin er koblet.</p></div></div></div><div class="callout"><div><b>Besluttet 2026-10-13: A — en tur følges ikke fra side til side.</b>
+Et id lever kun i sidens hukommelse, til siden lukkes eller skiftes. Intet gemmes på enheden, privatlivsløftet holder, og der kommer intet cookiebanner. De orange pile er derfor forhold mellem to tal, og admin-siden tegner dem stribede, så de aldrig læses som andele af de samme personer.<br>
+Fravalgt: B, et besøgs-id i sessionStorage. Det giver en ægte tragt på tværs af sider, men lagring på enheden til statistik kræver samtykke, og dem der siger nej forsvinder fra tallene.</div></div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

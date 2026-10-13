@@ -70,9 +70,9 @@ const FRONT = "https://boligher.dk/?";
 
 test("one listing: the button is the opslag, and no link goes to the front page", () => {
   const mail = buildDigest(agent, filters, [listing("a1")]);
-  expect(mail.html).toContain('href="https://boligher.dk/opslag/a1"');
+  expect(mail.html).toContain('href="https://boligher.dk/opslag/a1?fra=mail"');
   expect(mail.html).not.toContain(FRONT);
-  expect(mail.text).toContain("Se lejemålet: https://boligher.dk/opslag/a1");
+  expect(mail.text).toContain("Se lejemålet: https://boligher.dk/opslag/a1?fra=mail");
   expect(mail.text).not.toContain(FRONT);
 });
 
@@ -97,6 +97,6 @@ test("past twenty rows the overflow line is the one search address, in both part
 
 test("the English mail opens the listing too", () => {
   const mail = buildDigest({ ...agent, lang: "en" }, filters, [listing("a1")]);
-  expect(mail.text).toContain("See the listing: https://boligher.dk/opslag/a1");
+  expect(mail.text).toContain("See the listing: https://boligher.dk/opslag/a1?fra=mail");
   expect(mail.html).not.toContain(FRONT);
 });

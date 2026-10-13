@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>boligher — adfærd</title>
+<link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
+     i OS-temaet først og skifter så. /konto skriver værdien. -->
+<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen7">
+<link rel="stylesheet" href="/admin/admin.css?v=adm12">
+</head>
+<body>
+
+<main>
+  <div id="board" hidden>
+    <div class="pagehead">
+      <h1>Adfærd</h1>
+      <span class="hint">Hvad besøgende gør, ikke hvem de er. Uden bots.</span>
+      <div class="picks" id="periodbar" role="group" aria-label="Periode"></div>
+    </div>
+
+    <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
+
+    <div class="seg funnels" id="funnelTabs" role="group" aria-label="Tragt">
+      <button type="button" data-value="lejer" class="on" aria-pressed="true">Lejer</button>
+      <button type="button" data-value="konto" aria-pressed="false">Gem søgning og mail</button>
+      <button type="button" data-value="udlejer" aria-pressed="false">Udlejer</button>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Tragten</h2>
+        <span class="side" id="funnel-side"></span>
+      </div>
+      <div class="panel-body">
+        <div id="funnel" class="funnel"></div>
+        <p class="legend">
+          <span><i class="sw"></i>koblet til samme sidevisning</span>
+          <span><i class="sw striped"></i>talt for sig</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Pr. dag</h2>
+        <span class="side">sidevisninger og Facebook-tryk</span>
+      </div>
+      <div class="panel-body">
+        <div id="chart" class="chart"></div>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="panel">
+        <div class="panel-head"><h2>Filtre i brug</h2><span class="side">antal søgninger med filteret</span></div>
+        <div class="panel-body" id="filters"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Hvor de kom fra</h2><span class="side" id="devices"></span></div>
+        <div class="panel-body" id="sources"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Tomme lister</h2><span class="side">filtre aktive da listen var tom</span></div>
+        <div class="panel-body" id="empty"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Hvilket kort de trykker på</h2><span class="side">plads i listen</span></div>
+        <div class="panel-body" id="positions"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Mest åbnet på Facebook</h2>
+        <span class="side">lejemål, efter tryk i perioden</span>
+      </div>
+      <div class="tablewrap"><table id="top-table"></table></div>
+    </section>
+  </div>
+</main>
+
+<style>
+  .kn small { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--faint); }
+  .funnels { margin: 0 0 12px; }
+
+  /* Tragten: navn og hændelse til venstre, søjlen i midten, tallet til højre,
+     og forklaringen under søjlen — ikke i sin egen kolonne, hvor den skubbede
+     gitteret i to (tegnet og rettet på boardet "Adfærd · Admin-siden"). */
+  .funnel { display: grid; gap: 12px; padding-top: 4px; }
+  .frow { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) 72px; gap: 4px 12px; align-items: center; }
+  .flab { font-size: 13.5px; line-height: 1.35; }
+  .ev {
+    display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 5px;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--accent); background: var(--accent-soft);
+  }
+  .fbar { height: 24px; border-radius: 6px; background: var(--bg); overflow: hidden; }
+  .fbar i { display: block; height: 100%; min-width: 2px; border-radius: 6px; background: var(--accent); }
+  /* Stribet = talt for sig: trinet ligger på en anden side, og uden et id der
+     følger nogen fra side til side er tallet et forhold, ikke en andel af de
+     samme personer. Det er valg A på boardet, og stregen siger det. */
+  .fbar i.striped, .sw.striped {
+    background: repeating-linear-gradient(135deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, var(--panel)) 6px 12px);
+  }
+  .fnum { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fnote { grid-column: 2 / 4; margin: 0; font-size: 12px; color: var(--faint); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; font-size: 12px; color: var(--faint); }
+  .sw { display: inline-block; width: 18px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--accent); }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; }
+  @media (min-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+  .hb { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr) 52px; gap: 10px; align-items: center; margin: 4px 0 8px; font-size: 13px; }
+  .hb .t { height: 14px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  .hb .t i { display: block; height: 100%; min-width: 2px; border-radius: 4px; background: var(--g1); }
+  .hb.warn .t i { background: var(--warn); }
+  .hb .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--faint); }
+  .none { margin: 6px 0 2px; font-size: 13px; color: var(--faint); }
+  #top-table td.num { width: 90px; }
+</style>
+
+<script type="module">
+  import {
+    adminPage, el, $, dayFmt, int, svgEl, topRoundedPath, tooltip, periodBar, segControl,
+  } from "/admin/admin.js?v=adm12";
+
+  /* Nøglerne er dem siden selv sender — URL-parametrenes navne — så et nyt
+     filter står med sit rå navn, til det får en etiket her. */
+  const FILTER_LABEL = {
+    neighborhood: "Område", kommune: "Område (kommune)", rent: "Pris", sqm: "Størrelse",
+    form: "Boligform", dwelling: "Boligform", type: "Boligform", availableFrom: "Indflytning",
+    period: "Lejeperiode", furnishing: "Møblering", cpr: "CPR-registrering", gender: "Køn",
+    rooms: "Værelser", view: "Visning",
+  };
+  const SOURCE_LABEL = {
+    direct: "Direkte / app", facebook: "facebook.com", search: "Søgemaskine", mail: "Agentmail",
+    chat: "Delt i chat", other: "Andet",
+  };
+  const DEVICE_LABEL = { mobile: "mobil", desktop: "computer", tablet: "tablet" };
+
+  const pct = (n, of) => (of ? `${Math.round((100 * n) / of)} %` : "–");
+  const label = (map, key) => map[key] ?? key;
+
+  function hbars(host, rows, { names = {}, warn = false, note = null, empty = "Intet i perioden." } = {}) {
+    host.textContent = "";
+    if (!rows.length) {
+      host.append(el("p", { class: "none", text: empty }));
+    } else {
+      const max = Math.max(...rows.map((r) => r.n));
+      for (const row of rows) {
+        host.append(el("div", { class: warn ? "hb warn" : "hb" }, [
+          el("span", { text: label(names, row.key) }),
+          el("span", { class: "t" }, [el("i", { style: `width:${max ? (100 * row.n) / max : 0}%` })]),
+          el("span", { class: "n", text: int(row.n) }),
+        ]));
+      }
+    }
+    if (note) host.append(el("p", { class: "note", text: note }));
+  }
+
+  /* Tre tragte, ét format: hvert trin er [navn, hændelse, tal, koblet?, note].
+     Søjlen er tallet målt mod tragtens første trin. */
+  function funnelSteps(data, which) {
+    const L = data.lejer, K = data.konto, U = data.udlejer;
+    if (which === "konto") {
+      return {
+        side: "klokken til abonnement",
+        steps: [
+          ["Trykkede på klokken", "bell", K.bell, true, null],
+          ["Gemte en søgning", "save", K.save, true, `${int(K.saveWithMail)} med mail slået til`],
+          ["Ramte den låste mail", "bell_locked", K.locked, true, "prisen trykket, hvor fluebenet ikke kan sættes"],
+          ["Så opgrader-siden", "upgrade · view", K.upgradeView, false, "talt for sig: en anden side"],
+          ["Startede betaling", "upgrade · checkout", K.checkout, false, `${pct(K.checkout, K.upgradeView)} af dem der så siden`],
+        ],
+        after: `${int(K.paying)} betaler i dag — det tal er nu, ikke perioden.`,
+      };
+    }
+    if (which === "udlejer") {
+      return {
+        side: "siden /opret",
+        steps: [
+          ["Så /opret", "view · opret", U.opret, true, null],
+          ["Fik teksten læst", "read", U.read, true,
+            `${int(U.readOk)} lykkedes${U.readSeconds != null ? ` · ${U.readSeconds} sek. i snit` : ""}`],
+          ["Udgav", "publish", U.publish, true, `${pct(U.publish, U.opret)} af sidevisningerne`],
+        ],
+        after: "Hele tragten ligger på én side, så alle trin er koblet.",
+      };
+    }
+    return {
+      side: "fra forside til Facebook",
+      steps: [
+        ["Så forsiden", "view · forside", L.forside, true, null],
+        ["Søgte eller filtrerede", "search", L.searched, true, `${pct(L.searched, L.forside)} af forsidens visninger`],
+        ["Trykkede på et kort", "open", L.opened, true,
+          `${pct(L.searchedThenOpened, L.searched)} af dem der søgte · ${pct(L.opened, L.forside)} af alle`],
+        ["Så et lejemål fra listen", "view · opslag, fra listen", L.opslagFromList, false,
+          `talt for sig: ${int(L.opslagFromList)} mod ${int(L.opened)} tryk`],
+        ["Åbnede på Facebook", "facebook", L.facebook, false,
+          `talt for sig: ${int(L.facebook)} tryk mod ${int(L.opslag)} lejemålsvisninger i alt = ${pct(L.facebook, L.opslag)}`],
+      ],
+      after: null,
+    };
+  }
+
+  let which = "lejer";
+  let current = null;
+
+  function drawFunnel() {
+    if (!current) return;
+    const { side, steps, after } = funnelSteps(current, which);
+    $("#funnel-side").textContent = side;
+    const top = Math.max(1, steps[0][2]);
+    const host = $("#funnel");
+    host.textContent = "";
+    for (const [name, event, n, linked, note] of steps) {
+      host.append(el("div", { class: "frow" }, [
+        el("div", { class: "flab" }, [el("div", { text: name }), el("span", { class: "ev", text: event })]),
+        el("div", { class: "fbar" }, [el("i", { class: linked ? "" : "striped", style: `width:${Math.min(100, (100 * n) / top)}%` })]),
+        el("div", { class: "fnum", text: int(n) }),
+        ...(note ? [el("p", { class: "fnote", text: note })] : []),
+      ]));
+    }
+    if (after) host.append(el("p", { class: "note", text: after }));
+  }
+
+  function drawChart(daily, period) {
+    const host = $("#chart");
+    host.textContent = "";
+    const byDay = new Map(daily.map((row) => [row.day, row]));
+    const days = [];
+    for (let t = Date.parse(period.from); t <= Date.parse(period.to); t += 86_400_000) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      const row = byDay.get(day);
+      days.push({ day, views: row?.views ?? 0, facebook: row?.facebook ?? 0 });
+    }
+    if (!days.length) return;
+
+    const W = 720, H = 190;
+    const m = { top: 10, right: 8, bottom: 26, left: 40 };
+    const plotW = W - m.left - m.right;
+    const plotH = H - m.top - m.bottom;
+    const max = Math.max(...days.map((d) => d.views));
+    const step = max > 4 ? Math.ceil(max / 4) : 1;
+    const yMax = Math.max(step, Math.ceil(max / step) * step);
+    const y = (v) => m.top + plotH * (1 - v / yMax);
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`, role: "img",
+      "aria-label": `Sidevisninger pr. dag, ${int(days.reduce((s, d) => s + d.views, 0))} i perioden; Facebook-tryk ${int(days.reduce((s, d) => s + d.facebook, 0))}.`,
+    });
+    for (let v = 0; v <= yMax; v += step) {
+      svg.append(svgEl("line", { x1: m.left, x2: W - m.right, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": v === 0 ? 1.5 : 1 }));
+      const tick = svgEl("text", { x: m.left - 8, y: y(v) + 3.5, "text-anchor": "end", "font-size": 11, fill: "var(--faint)", style: "font-variant-numeric: tabular-nums" });
+      tick.textContent = int(v);
+      svg.append(tick);
+    }
+    const band = plotW / days.length;
+    const barW = Math.min(24, Math.max(3, band * 0.6));
+    for (const [i, d] of days.entries()) {
+      const x = m.left + band * i + (band - barW) / 2;
+      const h = d.views ? Math.max(2, plotH - (y(d.views) - m.top)) : 2;
+      const group = svgEl("g", {});
+      group.append(svgEl("path", { d: topRoundedPath(x, m.top + plotH - h, barW, h, 3), fill: d.views ? "var(--g1)" : "var(--line)" }));
+      // Facebook-trykkene i bunden af samme søjle: de er en del af dagens
+      // besøg, ikke en dag for sig.
+      if (d.facebook) {
+        const fh = Math.max(2, plotH - (y(Math.min(d.facebook, yMax)) - m.top));
+        group.append(svgEl("rect", { x, y: m.top + plotH - fh, width: barW, height: fh, fill: "var(--accent)" }));
+      }
+      const text = `${dayFmt.format(new Date(`${d.day}T12:00:00`))}: ${int(d.views)} sidevisninger, ${int(d.facebook)} Facebook-tryk`;
+      group.addEventListener("pointerenter", (event) => tooltip.show(event, el("span", { text })));
+      group.addEventListener("pointermove", (event) => tooltip.move(event));
+      group.addEventListener("pointerleave", () => tooltip.hide());
+      svg.append(group);
+    }
+    for (const [i, at] of [[0, "start"], [days.length - 1, "end"]]) {
+      const t = svgEl("text", { x: m.left + band * i + band / 2, y: H - 8, "text-anchor": at, "font-size": 11, fill: "var(--faint)" });
+      t.textContent = dayFmt.format(new Date(`${days[i].day}T12:00:00`));
+      svg.append(t);
+    }
+    host.append(svg);
+  }
+
+  function drawTop(rows) {
+    const table = $("#top-table");
+    table.textContent = "";
+    if (!rows.length) {
+      table.append(el("caption", { class: "empty", text: "Ingen tryk i perioden." }));
+      return;
+    }
+    table.append(el("thead", {}, [el("tr", {}, [el("th", { text: "Lejemål" }), el("th", { class: "num", text: "Tryk" })])]));
+    table.append(el("tbody", {}, rows.map((row) => el("tr", {}, [
+      el("td", {}, [el("a", { href: `/opslag/${encodeURIComponent(row.id)}`, text: row.title ?? row.id })]),
+      el("td", { class: "num", text: int(row.n) }),
+    ]))));
+  }
+
+  const POSITION_ORDER = ["1-3", "4-10", "11-20", "21-40", "41+"];
+
+  function render(data) {
+    current = data;
+    bar.set(data.period);
+    const L = data.lejer;
+    const searches = data.totals.search ?? 0;
+    $("#kpis").replaceChildren(...[
+      { n: int(data.views), label: "Sidevisninger" },
+      { n: int(data.totals.open ?? 0), label: "Tryk på et lejemål" },
+      { n: int(L.facebook), small: pct(L.facebook, L.opslag), label: "Åbnet på Facebook" },
+      { n: int(data.totals.empty ?? 0), small: searches ? `af ${int(searches)} søgninger` : null, label: "Lister uden svar" },
+    ].map(({ n, small, label: text }) => el("div", { class: "kpi" }, [
+      el("span", { class: "kn" }, small ? [n, el("small", { text: ` ${small}` })] : [n]),
+      el("span", { class: "kl", text }),
+    ])));
+
+    drawFunnel();
+    drawChart(data.daily, data.period);
+    hbars($("#filters"), data.filters, { names: FILTER_LABEL, empty: "Ingen søgninger i perioden." });
+    hbars($("#sources"), data.sources, { names: SOURCE_LABEL, note: "Kun hvor besøget begyndte; trin inde på siden selv er ikke med." });
+    $("#devices").textContent = data.devices.map((d) => `${pct(d.n, data.views)} ${label(DEVICE_LABEL, d.key)}`).join(" · ");
+    // Gruppenavnene i en tom kombination er rå nøgler; de får etiketter her.
+    const empty = data.empty.map((row) => ({
+      key: row.key.split(" + ").map((k) => label(FILTER_LABEL, k)).join(" + "),
+      n: row.n,
+    }));
+    const relax = data.relax.reduce((s, r) => s + r.n, 0);
+    hbars($("#empty"), empty, {
+      warn: true,
+      empty: "Ingen tomme lister i perioden.",
+      note: relax ? `»Uden dette filter« blev trykket ${int(relax)} gange; oftest ${label(FILTER_LABEL, data.relax[0].key)}.` : null,
+    });
+    const positions = data.positions.length
+      ? POSITION_ORDER.map((key) => data.positions.find((p) => p.key === key) ?? { key, n: 0 })
+      : [];
+    hbars($("#positions"), positions, {
+      empty: "Ingen tryk i perioden.",
+      note: "Hvis næsten ingen kommer forbi plads 20, er rækkefølgen vigtigere end flere filtre.",
+    });
+    drawTop(data.topFacebook);
+  }
+
+  const bar = periodBar($("#periodbar"), (from, to) => load(from, to));
+  segControl($("#funnelTabs"), (value) => { which = value; drawFunnel(); });
+
+  // adminPage kalder onLoad synkront under opbygningen, så nøglen kommer med
+  // ind i onLoad — samme mønster som /admin/brugere.
+  let api = null;
+
+  async function load(from, to) {
+    const query = from && to ? `?from=${from}&to=${to}` : "";
+    const data = await api(`/api/admin/adfaerd${query}`);
+    if (!data) return false;
+    render(data);
+    return true;
+  }
+
+  adminPage({
+    current: "adfaerd",
+    onLoad: (adminApi) => {
+      api = adminApi;
+      return load();
+    },
+  });
+
+  addEventListener("resize", () => { if (current) drawChart(current.daily, current.period); });
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+import { sql } from "./db/pg";
+import type { EventRow } from "./events";
+
+/**
+ * The database half of the behaviour log: the insert, the prune and the one
+ * read /admin/adfaerd makes. The rules for what a row may hold are in
+ * events.ts, which stays free of the database so it can be tested bare.
+ */
+
+export async function recordEvent(row: EventRow): Promise<void> {
+  await sql`
+    INSERT INTO events (name, page, view_id, device, source, host, props)
+    VALUES (${row.name}, ${row.page}, ${row.viewId}, ${row.device}, ${row.source}, ${row.host}, ${row.props}::jsonb)`;
+}
+
+/** Thirteen months, so a month can be read against the same month a year ago. */
+export async function pruneEvents(): Promise<number> {
+  const rows = await sql`DELETE FROM events WHERE at < now() - interval '13 months'`;
+  return (rows as unknown as { count?: number }).count ?? 0;
+}
+
+type Count = { key: string; n: number };
+
+export type BehaviourOverview = {
+  totals: Record<string, number>;
+  views: number;
+  lejer: {
+    forside: number;
+    searched: number;
+    opened: number;
+    searchedThenOpened: number;
+    opslagFromList: number;
+    opslag: number;
+    facebook: number;
+  };
+  konto: { bell: number; save: number; saveWithMail: number; locked: number; upgradeView: number; checkout: number; paying: number };
+  udlejer: { opret: number; read: number; readOk: number; readSeconds: number | null; publish: number };
+  daily: Array<{ day: string; views: number; facebook: number }>;
+  filters: Count[];
+  empty: Count[];
+  relax: Count[];
+  positions: Count[];
+  sources: Count[];
+  devices: Count[];
+  topFacebook: Array<{ id: string; title: string | null; n: number }>;
+};
+
+/**
+ * Everything /admin/adfaerd draws, for one period of Danish days — the same
+ * bucket parsePeriod bounds by. One statement per panel, run together.
+ */
+export async function behaviourOverview(from: string, to: string): Promise<BehaviourOverview> {
+  // Written into each statement rather than shared as a fragment: an
+  // interpolation inside sql`…` is a bind parameter, never SQL.
+  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top] =
+    await Promise.all([
+      sql<Count[]>`SELECT name AS key, count(*)::int AS n FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`,
+      // The linked steps count PAGE LOADS (distinct view_id) rather than
+      // events: three searches on one front page are one page that searched.
+      sql<
+        Array<{ forside: number; searched: number; opened: number; searched_then_opened: number; opslag_from_list: number; opslag: number; facebook: number }>
+      >`
+        WITH f AS (
+          SELECT view_id,
+                 bool_or(name = 'view') AS viewed,
+                 bool_or(name = 'search') AS searched,
+                 bool_or(name = 'open') AS opened
+            FROM events
+           WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND page = 'forside' AND view_id IS NOT NULL
+           GROUP BY view_id
+        )
+        SELECT (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'forside')::int AS forside,
+               (SELECT count(*) FROM f WHERE searched)::int AS searched,
+               (SELECT count(*) FROM f WHERE opened)::int AS opened,
+               (SELECT count(*) FROM f WHERE searched AND opened)::int AS searched_then_opened,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'opslag'
+                   AND props->>'from' = 'forside')::int AS opslag_from_list,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'opslag')::int AS opslag,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'facebook')::int AS facebook`,
+      sql<Array<{ bell: number; save: number; save_mail: number; locked: number; up_view: number; checkout: number; paying: number }>>`
+        SELECT count(*) FILTER (WHERE name = 'bell')::int AS bell,
+               count(*) FILTER (WHERE name = 'save')::int AS save,
+               count(*) FILTER (WHERE name = 'save' AND props->>'mail' = 'true')::int AS save_mail,
+               count(*) FILTER (WHERE name = 'bell_locked')::int AS locked,
+               count(*) FILTER (WHERE name = 'upgrade' AND props->>'step' = 'view')::int AS up_view,
+               count(*) FILTER (WHERE name = 'upgrade' AND props->>'step' = 'checkout')::int AS checkout,
+               (SELECT count(*) FROM users WHERE mail_paid_until > now())::int AS paying
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date`,
+      sql<Array<{ opret: number; read: number; read_ok: number; read_s: number | null; publish: number }>>`
+        SELECT count(DISTINCT view_id) FILTER (WHERE name = 'view')::int AS opret,
+               count(DISTINCT view_id) FILTER (WHERE name = 'read')::int AS read,
+               count(DISTINCT view_id) FILTER (WHERE name = 'read' AND props->>'ok' = 'true')::int AS read_ok,
+               round(avg((props->>'s')::int) FILTER (WHERE name = 'read' AND props->>'ok' = 'true'))::int AS read_s,
+               count(DISTINCT view_id) FILTER (WHERE name = 'publish')::int AS publish
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND page = 'opret'`,
+      sql<Array<{ day: string; views: number; facebook: number }>>`
+        SELECT ((at AT TIME ZONE 'Europe/Copenhagen')::date)::text AS day,
+               count(*) FILTER (WHERE name = 'view')::int AS views,
+               count(*) FILTER (WHERE name = 'facebook')::int AS facebook
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date GROUP BY 1 ORDER BY 1`,
+      sql<Count[]>`
+        SELECT g AS key, count(*)::int AS n
+          FROM events, jsonb_array_elements_text(props->'groups') AS g
+         WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'search' GROUP BY 1 ORDER BY 2 DESC`,
+      // The combination, not each group: "Område + Pris" giving nothing is a
+      // different finding from either alone.
+      sql<Count[]>`
+        SELECT coalesce(nullif((SELECT string_agg(g, ' + ' ORDER BY g) FROM jsonb_array_elements_text(props->'groups') g), ''), '(ingen)') AS key,
+               count(*)::int AS n
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'empty' GROUP BY 1 ORDER BY 2 DESC LIMIT 8`,
+      sql<Count[]>`
+        SELECT props->>'group' AS key, count(*)::int AS n
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'relax' AND props->>'group' IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`,
+      sql<Count[]>`
+        SELECT CASE WHEN (props->>'pos')::int <= 3 THEN '1-3'
+                    WHEN (props->>'pos')::int <= 10 THEN '4-10'
+                    WHEN (props->>'pos')::int <= 20 THEN '11-20'
+                    WHEN (props->>'pos')::int <= 40 THEN '21-40'
+                    ELSE '41+' END AS key,
+               count(*)::int AS n
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'open' AND props->>'pos' IS NOT NULL GROUP BY 1`,
+      sql<Count[]>`
+        SELECT source AS key, count(*)::int AS n
+          FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND source IS NOT NULL AND source <> 'internal'
+         GROUP BY 1 ORDER BY 2 DESC`,
+      sql<Count[]>`
+        SELECT device AS key, count(*)::int AS n FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' GROUP BY 1 ORDER BY 2 DESC`,
+      // A listing's title is its derived headline; the id is any copy's, so it
+      // resolves through posts exactly as the redirect did.
+      sql<Array<{ id: string; title: string | null; n: number }>>`
+        SELECT e.id, max(l.derived->>'title') AS title, e.n
+          FROM (SELECT props->>'id' AS id, count(*)::int AS n
+                  FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'facebook' AND props->>'id' IS NOT NULL
+                 GROUP BY 1 ORDER BY 2 DESC LIMIT 10) e
+          LEFT JOIN posts p ON p.legacy_id = e.id
+          LEFT JOIN listings l ON l.listing_group = p.listing_group
+         GROUP BY e.id, e.n ORDER BY e.n DESC`,
+    ]);
+
+  const totals = Object.fromEntries(totalsRows.map((r) => [r.key, r.n]));
+  const f = funnel[0]!;
+  const k = konto[0]!;
+  const u = udlejer[0]!;
+  return {
+    totals,
+    views: totals.view ?? 0,
+    lejer: {
+      forside: f.forside,
+      searched: f.searched,
+      opened: f.opened,
+      searchedThenOpened: f.searched_then_opened,
+      opslagFromList: f.opslag_from_list,
+      opslag: f.opslag,
+      facebook: f.facebook,
+    },
+    konto: {
+      bell: k.bell,
+      save: k.save,
+      saveWithMail: k.save_mail,
+      locked: k.locked,
+      upgradeView: k.up_view,
+      checkout: k.checkout,
+      paying: k.paying,
+    },
+    udlejer: { opret: u.opret, read: u.read, readOk: u.read_ok, readSeconds: u.read_s, publish: u.publish },
+    daily,
+    filters,
+    empty,
+    relax,
+    positions,
+    sources,
+    devices,
+    topFacebook: top,
+  };
+}

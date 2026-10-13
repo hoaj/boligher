@@ -619,6 +619,8 @@
 </template>
 
 <script type="module">
+// The behaviour log; see public/track.js.
+import { track } from "/track.js?v=t1";
 const $ = (s) => document.querySelector(s);
 
 /* "Lejemål" in the nav is also the way back, and going back is what it means
@@ -1329,6 +1331,7 @@ function toaster() {
  * they are what every chat app unfurls once the link is actually sent.
  */
 async function shareListing(say) {
+  track("share", { id: decodeURIComponent(location.pathname.split("/")[2] ?? "") });
   if (navigator.share) {
     try { await navigator.share({ title: document.title, url: location.href }); } catch { /* cancelled */ }
     return;
@@ -1946,7 +1949,9 @@ function render(l) {
     // one primary way in per card. It is a plain link — /beskeder owns the
     // compose screen and the login wall, so this page stays a page that reads.
     if (l.contactChat === true) {
-      action("chat", t("ctaMessageLandlord")).href = `/beskeder?nyt=${encodeURIComponent(l.id)}`;
+      const chat = action("chat", t("ctaMessageLandlord"));
+      chat.href = `/beskeder?nyt=${encodeURIComponent(l.id)}`;
+      chat.addEventListener("click", () => track("message", { id: l.id }));
     }
     if (email) action("mail", t("ctaEmailLandlord")).href = `mailto:${email}`;
     // tel: wants digits and + only — spaces and dashes are for humans.
@@ -2093,6 +2098,8 @@ await load();
 <!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
+<script type="module" src="/track.js?v=t1"></script>
 <script type="module" src="/cookies.js?v=ck4"></script>
 </body>
 </html>
