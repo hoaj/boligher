@@ -23,6 +23,7 @@
       <span class="hint">Hvad besøgende gør, ikke hvem de er. Uden bots.</span>
       <div class="picks" id="periodbar" role="group" aria-label="Periode"></div>
     </div>
+    <p class="leadnote" id="since" hidden></p>
 
     <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
 
@@ -53,6 +54,11 @@
       </div>
       <div class="panel-body">
         <div id="chart" class="chart"></div>
+        <p class="legend">
+          <span><i class="sw" style="background: var(--g1)"></i>sidevisninger</span>
+          <span><i class="sw"></i>Facebook-tryk</span>
+          <span><i class="sw" style="background: var(--g1); opacity: .45"></i>før målingen: Cloudflare</span>
+        </p>
       </div>
     </section>
 
@@ -239,7 +245,7 @@
     for (let t = Date.parse(period.from); t <= Date.parse(period.to); t += 86_400_000) {
       const day = new Date(t).toISOString().slice(0, 10);
       const row = byDay.get(day);
-      days.push({ day, views: row?.views ?? 0, facebook: row?.facebook ?? 0 });
+      days.push({ day, views: row?.views ?? 0, facebook: row?.facebook ?? 0, oldViews: row?.imported_views ?? 0, oldFacebook: row?.imported_facebook ?? 0 });
     }
     if (!days.length) return;
 
@@ -268,13 +274,20 @@
       const h = d.views ? Math.max(2, plotH - (y(d.views) - m.top)) : 2;
       const group = svgEl("g", {});
       group.append(svgEl("path", { d: topRoundedPath(x, m.top + plotH - h, barW, h, 3), fill: d.views ? "var(--g1)" : "var(--line)" }));
+      // Cloudflares historik under det målte, lysere: samme søjle, så en dag
+      // der rummer begge dele stadig læses som én dag.
+      if (d.oldViews) {
+        const oh = Math.max(2, plotH - (y(d.oldViews) - m.top));
+        group.append(svgEl("rect", { x, y: m.top + plotH - oh, width: barW, height: oh, fill: "var(--panel)", "fill-opacity": 0.55 }));
+      }
       // Facebook-trykkene i bunden af samme søjle: de er en del af dagens
       // besøg, ikke en dag for sig.
       if (d.facebook) {
         const fh = Math.max(2, plotH - (y(Math.min(d.facebook, yMax)) - m.top));
-        group.append(svgEl("rect", { x, y: m.top + plotH - fh, width: barW, height: fh, fill: "var(--accent)" }));
+        group.append(svgEl("rect", { x, y: m.top + plotH - fh, width: barW, height: fh, fill: "var(--accent)", "fill-opacity": d.oldFacebook === d.facebook ? 0.45 : 1 }));
       }
-      const text = `${dayFmt.format(new Date(`${d.day}T12:00:00`))}: ${int(d.views)} sidevisninger, ${int(d.facebook)} Facebook-tryk`;
+      const text = `${dayFmt.format(new Date(`${d.day}T12:00:00`))}: ${int(d.views)} sidevisninger, ${int(d.facebook)} Facebook-tryk`
+        + (d.oldViews || d.oldFacebook ? " (fra Cloudflare, før målingen)" : "");
       group.addEventListener("pointerenter", (event) => tooltip.show(event, el("span", { text })));
       group.addEventListener("pointermove", (event) => tooltip.move(event));
       group.addEventListener("pointerleave", () => tooltip.hide());
@@ -304,15 +317,26 @@
 
   const POSITION_ORDER = ["1-3", "4-10", "11-20", "21-40", "41+"];
 
+  const sinceFmt = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
+
   function render(data) {
     current = data;
     bar.set(data.period);
+    // Hvor målingen begynder, og hvad der står før den. Linjen står kun, når
+    // perioden faktisk rummer historik — ellers er den en fodnote til intet.
+    const since = $("#since");
+    since.hidden = !data.measuredSince;
+    if (data.measuredSince) {
+      since.textContent = `Målt fra ${sinceFmt.format(new Date(data.measuredSince))}.` + (data.history.rows
+        ? " Før det: Cloudflares egne tal for sidevisninger og Facebook-tryk, tegnet lysere — tragten, filtrene og kilderne tæller kun det målte."
+        : "");
+    }
     const L = data.lejer;
     const searches = data.totals.search ?? 0;
     $("#kpis").replaceChildren(...[
       { n: int(data.views), label: "Sidevisninger" },
       { n: int(data.totals.open ?? 0), label: "Tryk på et lejemål" },
-      { n: int(L.facebook), small: pct(L.facebook, L.opslag), label: "Åbnet på Facebook" },
+      { n: int(data.history.facebook), small: pct(data.history.facebook, data.history.opslag), label: "Åbnet på Facebook" },
       { n: int(data.totals.empty ?? 0), small: searches ? `af ${int(searches)} søgninger` : null, label: "Lister uden svar" },
     ].map(({ n, small, label: text }) => el("div", { class: "kpi" }, [
       el("span", { class: "kn" }, small ? [n, el("small", { text: ` ${small}` })] : [n]),
