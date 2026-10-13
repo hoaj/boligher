@@ -1570,6 +1570,8 @@
 </div>
 
 <script type="module">
+// The behaviour log; see public/track.js.
+import { track } from "/track.js?v=t1";
 /**
  * Server contract this page is written against (owned by src/web/server.ts and
  * src/manual-listings.ts):
@@ -2860,6 +2862,7 @@ form.addEventListener("submit", async (event) => {
       topNotice(message);
       return;
     }
+    if (!editId) track("publish", { photos: photoFiles.length > 0 });
 
     // Photos ride a separate request in edit mode, and only when the user
     // actually picked new ones — an untouched picker must not wipe the set.
@@ -2942,12 +2945,16 @@ function placeErrors(errors) {
  * sentence when it has one.
  */
 async function runUdkast(text) {
+  const started = performance.now();
   const res = await fetch("/api/mine/udkast", {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({ text }),
   });
   const data = await readJson(res);
+  // How long the read took is the one number the page's "10 til 20 sekunder"
+  // promise can be checked against.
+  track("read", { ok: res.ok && Boolean(data?.listing), s: Math.round((performance.now() - started) / 1000) });
   if (!res.ok || !data?.listing) {
     throw new Error(typeof data?.error === "string" ? data.error : t("genericError"));
   }
@@ -3560,6 +3567,8 @@ await boot();
 <!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
+<script type="module" src="/track.js?v=t1"></script>
 <script type="module" src="/cookies.js?v=ck4"></script>
 </body>
 </html>

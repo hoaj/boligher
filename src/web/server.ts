@@ -1,4 +1,6 @@
 import { describe, sha256Hex, tooManyAttempts } from "../runner";
+import { deviceOf, isBot, parseEvent } from "../events";
+import { behaviourOverview, recordEvent } from "../events-db";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
@@ -1149,6 +1151,13 @@ async function handle(request: Request): Promise<Response> {
       const overview = await userOverview(from, to);
       return json({ ...overview, period: { from, to } }, request, noStore);
     }
+    if (url.pathname === "/api/admin/adfaerd") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
+      }
+      const { from, to } = parsePeriod(url, 30);
+      return json({ ...(await behaviourOverview(from, to)), period: { from, to } }, request, noStore);
+    }
     if (url.pathname === "/api/admin/moderation") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
@@ -2164,6 +2173,24 @@ async function handle(request: Request): Promise<Response> {
     return json({ ok: true }, request, noStore);
   }
 
+  // The behaviour log's door: pages post here with navigator.sendBeacon. What a
+  // body may hold is decided in src/events.ts, and anything it refuses is
+  // answered 204 like an accepted one — the page has no use for the verdict.
+  // Never keyed on the IP (same rule as the login brake): a size cap per body
+  // and one endpoint-wide fuse are what bound the table.
+  // ponytail: the fuse is in-process and per container, like every brake here;
+  // fine at one web replica.
+  if (url.pathname === "/api/e") {
+    const guard = postGuard(request, origin, lang);
+    if (guard) return guard;
+    if (Number(request.headers.get("content-length") ?? 0) > 2048) return new Response(null, { status: 413 });
+    if (tooManyAttempts("events", 20_000, 60 * 60_000)) return new Response(null, { status: 429 });
+    const body = await jsonBody(request);
+    const row = body ? parseEvent(body, request.headers.get("user-agent")) : null;
+    if (row) await recordEvent(row);
+    return new Response(null, { status: 204, headers: noStore });
+  }
+
   // "Der er noget galt med det her opslag", from the bottom of /opslag/:id.
   // Unauthenticated on purpose: the person who can see that a room is gone is
   // rarely the person with an account. Above the global guard because it is a
@@ -2224,7 +2251,7 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/forbrug") {
     return Response.redirect(`${origin}/admin/forbrug${url.search}`, 308);
   }
-  for (const page of ["forbrug", "brugere", "indhentning", "grupper", "moderation"]) {
+  for (const page of ["forbrug", "brugere", "adfaerd", "indhentning", "grupper", "moderation"]) {
     if (url.pathname === `/admin/${page}`) {
       const shell = await serveStatic(`/admin/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;
@@ -2360,6 +2387,14 @@ async function handle(request: Request): Promise<Response> {
     }
     const link = id ? await listingLink(id) : null;
     if (!link) return json({ error: t(lang, "listingNotFound") }, request, noStore, 404);
+    // The press is logged here rather than by the page, so it counts with or
+    // without script. Fire-and-forget: a slow insert must never hold up the
+    // way out to Facebook.
+    const ua = request.headers.get("user-agent");
+    if (!isBot(ua)) {
+      recordEvent({ name: "facebook", page: "opslag", viewId: null, device: deviceOf(ua), source: null, host: null, props: { id: id.slice(0, 64) } })
+        .catch((error) => console.error(`[events] facebook: ${describe(error)}`));
+    }
     return new Response(null, { status: 302, headers: { location: link, ...noStore } });
   }
 

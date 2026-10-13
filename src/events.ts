@@ -1,0 +1,173 @@
+/**
+ * The behaviour log behind /admin/adfaerd. Designed on the canvas page
+ * "Adfærd" (design/Adfaerd-*.dc.html) and decided 2026-10-13 as option A:
+ * a row knows WHAT happened and on which page, never WHO. No IP, no user id,
+ * no search text, no full referrer, nothing stored on the visitor's device.
+ *
+ * The one link between rows is `view_id`, a random id the page holds in
+ * memory for one page load. It ties a search to the card tapped after it on
+ * the same front page, and dies with the page — so a step on another page
+ * (the listing, the Facebook press) can only be COUNTED beside it, never
+ * joined to it. The admin page draws those steps striped for that reason.
+ * Following a visitor across pages would need storage on the device, which
+ * under the cookie rules needs consent and a banner: option B, declined.
+ *
+ * A name that is not in EVENTS is refused, and every prop goes through its
+ * event's sanitizer, so the table can only ever hold what the board lists.
+ *
+ * This module is the rules and nothing else, so it can be tested without a
+ * database; the insert, the prune and the admin read live in events-db.ts.
+ */
+
+/** The public pages a `view` may name. Anything else is not logged. */
+export const PAGES = new Set([
+  "forside", "opslag", "opret", "konto", "beskeder", "privatliv", "grupper", "handelsbetingelser", "lejemaal",
+]);
+
+type Props = Record<string, string | number | boolean | string[]>;
+type Raw = Record<string, unknown>;
+
+const KEY = /^[a-z][a-zA-Z0-9_]{0,23}$/;
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+const word = (v: unknown): string | undefined => (typeof v === "string" && KEY.test(v) ? v : undefined);
+const id = (v: unknown): string | undefined => (typeof v === "string" && ID.test(v) ? v : undefined);
+const bool = (v: unknown): boolean | undefined => (typeof v === "boolean" ? v : undefined);
+const int = (v: unknown, max: number): number | undefined =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max ? v : undefined;
+const words = (v: unknown): string[] | undefined =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && KEY.test(x)))].slice(0, 16).sort() : undefined;
+const oneOf = <T extends string>(...allowed: T[]) => (v: unknown): T | undefined =>
+  (allowed as unknown[]).includes(v) ? (v as T) : undefined;
+
+/** A list size as a bucket, never the exact count: the bucket is what is read. */
+const results = oneOf("0", "1-9", "10+");
+
+function pick(raw: Raw, spec: Record<string, (v: unknown) => unknown>): Props {
+  const out: Props = {};
+  for (const [k, read] of Object.entries(spec)) {
+    const value = read(raw[k]);
+    if (value !== undefined) out[k] = value as Props[string];
+  }
+  return out;
+}
+
+/**
+ * Every event the site may log, with what it may carry. The table on the
+ * board "Adfærd · Hændelserne" is this object; a new event is one entry here
+ * and one call on the page.
+ */
+export const EVENTS: Record<string, (raw: Raw) => Props> = {
+  view: () => ({}),
+  search: (r) => pick(r, { groups: words, q: bool, n: results, sort: word }),
+  empty: (r) => pick(r, { groups: words }),
+  relax: (r) => pick(r, { group: word }),
+  open: (r) => pick(r, { id, pos: (v) => int(v, 5000), sort: word }),
+  more: (r) => pick(r, { page: (v) => int(v, 500) }),
+  prices: (r) => pick(r, { tab: word }),
+  bell: () => ({}),
+  save: (r) => pick(r, { mail: bool }),
+  bell_locked: () => ({}),
+  share: (r) => pick(r, { id }),
+  message: (r) => pick(r, { id }),
+  read: (r) => pick(r, { ok: bool, s: (v) => int(v, 600) }),
+  publish: (r) => pick(r, { photos: bool }),
+  upgrade: (r) => pick(r, { step: oneOf("view", "checkout") }),
+  // Server-side only: logged by the /opslag/:id/facebook redirect itself.
+  facebook: (r) => pick(r, { id }),
+};
+
+/** Logged by the server; a page may not send these. */
+const SERVER_ONLY = new Set(["facebook"]);
+
+/**
+ * Agents that load pages without being a person. A search engine runs no
+ * script, so most never reach /api/e at all; this catches the ones that do,
+ * and is the whole filter for the server-side facebook event. An empty agent
+ * is a script, not a browser.
+ */
+const BOT_UA =
+  /bot|crawl|spider|slurp|preview|facebookexternalhit|meta-external|headless|curl|wget|python|go-http|httpclient|scan|monitor|lighthouse|fetch|java\/|okhttp|axios|node/i;
+export const isBot = (ua: string | null): boolean => !ua || BOT_UA.test(ua);
+
+export function deviceOf(ua: string | null): "mobile" | "tablet" | "desktop" {
+  if (!ua) return "desktop";
+  if (/iPad|Tablet/i.test(ua)) return "tablet";
+  if (/Mobi|Android|iPhone/i.test(ua)) return "mobile";
+  return "desktop";
+}
+
+/** Our own hosts: a referrer from one of these is a step inside the site. */
+const OWN_HOST = /(^|\.)boligher\.dk$|\.up\.railway\.app$|^localhost$/;
+
+/** A same-site path as the page key `view` uses, or "" for anything else. */
+export function pageOf(path: string): string {
+  if (path === "/" || path === "") return "forside";
+  const head = path.split("/")[1] ?? "";
+  if (head === "opslag") return "opslag";
+  if (head === "lejemaal" || head === "vaerelser" || head === "lejligheder") return "lejemaal";
+  return PAGES.has(head) ? head : "";
+}
+
+/**
+ * Where a page view came from, as a class the admin page groups by, plus the
+ * one fact kept from the referrer: its host, or for a step inside the site the
+ * page it came from. The full address never reaches the table.
+ */
+export function sourceOf(referrer: unknown, fra: unknown): { source: string; host: string | null; from: string | null } {
+  if (fra === "mail") return { source: "mail", host: null, from: null };
+  let ref: URL | null = null;
+  try {
+    ref = typeof referrer === "string" && referrer ? new URL(referrer) : null;
+  } catch {
+    ref = null;
+  }
+  if (!ref) return { source: "direct", host: null, from: null };
+  const host = ref.hostname.toLowerCase().slice(0, 100);
+  if (OWN_HOST.test(host)) return { source: "internal", host: null, from: pageOf(ref.pathname) || null };
+  if (/(^|\.)(messenger\.com|whatsapp\.com|t\.me|telegram\.org|slack\.com|discord\.com|snapchat\.com)$/.test(host)) {
+    return { source: "chat", host, from: null };
+  }
+  if (/(^|\.)(facebook\.com|fb\.com|fb\.me|instagram\.com)$/.test(host)) return { source: "facebook", host, from: null };
+  if (/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|ecosia\.org|yahoo\.com|startpage\.com|qwant\.com)$/.test(host)) {
+    return { source: "search", host, from: null };
+  }
+  return { source: "other", host, from: null };
+}
+
+export type EventRow = {
+  name: string;
+  page: string;
+  viewId: string | null;
+  device: string;
+  source: string | null;
+  host: string | null;
+  props: Props;
+};
+
+/**
+ * The body a page sends, checked and reduced to a row — or null, and the
+ * request is answered 204 all the same: a page has nothing useful to do with
+ * a refusal, and a visible error would only teach a scraper the allowlist.
+ */
+export function parseEvent(body: Raw, ua: string | null): EventRow | null {
+  if (isBot(ua)) return null;
+  const name = typeof body.n === "string" ? body.n : "";
+  const sanitize = EVENTS[name];
+  if (!sanitize || SERVER_ONLY.has(name)) return null;
+  const page = typeof body.p === "string" && PAGES.has(body.p) ? body.p : null;
+  if (!page) return null;
+  const viewId = typeof body.v === "string" && /^[a-z0-9]{8,24}$/.test(body.v) ? body.v : null;
+  const props = sanitize(body.d && typeof body.d === "object" && !Array.isArray(body.d) ? (body.d as Raw) : {});
+  // Only a page view carries where it came from; for every other event the
+  // answer is "this page", which the row already says.
+  let source: string | null = null;
+  let host: string | null = null;
+  if (name === "view") {
+    const s = sourceOf(body.r, body.f);
+    source = s.source;
+    host = s.host;
+    if (s.from) props.from = s.from;
+  }
+  return { name, page, viewId, device: deviceOf(ua), source, host, props };
+}

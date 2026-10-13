@@ -533,5 +533,26 @@ export async function migrate(): Promise<void> {
     // Serves both the thread read and the "?efter=" poll, which is the same
     // scan with a tighter lower bound.
     await tx`CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(conversation_id, created_at)`;
+
+    // The behaviour log behind /admin/adfaerd — see src/events.ts for what a row
+    // may hold and, more to the point, what it may not: no IP, no user id, no
+    // search text, no full referrer. view_id lives one page load in the
+    // browser's memory and links nothing across pages.
+    await tx`
+      CREATE TABLE IF NOT EXISTS events (
+        id       bigserial PRIMARY KEY,
+        at       timestamptz NOT NULL DEFAULT now(),
+        name     text NOT NULL,
+        page     text NOT NULL,
+        view_id  text,
+        device   text NOT NULL,
+        source   text,
+        host     text,
+        props    jsonb NOT NULL DEFAULT '{}'
+      )`;
+    // Every panel bounds by day and most filter by name; the funnel groups the
+    // front page's rows by view_id inside that bound.
+    await tx`CREATE INDEX IF NOT EXISTS idx_events_name_at ON events(name, at)`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_events_at ON events(at)`;
   });
 }
