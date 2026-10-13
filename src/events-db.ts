@@ -35,7 +35,10 @@ export type BehaviourOverview = {
   };
   konto: { bell: number; save: number; saveWithMail: number; locked: number; upgradeView: number; checkout: number; paying: number };
   udlejer: { opret: number; read: number; readOk: number; readSeconds: number | null; publish: number };
-  daily: Array<{ day: string; views: number; facebook: number }>;
+  daily: Array<{ day: string; views: number; facebook: number; imported_views: number; imported_facebook: number }>;
+  /** Cloudflare's own counts from before the log existed: views and Facebook presses only. */
+  history: { rows: number; opslag: number; facebook: number };
+  measuredSince: string | null;
   filters: Count[];
   empty: Count[];
   relax: Count[];
@@ -46,19 +49,26 @@ export type BehaviourOverview = {
 };
 
 /**
+ * Rows tagged props.imported are Cloudflare's history from before the log
+ * existed (scripts/import-cloudflare.ts): page views and Facebook presses,
+ * nothing else. They count in the totals, the per-day chart, the devices and
+ * the most-opened list, and NEVER in the funnel, whose steps between those two
+ * were not recorded then — a front-page total without its searches would drag
+ * every share down.
+ *
  * Everything /admin/adfaerd draws, for one period of Danish days — the same
  * bucket parsePeriod bounds by. One statement per panel, run together.
  */
 export async function behaviourOverview(from: string, to: string): Promise<BehaviourOverview> {
   // Written into each statement rather than shared as a fragment: an
   // interpolation inside sql`…` is a bind parameter, never SQL.
-  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top] =
+  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top, since] =
     await Promise.all([
       sql<Count[]>`SELECT name AS key, count(*)::int AS n FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`,
       // The linked steps count PAGE LOADS (distinct view_id) rather than
       // events: three searches on one front page are one page that searched.
       sql<
-        Array<{ forside: number; searched: number; opened: number; searched_then_opened: number; opslag_from_list: number; opslag: number; facebook: number }>
+        Array<{ forside: number; searched: number; opened: number; searched_then_opened: number; opslag_from_list: number; opslag: number; facebook: number; opslag_all: number; facebook_all: number; imported: number }>
       >`
         WITH f AS (
           SELECT view_id,
@@ -69,14 +79,17 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
            WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND page = 'forside' AND view_id IS NOT NULL
            GROUP BY view_id
         )
-        SELECT (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'forside')::int AS forside,
+        SELECT (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'forside' AND (props->>'imported') IS NULL)::int AS forside,
                (SELECT count(*) FROM f WHERE searched)::int AS searched,
                (SELECT count(*) FROM f WHERE opened)::int AS opened,
                (SELECT count(*) FROM f WHERE searched AND opened)::int AS searched_then_opened,
                (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'opslag'
                    AND props->>'from' = 'forside')::int AS opslag_from_list,
-               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'opslag')::int AS opslag,
-               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'facebook')::int AS facebook`,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'opslag' AND (props->>'imported') IS NULL)::int AS opslag,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'facebook' AND (props->>'imported') IS NULL)::int AS facebook,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND page = 'opslag')::int AS opslag_all,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'facebook')::int AS facebook_all,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND NOT (props->>'imported') IS NULL)::int AS imported`,
       sql<Array<{ bell: number; save: number; save_mail: number; locked: number; up_view: number; checkout: number; paying: number }>>`
         SELECT count(*) FILTER (WHERE name = 'bell')::int AS bell,
                count(*) FILTER (WHERE name = 'save')::int AS save,
@@ -93,10 +106,12 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
                round(avg((props->>'s')::int) FILTER (WHERE name = 'read' AND props->>'ok' = 'true'))::int AS read_s,
                count(DISTINCT view_id) FILTER (WHERE name = 'publish')::int AS publish
           FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND page = 'opret'`,
-      sql<Array<{ day: string; views: number; facebook: number }>>`
+      sql<Array<{ day: string; views: number; facebook: number; imported_views: number; imported_facebook: number }>>`
         SELECT ((at AT TIME ZONE 'Europe/Copenhagen')::date)::text AS day,
                count(*) FILTER (WHERE name = 'view')::int AS views,
-               count(*) FILTER (WHERE name = 'facebook')::int AS facebook
+               count(*) FILTER (WHERE name = 'facebook')::int AS facebook,
+               count(*) FILTER (WHERE name = 'view' AND NOT (props->>'imported') IS NULL)::int AS imported_views,
+               count(*) FILTER (WHERE name = 'facebook' AND NOT (props->>'imported') IS NULL)::int AS imported_facebook
           FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date GROUP BY 1 ORDER BY 1`,
       sql<Count[]>`
         SELECT g AS key, count(*)::int AS n
@@ -135,6 +150,11 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
           LEFT JOIN posts p ON p.legacy_id = e.id
           LEFT JOIN listings l ON l.listing_group = p.listing_group
          GROUP BY e.id, e.n ORDER BY e.n DESC`,
+      // When the page started logging for itself — the line under the heading,
+      // and the edge between imported history and measured rows. Not bounded
+      // by the period: it is a fact about the table.
+      sql<Array<{ at: Date | null }>>`
+        SELECT min(at) AS at FROM events WHERE name = 'view' AND (props->>'imported') IS NULL`,
     ]);
 
   const totals = Object.fromEntries(totalsRows.map((r) => [r.key, r.n]));
@@ -164,6 +184,8 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
     },
     udlejer: { opret: u.opret, read: u.read, readOk: u.read_ok, readSeconds: u.read_s, publish: u.publish },
     daily,
+    history: { rows: f.imported, opslag: f.opslag_all, facebook: f.facebook_all },
+    measuredSince: since[0]?.at ? new Date(since[0].at).toISOString() : null,
     filters,
     empty,
     relax,
