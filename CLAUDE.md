@@ -1499,7 +1499,7 @@ scripts refuse to run unless `DATABASE_URL` contains `localhost`.
 | Live site | https://boligher.dk |
 | Railway origin | https://web-production-14991.up.railway.app |
 | Repo | https://github.com/hoaj/boligher (private) |
-| Design system | `design/` — canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071 |
+| Design system | `design/` — canvas: https://claude.ai/artifact/Y4xxjcCEMuNKtNeUAdv5pJ |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
 | Worker cron | `0 7-22 * * *` UTC (16 cyklusser, 09-00 dansk sommertid), restart policy `NEVER` |
@@ -1650,7 +1650,7 @@ to republish the canvas.
 **Design a screen before writing it, and design it in there.** Any request to
 design, redesign or mock up part of boligher is drawn as boards in `design/`
 and published to the ONE canvas at
-`https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071`, as a
+`https://claude.ai/artifact/Y4xxjcCEMuNKtNeUAdv5pJ`, as a
 new PAGE in `canvas.json` — never as a new artifact, which is how the Opret
 flow ended up with two links to keep current. The repo folder is the source;
 the seeded `.html` is a build product and does not belong in git. Four things

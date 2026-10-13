@@ -6,7 +6,7 @@ values are lifted verbatim from `public/tokens.css` and the component CSS in
 `tokens.css` stays the single source of truth; if the accent or the type scale
 moves, update these boards to match, never the other way around.
 
-Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071
+Live canvas: https://claude.ai/artifact/Y4xxjcCEMuNKtNeUAdv5pJ
 
 ## Boards
 
