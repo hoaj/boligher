@@ -87,6 +87,10 @@
     {
       "id": "page-tagline",
       "name": "Tagline"
+    },
+    {
+      "id": "page-adfaerd",
+      "name": "Adfærd"
     }
   ],
   "artboards": [
@@ -1208,6 +1212,33 @@
       "y": 740,
       "w": 1240,
       "h": 600
+    },
+    {
+      "file": "Adfaerd-rejse.dc.html",
+      "title": "Adfærd · Rejsen, i tre tragte",
+      "page": "page-adfaerd",
+      "x": 0,
+      "y": 0,
+      "w": 1240,
+      "h": 900
+    },
+    {
+      "file": "Adfaerd-haendelser.dc.html",
+      "title": "Adfærd · Hændelserne, og hvad de må vide",
+      "page": "page-adfaerd",
+      "x": 0,
+      "y": 1020,
+      "w": 1240,
+      "h": 960
+    },
+    {
+      "file": "Adfaerd-admin.dc.html",
+      "title": "Adfærd · Admin-siden, 30 dage",
+      "page": "page-adfaerd",
+      "x": 1360,
+      "y": 0,
+      "w": 1160,
+      "h": 1900
     }
   ],
   "annotations": [
@@ -1602,6 +1633,14 @@
       "y": -300,
       "w": 1400,
       "text": "BESLUTNING (2026-10-11): A, med ordlyden »Lejemål fra Facebook-opslag samlet ét sted« / »Rentals from Facebook posts, all in one place«.\nVed siden af navnet på alle otte offentlige sider, bag den hårlinje der allerede deler menuen, i --muted og --fs-meta. Headeren bliver ikke højere.\nVises fra 960px og op. Målt på alle otte sider: headeren holder én række ned til 900-920px med linjen på; de sidste 40px er til ulæst-tælleren. Under 960px ser headeren ud som før, og under 861px er navnet selv .sr-only.\nÉn regel i tokens.css (.tagline, som .nav-count), ?v= bumpet på alle 13 sider, der henter den. Én nøgle, tagline, i hver sides egen T.\nFravalgt: B (15px mere sticky header på hver side) og C (kun forsiden, og den skubber listen ned)."
+    },
+    {
+      "id": "adfaerd-forslag",
+      "page": "page-adfaerd",
+      "x": 0,
+      "y": -320,
+      "w": 2520,
+      "text": "FORSLAG (2026-10-13, ikke besluttet)\nEget hændelseslog i Postgres i stedet for et analyseværktøj udefra: tolv navngivne hændelser sendt med navigator.sendBeacon til /api/e på samme domæne, og facebook logget på serveren i den viderestilling, der findes. Ingen IP, intet bruger-id, ingen søgetekst, kun domænet fra en henvisning, ingen bots.\nNy admin-fane Adfærd: tragten fra forside til Facebook, pr. dag, filtre i brug, tomme lister, kilder, og hvilket kort der trykkes på; faner for Gem søgning og mail og for Udlejer.\nDet åbne valg står på Rejsen-boardet: A (anbefalet) kobler kun trin på samme sidevisning og holder privatlivsløftet uden banner; B følger en fane på tværs af sider via sessionStorage og kræver samtykke.\nFund undervejs: privatlivssiden siger at vi bruger Cloudflare Web Analytics, men scriptet er ikke på siderne. Afsnittet skal skrives om uanset valg."
     }
   ],
   "launch": {
