@@ -4,6 +4,7 @@ import { migrate } from "../db/pg";
 import { assertBucketConfig, pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
+import { pruneEvents } from "../events-db";
 import { collectUsage } from "../usage";
 import { checkLinks } from "./checklinks";
 import { runNotify } from "./notify";
@@ -385,6 +386,12 @@ async function main(runStarted: Date): Promise<void> {
       );
     } catch (error) {
       console.error(`[prune] ${describe(error)}`);
+    }
+    // The behaviour log keeps thirteen months; see src/events.ts.
+    try {
+      console.log(`[events] ${await pruneEvents()} rows older than 13 months removed`);
+    } catch (error) {
+      console.error(`[events] ${describe(error)}`);
     }
   }
 

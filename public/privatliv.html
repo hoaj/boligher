@@ -448,7 +448,7 @@ const T = {
     cookieDt: "Cookies og lokal lagring",
     cookieDd: "Bruger du siden uden at logge ind, sætter vi ingen cookies. Logger du ind, sætter vi to nødvendige: én der holder dig logget ind i 90 dage med en tilfældig sessionsnøgle, og én der beskytter selve login-forløbet og udløber efter ti minutter. Din browser gemmer desuden dit tema, dit sprog, de filtre du sidst brugte og din plads på listen. Det bliver i din browser og sendes aldrig til os. Der er ingen sporings- eller analysecookies og ingen annoncering.",
     statsDt: "Besøgsstatistik",
-    statsDd: "Vi bruger Cloudflare Web Analytics til at tælle besøg. Det sætter ingen cookies og gemmer intet på din enhed, og ingen identifikator følger dig fra side til side eller fra besøg til besøg. Vi kan altså ikke se, at to sidevisninger kommer fra den samme person. Cloudflare noterer hvilken side du åbnede, hvor du eventuelt kom fra, hvilken browser og enhed du bruger, og hvilket land forespørgslen kom fra. Landet regner Cloudflare ud fra din IP-adresse, men selve adressen ender ikke i statistikken. Vi bruger tallene til at se, om nogen bruger siden, og hvilke sider de finder frem til. Ikke til at genkende nogen, og aldrig til annoncering.",
+    statsDd: "Vi tæller selv, hvad besøgende gør på siden: hvilke sider der bliver åbnet, hvilke filtre der bliver brugt, hvilket lejemål der bliver trykket på, og hvor mange der går videre til opslaget på Facebook. Det sætter ingen cookies og gemmer intet på din enhed. Siden husker et tilfældigt nummer, så længe den er åben, så vi kan se, at en søgning og et tryk skete på den samme sidevisning; det forsvinder, når du lukker eller skifter side, så vi kan ikke se, at to sidevisninger kommer fra den samme person. Vi gemmer ikke din IP-adresse, intet bruger-id heller ikke hvis du er logget ind, ikke det du skriver i søgefeltet, og ikke hvilken adresse du kom fra, kun hvilket domæne. Vi bruger tallene til at gøre siden bedre. Ikke til at genkende nogen, og aldrig til annoncering. Cloudflare, der leverer siden, tæller desuden de forespørgsler, der går igennem dem.",
 
     sharingTitle: "Hvem vi deler oplysninger med",
     sharingLede: "Vi sælger ikke dine oplysninger. Vi bruger disse databehandlere til at drive siden:",
@@ -458,10 +458,10 @@ const T = {
     procPayment: "håndterer betaling og abonnement, hvis du køber mail om nye lejemål.",
     procSpam: "kontrollerer automatisk lejemål for spam og læser den annoncetekst, du selv vælger at indsætte, når du opretter et lejemål. Den får teksten, ikke din konto.",
     procHosting: "hoster serveren og databasen.",
-    procCdn: "leverer siden, står for DNS og laver vores besøgsstatistik.",
+    procCdn: "leverer siden og står for DNS. De tæller de forespørgsler, der går igennem dem.",
 
     retentionTitle: "Hvor længe vi gemmer oplysningerne",
-    retentionBody: "Vi gemmer din konto og dens indhold, indtil du beder om at få den slettet. Boligopslag fra Facebook ligger på siden 7 dage fra seneste aktivitet og forsvinder af sig selv derefter, billederne med. Et lejemål du selv har oprettet bliver stående, indtil du skjuler eller sletter det.",
+    retentionBody: "Vi gemmer din konto og dens indhold, indtil du beder om at få den slettet. Boligopslag fra Facebook ligger på siden 7 dage fra seneste aktivitet og forsvinder af sig selv derefter, billederne med. Et lejemål du selv har oprettet bliver stående, indtil du skjuler eller sletter det. Statistikken over hvad der bliver trykket på gemmer vi i 13 måneder; den indeholder intet, der fører tilbage til dig.",
 
     rightsTitle: "Dine rettigheder",
     rightsBody: "Du har ret til at få indsigt i, rette eller slette de oplysninger, vi har om dig, og til at trække dit samtykke tilbage. Skriv til adressen ovenfor. Du kan også klage til Datatilsynet.",
@@ -506,7 +506,7 @@ const T = {
     cookieDt: "Cookies and local storage",
     cookieDd: "If you use the site without signing in, we set no cookies. If you sign in we set two strictly necessary ones: a random session key that keeps you signed in for 90 days, and one that protects the sign-in round trip and expires after ten minutes. Your browser also stores your theme, your language, the filters you last used and your place in the list. That stays in your browser and is never sent to us. There are no tracking or analytics cookies and no advertising.",
     statsDt: "Visitor statistics",
-    statsDd: "We use Cloudflare Web Analytics to count visits. It sets no cookies and stores nothing on your device, and no identifier follows you from page to page or from visit to visit. So we cannot tell that two page views come from the same person. Cloudflare records which page you opened, where you came from if anywhere, which browser and device you use, and which country the request came from. Cloudflare works the country out from your IP address, but the address itself never enters the statistics. We use the numbers to see whether anyone uses the site, and which pages they find. Not to recognise anyone, and never for advertising.",
+    statsDd: "We count for ourselves what visitors do on the site: which pages are opened, which filters are used, which listing is tapped, and how many go on to the post on Facebook. It sets no cookies and stores nothing on your device. The page remembers a random number while it is open, so we can tell that a search and a tap happened on the same page view; it is gone when you close or leave the page, so we cannot tell that two page views come from the same person. We do not store your IP address, any user id even if you are signed in, what you type in the search field, or the address you came from, only its domain. We use the numbers to make the site better. Not to recognise anyone, and never for advertising. Cloudflare, which delivers the site, also counts the requests that pass through it.",
 
     sharingTitle: "Who we share information with",
     sharingLede: "We do not sell your information. We use these data processors to run the site:",
@@ -516,10 +516,10 @@ const T = {
     procPayment: "handles payment and subscriptions if you buy mail about new listings.",
     procSpam: "automatically checks listings for spam, and reads any ad text you choose to paste when creating a listing. It receives the text, not your account.",
     procHosting: "hosts the server and the database.",
-    procCdn: "delivers the site, handles DNS and produces our visitor statistics.",
+    procCdn: "delivers the site and handles DNS. They count the requests that pass through them.",
 
     retentionTitle: "How long we keep the information",
-    retentionBody: "We keep your account and its contents until you ask to have it deleted. Housing posts from Facebook stay on the site for 7 days from their latest activity and then disappear on their own, photos included. A listing you created yourself stays up until you hide or delete it.",
+    retentionBody: "We keep your account and its contents until you ask to have it deleted. Housing posts from Facebook stay on the site for 7 days from their latest activity and then disappear on their own, photos included. A listing you created yourself stays up until you hide or delete it. The statistics of what gets tapped are kept for 13 months; they hold nothing that leads back to you.",
 
     rightsTitle: "Your rights",
     rightsBody: "You have the right to access, rectify or erase the information we hold about you, and to withdraw your consent. Write to the address above. You can also complain to Datatilsynet (the Danish Data Protection Agency).",
@@ -630,6 +630,8 @@ new ResizeObserver(() => {
 <!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
+<script type="module" src="/track.js?v=t1"></script>
 <script type="module" src="/cookies.js?v=ck4"></script>
 </body>
 </html>

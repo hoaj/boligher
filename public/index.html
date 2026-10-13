@@ -3715,6 +3715,8 @@
 </footer>
 
 <script type="module">
+// The behaviour log; see public/track.js. Sends this page's view on import.
+import { track } from "/track.js?v=t1";
 /**
  * Server contract this page is written against (owned by src/web/*):
  *
@@ -6595,7 +6597,7 @@ function emptyState(suggestions = relaxable()) {
       x.innerHTML = '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>';
       row.append(x, el("span", "relax-what", t("relaxWithout", { what: group.value || group.title })));
       row.append(el("span", "relax-n", t(offer.n === 1 ? "relaxCount" : "relaxCountPlural", { n: offer.n })));
-      row.addEventListener("click", () => { (group.relax ?? group.clear)(); load(); });
+      row.addEventListener("click", () => { track("relax", { group: key }); (group.relax ?? group.clear)(); load(); });
       list.append(row);
     }
     box.append(list);
@@ -6766,6 +6768,7 @@ function renderMore(label) {
         if (button.dataset.busy) return;
         button.dataset.busy = "1";
         button.textContent = t("loadingMore");
+        track("more", { page: Math.round(offset / PAGE_SIZE) + 1 });
         load({ append: true });
       });
       row.prepend(button);
@@ -6809,6 +6812,16 @@ addEventListener("pointerdown", (event) => {
 for (const type of ["pointerup", "pointercancel", "scroll"]) {
   addEventListener(type, clearPress, true);
 }
+
+/* A card tap, for the behaviour log: which card, at which place in the list,
+   under which sort. Delegated, because cards are rebuilt on every load. */
+$("#cards").addEventListener("click", (event) => {
+  const link = event.target.closest?.('.card a[href^="/opslag/"]');
+  if (!link) return;
+  const cards = [...$("#cards").querySelectorAll(".card:not(.skel)")];
+  const id = decodeURIComponent(link.getAttribute("href").slice("/opslag/".length));
+  track("open", { id, pos: cards.indexOf(link.closest(".card")) + 1, sort: currentParams().get("sort") || "newest" });
+});
 
 /** The first page a load produced while a modal was up, waiting for it to close. */
 let deferredPage = null;
@@ -6855,6 +6868,24 @@ function render(listings, append) {
 }
 
 /* ---------- data ---------- */
+
+/**
+ * The list as the behaviour log reads it. The first load of a page is what
+ * the visitor was handed — a link, or the filters this browser remembered —
+ * so only a later load is a search they made. An empty list counts either way.
+ */
+let listLoads = 0;
+function logListLoad(params, n) {
+  const groups = [...new Set(params.keys())].filter((key) => key !== "sort" && key !== "q");
+  if (n === 0) track("empty", { groups });
+  if (++listLoads === 1) return;
+  track("search", {
+    groups,
+    q: params.has("q"),
+    n: n === 0 ? "0" : n < 10 ? "1-9" : "10+",
+    sort: params.get("sort") || "newest",
+  });
+}
 
 async function load({ append = false } = {}) {
   const params = currentParams();
@@ -6908,6 +6939,7 @@ async function load({ append = false } = {}) {
     relaxOffers = Array.isArray(data.relax) ? data.relax : [];
     offset += listings.length;
     render(listings, append);
+    if (!append) logListLoad(params, matchCount ?? listings.length);
   } catch (err) {
     if (err.name === "AbortError") return;
     if (append) {
@@ -8854,7 +8886,10 @@ function setView(chart) {
   // Before the class change, not after: hiding the cards shortens the page and
   // the browser clamps the offset on the spot, so a reader at 808px would be
   // brought back to the 178px the chart alone is worth.
-  if (next && !chartView) scrollInGrid = window.scrollY;
+  if (next && !chartView) {
+    scrollInGrid = window.scrollY;
+    track("prices");
+  }
   chartView = next;
   document.body.classList.toggle("view-priser", chartView);
   // The count rides the bar on the list and its own row on the curve, where it
@@ -9588,7 +9623,7 @@ async function submitAgent(notify, button, status, name = "") {
     // The session lapsed under the open modal; login brings the flow back.
     if (res.status === 401) { location.href = agentLoginUrl(); return false; }
     const data = await res.json().catch(() => null);
-    if (res.ok && data?.agent) { agentCreated(data.agent); return true; }
+    if (res.ok && data?.agent) { track("save", { mail: Boolean(notify) }); agentCreated(data.agent); return true; }
     // 409 for the cap, 422 for an unknown filter — both in the reader's language.
     if (data?.error) message = data.error;
   } catch {
@@ -9607,6 +9642,7 @@ async function submitAgent(notify, button, status, name = "") {
  * opens its own view instead of being saved a second time or silently flipped.
  */
 function pressBell() {
+  track("bell");
   if (!filterParams().toString()) { openSheet(); return; }
   openSaveSheet();
 }
@@ -9851,6 +9887,7 @@ function mailPlate(checked, onChange) {
     // The price IS the button: the figure, a padlock, and the way to pay.
     const price = el("a", "mail-price");
     price.href = "/konto?opgrader=1";
+    price.addEventListener("click", () => track("bell_locked"));
     price.append(svgIcon("lock"), el("span", null, t("mailPricePill", { price: nf.format(me?.mailPrice ?? 0) })));
     price.setAttribute("aria-label", t("saveMailLocked", { price: nf.format(me?.mailPrice ?? 0) }) + " " + t("saveMailLockedLink"));
     plate.append(price);

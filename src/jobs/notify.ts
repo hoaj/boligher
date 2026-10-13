@@ -83,8 +83,10 @@ const asNumber = (value: unknown): number | null =>
  * first rather than what is new. Only the "…og N mere" overflow still names a
  * search, because there is no single opslag for "the other N".
  */
+// ?fra=mail is how the behaviour log tells a visit from this mail apart from
+// one typed in: mail clients send no referrer worth reading (src/events.ts).
 const listingUrl = (id: string): string =>
-  `${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(id)}`;
+  `${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(id)}?fra=mail`;
 
 /**
  * The language a digest is written in. Unlike the signup and reset mails, this

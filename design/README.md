@@ -6,14 +6,14 @@ values are lifted verbatim from `public/tokens.css` and the component CSS in
 `tokens.css` stays the single source of truth; if the accent or the type scale
 moves, update these boards to match, never the other way around.
 
-Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071
+Live canvas: https://claude.ai/artifact/Y4xxjcCEMuNKtNeUAdv5pJ
 
 ## Boards
 
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
 Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side,
-Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren, Tagline.
+Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren, Tagline, Adfærd.
 One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
@@ -153,6 +153,9 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Tagline-placering.dc.html` | The header today beside three places for the site's one sentence: A beside the name behind a hairline (built), B under it, C above the list |
 | `Tagline-bredder.dc.html` | Where the line stands and where it goes: shown from 960px, the measured one-row floor, and the phone where the name is already `.sr-only` |
 | `Tagline-ord.dc.html` | The wording in place, two alternatives and why they lost, and the English half |
+| `Adfaerd-rejse.dc.html` | The three funnels — lejer, gem søgning og mail, udlejer — one event per step, linked where the steps share a page load and counted apart where they do not; the open choice A/B |
+| `Adfaerd-haendelser.dc.html` | The twelve events, where and when each fires, what it may carry, and what is never logged |
+| `Adfaerd-admin.dc.html` | The proposed admin tab Adfærd at 30 days: the funnel, per day, filters in use, empty lists, sources, card position |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed

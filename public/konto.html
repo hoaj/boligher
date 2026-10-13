@@ -652,6 +652,8 @@
 </main>
 
 <script type="module">
+// The behaviour log; see public/track.js.
+import { track } from "/track.js?v=t1";
 /**
  * Server contract this page is written against (owned by src/web/server.ts):
  *
@@ -2657,6 +2659,7 @@ function renderUpgrade(user) {
     go.addEventListener("click", async () => {
       err.textContent = "";
       go.disabled = true;
+      track("upgrade", { step: "checkout" });
       const { ok, data: body } = await postJson("/api/abonnement/checkout");
       if (!ok || !body?.url) {
         go.disabled = false;
@@ -2990,6 +2993,7 @@ async function start() {
     return;
   }
   if (wantUpgrade) {
+    track("upgrade", { step: "view" });
     renderUpgrade(user);
     return;
   }
@@ -3018,6 +3022,8 @@ await start();
 <!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
+<script type="module" src="/track.js?v=t1"></script>
 <script type="module" src="/cookies.js?v=ck4"></script>
 </body>
 </html>
