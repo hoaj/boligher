@@ -76,7 +76,7 @@
         <div class="panel-body" id="empty"></div>
       </section>
       <section class="panel">
-        <div class="panel-head"><h2>Hvilket kort de trykker på</h2><span class="side">plads i listen</span></div>
+        <div class="panel-head"><h2>Hvilket opslag de trykker på</h2><span class="side">plads i listen</span></div>
         <div class="panel-body" id="positions"></div>
       </section>
     </div>
@@ -205,7 +205,7 @@
       steps: [
         ["Så forsiden", "view · forside", L.forside, true, null],
         ["Søgte eller filtrerede", "search", L.searched, true, `${pct(L.searched, L.forside)} af forsidens visninger`],
-        ["Trykkede på et kort", "open", L.opened, true,
+        ["Trykkede på et opslag", "open", L.opened, true,
           `${pct(L.searchedThenOpened, L.searched)} af dem der søgte · ${pct(L.opened, L.forside)} af alle`],
         ["Så et lejemål fra listen", "view · opslag, fra listen", L.opslagFromList, false,
           `talt for sig: ${int(L.opslagFromList)} mod ${int(L.opened)} tryk`],
@@ -335,7 +335,7 @@
     const searches = data.totals.search ?? 0;
     $("#kpis").replaceChildren(...[
       { n: int(data.views), label: "Sidevisninger" },
-      { n: int(data.totals.open ?? 0), label: "Tryk på et lejemål" },
+      { n: int(data.totals.open ?? 0), label: "Tryk på et opslag" },
       { n: int(data.history.facebook), small: pct(data.history.facebook, data.history.opslag), label: "Åbnet på Facebook" },
       { n: int(data.totals.empty ?? 0), small: searches ? `af ${int(searches)} søgninger` : null, label: "Lister uden svar" },
     ].map(({ n, small, label: text }) => el("div", { class: "kpi" }, [
