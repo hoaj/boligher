@@ -554,5 +554,10 @@ export async function migrate(): Promise<void> {
     // front page's rows by view_id inside that bound.
     await tx`CREATE INDEX IF NOT EXISTS idx_events_name_at ON events(name, at)`;
     await tx`CREATE INDEX IF NOT EXISTS idx_events_at ON events(at)`;
+    // Option B (2026-10-14): two random numbers the browser keeps ONLY after
+    // the visitor says yes — see public/track.js. Null for everyone else.
+    await tx`ALTER TABLE events ADD COLUMN IF NOT EXISTS visit_id text`;
+    await tx`ALTER TABLE events ADD COLUMN IF NOT EXISTS visitor_id text`;
+    await tx`CREATE INDEX IF NOT EXISTS idx_events_visit ON events(visit_id) WHERE visit_id IS NOT NULL`;
   });
 }

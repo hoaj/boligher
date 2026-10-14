@@ -28,7 +28,8 @@
     <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
 
     <div class="seg funnels" id="funnelTabs" role="group" aria-label="Tragt">
-      <button type="button" data-value="lejer" class="on" aria-pressed="true">Lejer</button>
+      <button type="button" data-value="besoeg" class="on" aria-pressed="true">Besøg</button>
+      <button type="button" data-value="lejer" aria-pressed="false">Lejer</button>
       <button type="button" data-value="konto" aria-pressed="false">Gem søgning og mail</button>
       <button type="button" data-value="udlejer" aria-pressed="false">Udlejer</button>
     </div>
@@ -174,7 +175,25 @@
   /* Tre tragte, ét format: hvert trin er [navn, hændelse, tal, koblet?, note].
      Søjlen er tallet målt mod tragtens første trin. */
   function funnelSteps(data, which) {
-    const L = data.lejer, K = data.konto, U = data.udlejer;
+    const L = data.lejer, K = data.konto, U = data.udlejer, B = data.besoeg;
+    if (which === "besoeg") {
+      // Den ægte tragt: én række pr. besøg, kun besøg hvis besøgende har sagt
+      // ja (canvas-siden "Samtykke"). Hvert trin tæller besøg der også nåede
+      // alle trin før det, så stregerne er hele og andelene er andele.
+      const answered = data.consent.yes + data.consent.no;
+      return {
+        side: `${int(B.visits)} besøg med ja` + (answered ? ` · ${pct(data.consent.yes, answered)} sagde ja` : ""),
+        steps: [
+          ["Besøg med forsiden", "view · forside", B.forside, true, null],
+          ["Søgte eller filtrerede", "search", B.searched, true, `${pct(B.searched, B.forside)} af besøgene`],
+          ["Åbnede et opslag", "open", B.opened, true, `${pct(B.opened, B.searched)} af dem der søgte`],
+          ["Så lejemålet", "view · opslag", B.opslag, true, `${pct(B.opslag, B.opened)} af dem der åbnede`],
+          ["Åbnede på Facebook", "facebook", B.facebook, true,
+            `${pct(B.facebook, B.opslag)} af dem der så lejemålet · ${pct(B.facebook, B.forside)} af alle besøg`],
+        ],
+        after: "Kun besøg hvor den besøgende har sagt ja. De andre faner tæller alle.",
+      };
+    }
     if (which === "konto") {
       return {
         side: "klokken til abonnement",
@@ -216,7 +235,7 @@
     };
   }
 
-  let which = "lejer";
+  let which = "besoeg";
   let current = null;
 
   function drawFunnel() {
@@ -332,12 +351,11 @@
         : "");
     }
     const L = data.lejer;
-    const searches = data.totals.search ?? 0;
     $("#kpis").replaceChildren(...[
       { n: int(data.views), label: "Sidevisninger" },
-      { n: int(data.totals.open ?? 0), label: "Tryk på et opslag" },
+      { n: int(data.uniqueVisitors), small: "med ja", label: "Unikke besøgende" },
+      { n: data.consent.yes + data.consent.no ? pct(data.consent.yes, data.consent.yes + data.consent.no) : "–", label: "Sagde ja" },
       { n: int(data.history.facebook), small: pct(data.history.facebook, data.history.opslag), label: "Åbnet på Facebook" },
-      { n: int(data.totals.empty ?? 0), small: searches ? `af ${int(searches)} søgninger` : null, label: "Lister uden svar" },
     ].map(({ n, small, label: text }) => el("div", { class: "kpi" }, [
       el("span", { class: "kn" }, small ? [n, el("small", { text: ` ${small}` })] : [n]),
       el("span", { class: "kl", text }),
