@@ -1,16 +1,18 @@
 /**
- * The behaviour log behind /admin/adfaerd. Designed on the canvas page
- * "Adfærd" (design/Adfaerd-*.dc.html) and decided 2026-10-13 as option A:
- * a row knows WHAT happened and on which page, never WHO. No IP, no user id,
- * no search text, no full referrer, nothing stored on the visitor's device.
+ * The behaviour log behind /admin/adfaerd. Designed on the canvas pages
+ * "Adfærd" and "Samtykke" (design/Adfaerd-*, design/Samtykke-*). A row knows
+ * WHAT happened and on which page, never WHO: no IP, no user id, no search
+ * text, no full referrer.
  *
- * The one link between rows is `view_id`, a random id the page holds in
- * memory for one page load. It ties a search to the card tapped after it on
- * the same front page, and dies with the page — so a step on another page
- * (the listing, the Facebook press) can only be COUNTED beside it, never
- * joined to it. The admin page draws those steps striped for that reason.
- * Following a visitor across pages would need storage on the device, which
- * under the cookie rules needs consent and a banner: option B, declined.
+ * Every row carries `view_id`, a random id the page holds in memory for one
+ * page load: it ties a search to the card tapped after it on the same page.
+ * Since 2026-10-14 (option B, replacing option A of the day before) a visitor
+ * who says yes to the question in public/cookies.js also sends two random
+ * numbers kept in their browser — `visit_id` (30 minutes idle) and
+ * `visitor_id` (12 months) — which is what lets the admin page draw a true
+ * funnel per visit and count unique visitors. For everyone who said no or
+ * never answered both stay null, and their steps on different pages can only
+ * be counted beside each other, as under option A.
  *
  * A name that is not in EVENTS is refused, and every prop goes through its
  * event's sanitizer, so the table can only ever hold what the board lists.
@@ -73,6 +75,9 @@ export const EVENTS: Record<string, (raw: Raw) => Props> = {
   read: (r) => pick(r, { ok: bool, s: (v) => int(v, 600) }),
   publish: (r) => pick(r, { photos: bool }),
   upgrade: (r) => pick(r, { step: oneOf("view", "checkout") }),
+  // The answer to the question in cookies.js. A yes also gives this page's
+  // earlier rows their visit number — see linkConsentedView in events-db.ts.
+  consent: (r) => pick(r, { ans: oneOf("yes", "no") }),
   // Server-side only: logged by the /opslag/:id/facebook redirect itself.
   facebook: (r) => pick(r, { id }),
 };
@@ -139,11 +144,18 @@ export type EventRow = {
   name: string;
   page: string;
   viewId: string | null;
+  /** Only under a yes to the consent question; see public/track.js. */
+  visitId: string | null;
+  visitorId: string | null;
   device: string;
   source: string | null;
   host: string | null;
   props: Props;
 };
+
+/** A visit or visitor number in the shape track.js mints, or null. */
+export const consentedId = (v: unknown): string | null =>
+  typeof v === "string" && /^[a-z0-9]{16,32}$/.test(v) ? v : null;
 
 /**
  * The body a page sends, checked and reduced to a row — or null, and the
@@ -158,6 +170,8 @@ export function parseEvent(body: Raw, ua: string | null): EventRow | null {
   const page = typeof body.p === "string" && PAGES.has(body.p) ? body.p : null;
   if (!page) return null;
   const viewId = typeof body.v === "string" && /^[a-z0-9]{8,24}$/.test(body.v) ? body.v : null;
+  const visitId = consentedId(body.s);
+  const visitorId = consentedId(body.u);
   const props = sanitize(body.d && typeof body.d === "object" && !Array.isArray(body.d) ? (body.d as Raw) : {});
   // Only a page view carries where it came from; for every other event the
   // answer is "this page", which the row already says.
@@ -169,5 +183,5 @@ export function parseEvent(body: Raw, ua: string | null): EventRow | null {
     host = s.host;
     if (s.from) props.from = s.from;
   }
-  return { name, page, viewId, device: deviceOf(ua), source, host, props };
+  return { name, page, viewId, visitId, visitorId, device: deviceOf(ua), source, host, props };
 }
