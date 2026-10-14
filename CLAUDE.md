@@ -773,11 +773,14 @@ With a no, or no answer, nothing is stored on the device and the row is
 exactly what option A wrote: `view_id` only, one page load in memory. Five
 things to know:
 
-- **The question is the law, not the design.** Nej and ja are the same
-  button type, side by side; Escape is a no; focus starts on the first answer,
-  not on ja; nothing is stored before the answer; `/privatliv` changes it and
-  a no deletes both numbers. Making ja green, or remembering a close as "ask
-  again", is the thing the Danish DPA fines.
+- **The question is the law, not the design.** It is a small bar at the
+  bottom (made discreet the same day, on request — board "Diskret bjælke"),
+  not a dialog. Nej and ja are the same button type, side by side; leaving the
+  bar standing is not a yes, so it returns on the next page and nothing is
+  stored meanwhile; `/privatliv` changes the answer and a no deletes both
+  numbers. Making ja green, or treating an ignored bar as consent, is the
+  thing the Danish DPA fines. On a phone the bar sits ON the front page's
+  fixed filter bar (it measures `.filterbar`), never over it.
 - **A yes back-stamps the page it was given on.** The question appears on the
   first page of a first visit, after that page has logged its view. The
   `consent` event carries the page's `view_id`, and `linkConsentedView()` in

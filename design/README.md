@@ -159,6 +159,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Samtykke-spoergsmaal.dc.html` | The cookie notice becomes a consent question: today beside the proposal, desktop and 390px, and what the question must do |
 | `Samtykke-model.dc.html` | What is stored on the device, only after a yes: the choice, a 12-month visitor number, a 30-minute visit number |
 | `Samtykke-admin.dc.html` | The admin tab with a true per-visit funnel, unique visitors and the share that said yes |
+| `Samtykke-diskret.dc.html` | The question as a small bar at the bottom instead of a dialog, desktop and 390px above the filter bar |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed
