@@ -620,7 +620,7 @@
 
 <script type="module">
 // The behaviour log; see public/track.js.
-import { track } from "/track.js?v=t1";
+import { track, visitParam } from "/track.js?v=t2";
 const $ = (s) => document.querySelector(s);
 
 /* "Lejemål" in the nav is also the way back, and going back is what it means
@@ -1967,6 +1967,9 @@ function render(l) {
     // opens beside the lejemål, not over it.
     const a = action("external", t("ctaOpenPost"));
     a.href = `/opslag/${encodeURIComponent(l.id)}/facebook`;
+    // The visit number rides the press itself, not the render: a "ja" given
+    // on this page after it was drawn still counts. Empty without a ja.
+    a.addEventListener("click", () => { a.search = visitParam(); });
     a.target = "_blank";
     a.rel = "noopener noreferrer";
   }
@@ -2099,7 +2102,7 @@ await load();
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
 <!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
-<script type="module" src="/track.js?v=t1"></script>
-<script type="module" src="/cookies.js?v=ck4"></script>
+<script type="module" src="/track.js?v=t2"></script>
+<script type="module" src="/cookies.js?v=ck5"></script>
 </body>
 </html>

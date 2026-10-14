@@ -9,8 +9,22 @@ import type { EventRow } from "./events";
 
 export async function recordEvent(row: EventRow): Promise<void> {
   await sql`
-    INSERT INTO events (name, page, view_id, device, source, host, props)
-    VALUES (${row.name}, ${row.page}, ${row.viewId}, ${row.device}, ${row.source}, ${row.host}, ${row.props}::jsonb)`;
+    INSERT INTO events (name, page, view_id, visit_id, visitor_id, device, source, host, props)
+    VALUES (${row.name}, ${row.page}, ${row.viewId}, ${row.visitId}, ${row.visitorId}, ${row.device}, ${row.source}, ${row.host}, ${row.props}::jsonb)`;
+}
+
+/**
+ * A yes arrives after the page it was given on has already logged its view —
+ * the question is asked on the first page of the first visit, which is the page
+ * a funnel needs most. So the yes carries that page's in-memory view_id, and
+ * the rows it already wrote get the visit number now. Bounded to the last two
+ * hours and to rows that have none, so a forged view_id can only ever label
+ * rows that were anonymous a moment ago with a random number.
+ */
+export async function linkConsentedView(viewId: string, visitId: string, visitorId: string | null): Promise<void> {
+  await sql`
+    UPDATE events SET visit_id = ${visitId}, visitor_id = ${visitorId}
+     WHERE view_id = ${viewId} AND visit_id IS NULL AND at > now() - interval '2 hours'`;
 }
 
 /** Thirteen months, so a month can be read against the same month a year ago. */
@@ -35,6 +49,14 @@ export type BehaviourOverview = {
   };
   konto: { bell: number; save: number; saveWithMail: number; locked: number; upgradeView: number; checkout: number; paying: number };
   udlejer: { opret: number; read: number; readOk: number; readSeconds: number | null; publish: number };
+  /**
+   * The true funnel, one row per VISIT, only for visits whose visitor said yes.
+   * Each step counts visits that also passed every step before it.
+   */
+  besoeg: { visits: number; forside: number; searched: number; opened: number; opslag: number; facebook: number };
+  /** Distinct visitor numbers among page views — people who said yes, not everyone. */
+  uniqueVisitors: number;
+  consent: { yes: number; no: number };
   daily: Array<{ day: string; views: number; facebook: number; imported_views: number; imported_facebook: number }>;
   /** Cloudflare's own counts from before the log existed: views and Facebook presses only. */
   history: { rows: number; opslag: number; facebook: number };
@@ -62,7 +84,7 @@ export type BehaviourOverview = {
 export async function behaviourOverview(from: string, to: string): Promise<BehaviourOverview> {
   // Written into each statement rather than shared as a fragment: an
   // interpolation inside sql`…` is a bind parameter, never SQL.
-  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top, since] =
+  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top, since, visits] =
     await Promise.all([
       sql<Count[]>`SELECT name AS key, count(*)::int AS n FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`,
       // The linked steps count PAGE LOADS (distinct view_id) rather than
@@ -155,6 +177,30 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
       // by the period: it is a fact about the table.
       sql<Array<{ at: Date | null }>>`
         SELECT min(at) AS at FROM events WHERE name = 'view' AND (props->>'imported') IS NULL`,
+      // Per visit: which steps each consented visit reached, then the nested
+      // counts — a visit only counts at a step if it also reached the ones
+      // before, which is what makes the shares true shares.
+      sql<Array<{ visits: number; forside: number; searched: number; opened: number; opslag: number; facebook: number; uniq: number; yes: number; no: number }>>`
+        WITH v AS (
+          SELECT visit_id,
+                 bool_or(name = 'view' AND page = 'forside') AS f,
+                 bool_or(name = 'search') AS s,
+                 bool_or(name = 'open') AS o,
+                 bool_or(name = 'view' AND page = 'opslag') AS l,
+                 bool_or(name = 'facebook') AS b
+            FROM events
+           WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND visit_id IS NOT NULL
+           GROUP BY visit_id
+        )
+        SELECT (SELECT count(*) FROM v)::int AS visits,
+               (SELECT count(*) FROM v WHERE f)::int AS forside,
+               (SELECT count(*) FROM v WHERE f AND s)::int AS searched,
+               (SELECT count(*) FROM v WHERE f AND s AND o)::int AS opened,
+               (SELECT count(*) FROM v WHERE f AND s AND o AND l)::int AS opslag,
+               (SELECT count(*) FROM v WHERE f AND s AND o AND l AND b)::int AS facebook,
+               (SELECT count(DISTINCT visitor_id) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND visitor_id IS NOT NULL)::int AS uniq,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'consent' AND props->>'ans' = 'yes')::int AS yes,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'consent' AND props->>'ans' = 'no')::int AS no`,
     ]);
 
   const totals = Object.fromEntries(totalsRows.map((r) => [r.key, r.n]));
@@ -183,6 +229,9 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
       paying: k.paying,
     },
     udlejer: { opret: u.opret, read: u.read, readOk: u.read_ok, readSeconds: u.read_s, publish: u.publish },
+    besoeg: (({ visits, forside, searched, opened, opslag, facebook }) => ({ visits, forside, searched, opened, opslag, facebook }))(visits[0]!),
+    uniqueVisitors: visits[0]!.uniq,
+    consent: { yes: visits[0]!.yes, no: visits[0]!.no },
     daily,
     history: { rows: f.imported, opslag: f.opslag_all, facebook: f.facebook_all },
     measuredSince: since[0]?.at ? new Date(since[0].at).toISOString() : null,

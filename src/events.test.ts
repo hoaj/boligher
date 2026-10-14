@@ -1,5 +1,5 @@
 import { describe as group, expect, test } from "bun:test";
-import { deviceOf, isBot, pageOf, parseEvent, sourceOf } from "./events";
+import { consentedId, deviceOf, isBot, pageOf, parseEvent, sourceOf } from "./events";
 
 const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -75,4 +75,28 @@ test("device, bots and page keys", () => {
   expect(isBot(CHROME)).toBe(false);
   expect(pageOf("/vaerelser/noerrebro")).toBe("lejemaal");
   expect(pageOf("/admin/brugere")).toBe("");
+});
+
+group("the two numbers a yes allows (option B)", () => {
+  const S = "a1b2c3d4e5f6a7b8c9d0e1f2";
+  const U = "f0e1d2c3b4a5f6e7d8c9b0a1";
+
+  test("a row carries them only in the shape track.js mints", () => {
+    const row = parseEvent({ n: "view", p: "forside", v: "abcd1234abcd1234", s: S, u: U }, CHROME);
+    expect(row?.visitId).toBe(S);
+    expect(row?.visitorId).toBe(U);
+    expect(consentedId("user@example.com")).toBeNull();
+    expect(consentedId("short")).toBeNull();
+  });
+
+  test("without them a row is exactly what option A wrote", () => {
+    const row = parseEvent({ n: "view", p: "forside", v: "abcd1234abcd1234" }, CHROME);
+    expect(row?.visitId).toBeNull();
+    expect(row?.visitorId).toBeNull();
+  });
+
+  test("the answer itself is an event, and only yes or no", () => {
+    expect(parseEvent({ n: "consent", p: "forside", d: { ans: "yes" } }, CHROME)?.props).toEqual({ ans: "yes" });
+    expect(parseEvent({ n: "consent", p: "forside", d: { ans: "maybe" } }, CHROME)?.props).toEqual({});
+  });
 });

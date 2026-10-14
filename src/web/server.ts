@@ -1,6 +1,6 @@
 import { describe, sha256Hex, tooManyAttempts } from "../runner";
-import { deviceOf, isBot, parseEvent } from "../events";
-import { behaviourOverview, recordEvent } from "../events-db";
+import { consentedId, deviceOf, isBot, parseEvent } from "../events";
+import { behaviourOverview, linkConsentedView, recordEvent } from "../events-db";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
@@ -2187,7 +2187,12 @@ async function handle(request: Request): Promise<Response> {
     if (tooManyAttempts("events", 20_000, 60 * 60_000)) return new Response(null, { status: 429 });
     const body = await jsonBody(request);
     const row = body ? parseEvent(body, request.headers.get("user-agent")) : null;
-    if (row) await recordEvent(row);
+    if (row) {
+      await recordEvent(row);
+      if (row.name === "consent" && row.props.ans === "yes" && row.viewId && row.visitId) {
+        await linkConsentedView(row.viewId, row.visitId, row.visitorId);
+      }
+    }
     return new Response(null, { status: 204, headers: noStore });
   }
 
@@ -2392,7 +2397,10 @@ async function handle(request: Request): Promise<Response> {
     // way out to Facebook.
     const ua = request.headers.get("user-agent");
     if (!isBot(ua)) {
-      recordEvent({ name: "facebook", page: "opslag", viewId: null, device: deviceOf(ua), source: null, host: null, props: { id: id.slice(0, 64) } })
+      // ?b= is the visit number, sent only by a browser whose visitor said yes
+      // (public/track.js); without it the press is counted, not linked.
+      const visitId = consentedId(url.searchParams.get("b"));
+      recordEvent({ name: "facebook", page: "opslag", viewId: null, visitId, visitorId: null, device: deviceOf(ua), source: null, host: null, props: { id: id.slice(0, 64) } })
         .catch((error) => console.error(`[events] facebook: ${describe(error)}`));
     }
     return new Response(null, { status: 302, headers: { location: link, ...noStore } });

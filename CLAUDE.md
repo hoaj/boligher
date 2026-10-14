@@ -761,32 +761,41 @@ test reads the file. The front page carries `<link rel="canonical">` to `/`
 and the WebSite/Organization JSON-LD; every filtered view is the same page to
 a search engine.
 
-**The behaviour log (`events`, `/admin/adfaerd`) knows WHAT happened, never
-WHO — and that is a decision, not a gap (2026-10-13, option A on the canvas
-page "Adfærd").** No IP, no user id, no search text, no full referrer, nothing
-on the visitor's device. The one link between rows is `view_id`, which
-`public/track.js` holds in memory for ONE page load: it ties a search to the
-card tapped after it on the same front page and dies with the page. So the
-funnel's steps on other pages (the listing, the Facebook press) are counted
-beside it, never joined to it, and the admin page draws them striped. Following
-a visit across pages needs sessionStorage or a cookie, which needs consent and
-a banner — option B, declined; do not "fix" the striped steps by adding one,
-and `/privatliv`'s statsDd promises exactly this. Four things to know:
+**The behaviour log (`events`, `/admin/adfaerd`) asks before it links
+anything — option B on the canvas page "Samtykke", 2026-10-14, replacing
+option A of the day before.** No IP, no user id, no search text, no full
+referrer, ever. What changed is that `public/cookies.js` is now a consent
+QUESTION, not a notice: with a yes, `public/track.js` keeps two random numbers
+in localStorage — `visitor_id` for twelve months and `visit_id` rolling over
+after thirty minutes idle — and every event carries them, which is what gives
+the admin page its Besøg tab (a true funnel per visit) and unique visitors.
+With a no, or no answer, nothing is stored on the device and the row is
+exactly what option A wrote: `view_id` only, one page load in memory. Five
+things to know:
 
-- **What a row may hold is `EVENTS` in `src/events.ts`**, one sanitizer per
-  event; an unknown name or prop is dropped and still answered 204. A new event
-  is one entry there and one `track()` call. `facebook` is server-only, logged
-  by the `/opslag/:id/facebook` redirect, so it counts without script.
+- **The question is the law, not the design.** Nej and ja are the same
+  button type, side by side; Escape is a no; focus starts on the first answer,
+  not on ja; nothing is stored before the answer; `/privatliv` changes it and
+  a no deletes both numbers. Making ja green, or remembering a close as "ask
+  again", is the thing the Danish DPA fines.
+- **A yes back-stamps the page it was given on.** The question appears on the
+  first page of a first visit, after that page has logged its view. The
+  `consent` event carries the page's `view_id`, and `linkConsentedView()` in
+  `src/events-db.ts` gives those rows the visit number (two hours, nulls
+  only). Without it every funnel loses its first step.
+- **The Facebook press gets the visit number through the link** (`?b=`, set
+  on click in `public/opslag.html`), because the redirect is logged by the
+  server, which has no localStorage.
 - **Bots are dropped by user agent, including `HeadlessChrome`** — a Playwright
-  check that does not set a real UA logs nothing and looks broken.
-  `setExtraHTTPHeaders({"user-agent": …})` is how the local check was done.
-- **`public/track.js` is shared like `cookies.js`**: every public page loads it
-  and a page that logs more `import`s `track` from the SAME `?v=` url, so the
-  view is sent once. Changing it is a `?v=` bump on all eight pages.
-- **`src/events.ts` must stay free of the database** so its tests run bare;
-  the insert, prune and admin read are `src/events-db.ts`. Rows older than 13
-  months go in the daily jobs. The digest's links carry `?fra=mail`, which is
-  the only way a mail visit is told apart from a typed one.
+  check without `setExtraHTTPHeaders({"user-agent": …})` logs nothing.
+- **`track.js` and `cookies.js` share one module instance by url**: pages load
+  `/track.js?v=…`, `cookies.js` imports the same url, and a page that logs
+  more imports it too. Bump the `?v=` everywhere at once, or the question and
+  the page get two VIEW_IDs and the back-stamp misses. `src/events.ts` stays
+  free of the database so its tests run bare; rows older than 13 months go in
+  the daily jobs; `scripts/import-cloudflare.ts` is the one-off history
+  backfill (page views and Facebook presses only, tagged `imported`, never in
+  the funnels).
 
 ## Behaviour that looks like a bug but is not
 
@@ -1526,7 +1535,7 @@ scripts refuse to run unless `DATABASE_URL` contains `localhost`.
 | Live site | https://boligher.dk |
 | Railway origin | https://web-production-14991.up.railway.app |
 | Repo | https://github.com/hoaj/boligher (private) |
-| Design system | `design/` — canvas: https://claude.ai/artifact/Y4xxjcCEMuNKtNeUAdv5pJ |
+| Design system | `design/` — canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071 |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
 | Worker cron | `0 7-22 * * *` UTC (16 cyklusser, 09-00 dansk sommertid), restart policy `NEVER` |
@@ -1677,7 +1686,7 @@ to republish the canvas.
 **Design a screen before writing it, and design it in there.** Any request to
 design, redesign or mock up part of boligher is drawn as boards in `design/`
 and published to the ONE canvas at
-`https://claude.ai/artifact/Y4xxjcCEMuNKtNeUAdv5pJ`, as a
+`https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071`, as a
 new PAGE in `canvas.json` — never as a new artifact, which is how the Opret
 flow ended up with two links to keep current. The repo folder is the source;
 the seeded `.html` is a build product and does not belong in git. Four things

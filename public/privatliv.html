@@ -255,6 +255,12 @@
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
+  .consent-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+  .consent-btn {
+    min-height: 36px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 999px;
+    background: var(--panel); color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .consent-btn:hover { background: var(--accent-soft); }
 </style>
 </head>
 <body>
@@ -352,6 +358,7 @@
         <div class="def">
           <dt data-i18n="statsDt"></dt>
           <dd data-i18n="statsDd"></dd>
+          <dd id="consentCtl" class="consent-ctl"></dd>
         </div>
       </dl>
     </section>
@@ -446,9 +453,9 @@ const T = {
     payDt: "Når du betaler for mail om nye lejemål",
     payDd: "Betalingen foregår hos Stripe. Vi modtager aldrig dit kortnummer, kun et kunde-id, en dato for hvornår abonnementet er betalt til, og de sidste fire cifre i kortet, så du kan se hvilket kort der bliver trukket. Stripe gemmer selv betalingsoplysningerne og sender kvitteringen. Siger du op, beholder vi kunde-id'et, så længe kontoen findes, fordi det er det, der binder kontoen til kvitteringerne.",
     cookieDt: "Cookies og lokal lagring",
-    cookieDd: "Bruger du siden uden at logge ind, sætter vi ingen cookies. Logger du ind, sætter vi to nødvendige: én der holder dig logget ind i 90 dage med en tilfældig sessionsnøgle, og én der beskytter selve login-forløbet og udløber efter ti minutter. Din browser gemmer desuden dit tema, dit sprog, de filtre du sidst brugte og din plads på listen. Det bliver i din browser og sendes aldrig til os. Der er ingen sporings- eller analysecookies og ingen annoncering.",
+    cookieDd: "Bruger du siden uden at logge ind, sætter vi ingen cookies. Logger du ind, sætter vi to nødvendige: én der holder dig logget ind i 90 dage med en tilfældig sessionsnøgle, og én der beskytter selve login-forløbet og udløber efter ti minutter. Din browser gemmer desuden dit tema, dit sprog, de filtre du sidst brugte, din plads på listen og dit svar på, om vi må tælle dit besøg. Har du sagt ja til det, gemmer den også de to tilfældige numre, der er beskrevet under Besøgsstatistik. Der er ingen annoncering.",
     statsDt: "Besøgsstatistik",
-    statsDd: "Vi tæller selv, hvad besøgende gør på siden: hvilke sider der bliver åbnet, hvilke filtre der bliver brugt, hvilket lejemål der bliver trykket på, og hvor mange der går videre til opslaget på Facebook. Det sætter ingen cookies og gemmer intet på din enhed. Siden husker et tilfældigt nummer, så længe den er åben, så vi kan se, at en søgning og et tryk skete på den samme sidevisning; det forsvinder, når du lukker eller skifter side, så vi kan ikke se, at to sidevisninger kommer fra den samme person. Vi gemmer ikke din IP-adresse, intet bruger-id heller ikke hvis du er logget ind, ikke det du skriver i søgefeltet, og ikke hvilken adresse du kom fra, kun hvilket domæne. Vi bruger tallene til at gøre siden bedre. Ikke til at genkende nogen, og aldrig til annoncering. Cloudflare, der leverer siden, tæller desuden de forespørgsler, der går igennem dem.",
+    statsDd: "Vi tæller selv, hvad besøgende gør på siden: hvilke sider der bliver åbnet, hvilke filtre der bliver brugt, hvilket lejemål der bliver trykket på, og hvor mange der går videre til opslaget på Facebook. Første gang du besøger siden, spørger vi, om vi må tælle dit besøg. Siger du ja, gemmer din browser to tilfældige numre: ét i 12 måneder, så vi kan tælle hvor mange forskellige der bruger siden, og ét der skifter efter 30 minutter uden aktivitet, så vi kan se at en søgning, et lejemål og et tryk videre hørte til det samme besøg. Siger du nej, eller lukker du spørgsmålet, gemmes intet på din enhed; vi tæller stadig sidevisninger og tryk, men kan ikke kæde dem sammen ud over den side du står på. Numrene siger ikke, hvem du er. Vi gemmer ikke din IP-adresse, intet bruger-id heller ikke hvis du er logget ind, ikke det du skriver i søgefeltet, og ikke hvilken adresse du kom fra, kun hvilket domæne. Vi bruger tallene til at gøre siden bedre, aldrig til annoncering. Du kan skifte dit svar herunder; et nej sletter numrene med det samme. Cloudflare, der leverer siden, tæller desuden de forespørgsler, der går igennem dem.",
 
     sharingTitle: "Hvem vi deler oplysninger med",
     sharingLede: "Vi sælger ikke dine oplysninger. Vi bruger disse databehandlere til at drive siden:",
@@ -504,9 +511,9 @@ const T = {
     payDt: "When you pay for mail about new listings",
     payDd: "Payment happens at Stripe. We never receive your card number, only a customer id, a date the subscription is paid until, and the last four digits of the card so you can see which one is charged. Stripe stores the payment details and sends the receipt. If you cancel, we keep the customer id for as long as the account exists, because it is what ties the account to the receipts.",
     cookieDt: "Cookies and local storage",
-    cookieDd: "If you use the site without signing in, we set no cookies. If you sign in we set two strictly necessary ones: a random session key that keeps you signed in for 90 days, and one that protects the sign-in round trip and expires after ten minutes. Your browser also stores your theme, your language, the filters you last used and your place in the list. That stays in your browser and is never sent to us. There are no tracking or analytics cookies and no advertising.",
+    cookieDd: "If you use the site without signing in, we set no cookies. If you sign in we set two strictly necessary ones: a random session key that keeps you signed in for 90 days, and one that protects the sign-in round trip and expires after ten minutes. Your browser also stores your theme, your language, the filters you last used, your place in the list and your answer to whether we may count your visit. If you said yes to that, it also stores the two random numbers described under Visitor statistics. There is no advertising.",
     statsDt: "Visitor statistics",
-    statsDd: "We count for ourselves what visitors do on the site: which pages are opened, which filters are used, which listing is tapped, and how many go on to the post on Facebook. It sets no cookies and stores nothing on your device. The page remembers a random number while it is open, so we can tell that a search and a tap happened on the same page view; it is gone when you close or leave the page, so we cannot tell that two page views come from the same person. We do not store your IP address, any user id even if you are signed in, what you type in the search field, or the address you came from, only its domain. We use the numbers to make the site better. Not to recognise anyone, and never for advertising. Cloudflare, which delivers the site, also counts the requests that pass through it.",
+    statsDd: "We count for ourselves what visitors do on the site: which pages are opened, which filters are used, which listing is tapped, and how many go on to the post on Facebook. The first time you visit, we ask whether we may count your visit. If you say yes, your browser stores two random numbers: one for 12 months, so we can count how many different people use the site, and one that changes after 30 minutes without activity, so we can see that a search, a listing and a tap through belonged to the same visit. If you say no, or close the question, nothing is stored on your device; we still count page views and taps, but cannot link them beyond the page you are on. The numbers do not say who you are. We do not store your IP address, any user id even if you are signed in, what you type in the search field, or the address you came from, only its domain. We use the numbers to make the site better, never for advertising. You can change your answer below; a no deletes the numbers at once. Cloudflare, which delivers the site, also counts the requests that pass through it.",
 
     sharingTitle: "Who we share information with",
     sharingLede: "We do not sell your information. We use these data processors to run the site:",
@@ -631,7 +638,30 @@ new ResizeObserver(() => {
      teksten er juridisk, og seks kopier er seks steder den kan drive fra
      hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
 <!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
-<script type="module" src="/track.js?v=t1"></script>
-<script type="module" src="/cookies.js?v=ck4"></script>
+<script type="module" src="/track.js?v=t2"></script>
+<!-- Svaret på samtykke-spørgsmålet, og vejen til at skifte det. Den eneste
+     knap på siden, fordi det er det ene valg siden beskriver som dit. -->
+<script type="module">
+import { consent, setConsent } from "/track.js?v=t2";
+const W = {
+  da: { yes: "Du har sagt ja til, at vi tæller dit besøg.", no: "Du har sagt nej til, at vi tæller dit besøg.", none: "Du har ikke svaret endnu.", toNo: "Skift til nej", toYes: "Skift til ja", done: "Gemt." },
+  en: { yes: "You have said yes to us counting your visit.", no: "You have said no to us counting your visit.", none: "You have not answered yet.", toNo: "Change to no", toYes: "Change to yes", done: "Saved." },
+}[document.documentElement.lang === "en" ? "en" : "da"];
+const host = document.getElementById("consentCtl");
+function paint(saved) {
+  const now = consent();
+  const line = document.createElement("span");
+  line.textContent = (now === "yes" ? W.yes : now === "no" ? W.no : W.none) + (saved ? ` ${W.done}` : "");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "consent-btn";
+  button.textContent = now === "yes" ? W.toNo : W.toYes;
+  button.addEventListener("click", () => { setConsent(now === "yes" ? "no" : "yes"); paint(true); host.querySelector("button")?.focus(); });
+  host.replaceChildren(line, button);
+}
+paint(false);
+addEventListener("boligher-consent", () => paint(false));
+</script>
+<script type="module" src="/cookies.js?v=ck5"></script>
 </body>
 </html>

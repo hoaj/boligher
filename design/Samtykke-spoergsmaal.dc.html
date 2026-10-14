@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { padding: 28px 32px 36px; }
+    .lede { max-width: 780px; margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: #666b64; }
+    .lede b { color: #1c1e1c; }
+
+    .shell { border: 1px solid #e4e6e2; border-radius: 12px; background: #f5f5f2; overflow: hidden; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .top { display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 16px; border-bottom: 1px solid #e4e6e2; background: #ffffff; }
+    .wm { display: inline-flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 600; letter-spacing: -0.025em; }
+    .wm i { color: #2e6b4f; font-style: normal; }
+    .wm span { padding-left: 8px; margin-left: 2px; border-left: 1px solid #e4e6e2; font-size: 13px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .tabs { display: flex; gap: 4px; }
+    .tab { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #666b64; white-space: nowrap; }
+    .tab.on { background: #eaf0eb; color: #2e6b4f; font-weight: 600; }
+    .tab.new { box-shadow: inset 0 0 0 1px #2e6b4f; }
+    .tab svg { width: 17px; height: 17px; flex: none; }
+    .tabbadge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #b3383d; color: #ffffff; font-size: 11px; font-weight: 600; }
+
+    .body { padding: 20px 16px 22px; }
+    .pagehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 16px; }
+    .pagehead h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+    .pagehead .hint { font-size: 13px; line-height: 1.5; color: #70746e; }
+
+    .picks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg b { display: inline-flex; align-items: center; height: 34px; padding: 0 13px; border: 1px solid #e4e6e2; border-radius: 999px; background: #ffffff; font-size: 13px; font-weight: 600; color: #666b64; }
+    .seg b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); }
+    .kn { min-height: 28px; font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kn small { font-size: 14px; font-weight: 400; color: #70746e; letter-spacing: 0; }
+    .kl { font-size: 13px; line-height: 1.4; color: #666b64; }
+
+    .panel { border: 1px solid #e4e6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(26,34,28,0.05); margin-bottom: 16px; }
+    .panel-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #e4e6e2; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    .panel-head .side { margin-left: auto; font-size: 13px; color: #70746e; font-variant-numeric: tabular-nums; }
+    .panel-body { padding: 14px 16px 16px; }
+
+    .chart { position: relative; height: 132px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 20px; border-bottom: 1px solid #e4e6e2; }
+    .chart i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: #2a78d6; display: block; }
+    .chart i.z { background: #e4e6e2; }
+    .xax { display: flex; justify-content: space-between; padding-top: 7px; font-size: 12px; color: #70746e; font-variant-numeric: tabular-nums; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { padding: 0 12px 9px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; border-bottom: 1px solid #e4e6e2; white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid #e4e6e2; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mail { font-weight: 500; }
+    .sub { display: block; font-size: 12px; color: #70746e; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .pill-ok { background: #eaf0eb; color: #0f7a4c; }
+    .pill-mute { background: #f5f5f2; color: #666b64; box-shadow: inset 0 0 0 1px #e4e6e2; }
+    .pill-warn { background: #fbf3dd; color: #7a5c12; }
+    .dots { display: inline-flex; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #e4e6e2; }
+    .dot.on { background: #2e6b4f; }
+
+    .callout { display: flex; gap: 10px; margin-top: 6px; padding: 13px 15px; border: 1px solid #e4e6e2; border-left: 3px solid #2e6b4f; border-radius: 10px; background: #ffffff; font-size: 13.5px; line-height: 1.6; }
+    .callout.warn { border-left-color: #7a5c12; background: #fbf3dd; }
+    .callout b { display: block; margin-bottom: 3px; }
+    .notes { margin-top: 20px; }
+    .notes h3 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #70746e; }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin-bottom: 7px; font-size: 13.5px; line-height: 1.6; color: #666b64; }
+    .notes li b { color: #1c1e1c; }
+  
+    .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; }
+    .stage { position: relative; height: 470px; border: 1px solid #e4e6e2; border-radius: 12px; overflow: hidden; background: #f5f5f2; }
+    .stage .page { position: absolute; inset: 0; padding: 18px; opacity: .55; }
+    .stage .scrim { position: absolute; inset: 0; background: rgba(20,24,21,.42); }
+    .ph { height: 40px; border-radius: 999px; background: #fff; border: 1px solid #e4e6e2; margin-bottom: 14px; }
+    .cardph { height: 120px; border-radius: 12px; background: #fff; border: 1px solid #e4e6e2; }
+    .ck { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 440px; padding: 20px; border: 1px solid #d7d3cc; border-radius: 14px; background: #fff; box-shadow: 0 10px 32px rgba(20,24,21,.18); }
+    .ck h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; }
+    .ck p { margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: #5b5f5c; }
+    .ck .lang { display: flex; gap: 6px; margin: 0 0 14px; }
+    .ck .lang b { height: 34px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid #e4e6e2; border-radius: 999px; font-size: 13px; color: #666b64; }
+    .ck .lang b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+    .ck .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ck a { color: #2e6b4f; font-size: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+    .btn.pri { background: #2e6b4f; color: #fff; }
+    .btn.sec { border: 1px solid #2e6b4f; color: #2e6b4f; background: #fff; }
+    .btns { display: flex; gap: 8px; }
+    .phone { width: 390px; }
+    .phone .ck { width: 358px; }
+    .phone .btns { flex-direction: column; width: 100%; }
+    .phone .row { flex-direction: column-reverse; align-items: stretch; }
+    .phone .btn { width: 100%; }
+    .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .tag.ok { background: #eaf0eb; color: #2e6b4f; } .tag.no { background: #f5f5f2; color: #666b64; border: 1px solid #e4e6e2; }
+    .ev { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #2e6b4f; background: #eaf0eb; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+    .fun { display: grid; gap: 10px; }
+    .frow { display: grid; grid-template-columns: 210px minmax(0,1fr) 70px; align-items: center; gap: 4px 12px; }
+    .flab { font-size: 13.5px; line-height: 1.35; }
+    .fbar { height: 24px; border-radius: 6px; background: #f5f5f2; overflow: hidden; }
+    .fbar i { display: block; height: 100%; border-radius: 6px; background: #2e6b4f; }
+    .fnum { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .fnote { grid-column: 2 / 4; margin: 0; font-size: 12px; color: #70746e; }
+    .tabs2 { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tabs2 b { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #666b64; border: 1px solid #e4e6e2; background: #fff; font-weight: 600; }
+    .tabs2 b.on { border-color: #2e6b4f; background: #eaf0eb; color: #2e6b4f; }
+  </style>
+</helmet>
+<div style="width:1240px;height:1260px;overflow:hidden;background:#f5f5f2">
+<div class="wrap">
+<p class="lede"><b>Beskeden bliver et spørgsmål.</b> Dens egen kommentar i <code>public/cookies.js</code> siger, at et analyseværktøj der gemmer noget hos brugeren, flytter hele dialogen over i samtykke, med en afvis-knap der skal virke. Det er det, der sker her. Én dialog, ikke to: sprogvalget bliver, og det første besøg ser kun den.</p><div class="grid2"><div><p class="cap">I dag · en besked</p><div class="stage"><div class="page"><div class="ph" style="max-width:420px"></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div></div></div><div class="scrim"></div><div class="ck"><div class="lang"><b class="on">Dansk</b><b>English</b></div><h2>Cookies og lokal lagring</h2><p>Du kan bruge hele siden uden at logge ind, og så sætter vi ingen cookies. Logger du ind, sætter vi to: én der holder dig logget ind, og én der beskytter selve login-forløbet. Din browser husker desuden dit tema, dit sprog og de filtre du sidst brugte. … Vi tæller besøg med Cloudflare Web Analytics, som ikke sætter cookies og ikke kan genkende dig fra gang til gang. Der er ingen annoncer.</p><div class="row"><a>Læs privatlivspolitikken</a><span class="btn pri">OK</span></div></div></div></div><div><p class="cap">Forslag · et spørgsmål</p><div class="stage"><div class="page"><div class="ph" style="max-width:420px"></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div></div></div><div class="scrim"></div><div class="ck"><div class="lang"><b class="on">Dansk</b><b>English</b></div><h2>Må vi tælle dit besøg?</h2><p>Vi vil gerne se, hvordan siden bliver brugt: hvilke filtre der hjælper, og hvor folk giver op. Siger du ja, husker din browser et tilfældigt nummer, så vi kan se, at en søgning, et lejemål og et tryk videre til Facebook hørte til det samme besøg. Nummeret siger ikke, hvem du er, og bruges aldrig til annoncer.</p><p>Siger du nej, virker alt på siden præcis som før, og vi tæller kun, uden at kunne kæde noget sammen.</p><div class="row"><a>Læs mere</a><div class="btns"><span class="btn sec">Nej tak</span><span class="btn sec">Ja, det må I</span></div></div></div></div></div></div><div class="grid2" style="margin-top:20px"><div><p class="cap">390px</p><div class="stage phone" style="height:560px"><div class="page"><div class="ph" style="max-width:420px"></div><div style="display:grid;grid-template-columns:1fr;gap:12px"><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div><div class="cardph"></div></div></div><div class="scrim"></div><div class="ck"><div class="lang"><b class="on">Dansk</b><b>English</b></div><h2>Må vi tælle dit besøg?</h2><p>Vi vil gerne se, hvordan siden bliver brugt: hvilke filtre der hjælper, og hvor folk giver op. Siger du ja, husker din browser et tilfældigt nummer, så vi kan se, at en søgning, et lejemål og et tryk videre til Facebook hørte til det samme besøg. Nummeret siger ikke, hvem du er, og bruges aldrig til annoncer.</p><p>Siger du nej, virker alt på siden præcis som før, og vi tæller kun, uden at kunne kæde noget sammen.</p><div class="row"><a>Læs mere</a><div class="btns"><span class="btn sec">Nej tak</span><span class="btn sec">Ja, det må I</span></div></div></div></div></div><div class="notes" style="margin-top:0"><h3>Hvad spørgsmålet skal kunne</h3><ul><li><b>Nej er lige så let som ja.</b> Samme knap, samme størrelse, samme farve, ved siden af hinanden. Ingen grøn ja og grå nej: det er den fejl Datatilsynet oftest påtaler.</li><li><b>Intet gemmes, før der er svaret ja.</b> Til svaret er givet, kører siden som i dag (valg A), og ingen hændelse bærer et nummer.</li><li><b>Escape og krydset er et nej</b>, ikke et ja og ikke et »spørg igen«: den der lukker uden at svare, har ikke sagt ja.</li><li><b>Valget kan skiftes</b> fra /privatliv med én knap, og et nej sletter numrene med det samme.</li><li><b>Nøglen bumpes</b> fra ck2 til ck3, så de der allerede har trykket OK på den gamle besked, får spørgsmålet én gang. En besked de ikke har set, er ikke et samtykke de har givet.</li></ul></div></div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>
