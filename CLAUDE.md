@@ -786,6 +786,11 @@ things to know:
   `consent` event carries the page's `view_id`, and `linkConsentedView()` in
   `src/events-db.ts` gives those rows the visit number (two hours, nulls
   only). Without it every funnel loses its first step.
+- **`?fra=<tag>` on any link we put out names its source** — `mail` on the
+  digest, and any short tag (`fb`, `fb-gruppe`, …) on links posted elsewhere,
+  stored as `fra:<tag>`. It is the only reliable source there is: the
+  Facebook app, Messenger and most other apps send no referrer, so nearly
+  every untagged visit reads "direct" (measured 2026-10-16: 153 of 159).
 - **The Facebook press gets the visit number through the link** (`?b=`, set
   on click in `public/opslag.html`), because the redirect is logged by the
   server, which has no localStorage.

@@ -100,3 +100,25 @@ group("the two numbers a yes allows (option B)", () => {
     expect(parseEvent({ n: "consent", p: "forside", d: { ans: "maybe" } }, CHROME)?.props).toEqual({});
   });
 });
+
+group("where a visit came from, refined 2026-10-16", () => {
+  test("any short ?fra= tag is a source of its own, and mail keeps its name", () => {
+    expect(sourceOf("", "fb").source).toBe("fra:fb");
+    expect(sourceOf("https://www.facebook.com/", "fb-gruppe").source).toBe("fra:fb-gruppe");
+    expect(sourceOf("", "mail").source).toBe("mail");
+    // Not a tag: too long, or carrying anything but a word.
+    expect(sourceOf("", "mette@example.com").source).toBe("direct");
+    expect(sourceOf("", "x".repeat(30)).source).toBe("direct");
+  });
+
+  test("a login round trip is not where anyone came from", () => {
+    expect(sourceOf("https://accounts.google.com/", undefined).source).toBe("internal");
+    expect(sourceOf("https://www.google.com/", undefined).source).toBe("search");
+  });
+
+  test("an Android app's package name is read for what the app is", () => {
+    expect(sourceOf("android-app://org.telegram.messenger/", undefined).source).toBe("chat");
+    expect(sourceOf("android-app://com.facebook.katana/", undefined).source).toBe("facebook");
+    expect(sourceOf("android-app://com.example.unknown/", undefined).source).toBe("other");
+  });
+});

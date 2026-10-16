@@ -153,7 +153,9 @@
   const DEVICE_LABEL = { mobile: "mobil", desktop: "computer", tablet: "tablet" };
 
   const pct = (n, of) => (of ? `${Math.round((100 * n) / of)} %` : "–");
-  const label = (map, key) => map[key] ?? key;
+  // A ?fra= tag is stored as "fra:<tag>" (src/events.ts); it reads as the tag
+  // itself, marked as one of our own links.
+  const label = (map, key) => map[key] ?? (String(key).startsWith("fra:") ? `${key.slice(4)} (mærket link)` : key);
 
   function hbars(host, rows, { names = {}, warn = false, note = null, empty = "Intet i perioden." } = {}) {
     host.textContent = "";
