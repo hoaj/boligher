@@ -115,12 +115,41 @@ export function pageOf(path: string): string {
 }
 
 /**
+ * A tag we put on our own links: ?fra=mail on the digest, ?fra=fb on a link
+ * posted in a Facebook group, anything short. Lower-case letters, digits and
+ * dashes only, so a tag can never smuggle an identifier longer than a word.
+ */
+const FRA = /^[a-z0-9-]{1,20}$/;
+
+/**
+ * Hosts that send a visitor BACK rather than to us for the first time: a
+ * login round trip. Counting accounts.google.com as a search engine said two
+ * people had googled their way to /konto (found 2026-10-16).
+ */
+const AUTH_HOST = /(^|\.)(accounts\.google\.com|appleid\.apple\.com)$/;
+
+/**
+ * Android apps send their package name as the referrer
+ * (android-app://org.telegram.messenger/), which reads as an unknown host.
+ */
+const APP_SOURCE: Array<[RegExp, string]> = [
+  [/^(org\.telegram\.|com\.whatsapp|com\.facebook\.orca|com\.discord|com\.slack|org\.thoughtcrime\.securesms|com\.snapchat)/, "chat"],
+  [/^(com\.facebook\.(katana|lite)|com\.instagram\.)/, "facebook"],
+  [/^com\.google\.android\.(googlequicksearchbox|gm)$/, "search"],
+];
+
+/**
  * Where a page view came from, as a class the admin page groups by, plus the
  * one fact kept from the referrer: its host, or for a step inside the site the
- * page it came from. The full address never reaches the table.
+ * page it came from. The full address never reaches the table. A ?fra= tag
+ * wins over the referrer — it is the only source we can be sure of — and is
+ * stored as `fra:<tag>` so it can never pass for one of the classes; the
+ * digest's `mail` keeps its old name.
  */
 export function sourceOf(referrer: unknown, fra: unknown): { source: string; host: string | null; from: string | null } {
-  if (fra === "mail") return { source: "mail", host: null, from: null };
+  if (typeof fra === "string" && FRA.test(fra)) {
+    return { source: fra === "mail" ? "mail" : `fra:${fra}`, host: null, from: null };
+  }
   let ref: URL | null = null;
   try {
     ref = typeof referrer === "string" && referrer ? new URL(referrer) : null;
@@ -129,7 +158,13 @@ export function sourceOf(referrer: unknown, fra: unknown): { source: string; hos
   }
   if (!ref) return { source: "direct", host: null, from: null };
   const host = ref.hostname.toLowerCase().slice(0, 100);
-  if (OWN_HOST.test(host)) return { source: "internal", host: null, from: pageOf(ref.pathname) || null };
+  if (ref.protocol === "android-app:") {
+    const hit = APP_SOURCE.find(([pattern]) => pattern.test(host));
+    return { source: hit?.[1] ?? "other", host, from: null };
+  }
+  if (OWN_HOST.test(host) || AUTH_HOST.test(host)) {
+    return { source: "internal", host: null, from: OWN_HOST.test(host) ? pageOf(ref.pathname) || null : null };
+  }
   if (/(^|\.)(messenger\.com|whatsapp\.com|t\.me|telegram\.org|slack\.com|discord\.com|snapchat\.com)$/.test(host)) {
     return { source: "chat", host, from: null };
   }
