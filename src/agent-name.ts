@@ -92,12 +92,15 @@ const HEAD_FORM: Record<string, string> = {
   vaerelse: "Værelse", lejlighed: "Lejlighed", hus: "Hus",
   anneks: "Anneks", kolonihave: "Kolonihavehus",
 };
+/** The four whole-home forms — index.html's "En bolig" tile and HOME_FORMS in
+    src/web/query.ts are the same set. */
+const HOME_FORM_SET = ["lejlighed", "hus", "anneks", "kolonihave"];
 const HEAD_DWELLING: Record<string, string> = {
   kollektiv: "Kollektiv", kollegium: "Kollegie",
 };
 
 /**
- * WHAT is being looked for, or null when the filters name no single kind.
+ * WHAT is being looked for, or null when the filters name no kind at all.
  * Null is not a failure: the name falls back to "Lejemål i …", and two søgninger
  * that both land there are told apart by uniqueAgentName() adding the criterion
  * they actually differ on. Naming every form in the set is what made the old
@@ -108,7 +111,17 @@ function headForm(f: Filters): string | null {
   // The panel's own "Kun kollektiv/kollegie" tick is exactly this pair.
   if (dwellings.length === 2) return "Kollektiv/kollegie";
   if (dwellings.length === 1) return HEAD_DWELLING[dwellings[0]!] ?? null;
-  if (f.forms.length === 1) return HEAD_FORM[f.forms[0]!] ?? null;
+  // Several boligformer are named, not dropped (2026-10-17, on request): a set
+  // used to name none of them, and with no place either the name fell all the
+  // way to "Alle lejemål" — a search for værelse or lejlighed called "all".
+  // Two read "Værelse eller lejlighed", more read "Værelse m.fl." like the
+  // places do, and the whole-home set behind the "En bolig" tile is "Bolig".
+  // "Ikke oplyst" is a chip, not a kind, so it never stands in the name.
+  const forms = [...new Set(f.forms)].filter((form) => form !== "unknown" && HEAD_FORM[form]);
+  if (forms.length === HOME_FORM_SET.length && HOME_FORM_SET.every((form) => forms.includes(form))) return "Bolig";
+  if (forms.length === 1) return HEAD_FORM[forms[0]!]!;
+  if (forms.length === 2) return `${HEAD_FORM[forms[0]!]} eller ${FORM_LABEL[forms[1]!]}`;
+  if (forms.length > 2) return `${HEAD_FORM[forms[0]!]} m.fl.`;
   // The wire token this axis carried before Boligform existed; a stored søgning
   // or an old link can still be on it.
   if (!f.forms.length && f.types.length === 1) {
