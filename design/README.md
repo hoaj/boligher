@@ -679,7 +679,7 @@ the same on a phone, so no mobile board was drawn.
 The Abonnement design (drawn 2026-08-29) is **built on the card rail** and
 deployed the same day; MobilePay through Vipps is the half that is still only
 drawn. Mail about new listings is the one thing on boligher that costs money:
-50 kr. a month, from the first day. **There is no trial** — there was one,
+29 kr. a month (50 kr. until 2026-10-17), from the first day. **There is no trial** — there was one,
 14 days from the first saved search with mail on, and it was removed on
 request on 2026-09-02 together with its lapse mail and the digest's
 last-three-days footer. The whole model is **one column** —
@@ -707,7 +707,7 @@ automatically and nobody can be surprised by a debit. `agents.active` keeps
 meaning the reader's own bell — a pause must never switch bells off, or paying
 would not switch them back on.
 
-**One price, two providers.** 50 kr. a month, and nothing else to choose.
+**One price, two providers.** 29 kr. a month, and nothing else to choose.
 Card, Apple Pay and Google Pay are a Stripe subscription (`mode: subscription`;
 both wallets are cards and appear in Checkout on their own). MobilePay is an
 agreement through Vipps MobilePay's own `Recurring API`, approved once in the

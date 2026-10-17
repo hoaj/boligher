@@ -1368,6 +1368,17 @@ then the three variables swapped.
 | Kundeportal | `bpc_1U9jLxKCE6mVsuk9BSbkMEFB` — kortskift og kvitteringer, opsigelse SLÅET FRA |
 | Webhook | `we_1U9jtIKCE6mVsuk9TanxyPaB` → `https://boligher.dk/api/stripe/webhook` |
 
+**Live is on now** (the web service runs an `sk_live_` key with
+`MAIL_PAYWALL=1`). The live price is `price_1URYO1KCE6mVsuk9NFp23UB5` — 2900
+øre DKK monthly, `tax_behavior: inclusive` — created 2026-10-17 on the user's
+explicit request (by the user, through a command Claude wrote: the auto-mode
+classifier refuses live Stripe writes from the agent, and that is correct).
+It replaced `price_1U9kLEKCE6mVsuk9QR19VBkF` (50 kr.), left active and unused;
+there were no subscribers to move. A price change is a NEW price plus
+`STRIPE_PRICE_MONTHLY` on web plus `MAIL_PRICE_DKK` in `src/config.ts` plus
+the four sentences in `public/handelsbetingelser.html` — all in one deploy, so
+the page never names one price while Stripe charges another.
+
 The portal has cancelling switched off on purpose: opsigelsen lives on
 `/konto?abonnement=1`, where the question is asked in Danish, and it is the
 route MobilePay will need too — Vipps has no portal to send anyone to.
