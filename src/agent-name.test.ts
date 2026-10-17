@@ -26,8 +26,14 @@ test("several områder name the first and count the rest as chips", () => {
     .toBe("Værelse i Nørrebro m.fl.");
 });
 
-test("a set of boligformer names none of them — the collision rule tells them apart", () => {
-  expect(shortAgentName(f("form=vaerelse&form=lejlighed&neighborhood=Valby"))).toBe("Lejemål i Valby");
+test("a set of boligformer is named, never dropped to Alle lejemål", () => {
+  expect(shortAgentName(f("form=vaerelse&form=lejlighed&neighborhood=Valby"))).toBe("Værelse eller lejlighed i Valby");
+  expect(shortAgentName(f("form=vaerelse&form=lejlighed"))).toBe("Værelse eller lejlighed i hele byen");
+  expect(shortAgentName(f("form=vaerelse&form=hus&form=anneks"))).toBe("Værelse m.fl. i hele byen");
+  // The "En bolig" tile's four, whatever order they arrive in.
+  expect(shortAgentName(f("form=hus&form=lejlighed&form=kolonihave&form=anneks"))).toBe("Bolig i hele byen");
+  // "Ikke oplyst" is a chip, not a kind.
+  expect(shortAgentName(f("form=vaerelse&form=unknown"))).toBe("Værelse i hele byen");
 });
 
 test("the panel's shared tick is one word, and a single dwelling its own", () => {
