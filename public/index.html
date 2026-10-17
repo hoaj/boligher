@@ -1158,7 +1158,8 @@
        four-control row wrap on a 360px phone instead of the field giving way. */
     flex: 1 1 0;
     min-width: 110px;
-    max-width: 320px;
+    /* The same with chips in it — see the chip rule further down. */
+    max-width: 440px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1437,14 +1438,14 @@
   .filterbar .fb-search:has(.fb-chip) input { flex-basis: 40px; min-width: 40px; }
   .filterbar .fb-search:has(.open-chip:not([hidden])) input::placeholder,
   .filterbar .fb-search:has(.fb-chip) input::placeholder { color: transparent; }
-  /* 320 is the cap for a field holding one placeholder; three chips need more.
-     Raised rather than lifted: a field that took the whole row's slack would
-     be a white bar with three chips at one end. Past 560 the chips scroll —
-     the gear's count is the part that cannot scroll away, which is why it
-     stays beside them rather than being the same fact twice. */
+  /* ONE cap with or without chips (2026-10-17, on request): the field used to
+     be 320 with a placeholder and 560 with chips, so typing "værelse" and
+     pressing Enter made it jump 240px wider. Not lifted either: a field that
+     took the whole row's slack would be a white bar with three chips at one
+     end. Past the cap the chips scroll — the gear's count is the part that
+     cannot scroll away, which is why it stays beside them. */
   .filterbar .fb-search:has(.fb-chip),
   .filterbar .fb-search:has(.open-chip:not([hidden])) {
-    max-width: 560px;
     overflow-x: auto;
     scrollbar-width: none;
   }
