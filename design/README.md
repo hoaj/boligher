@@ -146,6 +146,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Bar-forslag.dc.html` | The proposal: neutral controls, ink counters, one chip per filter in the field, and the two lists of where green may and may not stand |
 | `Bar-felt.dc.html` | The field as a chip field: five states, the chip's anatomy and measures, what happens past the field's width, and a table of every chip's label and undo |
 | `Bar-mobil.dc.html` | 390px before and after, with the arithmetic the icon-only bell buys: 120px of field becomes 208 |
+| `Bar-fast.dc.html` | The bar keeps its width in every state (the bell stays, as "gemt", after a save; the bookmark is always there), "Ret filtre" gets its way back, and Pris stands before Størrelse |
 | `Tastatur-idag.dc.html` | 390px — the front page with the søgefelt focused and its foot under the keyboard, and where the `--kb` arithmetic went stale |
 | `Tastatur-forslag.dc.html` | The same phone with the bar seated on the keyboard's edge: the two listeners that fix it, and what deliberately stays |
 | `Soeg-idag.dc.html` | Desktop with the Filtre modal open as it ships: the søgefelt gone from the bar, standing as the modal's last section |
