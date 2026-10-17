@@ -289,6 +289,8 @@
     margin: 0 auto;
     padding: clamp(16px, 2.4vw, 24px) clamp(16px, 3vw, 28px) 40px;
   }
+  /* The filter bar is main's first row above 861px and brings its own air. */
+  @media (min-width: 861px) { main { padding-top: 0; } }
 
 
   /* The fieldsets live here and are never seen here: openSheet() moves all of
@@ -1137,7 +1139,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 8px 0;
+    /* The bar carries its own air, the same above and below, and main gives
+       it none on top (below): the page's 24px used to stack on the bar's 8px,
+       32px over the field against 9px under it (2026-10-17, on request). Even
+       both at rest and stuck under the header. The phone rule further down
+       replaces all of this — there the bar is fixed to the bottom edge.
+       13px below, because the hairline is the 14th. */
+    padding: 14px 0 13px;
     margin: 0 0 12px;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
@@ -1285,6 +1293,9 @@
   .fb-pill[hidden] { display: none; }
   .fb-pill svg { flex: none; width: 17px; height: 17px; }
   .fb-pill:hover { border-color: var(--accent); background: var(--accent); color: var(--panel); }
+  /* The filters on screen are a gemt søgning: the same control, lit the way
+     the bar marks a state, so its place in the row never changes. */
+  .fb-pill.is-saved { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   /* On a phone the row is thumb-width and the words are the first thing that
      has to give. The glyph alone is what the control was before it had any. */
   @media (max-width: 460px) {
@@ -3514,7 +3525,7 @@
 
            No popovertarget and no aria-expanded on any of them: a dialog
            trigger is not a disclosure. -->
-      <button type="button" class="fb-circle" id="agentSave" hidden
+      <button type="button" class="fb-circle" id="agentSave"
               aria-label="Gemte søgninger" data-t-aria="savedSearches">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -3530,11 +3541,12 @@
 
            White like the rest of the bar until the pointer is on it: a filled
            green button standing there permanently would be the loudest thing
-           on the page, above the list itself. Hidden in the markup, because an
-           unfiltered first paint has nothing to save. Its label is an ordinary
+           on the page, above the list itself. Never hidden (2026-10-17): with
+           nothing filtered it opens Filtre, and on a gemt søgning it reads
+           "Gemt" and opens it — see syncOffers(). Its label is an ordinary
            data-t, so paintChrome() and setLang() keep it in the right
            language like every other word on this bar. -->
-      <button type="button" class="fb-pill" id="agentBell" hidden
+      <button type="button" class="fb-pill" id="agentBell"
               aria-label="Gem søgning" data-t-aria="saveSearchTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -3911,6 +3923,7 @@ const T = {
     editedSuffix: "ændret",
     leaveSaved: "Forlad den gemte søgning",
     saveSearchTitle: "Gem søgning",
+    savedSearchShort: "Gemt",
     /* Klokkens egen flade: rubrikken, løftet og knappen stiller det samme
        spørgsmål, og at søgningen bliver gemt er følgen af svaret. */
     loginAndSave: "Log ind og gem",
@@ -3918,7 +3931,7 @@ const T = {
     nameDrafting: "Finder et navn…",
     /* Filtermenuens store knap, mens en søgning er ved at blive gemt: den
        fører tilbage til formularen i stedet for at lukke modalen. */
-    applyToSearch: "Opdater søgningen",
+    applyToSearch: "Tilbage til søgningen",
     saveMailTick: "Send mig en mail, når nye lejemål matcher",
     searchUpdated: "Ændringerne er gemt.",
     searchDeleted: "Søgningen er slettet.",
@@ -4334,10 +4347,11 @@ const T = {
     editedSuffix: "edited",
     leaveSaved: "Leave the saved search",
     saveSearchTitle: "Save the search",
+    savedSearchShort: "Saved",
     loginAndSave: "Log in and save",
     nameLabel: "Name",
     nameDrafting: "Finding a name…",
-    applyToSearch: "Update the search",
+    applyToSearch: "Back to the search",
     saveMailTick: "Mail me when new listings match",
     searchUpdated: "Your changes are saved.",
     searchDeleted: "The search is deleted.",
@@ -5701,8 +5715,20 @@ let sheetOpener = null;
     a tick. Cleared by closing the modal, which is the other way to leave. */
 let filterReturn = null;
 /** What the back arrow does, or null for none — one gemt søgning goes back to
-    the picker; the filters are one page and have nowhere to go back to. */
+    the picker; the filters are one page and have nowhere to go back to,
+    EXCEPT when "Ret filtre" brought the reader here from a form they are in
+    the middle of: then the arrow is the same way back as the green button. */
 let sheetBackTo = null;
+
+/** The arrow for the "Ret filtre" trip. Called after openSheet(), which hides
+    the arrow; until 2026-10-17 nothing showed it again, so the only way back
+    was a green button labelled like a save (found on request). */
+function offerWayBack() {
+  sheetBackTo = () => $("#apply").click();
+  const arrow = $("#sheetBack");
+  arrow.hidden = false;
+  arrow.setAttribute("aria-label", t("applyToSearch"));
+}
 
 const GROUP_TITLE = {
   form: "legendForm", neighborhood: "legendArea", rent: "legendPrice",
@@ -5726,7 +5752,7 @@ const ALL = "__all";
    field in front of it. What a group holds is its own ticks now, so no row
    summarises it: the head's Ryd and its accent glyph say "this one is set",
    and the ticks say what to. */
-const PAGE_ORDER = ["form", "neighborhood", "rooms", "sqm", "rent", "availableFrom", "period", "furnishing", "cpr", "gender", "view", "q"];
+const PAGE_ORDER = ["form", "neighborhood", "rooms", "rent", "sqm", "availableFrom", "period", "furnishing", "cpr", "gender", "view", "q"];
 function openSheet() {
   // One surface: a second press on the toolbar's button closes it.
   if (sheetKey === ALL) { closeSheet(); return; }
@@ -9325,11 +9351,21 @@ function matchedSavedSearch() {
  * an offer with nothing to offer is not shown.
  */
 function syncOffers() {
-  const filtered = Boolean(filterParams().toString());
-  agentSaveEl.hidden = !savedSearches.length;
-  // At the cap of five the button stays: the press is what explains why it is
-  // refused, and a control that vanished for a reason nobody stated would not.
-  agentBellEl.hidden = !filtered || Boolean(matchedSavedSearch());
+  // Both always stand (2026-10-17, on request — board "Baren · fast bredde"):
+  // each one that came and went moved the søgefelt by 50px on a phone, and the
+  // field the reader is typing in must not jump. The bookmark opens an empty
+  // list before the first save; the bell opens Filtre before the first filter,
+  // and once the filters on screen ARE a gemt søgning it stays as "gemt" and
+  // opens that søgning instead of offering to save it twice.
+  agentSaveEl.hidden = false;
+  agentBellEl.hidden = false;
+  const saved = Boolean(matchedSavedSearch());
+  agentBellEl.classList.toggle("is-saved", saved);
+  agentBellEl.setAttribute("aria-pressed", String(saved));
+  const word = t(saved ? "savedSearchShort" : "saveSearchTitle");
+  agentBellEl.setAttribute("aria-label", word);
+  const label = agentBellEl.querySelector("[data-t]");
+  if (label) { label.dataset.t = saved ? "savedSearchShort" : "saveSearchTitle"; label.textContent = word; }
 }
 
 /**
@@ -9643,6 +9679,8 @@ async function submitAgent(notify, button, status, name = "") {
  */
 function pressBell() {
   track("bell");
+  const saved = matchedSavedSearch();
+  if (saved) { openAgentSheet(saved); return; }
   if (!filterParams().toString()) { openSheet(); return; }
   openSaveSheet();
 }
@@ -9952,6 +9990,7 @@ function renderAgentSheet() {
     if (openSaved !== agent) applySavedSearch(agent.query, agent);
     filterReturn = () => openAgentSheet(agent);
     openSheet();
+    offerWayBack();
     renderApply();
   }));
 
@@ -10034,6 +10073,7 @@ function renderSaveSheet() {
   form.append(critBox(query, false, () => {
     filterReturn = () => openSaveSheet({ fresh: false });
     openSheet();
+    offerWayBack();
     renderApply();
   }));
 
