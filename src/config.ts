@@ -142,7 +142,7 @@ export const MAIL_PAYWALL = process.env.MAIL_PAYWALL === "1";
 /** What the mail costs, in whole kroner incl. VAT — the teaser under the bell
  *  and the admin MRR read it. The charge itself reads Stripe's price object,
  *  so this figure has to be kept in step with STRIPE_PRICE_MONTHLY by hand. */
-export const MAIL_PRICE_DKK = 50;
+export const MAIL_PRICE_DKK = 29;
 
 /**
  * The Railway workspace the /admin/forbrug dashboard reads usage for. Not a
