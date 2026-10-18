@@ -9538,6 +9538,17 @@ function filterParams() {
  * it was pressed for, "vis" from the list's own login button, which only opens
  * it.
  */
+/**
+ * Where the price goes: the offer on /konto, carrying this view and the
+ * resume flag through Stripe and back (board "Abo-tilbage"), so the søgning
+ * being saved is saved — with mail, now paid for — when the buyer returns.
+ */
+function upgradeUrl() {
+  const p = currentParams();
+  p.set("opretagent", "1");
+  return `/konto?opgrader=1&next=${encodeURIComponent(`/?${p}`)}`;
+}
+
 function agentLoginUrl(save = true) {
   const p = currentParams();
   p.set("opretagent", save ? "1" : "vis");
@@ -9925,7 +9936,7 @@ function mailPlate(checked, onChange) {
   if (locked) {
     // The price IS the button: the figure, a padlock, and the way to pay.
     const price = el("a", "mail-price");
-    price.href = "/konto?opgrader=1";
+    price.href = upgradeUrl();
     price.addEventListener("click", () => track("bell_locked"));
     price.append(svgIcon("lock"), el("span", null, t("mailPricePill", { price: nf.format(me?.mailPrice ?? 0) })));
     price.setAttribute("aria-label", t("saveMailLocked", { price: nf.format(me?.mailPrice ?? 0) }) + " " + t("saveMailLockedLink"));

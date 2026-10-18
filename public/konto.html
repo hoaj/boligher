@@ -985,6 +985,10 @@ const T = {
     subCancelledPill: "Opsagt",
     subRunsUntil: "Mailen virker til og med {date}. Søgningerne bliver liggende.",
     subResume: "Fortryd opsigelsen",
+    subEndedPill: "Udløbet",
+    subEndedBody: "Mailen stoppede {date}. Søgningerne ligger der stadig.",
+    subRestart: "Tegn abonnement igen",
+    subBackToSearch: "Betalingen er gået igennem. Vi tager dig tilbage til din søgning …",
     subPastDuePill: "Betaling mangler",
     subPastDueBody: "Vi kunne ikke trække de {amount}. Mailen kører stadig, mens vi prøver igen.",
     subFixCard: "Skift betalingskort",
@@ -1216,6 +1220,10 @@ const T = {
     subCancelledPill: "Cancelled",
     subRunsUntil: "Mail works until {date}. Your searches stay where they are.",
     subResume: "Undo the cancellation",
+    subEndedPill: "Ended",
+    subEndedBody: "The mail stopped on {date}. Your searches are still there.",
+    subRestart: "Subscribe again",
+    subBackToSearch: "Payment went through. Taking you back to your search …",
     subPastDuePill: "Payment missing",
     subPastDueBody: "We could not charge the {amount}. Mail keeps running while we retry.",
     subFixCard: "Change payment card",
@@ -2660,7 +2668,9 @@ function renderUpgrade(user) {
       err.textContent = "";
       go.disabled = true;
       track("upgrade", { step: "checkout" });
-      const { ok, data: body } = await postJson("/api/abonnement/checkout");
+      // next rides the purchase through Stripe, so the buyer lands back on
+      // the søgning they were saving (board "Abo-tilbage").
+      const { ok, data: body } = await postJson("/api/abonnement/checkout", next ? { next } : {});
       if (!ok || !body?.url) {
         go.disabled = false;
         err.textContent = body?.error ?? t("genericError");
@@ -2721,6 +2731,19 @@ function renderSubscription(user) {
 
     const sub = data.subscription;
     const box = el("div", "stack");
+    // Back from Checkout with a søgning in hand: send them to it once the mail
+    // is really paid — the webhook writes the date, and until it has, turning
+    // the mail on in the save form would be refused (402).
+    if (paidJustNow && next && sub.status === "active") {
+      if (data.paidUntil && Date.parse(data.paidUntil) > Date.now()) {
+        host.replaceChildren(okNote(t("subBackToSearch")));
+        setTimeout(() => location.replace(next), 1200);
+      } else {
+        host.replaceChildren(okNote(t("subJustPaid")));
+        setTimeout(build, 2000);
+      }
+      return;
+    }
     if (paidJustNow) box.append(okNote(t("subJustPaidOk")));
 
     const renews = sub.currentPeriodEnd
@@ -2729,7 +2752,11 @@ function renderSubscription(user) {
     const head = el("div", "subhead");
     const row = el("div", "row");
 
-    if (sub.status === "past_due" || sub.status === "unpaid") {
+    const ended = sub.status === "canceled" || sub.status === "incomplete_expired";
+    if (ended) {
+      row.append(pill("pill", null, t("subEndedPill")));
+      head.append(row, el("p", null, t("subEndedBody", { date: renews })));
+    } else if (sub.status === "past_due" || sub.status === "unpaid") {
       head.className = "subhead warn";
       row.append(pill("pill warn", null, t("subPastDuePill")));
       head.append(row, el("p", null, t("subPastDueBody", { amount: money(data.price.amount) })));
@@ -2758,7 +2785,13 @@ function renderSubscription(user) {
       build();
     };
 
-    if (sub.cancelAtPeriodEnd) {
+    if (ended) {
+      // An ended subscription cannot be resumed — the way back is a new one,
+      // through the same offer every first-time buyer sees.
+      const again = el("a", "btn primary wide", t("subRestart"));
+      again.href = "/konto?opgrader=1";
+      box.append(again);
+    } else if (sub.cancelAtPeriodEnd) {
       // No dialog on the undo: it gives something back, and only what takes
       // something away asks twice.
       const resume = el("button", "btn primary wide");
@@ -2772,13 +2805,14 @@ function renderSubscription(user) {
     const portalRow = navRow({ iconName: "lock", label: t("subFixCard"), plain: true });
     portalRow.type = "button";
     portalRow.addEventListener("click", () => act("/api/abonnement/portal", portalRow));
-    rows.append(portalRow);
+    // An ended subscription has no card to change; its receipts still matter.
+    if (!ended) rows.append(portalRow);
     const receiptsRow = navRow({ iconName: "info", label: t("subReceipts"), plain: true });
     receiptsRow.type = "button";
     receiptsRow.addEventListener("click", () => act("/api/abonnement/portal", receiptsRow));
     rows.append(receiptsRow);
 
-    if (!sub.cancelAtPeriodEnd) {
+    if (!sub.cancelAtPeriodEnd && !ended) {
       const cancelRow = navRow({ iconName: "mail-off", label: t("subCancel"), plain: true });
       cancelRow.type = "button";
       cancelRow.classList.add("danger-row");
@@ -2988,7 +3022,11 @@ async function start() {
   }
   // Paying goes to the subscription screen, upgrading to the offer. A visitor
   // who lands on the wrong one is redirected rather than shown a second offer.
-  if (wantSubscription || (wantUpgrade && user.paying)) {
+  // "Paying" is a paid date that has not passed — NOT a Stripe customer id:
+  // keyed on the id, anyone who had ever paid was sent to manage a subscription
+  // that had ended, with no way to buy again (2026-10-18).
+  const paidNow = Boolean(user.mailPaidUntil && Date.parse(user.mailPaidUntil) > Date.now());
+  if (wantSubscription || (wantUpgrade && paidNow)) {
     renderSubscription(user);
     return;
   }
