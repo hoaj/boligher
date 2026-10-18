@@ -179,6 +179,7 @@ const DA = {
   subNotConfigured: "Betaling er ikke sat op endnu. Prøv igen senere",
   subAlreadyActive: "Du har allerede et aktivt abonnement",
   subNone: "Du har ikke noget abonnement",
+  subEnded: "Abonnementet er udløbet. Tegn et nyt for at få mail igen",
   subNeedsEmail: "Bekræft din mailadresse, før du opgraderer",
 
   // --- kriterielinjen i mailen ---
@@ -391,6 +392,7 @@ const EN: Partial<Record<Key, string>> = {
   subNotConfigured: "Payments are not set up yet. Try again later",
   subAlreadyActive: "You already have an active subscription",
   subNone: "You have no subscription",
+  subEnded: "The subscription has ended. Take out a new one to get mail again",
   subNeedsEmail: "Confirm your email address before you upgrade",
 
   rangeExact: "{from} {unit}",

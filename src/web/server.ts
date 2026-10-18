@@ -987,13 +987,21 @@ async function subscriptionApi(
     if (state.subscription && ["active", "trialing"].includes(state.subscription.status)) {
       return json({ error: t(lang, "subAlreadyActive") }, request, noStore, 409);
     }
+    // Where the buyer was before they came to pay — the save form's own URL,
+    // carried through Stripe and back so the søgning they were saving is
+    // saved with mail on afterwards (board "Abo-tilbage"). A path on this
+    // site only, exactly the rule /konto's safeNext() holds for login.
+    const body = await jsonBody(request);
+    const raw = typeof body?.next === "string" ? body.next : "";
+    const next = /^\/(?![/\\])/.test(raw) && !/[\u0000-\u001f\u007f\\]/.test(raw) && raw.length <= 1000 ? raw : null;
+    const back = next ? `&next=${encodeURIComponent(next)}` : "";
     const session = await createCheckoutSession({
       userId: user.id,
       email: user.email,
       customerId: state.customerId,
       lang,
-      successUrl: `${origin}/konto?abonnement=1&ok=1`,
-      cancelUrl: `${origin}/konto?opgrader=1`,
+      successUrl: `${origin}/konto?abonnement=1&ok=1${back}`,
+      cancelUrl: `${origin}/konto?opgrader=1${back}`,
     });
     return json({ url: session.url }, request, noStore);
   }
@@ -1009,6 +1017,13 @@ async function subscriptionApi(
   }
 
   if (url.pathname === "/api/abonnement/opsig" || url.pathname === "/api/abonnement/fortryd") {
+    // An ENDED subscription can be neither cancelled nor resumed — Stripe
+    // answers 400 "A canceled subscription can only update its
+    // cancellation_details and metadata", which reached the page as a bare
+    // "Something went wrong" (2026-10-18). The way back is a new one.
+    if (["canceled", "incomplete_expired"].includes(state.subscription.status)) {
+      return json({ error: t(lang, "subEnded") }, request, noStore, 409);
+    }
     const cancel = url.pathname.endsWith("opsig");
     const sub = await setCancelAtPeriodEnd(state.subscription.id, cancel);
     return json({ subscription: sub }, request, noStore);
