@@ -123,6 +123,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Abo-gemte.dc.html` | Where the pause becomes visible: the saved-search foot on the account, the strip in the front page's modal |
 | `Abo-tablet.dc.html` | 834px — the account, the upgrade page, and the one thing that changes shape: the saved searches as a full-width bottom sheet |
 | `Abo-mobil.dc.html` | 390px — the row, the upgrade page, the paused sheet, and the upgrade page in the dark palette |
+| `Abo-tilbage.dc.html` | The purchase carries the search through Stripe and saves it with mail on afterwards; an ended subscription reads Udløbet with Tegn abonnement igen |
 | `Brugere-idag.dc.html` | The admin shell as it ships: four tabs, none of which counts accounts, and the classes the new page reuses unchanged |
 | `Brugere-oversigt.dc.html` | The proposal at the real scale — six accounts — where the table IS the overview and the chart is nearly empty on purpose |
 | `Brugere-vokset.dc.html` | The same page at 340 accounts: what growth adds (search, paging, the login breakdown) and what deliberately stays put |
