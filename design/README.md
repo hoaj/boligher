@@ -158,6 +158,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Adfaerd-rejse.dc.html` | The three funnels — lejer, gem søgning og mail, udlejer — one event per step, linked where the steps share a page load and counted apart where they do not; the open choice A/B |
 | `Adfaerd-haendelser.dc.html` | The twelve events, where and when each fires, what it may carry, and what is never logged |
 | `Adfaerd-admin.dc.html` | The proposed admin tab Adfærd at 30 days: the funnel, per day, filters in use, empty lists, sources, card position |
+| `Adfaerd-lande.dc.html` | Two panels added 2026-10-19: the consent bar (shown, ja, nej, unanswered — in page views, not people) and countries (Cloudflare's country code only, never the IP) |
 | `Samtykke-spoergsmaal.dc.html` | The cookie notice becomes a consent question: today beside the proposal, desktop and 390px, and what the question must do |
 | `Samtykke-model.dc.html` | What is stored on the device, only after a yes: the choice, a 12-month visitor number, a 30-minute visit number |
 | `Samtykke-admin.dc.html` | The admin tab with a true per-visit funnel, unique visitors and the share that said yes |

@@ -2201,7 +2201,7 @@ async function handle(request: Request): Promise<Response> {
     if (Number(request.headers.get("content-length") ?? 0) > 2048) return new Response(null, { status: 413 });
     if (tooManyAttempts("events", 20_000, 60 * 60_000)) return new Response(null, { status: 429 });
     const body = await jsonBody(request);
-    const row = body ? parseEvent(body, request.headers.get("user-agent")) : null;
+    const row = body ? parseEvent(body, request.headers.get("user-agent"), request.headers.get("cf-ipcountry")) : null;
     if (row) {
       await recordEvent(row);
       if (row.name === "consent" && row.props.ans === "yes" && row.viewId && row.visitId) {
@@ -2415,7 +2415,7 @@ async function handle(request: Request): Promise<Response> {
       // ?b= is the visit number, sent only by a browser whose visitor said yes
       // (public/track.js); without it the press is counted, not linked.
       const visitId = consentedId(url.searchParams.get("b"));
-      recordEvent({ name: "facebook", page: "opslag", viewId: null, visitId, visitorId: null, device: deviceOf(ua), source: null, host: null, props: { id: id.slice(0, 64) } })
+      recordEvent({ name: "facebook", page: "opslag", viewId: null, visitId, visitorId: null, country: null, device: deviceOf(ua), source: null, host: null, props: { id: id.slice(0, 64) } })
         .catch((error) => console.error(`[events] facebook: ${describe(error)}`));
     }
     return new Response(null, { status: 302, headers: { location: link, ...noStore } });

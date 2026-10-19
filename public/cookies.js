@@ -30,7 +30,7 @@
  */
 // Samme url som siderne bruger, så modulet — og dermed sidens VIEW_ID — er det
 // samme: et ja skal kunne give netop denne side sit besøgsnummer.
-import { consent, setConsent } from "/track.js?v=t2";
+import { consent, setConsent, track } from "/track.js?v=t2";
 
 if (consent() === null) {
   const T = {
@@ -152,6 +152,9 @@ if (consent() === null) {
     document.head.append(style);
     document.body.append(spacer, bar);
     seat();
+    // Counted against the answers on /admin/adfaerd: how often the question
+    // stood and nobody answered it. No numbers ride along — there is no yes.
+    track("consent_shown");
     addEventListener("resize", seat);
   };
   if (document.readyState === "loading") {

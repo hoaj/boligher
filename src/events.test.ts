@@ -1,5 +1,5 @@
 import { describe as group, expect, test } from "bun:test";
-import { consentedId, deviceOf, isBot, pageOf, parseEvent, sourceOf } from "./events";
+import { consentedId, countryOf, deviceOf, isBot, pageOf, parseEvent, sourceOf } from "./events";
 
 const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -120,5 +120,20 @@ group("where a visit came from, refined 2026-10-16", () => {
     expect(sourceOf("android-app://org.telegram.messenger/", undefined).source).toBe("chat");
     expect(sourceOf("android-app://com.facebook.katana/", undefined).source).toBe("facebook");
     expect(sourceOf("android-app://com.example.unknown/", undefined).source).toBe("other");
+  });
+});
+
+group("country and the consent bar, 2026-10-19", () => {
+  test("only the two-letter code is kept, and only on a page view", () => {
+    expect(parseEvent({ n: "view", p: "forside" }, CHROME, "DK")?.country).toBe("DK");
+    expect(parseEvent({ n: "search", p: "forside" }, CHROME, "DK")?.country).toBeNull();
+    expect(countryOf("XX")).toBe("XX");
+    expect(countryOf("Denmark")).toBeNull();
+    expect(countryOf("85.191.0.1")).toBeNull();
+    expect(countryOf(null)).toBeNull();
+  });
+
+  test("the bar being shown is an event of its own, with nothing on it", () => {
+    expect(parseEvent({ n: "consent_shown", p: "forside", d: { x: 1 } }, CHROME)?.props).toEqual({});
   });
 });

@@ -9,8 +9,8 @@ import type { EventRow } from "./events";
 
 export async function recordEvent(row: EventRow): Promise<void> {
   await sql`
-    INSERT INTO events (name, page, view_id, visit_id, visitor_id, device, source, host, props)
-    VALUES (${row.name}, ${row.page}, ${row.viewId}, ${row.visitId}, ${row.visitorId}, ${row.device}, ${row.source}, ${row.host}, ${row.props}::jsonb)`;
+    INSERT INTO events (name, page, view_id, visit_id, visitor_id, country, device, source, host, props)
+    VALUES (${row.name}, ${row.page}, ${row.viewId}, ${row.visitId}, ${row.visitorId}, ${row.country}, ${row.device}, ${row.source}, ${row.host}, ${row.props}::jsonb)`;
 }
 
 /**
@@ -56,7 +56,9 @@ export type BehaviourOverview = {
   besoeg: { visits: number; forside: number; searched: number; opened: number; opslag: number; facebook: number };
   /** Distinct visitor numbers among page views — people who said yes, not everyone. */
   uniqueVisitors: number;
-  consent: { yes: number; no: number };
+  consent: { yes: number; no: number; shown: number };
+  /** Page views per country code, measured rows only. */
+  countries: Count[];
   daily: Array<{ day: string; views: number; facebook: number; imported_views: number; imported_facebook: number }>;
   /** Cloudflare's own counts from before the log existed: views and Facebook presses only. */
   history: { rows: number; opslag: number; facebook: number };
@@ -84,7 +86,7 @@ export type BehaviourOverview = {
 export async function behaviourOverview(from: string, to: string): Promise<BehaviourOverview> {
   // Written into each statement rather than shared as a fragment: an
   // interpolation inside sql`…` is a bind parameter, never SQL.
-  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top, since, visits] =
+  const [totalsRows, funnel, konto, udlejer, daily, filters, empty, relax, positions, sources, devices, top, since, visits, countries] =
     await Promise.all([
       sql<Count[]>`SELECT name AS key, count(*)::int AS n FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date GROUP BY 1`,
       // The linked steps count PAGE LOADS (distinct view_id) rather than
@@ -180,7 +182,7 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
       // Per visit: which steps each consented visit reached, then the nested
       // counts — a visit only counts at a step if it also reached the ones
       // before, which is what makes the shares true shares.
-      sql<Array<{ visits: number; forside: number; searched: number; opened: number; opslag: number; facebook: number; uniq: number; yes: number; no: number }>>`
+      sql<Array<{ visits: number; forside: number; searched: number; opened: number; opslag: number; facebook: number; uniq: number; yes: number; no: number; shown: number }>>`
         WITH v AS (
           SELECT visit_id,
                  bool_or(name = 'view' AND page = 'forside') AS f,
@@ -200,7 +202,14 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
                (SELECT count(*) FROM v WHERE f AND s AND o AND l AND b)::int AS facebook,
                (SELECT count(DISTINCT visitor_id) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'view' AND visitor_id IS NOT NULL)::int AS uniq,
                (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'consent' AND props->>'ans' = 'yes')::int AS yes,
-               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'consent' AND props->>'ans' = 'no')::int AS no`,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'consent' AND props->>'ans' = 'no')::int AS no,
+               (SELECT count(*) FROM events WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date AND name = 'consent_shown')::int AS shown`,
+      sql<Count[]>`
+        SELECT country AS key, count(*)::int AS n
+          FROM events
+         WHERE (at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
+           AND name = 'view' AND country IS NOT NULL
+         GROUP BY 1 ORDER BY 2 DESC LIMIT 12`,
     ]);
 
   const totals = Object.fromEntries(totalsRows.map((r) => [r.key, r.n]));
@@ -231,7 +240,8 @@ export async function behaviourOverview(from: string, to: string): Promise<Behav
     udlejer: { opret: u.opret, read: u.read, readOk: u.read_ok, readSeconds: u.read_s, publish: u.publish },
     besoeg: (({ visits, forside, searched, opened, opslag, facebook }) => ({ visits, forside, searched, opened, opslag, facebook }))(visits[0]!),
     uniqueVisitors: visits[0]!.uniq,
-    consent: { yes: visits[0]!.yes, no: visits[0]!.no },
+    consent: { yes: visits[0]!.yes, no: visits[0]!.no, shown: visits[0]!.shown },
+    countries,
     daily,
     history: { rows: f.imported, opslag: f.opslag_all, facebook: f.facebook_all },
     measuredSince: since[0]?.at ? new Date(since[0].at).toISOString() : null,
