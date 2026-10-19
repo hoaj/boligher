@@ -80,6 +80,14 @@
         <div class="panel-head"><h2>Hvilket opslag de trykker på</h2><span class="side">plads i listen</span></div>
         <div class="panel-body" id="positions"></div>
       </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Samtykke-bjælken</h2><span class="side">sidevisninger med bjælken</span></div>
+        <div class="panel-body" id="consentBar"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Lande</h2><span class="side">sidevisninger</span></div>
+        <div class="panel-body" id="countries"></div>
+      </section>
     </div>
 
     <section class="panel">
@@ -152,6 +160,10 @@
   };
   const DEVICE_LABEL = { mobile: "mobil", desktop: "computer", tablet: "tablet" };
 
+  // Danish names for Cloudflare's codes; XX and T1 are Cloudflare's own.
+  const regionNames = new Intl.DisplayNames(["da"], { type: "region" });
+  const countryName = (code) =>
+    code === "XX" ? "Ukendt" : code === "T1" ? "Tor" : (() => { try { return regionNames.of(code) ?? code; } catch { return code; } })();
   const pct = (n, of) => (of ? `${Math.round((100 * n) / of)} %` : "–");
   // A ?fra= tag is stored as "fra:<tag>" (src/events.ts); it reads as the tag
   // itself, marked as one of our own links.
@@ -387,6 +399,21 @@
       note: "Hvis næsten ingen kommer forbi plads 20, er rækkefølgen vigtigere end flere filtre.",
     });
     drawTop(data.topFacebook);
+
+    // Shown counts page views, not people: the bar returns on every page until
+    // it is answered, so "ikke besvaret" is a ceiling, not a head count.
+    const c = data.consent;
+    hbars($("#consentBar"), c.shown ? [
+      { key: "Vist", n: c.shown }, { key: "Ja", n: c.yes }, { key: "Nej", n: c.no },
+      { key: "Ikke besvaret", n: Math.max(0, c.shown - c.yes - c.no) },
+    ] : [], {
+      empty: "Ingen visninger i perioden.",
+      note: "Vist tæller sidevisninger, ikke personer: bjælken kommer igen på hver side, til der er svaret. »Ikke besvaret« er derfor et loft, ikke et antal mennesker.",
+    });
+    hbars($("#countries"), data.countries.map((row) => ({ key: countryName(row.key), n: row.n })), {
+      empty: "Ingen lande i perioden endnu.",
+      note: "Cloudflares gæt ud fra IP-adressen; en dansker på VPN tæller som VPN-landet. Kun landekoden gemmes.",
+    });
   }
 
   const bar = periodBar($("#periodbar"), (from, to) => load(from, to));

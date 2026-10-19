@@ -78,6 +78,9 @@ export const EVENTS: Record<string, (raw: Raw) => Props> = {
   // The answer to the question in cookies.js. A yes also gives this page's
   // earlier rows their visit number — see linkConsentedView in events-db.ts.
   consent: (r) => pick(r, { ans: oneOf("yes", "no") }),
+  // The bar was put on screen — sent with no numbers, since nobody has said
+  // yes yet. Counted against the answers, it shows how many let it stand.
+  consent_shown: () => ({}),
   // Server-side only: logged by the /opslag/:id/facebook redirect itself.
   facebook: (r) => pick(r, { id }),
 };
@@ -182,11 +185,19 @@ export type EventRow = {
   /** Only under a yes to the consent question; see public/track.js. */
   visitId: string | null;
   visitorId: string | null;
+  /** Cloudflare's two-letter guess from the IP, on page views only. The IP
+      itself never reaches the server's code, let alone the table. */
+  country: string | null;
   device: string;
   source: string | null;
   host: string | null;
   props: Props;
 };
+
+/** CF-IPCountry as stored: two capital letters, or null. "XX" (unknown) and
+    "T1" (Tor) are Cloudflare's own codes and are kept as they come. */
+export const countryOf = (header: string | null): string | null =>
+  header && /^[A-Z][A-Z0-9]$/.test(header) ? header : null;
 
 /** A visit or visitor number in the shape track.js mints, or null. */
 export const consentedId = (v: unknown): string | null =>
@@ -197,7 +208,7 @@ export const consentedId = (v: unknown): string | null =>
  * request is answered 204 all the same: a page has nothing useful to do with
  * a refusal, and a visible error would only teach a scraper the allowlist.
  */
-export function parseEvent(body: Raw, ua: string | null): EventRow | null {
+export function parseEvent(body: Raw, ua: string | null, cfCountry: string | null = null): EventRow | null {
   if (isBot(ua)) return null;
   const name = typeof body.n === "string" ? body.n : "";
   const sanitize = EVENTS[name];
@@ -218,5 +229,5 @@ export function parseEvent(body: Raw, ua: string | null): EventRow | null {
     host = s.host;
     if (s.from) props.from = s.from;
   }
-  return { name, page, viewId, visitId, visitorId, device: deviceOf(ua), source, host, props };
+  return { name, page, viewId, visitId, visitorId, country: name === "view" ? countryOf(cfCountry) : null, device: deviceOf(ua), source, host, props };
 }
