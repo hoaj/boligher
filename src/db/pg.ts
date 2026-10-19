@@ -559,5 +559,8 @@ export async function migrate(): Promise<void> {
     await tx`ALTER TABLE events ADD COLUMN IF NOT EXISTS visit_id text`;
     await tx`ALTER TABLE events ADD COLUMN IF NOT EXISTS visitor_id text`;
     await tx`CREATE INDEX IF NOT EXISTS idx_events_visit ON events(visit_id) WHERE visit_id IS NOT NULL`;
+    // Cloudflare's country code on page views (2026-10-19). The code, never
+    // the IP it was worked out from.
+    await tx`ALTER TABLE events ADD COLUMN IF NOT EXISTS country text`;
   });
 }
