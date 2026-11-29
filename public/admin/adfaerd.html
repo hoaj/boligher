@@ -439,7 +439,7 @@
   async function loadFeedback() {
     const data = await api("/api/admin/feedback").catch(() => null);
     const host = $("#feedback");
-    if (!data) {
+    if (!data?.messages) {
       host.replaceChildren(el("p", { class: "none", text: "Beskederne kunne ikke hentes." }));
       return;
     }

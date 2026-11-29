@@ -28,7 +28,7 @@ export async function listFeedback(): Promise<{
 }> {
   const rows = await sql<Array<{ text: string; lang: string; created_at: Date; total: number }>>`
     SELECT text, lang, created_at, count(*) OVER ()::int AS total
-      FROM feedback ORDER BY created_at DESC LIMIT 200`;
+      FROM feedback ORDER BY created_at DESC LIMIT 5000`;
   return {
     total: rows[0]?.total ?? 0,
     messages: rows.map((r) => ({ text: r.text, lang: r.lang, createdAt: r.created_at.toISOString() })),

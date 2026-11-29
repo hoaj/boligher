@@ -104,13 +104,14 @@ function open() {
       background: var(--panel); color: var(--ink); font: inherit; font-weight: 600;
     }
     .lk .lk-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--panel); }
-    .lk .lk-btn[disabled] { opacity: 0.6; cursor: default; }
+    .lk .lk-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
     .lk [hidden] { display: none; }
   `;
 
   const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
   const dialog = make("dialog", { className: "lk" });
   dialog.setAttribute("aria-labelledby", "lk-title");
+  dialog.setAttribute("aria-describedby", "lk-body");
   const form = make("form", { className: "lk-form", noValidate: true });
   const head = make("div", { className: "lk-head" });
   // Focus lands on the heading, not the field: a phone would raise its keyboard
@@ -118,7 +119,7 @@ function open() {
   const title = make("h2", { id: "lk-title", tabIndex: -1, autofocus: true });
   const langButton = make("button", { type: "button", className: "lk-lang" });
   head.append(title, langButton);
-  const body = make("p");
+  const body = make("p", { id: "lk-body" });
   const label = make("label", { htmlFor: "lk-text" });
   const field = make("textarea", { id: "lk-text", maxLength: MAX });
   field.setAttribute("aria-describedby", "lk-hint lk-error");
@@ -144,7 +145,9 @@ function open() {
     field.setAttribute("aria-invalid", String(errorKey === "empty"));
     later.textContent = sent ? t.close : t.later;
     send.textContent = state === "sending" ? t.sending : t.send;
-    send.disabled = state === "sending";
+    // aria-disabled, not disabled: disabling the focused button drops focus to
+    // the page, and a failed send would leave a keyboard user outside the dialog.
+    for (const node of [send, later]) node.setAttribute("aria-disabled", String(state === "sending"));
     langButton.textContent = t.other;
     langButton.lang = lang === "da" ? "en" : "da";
     for (const node of [label, field, hint, send]) node.hidden = sent;
@@ -156,11 +159,24 @@ function open() {
     lang = lang === "da" ? "en" : "da";
     paint();
   });
-  later.addEventListener("click", () => dialog.close());
-  // A click whose target is the dialog itself hit the backdrop. With something
-  // written it is ignored, so a stray tap cannot throw the words away.
+  // While a message is on its way nothing closes the dialog, or a failed send
+  // would go unseen. With something written only "Ikke nu" does, so a stray tap
+  // or Escape cannot throw the words away.
+  later.addEventListener("click", () => {
+    if (state !== "sending") dialog.close();
+  });
+  const mayDismiss = () => state === "sent" || (state === "form" && !field.value.trim());
+  // A click whose target is the dialog itself hit the backdrop.
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog && (state === "sent" || !field.value.trim())) dialog.close();
+    if (event.target === dialog && mayDismiss()) dialog.close();
+  });
+  // Both: Chrome lets a second Escape past a cancelled "cancel", and Android's
+  // back gesture sends no keydown.
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !mayDismiss()) event.preventDefault();
+  });
+  dialog.addEventListener("cancel", (event) => {
+    if (!mayDismiss()) event.preventDefault();
   });
   dialog.addEventListener("close", () => {
     // Never downgrade a sent message to a snooze. Read rather than remembered,
@@ -188,6 +204,8 @@ function open() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text, lang }),
+        // Nothing closes the dialog meanwhile, so a hung request must end.
+        signal: AbortSignal.timeout(15_000),
       });
       if (response.ok) {
         state = "sent";
