@@ -124,6 +124,8 @@ const DA = {
   notAGroupLink:
     "Det ligner ikke et link til en Facebook-gruppe. Kopiér adressen fra gruppens forside",
   tooManySuggestions: "For mange forslag lige nu. Prøv igen om en time",
+  tooMuchFeedback: "Der er kommet mange beskeder lige nu. Prøv igen om en time",
+  emptyFeedback: "Skriv en besked først",
   pickReportReason: "Vælg hvad der er galt med lejemålet",
   alreadyReported: "Lejemålet er lige blevet rapporteret. Vi kigger på det",
 
@@ -349,6 +351,8 @@ const EN: Partial<Record<Key, string>> = {
   notAGroupLink:
     "That does not look like a link to a Facebook group. Copy the address from the group's front page",
   tooManySuggestions: "Too many suggestions right now. Try again in an hour",
+  tooMuchFeedback: "A lot of messages have come in just now. Try again in an hour",
+  emptyFeedback: "Write a message first",
   pickReportReason: "Choose what is wrong with the listing",
   alreadyReported: "The listing was just reported. We are looking into it",
 
