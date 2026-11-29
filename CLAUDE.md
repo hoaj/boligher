@@ -805,6 +805,16 @@ things to know:
   backfill (page views and Facebook presses only, tagged `imported`, never in
   the funnels).
 
+**The closing notice (`public/lukning.js`, 2026-11-29) is on the eight pages
+and the landings, and its text lives only there.** It returns after a week for
+anyone who closed it and never for anyone who wrote. Messages go to the
+`feedback` table through `POST /api/feedback` and are read on `/admin/adfaerd`.
+Two things to keep: the notice and `/privatliv` promise the message is
+anonymous, so never add a user id to the table, and the dialog carries its own
+button and label rules because `/grupper` styles the bare elements. Bump `?v=`
+on the eight pages and in `src/web/seo.ts` when the file changes. To take it
+down, remove those nine script tags.
+
 ## Behaviour that looks like a bug but is not
 
 **A quiet group is not fetched every cycle, on purpose.** An empty Apify run

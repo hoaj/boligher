@@ -27,6 +27,14 @@
 
     <section class="kpis" id="kpis" aria-label="Nøgletal"></section>
 
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Beskeder om lukningen</h2>
+        <span class="side" id="feedback-count"></span>
+      </div>
+      <div class="panel-body" id="feedback"></div>
+    </section>
+
     <div class="seg funnels" id="funnelTabs" role="group" aria-label="Tragt">
       <button type="button" data-value="besoeg" class="on" aria-pressed="true">Besøg</button>
       <button type="button" data-value="lejer" aria-pressed="false">Lejer</button>
@@ -139,11 +147,17 @@
   .note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--faint); }
   .none { margin: 6px 0 2px; font-size: 13px; color: var(--faint); }
   #top-table td.num { width: 90px; }
+
+  /* Den besøgendes egne ord, i den serif sitet giver en afsenders tekst. */
+  #feedback { max-height: 420px; overflow-y: auto; }
+  #feedback article + article { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  #feedback .words { margin: 0; font: 15px/1.55 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #feedback .meta { margin: 4px 0 0; font-size: 12px; color: var(--faint); }
 </style>
 
 <script type="module">
   import {
-    adminPage, el, $, dayFmt, int, svgEl, topRoundedPath, tooltip, periodBar, segControl,
+    adminPage, el, $, dayFmt, timeFmt, int, svgEl, topRoundedPath, tooltip, periodBar, segControl,
   } from "/admin/admin.js?v=adm12";
 
   /* Nøglerne er dem siden selv sender — URL-parametrenes navne — så et nyt
@@ -419,6 +433,27 @@
   const bar = periodBar($("#periodbar"), (from, to) => load(from, to));
   segControl($("#funnelTabs"), (value) => { which = value; drawFunnel(); });
 
+  /* Alle beskeder, uanset perioden: de er få, og en af dem kan afgøre lukningen.
+     Teksten går gennem el()'s textContent; en stored XSS her ville tage
+     admin-nøglen fra localStorage. */
+  async function loadFeedback() {
+    const data = await api("/api/admin/feedback").catch(() => null);
+    const host = $("#feedback");
+    if (!data) {
+      host.replaceChildren(el("p", { class: "none", text: "Beskederne kunne ikke hentes." }));
+      return;
+    }
+    $("#feedback-count").textContent = data.total > data.messages.length
+      ? `${int(data.messages.length)} nyeste af ${int(data.total)}`
+      : `${int(data.total)} i alt`;
+    host.replaceChildren(...(data.messages.length
+      ? data.messages.map((m) => el("article", {}, [
+          el("p", { class: "words", text: m.text }),
+          el("p", { class: "meta", text: `${timeFmt.format(new Date(m.createdAt))} · ${m.lang === "en" ? "engelsk" : "dansk"}` }),
+        ]))
+      : [el("p", { class: "none", text: "Ingen beskeder endnu." })]));
+  }
+
   // adminPage kalder onLoad synkront under opbygningen, så nøglen kommer med
   // ind i onLoad — samme mønster som /admin/brugere.
   let api = null;
@@ -435,6 +470,7 @@
     current: "adfaerd",
     onLoad: (adminApi) => {
       api = adminApi;
+      void loadFeedback();
       return load();
     },
   });
