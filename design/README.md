@@ -13,7 +13,7 @@ Live canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a07
 One canvas, split into PAGES the viewer flips between: Fundament, Opret
 lejemål, Opret · indsæt, Gemte søgninger, Filtre, Beskeder, Forside, Agentmail,
 Opslag, Mail med det samme, Abonnement, Mails, Prisudvikling, Filtre · én side,
-Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren, Tagline, Adfærd, Samtykke.
+Forretningsmodel, Søgefeltet over tastaturet, Søgefeltet bliver i baren, Baren, Tagline, Adfærd, Samtykke, Lukning.
 One canvas because every page is
 drawn out of the same tokens and the same components — Opret was a second canvas until
 2026-08-26 and the split only meant two links to keep current, so a new design
@@ -163,6 +163,7 @@ past the first carries its feature as a prefix (`Opret-`, `Gemte-`, `Filtre-`).
 | `Samtykke-model.dc.html` | What is stored on the device, only after a yes: the choice, a 12-month visitor number, a 30-minute visit number |
 | `Samtykke-admin.dc.html` | The admin tab with a true per-visit funnel, unique visitors and the share that said yes |
 | `Samtykke-diskret.dc.html` | The question as a small bar at the bottom instead of a dialog, desktop and 390px above the filter bar |
+| `Lukning-dialog.dc.html` | The notice that the site may close, with the message box: Danish desktop, English 390px dark |
 | `canvas.json` | Pages, board layout and the canvas notes |
 
 **Admin · brugere** (drawn and BUILT 2026-08-29). The page was designed

@@ -1,6 +1,7 @@
 import { describe, sha256Hex, tooManyAttempts } from "../runner";
 import { consentedId, deviceOf, isBot, parseEvent } from "../events";
 import { behaviourOverview, linkConsentedView, recordEvent } from "../events-db";
+import { feedbackText, listFeedback, saveFeedback } from "../feedback";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
@@ -1173,6 +1174,12 @@ async function handle(request: Request): Promise<Response> {
       const { from, to } = parsePeriod(url, 30);
       return json({ ...(await behaviourOverview(from, to)), period: { from, to } }, request, noStore);
     }
+    if (url.pathname === "/api/admin/feedback") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
+      }
+      return json(await listFeedback(), request, noStore);
+    }
     if (url.pathname === "/api/admin/moderation") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
@@ -2209,6 +2216,27 @@ async function handle(request: Request): Promise<Response> {
       }
     }
     return new Response(null, { status: 204, headers: noStore });
+  }
+
+  // Messages from the closing notice in public/lukning.js. Unauthenticated: the
+  // question is whether anyone needs the site, account or not. Never keyed on
+  // the IP (same rule as the login brake), so one endpoint-wide fuse and a size
+  // cap are what bound the table.
+  if (url.pathname === "/api/feedback") {
+    const guard = postGuard(request, origin, lang);
+    if (guard) return guard;
+    if (Number(request.headers.get("content-length") ?? 0) > 16_384) {
+      return json({ error: t(lang, "requestTooLarge") }, request, noStore, 413);
+    }
+    const body = await jsonBody(request);
+    if (!body) return json({ error: t(lang, "badRequest") }, request, noStore, 400);
+    const text = feedbackText(body.text);
+    if (!text) return json({ error: t(lang, "emptyFeedback") }, request, noStore, 422);
+    if (tooManyAttempts("feedback", 60, 60 * 60_000)) {
+      return json({ error: t(lang, "tooMuchFeedback") }, request, noStore, 429);
+    }
+    await saveFeedback(text, body.lang === "en" ? "en" : "da");
+    return json({ ok: true }, request, noStore);
   }
 
   // "Der er noget galt med det her opslag", from the bottom of /opslag/:id.

@@ -562,5 +562,16 @@ export async function migrate(): Promise<void> {
     // Cloudflare's country code on page views (2026-10-19). The code, never
     // the IP it was worked out from.
     await tx`ALTER TABLE events ADD COLUMN IF NOT EXISTS country text`;
+
+    // Messages from the closing notice; see src/feedback.ts. No user_id on
+    // purpose: the notice says the message is anonymous.
+    await tx`
+      CREATE TABLE IF NOT EXISTS feedback (
+        id         text PRIMARY KEY,
+        text       text NOT NULL,
+        -- 'da' | 'en': the language the notice stood in when it was sent.
+        lang       text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`;
   });
 }

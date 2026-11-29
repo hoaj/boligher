@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f2; color: #1c1e1c; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { padding: 28px 32px 36px; }
+    .row { display: grid; grid-template-columns: 640px 390px; gap: 32px; }
+    .stage { display: flex; align-items: center; justify-content: center; height: 560px; border-radius: 12px; background: #8b8d8a; }
+    .dark { background: #101110; }
+    .lk { display: grid; gap: 10px; width: 460px; padding: 20px; border: 1px solid #878d85; border-radius: 12px; background: #ffffff; }
+    .head { display: flex; align-items: baseline; gap: 16px; }
+    .head b { flex: 1; font-size: 18px; line-height: 1.35; font-weight: 600; }
+    .head u { font-size: 13px; color: #2e6b4f; }
+    .lk p { margin: 0; color: #666b64; }
+    .lab { margin-top: 4px; font-size: 13px; font-weight: 600; }
+    .field { height: 108px; border: 1px solid #878d85; border-radius: 8px; }
+    .lk p.hint { font-size: 13px; color: #70746e; }
+    .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .acts i { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid #878d85; border-radius: 999px; font-style: normal; font-weight: 600; }
+    .acts i.pri { border-color: #2e6b4f; background: #2e6b4f; color: #ffffff; }
+    .dark .lk { width: 358px; background: #252725; color: #eae9e4; border-color: #75796f; }
+    .dark .head u { color: #96c6a9; } .dark .lk p { color: #a2a59d; } .dark .lk p.hint { color: #979b91; }
+    .dark .field, .dark .acts i { border-color: #75796f; }
+    .dark .acts i.pri { border-color: #96c6a9; background: #96c6a9; color: #252725; }
+    ul { max-width: 1060px; margin: 22px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: #666b64; }
+    ul b { color: #1c1e1c; }
+  </style>
+</helmet>
+<div style="width:1130px;height:820px;overflow:hidden;background:#f5f5f2">
+<div class="wrap">
+<div class="row">
+<div class="stage"><div class="lk">
+<div class="head"><b>Jeg planlægger at lukke boligher</b><u>English</u></div>
+<p>Der er ikke så mange, der besøger siden. Bruger du den, eller har du brug for den, så skriv det her. Jeg læser alle beskeder, før jeg beslutter mig.</p>
+<div class="lab">Din besked</div><div class="field"></div>
+<p class="hint">Hvad bruger du boligher til, og hvad ville du savne? Beskeden er anonym. Skriv kun kontaktoplysninger, hvis du vil have svar.</p>
+<div class="acts"><i>Ikke nu</i><i class="pri">Send besked</i></div>
+</div></div>
+<div class="stage dark"><div class="lk">
+<div class="head"><b>I plan to close boligher</b><u>Dansk</u></div>
+<p>Not many people visit the site. If you use it or need it, please say so here. I read every message before I decide.</p>
+<div class="lab">Your message</div><div class="field"></div>
+<p class="hint">What do you use boligher for, and what would you miss? The message is anonymous. Only include contact details if you want a reply.</p>
+<div class="acts"><i>Not now</i><i class="pri">Send message</i></div>
+</div></div>
+</div>
+<ul>
+<li><b>Sidens sprog, og det andet ét tryk væk.</b> Skiftet genindlæser ikke, så en halvskrevet besked bliver stående.</li>
+<li><b>Ikke nu, Escape eller et tryk udenfor lukker den i en uge.</b> Er der skrevet noget, gør et tryk udenfor ingenting. En sendt besked lukker den for altid.</li>
+<li><b>Beskeden er anonym.</b> Kun teksten, tidspunktet og sproget gemmes, også for den der er logget ind.</li>
+<li><b>Beskederne læses på /admin/adfaerd</b>, over tragten.</li>
+</ul>
+</div>
+</div>
+</x-dc>
+</body>
+</html>
