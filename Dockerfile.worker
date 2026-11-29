@@ -23,4 +23,9 @@ USER bun
 # No EXPOSE and no HEALTHCHECK: the cron container serves nothing. Railway
 # reads the process exit code as the job result, and a container that keeps
 # running causes the next scheduled run to be skipped.
-CMD ["bun", "run", "src/jobs/ingest.ts"]
+#
+# Hence the hard limit. On 2026-11-28 a run hung in the link check and every
+# cycle for the next day was skipped behind it. It sits outside the process
+# because a timer inside cannot fire in a frozen one. 45 minutes: over three times the
+# slowest normal run, and still over before the next hourly slot.
+CMD ["timeout", "--kill-after=30s", "45m", "bun", "run", "src/jobs/ingest.ts"]
