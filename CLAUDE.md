@@ -108,6 +108,15 @@ still ran 10:00 and 11:00 UTC), so the pipeline is not down — check
 reading CRASHED tells you nothing about the *latest* run; read the `[done]` line
 instead, which prints `N extracted · M failed`.
 
+**A worker that logs only "Starting Container" every hour is being skipped
+behind a hung run.** Railway does not start a cron slot while the previous
+container is still running. On 2026-11-28 a run hung in the link check and
+nothing came in for 24 hours. `railway status --json` shows the worker RUNNING
+with `canRedeploy: false`, `railway redeploy` refuses, and `railway restart
+--service worker` clears it and runs a cycle at once (bills Apify). Since
+2026-11-29 `Dockerfile.worker` kills a run after 45 minutes; the run row then
+reads "Afbrudt" on `/admin/indhentning`.
+
 **When extraction fails, probe the provider before touching the prompt.**
 DeepInfra hung `google/gemma-4-31B-it` for hours on 2026-08-19 — every call
 timing out at Bun's fetch default, plain completions included, while
