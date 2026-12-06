@@ -14,6 +14,21 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
+# Facebook posts come from the facebook-groups CLI
+# (https://github.com/hoaj/facebook-groups-plugin), which reads each group in
+# Google Chrome (src/facebook-groups.ts). The CLI is pinned: a new release is a
+# deliberate bump, tried against a real cycle first. Railway builds amd64.
+ARG FACEBOOK_GROUPS_VERSION=0.1.0
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+ && apt-get install -y --no-install-recommends /tmp/chrome.deb \
+ && rm /tmp/chrome.deb \
+ && curl -fsSL -o /usr/local/bin/facebook-groups \
+      "https://github.com/hoaj/facebook-groups-plugin/releases/download/v${FACEBOOK_GROUPS_VERSION}/facebook-groups-linux-x64" \
+ && chmod +x /usr/local/bin/facebook-groups \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY --from=deps --chown=bun:bun /app/node_modules ./node_modules
 COPY --chown=bun:bun package.json bun.lock tsconfig.json ./
 COPY --chown=bun:bun src ./src

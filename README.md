@@ -1,7 +1,8 @@
 # boligher
 
-Buys Facebook housing posts for greater Copenhagen via Apify, dedupes them,
-extracts a filterable schema with an LLM, and serves a Danish filtering site.
+Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
+(https://github.com/hoaj/facebook-groups-plugin), dedupes them, extracts a
+filterable schema with an LLM, and serves a Danish filtering site.
 
 Live at **https://boligher.dk**. Bun + TypeScript, Postgres and S3 on Railway.
 `ARCHITECTURE.md` has the shape, `DEPLOY.md` the infrastructure, `CLAUDE.md` the
@@ -16,7 +17,9 @@ cp .env.example .env   # then fill in both keys
 
 | Variable | Where from |
 | --- | --- |
-| `APIFY_TOKEN` | https://console.apify.com/settings/integrations |
+| `SITE_CLI_PROXY` | the Webshare rotating residential proxy, `http://user:password@p.webshare.io:80` (https://dashboard.webshare.io → Endpoint Generator); Facebook walls a datacenter address |
+| `FACEBOOK_GROUPS_BIN` | optional, the facebook-groups CLI binary from its releases; defaults to `facebook-groups` on the PATH, where `Dockerfile.worker` puts it |
+| `APIFY_TOKEN` | only for the Apify spend on `/admin/forbrug`, from before the switch to the CLI |
 | `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
 | `BOLIGHER_MODEL` | optional, defaults to `google/gemma-4-31B-it` |
 | `DATABASE_URL` | Railway Postgres; see `CLAUDE.md` for the local proxy |
@@ -38,8 +41,8 @@ independently re-runnable and idempotent: `extract` only calls the model for
 listings that are new, whose text changed, or whose `SCHEMA_VERSION` is behind —
 bump that constant in `src/schema.ts` to force a full re-extract of the corpus.
 
-Use `seed` and `rederive` while developing. Both are free; `ingest` bills Apify
-and DeepInfra on every run.
+Use `seed` and `rederive` while developing. Both are free; `ingest` uses the
+proxy (about 1.4 MB a group) and bills DeepInfra on every run.
 
 ## How deduplication works
 
@@ -106,5 +109,7 @@ with no re-extraction and no cron.
 
 ## Adding more groups
 
-Add URLs to `GROUP_URLS` in `src/config.ts`. Cost is roughly $2.60 per 1,000
-posts at Apify plus a fraction of a cent per post for extraction.
+Add URLs to `GROUP_URLS` in `src/config.ts`. Each group adds about 20 seconds and
+1.4 MB of proxy traffic to a cycle, plus a fraction of a cent per post for
+extraction. Try a new group first with `facebook-groups post list --group <url>`:
+the group must be public.

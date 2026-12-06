@@ -1,7 +1,8 @@
 # boligher — notes for an agent picking this up cold
 
-Buys Facebook housing posts for greater Copenhagen via Apify, dedupes them,
-extracts a filterable schema with an LLM, and serves a Danish filtering site.
+Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
+(https://github.com/hoaj/facebook-groups-plugin), dedupes them, extracts a
+filterable schema with an LLM, and serves a Danish filtering site.
 Bun + TypeScript, Postgres, S3, all on Railway. Read `ARCHITECTURE.md` for the
 shape and `DEPLOY.md` for the infrastructure.
 

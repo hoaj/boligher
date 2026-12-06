@@ -3,9 +3,9 @@
 ## Overblik
 
 ```
-   Apify                        RAILWAY PROJECT "boligher"
-   facebook-groups-scraper
-   (betalt, ~$2.60/1000 posts)
+   facebook-groups CLI          RAILWAY PROJECT "boligher"
+   Chrome, logget ud, via
+   Webshare residential proxy
             │
             │  kun posts nyere end watermark
             ▼

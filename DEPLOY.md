@@ -116,6 +116,19 @@ connection, so `src/jobs/ingest.ts` owns closing it.
 | `APIFY_TOKEN` | — | yes | **paste by hand** |
 | `DEEPINFRA_API_KEY` | — | yes | **paste by hand** |
 | `BOLIGHER_MODEL` | — | yes | literal `google/gemma-4-31B-it` |
+| `SITE_CLI_PROXY` | — | yes | **paste by hand**: the Webshare rotating residential proxy URL |
+| `SITE_CLI_HOME` | — | yes | literal `/data/facebook-groups` |
+| `RAILWAY_RUN_UID` | — | yes | literal `0` |
+
+The worker has a volume, `worker-volume`, mounted at `/data`
+(`railway volume add -m /data`; with `-p`, `-s`, `-e` as ids, since names make
+CLI 5.63 panic). The facebook-groups CLI keeps its state there
+(`SITE_CLI_HOME`): above all Chrome's disk cache of Facebook's scripts, which
+would otherwise load cold, through the proxy that bills by the gigabyte, in
+every hourly container. Railway mounts a volume owned by root, and
+`Dockerfile.worker` runs as `bun`, so `RAILWAY_RUN_UID=0` runs the worker as
+root to write to it; Chrome runs as root without its sandbox, as Playwright
+starts it anyway.
 
 Shared by both: `DATABASE_URL` plus the four `S3_*`. Worker-only:
 `APIFY_TOKEN`, `DEEPINFRA_API_KEY`, `BOLIGHER_MODEL`. The web service reads

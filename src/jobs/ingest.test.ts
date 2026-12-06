@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 // sinceFor touches neither the database nor Apify, so a dummy URL keeps this a
 // unit test.
 process.env.DATABASE_URL ??= "postgresql://unused/unused";
-const { sinceFor, limitFor } = await import("./ingest");
+const { sinceFor, inWindow } = await import("./ingest");
 
 /**
  * Every minute this function moves the window back is money, and every minute
@@ -45,11 +45,35 @@ test("a missing last run falls back to the watermark itself", () => {
 });
 
 /**
- * The cap is the whole cost story of adding a group: uncapped, a busy group's
- * first run is 300 posts at $1.50 before anyone has read one.
+ * A reading is the 7-16 newest posts, whatever the window: the window is
+ * applied here, and a reading that does not reach back to the watermark is the
+ * one way posts go missing, so it must say so.
  */
-test("a cold start buys ten posts, a watermarked group the full limit", () => {
-  expect(limitFor({ lastPostAt: null, lastRunAt: run })).toBe(10);
-  expect(limitFor({ lastPostAt: null, lastRunAt: null })).toBe(10);
-  expect(limitFor({ lastPostAt: new Date("2026-08-15T11:55:00Z"), lastRunAt: run })).toBe(300);
+const post = (legacyId: string, time: string) => ({ legacyId, time });
+
+test("keeps the posts from the watermark on, and sees no gap when the reading reaches past it", () => {
+  const state = { lastPostAt: new Date("2026-08-15T11:00:00Z"), lastRunAt: run };
+  const read = [post("3", "2026-08-15T11:50:00Z"), post("2", "2026-08-15T11:00:01Z"), post("1", "2026-08-15T11:00:00Z")];
+  const { posts, gap } = inWindow(read, state, run);
+  expect(posts.map((p) => p.legacyId)).toEqual(["3", "2"]);
+  expect(gap).toBe(false);
+});
+
+test("a reading whose oldest post is newer than the watermark is a gap", () => {
+  const state = { lastPostAt: new Date("2026-08-15T08:00:00Z"), lastRunAt: run };
+  const { posts, gap } = inWindow([post("2", "2026-08-15T11:50:00Z"), post("1", "2026-08-15T10:00:00Z")], state, run);
+  expect(posts.length).toBe(2);
+  expect(gap).toBe(true);
+});
+
+test("a cold start takes the last fourteen days and has no watermark to miss", () => {
+  const state = { lastPostAt: null, lastRunAt: null };
+  const { posts, gap } = inWindow([post("2", "2026-08-10T12:00:00Z"), post("1", "2026-07-30T12:00:00Z")], state, run);
+  expect(posts.map((p) => p.legacyId)).toEqual(["2"]);
+  expect(gap).toBe(false);
+});
+
+test("an empty reading keeps nothing and is no gap", () => {
+  const state = { lastPostAt: new Date("2026-08-15T08:00:00Z"), lastRunAt: run };
+  expect(inWindow([], state, run)).toEqual({ posts: [], gap: false });
 });
