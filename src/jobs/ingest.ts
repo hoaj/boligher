@@ -53,7 +53,6 @@ const FLOOR_MS = 0;
 /** First run for a group has no watermark — how far back to reach. */
 const COLD_START = "14 days";
 
-
 /**
  * The one cycle a day that also mails, reads cost and prunes photos.
  *
@@ -201,6 +200,9 @@ async function main(runStarted: Date): Promise<void> {
     console.error(`[runs] ${describe(error)}`);
   }
 
+  // Without the proxy every reading leaves from Railway's datacenter address,
+  // which Facebook answers with its sign-in wall: fail the run loudly instead.
+  if (!process.env.SITE_CLI_PROXY) throw new Error("Missing SITE_CLI_PROXY");
   assertBucketConfig();
 
   let totalNew = 0;
