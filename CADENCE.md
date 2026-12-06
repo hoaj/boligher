@@ -1,5 +1,14 @@
 # Ingest cadence — what it costs to run more often
 
+> **Since December 2026 the posts no longer come from Apify** but from the
+> facebook-groups CLI (`src/facebook-groups.ts`), through a Webshare residential
+> proxy billed by the gigabyte: 13.7 MB a cycle for all ten groups, measured
+> 2026-12-06 with the empty Chrome cache each worker container starts with, so
+> an extra daily cycle costs about 0.4 GB a month. There is no per-post price
+> and no empty-run marker any more, so the empty-streak backoff, which counts
+> marker-only runs, no longer rests a group. The Apify measurements below are
+> history: they explain the watermark and the floor.
+
 Everything here was measured against production in August 2026, not read off a
 price list. Read it before changing the worker cron; the numbers decide the
 answer and most of the intuitions are wrong.
