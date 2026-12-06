@@ -18,7 +18,7 @@ const MAX = 2000;
 
 const T = {
   da: {
-    title: "boligher holder åbent",
+    title: "boligher forbliver åben",
     body: "Tak for jeres beskeder om lukningen. Jeg har besluttet at holde siden åben, og nu går jeg i gang med at fortælle flere om den. Har du en idé til, hvad der kan gøre boligher bedre, eller hvor flere boligsøgende kan høre om den, så skriv det her.",
     label: "Din besked",
     hint: "Beskeden er anonym. Skriv kun kontaktoplysninger, hvis du vil have svar.",
