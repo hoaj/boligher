@@ -19,7 +19,7 @@ const MAX = 2000;
 const T = {
   da: {
     title: "boligher forbliver åben",
-    body: "Tak for jeres beskeder om lukningen. Jeg har besluttet at holde siden åben, og nu går jeg i gang med at fortælle flere om den. Har du en idé til, hvad der kan gøre boligher bedre, eller hvor flere boligsøgende kan høre om den, så skriv det her.",
+    body: "Tak for jeres gode ideer til at hjælpe med at holde siden i gang og jeres positive feedback. Jeg har besluttet at holde siden åben, og nu går jeg i gang med at fortælle flere om den. Har du en idé til, hvad der kan gøre boligher bedre, eller hvor flere boligsøgende kan høre om den, så skriv det her.",
     label: "Din besked",
     hint: "Beskeden er anonym. Skriv kun kontaktoplysninger, hvis du vil have svar.",
     later: "Ikke nu",
@@ -35,7 +35,7 @@ const T = {
   },
   en: {
     title: "boligher stays open",
-    body: "Thank you for your messages about the closing. I have decided to keep the site open, and now I am starting to tell more people about it. If you have an idea for what would make boligher better, or where more people looking for a home could hear about it, write it here.",
+    body: "Thank you for your good ideas on helping to keep the site going and for your positive feedback. I have decided to keep the site open, and now I am starting to tell more people about it. If you have an idea for what would make boligher better, or where more people looking for a home could hear about it, write it here.",
     label: "Your message",
     hint: "The message is anonymous. Only include contact details if you want a reply.",
     later: "Not now",
