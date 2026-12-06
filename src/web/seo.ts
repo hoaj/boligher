@@ -286,7 +286,7 @@ ${n > shown.length ? `<p>${escapeHtml(t("da", "seoMore", { n: n - shown.length }
 ${kindLinks ? `<h2>${escapeHtml(t("da", "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
 ${placeLinks ? `<h2>${escapeHtml(t("da", "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}
 </main>
-<script type="module" src="/lukning.js?v=l2"></script>
+<script type="module" src="/lukning.js?v=l3"></script>
 </body>
 </html>
 `;
