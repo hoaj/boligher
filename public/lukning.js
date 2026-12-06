@@ -1,25 +1,27 @@
 /**
- * The notice that boligher may close, and the box for saying you need it.
+ * The notice that boligher stays open, and a box for ideas on making it better
+ * and better known. It replaced the notice that the site might close
+ * (2026-11-29) on 2026-12-06.
  * Drawn on the canvas page "Lukning"; the messages land on /admin/adfaerd.
  *
  * One shared file with its own dictionary, for the reason cookies.js is one:
  * nine pages must not come to say different things about whether the site
  * closes. To take it down, remove the script tag from every page.
  *
- * Closing it stores one date, so it stays away for a week and then asks again;
- * sending a message keeps it away for good. A dialog and not a bar on purpose:
- * the site's future is the one thing a visitor should not be able to miss.
+ * It shows once: closing it or sending a message keeps it away for good. A new
+ * KEY, so those who answered the closing notice see the answer too. A dialog
+ * and not a bar on purpose: the site's future is the one thing a visitor
+ * should not be able to miss.
  */
-const KEY = "boligher-lukning";
-const SNOOZE_MS = 7 * 86_400_000;
+const KEY = "boligher-fortsaetter";
 const MAX = 2000;
 
 const T = {
   da: {
-    title: "Jeg planlægger at lukke boligher",
-    body: "Der er ikke så mange, der besøger siden. Bruger du den, eller har du brug for den, så skriv det her. Jeg læser alle beskeder, før jeg beslutter mig.",
+    title: "boligher holder åbent",
+    body: "Tak for jeres beskeder om lukningen. Jeg har besluttet at holde siden åben, og nu går jeg i gang med at fortælle flere om den. Har du en idé til, hvad der kan gøre boligher bedre, eller hvor flere boligsøgende kan høre om den, så skriv det her.",
     label: "Din besked",
-    hint: "Hvad bruger du boligher til, og hvad ville du savne? Beskeden er anonym. Skriv kun kontaktoplysninger, hvis du vil have svar.",
+    hint: "Beskeden er anonym. Skriv kun kontaktoplysninger, hvis du vil have svar.",
     later: "Ikke nu",
     send: "Send besked",
     sending: "Sender …",
@@ -32,10 +34,10 @@ const T = {
     other: "English",
   },
   en: {
-    title: "I plan to close boligher",
-    body: "Not many people visit the site. If you use it or need it, please say so here. I read every message before I decide.",
+    title: "boligher stays open",
+    body: "Thank you for your messages about the closing. I have decided to keep the site open, and now I am starting to tell more people about it. If you have an idea for what would make boligher better, or where more people looking for a home could hear about it, write it here.",
     label: "Your message",
-    hint: "What do you use boligher for, and what would you miss? The message is anonymous. Only include contact details if you want a reply.",
+    hint: "The message is anonymous. Only include contact details if you want a reply.",
     later: "Not now",
     send: "Send message",
     sending: "Sending …",
@@ -228,6 +230,5 @@ function open() {
   dialog.showModal();
 }
 
-const before = stored();
 // A module script is deferred, so the body is always there by now.
-if (!before?.sent && !(Date.now() - before?.at < SNOOZE_MS)) open();
+if (!stored()) open();

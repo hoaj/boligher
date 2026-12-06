@@ -814,9 +814,11 @@ things to know:
   backfill (page views and Facebook presses only, tagged `imported`, never in
   the funnels).
 
-**The closing notice (`public/lukning.js`, 2026-11-29) is on the eight pages
-and the landings, and its text lives only there.** It returns after a week for
-anyone who closed it and never for anyone who wrote. Messages go to the
+**The site-future notice (`public/lukning.js`) is on the eight pages and the
+landings, and its text lives only there.** It said the site might close
+(2026-11-29); since 2026-12-06 it says the site stays open and asks for ideas
+on making it better and better known. It shows once per browser (a new
+localStorage key, so those who answered the closing notice see it too). Messages go to the
 `feedback` table through `POST /api/feedback` and are read on `/admin/adfaerd`.
 Two things to keep: the notice and `/privatliv` promise the message is
 anonymous, so never add a user id to the table, and the dialog carries its own
