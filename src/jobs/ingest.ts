@@ -1,6 +1,6 @@
-import { ApifyClient } from "apify-client";
-import { ACTOR_ID, GROUP_URLS, RESULTS_LIMIT } from "../config";
+import { GROUP_URLS } from "../config";
 import { migrate } from "../db/pg";
+import { readGroup } from "../facebook-groups";
 import { assertBucketConfig, pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
@@ -54,25 +54,6 @@ const FLOOR_MS = 0;
 const COLD_START = "14 days";
 
 /**
- * How many posts that first run may buy. Ten, not RESULTS_LIMIT: a new group
- * is unproven ground — it can turn out private, off-topic or an agency feed —
- * and fourteen days of a busy group is 300 posts at $1.50 before anyone has
- * looked at one of them. The actor truncates newest-first, so ten buys the ten
- * most recent posts for $0.05.
- *
- * Nothing is lost that steady state would have caught: the watermark advances
- * to the NEWEST post of the batch, so the run after it continues from there
- * and only the older tail inside the cold window is skipped. That tail is what
- * costs money and is worth least — it ages out of FRESH_DAYS soonest.
- */
-const COLD_START_LIMIT = 10;
-
-/** A cold start is capped hard; a group with a watermark is not. */
-export function limitFor(state: IngestState): number {
-  return state.lastPostAt ? RESULTS_LIMIT : COLD_START_LIMIT;
-}
-
-/**
  * The one cycle a day that also mails, reads cost and prunes photos.
  *
  * Bound to the worker cron, today `0 7-22 * * *` UTC: this hour MUST be one the
@@ -86,12 +67,14 @@ export function limitFor(state: IngestState): number {
 const DAILY_JOBS_UTC_HOUR = 7;
 
 /**
- * Concurrent Apify runs. The account allows 16384 MB of actor memory and each
- * run asks for 4096 MB, so a fifth simultaneous launch is rejected outright —
- * which is how two groups silently went unfetched every night once GROUP_URLS
- * grew past four. Raise only together with the Apify plan.
+ * Groups read at once: one. Each reading is a Chrome through the residential
+ * proxy, which bills by the gigabyte, and the CLI keeps Facebook's scripts in a
+ * disk cache that the first reading of a cycle fills and the rest reuse: in
+ * turn, a cycle cost 13.7 MB through the proxy (measured 2026-12-06), where four
+ * at once would load four cold caches. It also spares the container four
+ * Chromes. Ten groups in turn take about three and a half minutes.
  */
-const FETCH_CONCURRENCY = 4;
+const FETCH_CONCURRENCY = 1;
 
 /**
  * How long a group that keeps coming back empty may rest before it is asked
@@ -145,53 +128,50 @@ export function sinceFor(state: IngestState): string {
   return new Date(Math.min(state.lastPostAt.getTime() + 1000, floor)).toISOString();
 }
 
+/** sinceFor() as a time: a cold start reaches back COLD_START from `now`. */
+export function windowStart(state: IngestState, now: Date): number {
+  const since = sinceFor(state);
+  return since === COLD_START ? now.getTime() - 14 * 24 * 3600_000 : Date.parse(since);
+}
+
+/**
+ * The posts of one reading that fall inside this run's window. A reading is
+ * the 7-16 newest posts a signed-out visitor sees, so `gap` says whether it
+ * reached back to the watermark: when even its oldest post is newer, the posts
+ * between were never seen.
+ */
+export function inWindow(
+  read: FacebookGroupPost[],
+  state: IngestState,
+  now: Date,
+): { posts: FacebookGroupPost[]; gap: boolean } {
+  const start = windowStart(state, now);
+  const times = read.map((p) => (p.time ? Date.parse(p.time) : NaN));
+  const posts = read.filter((_, i) => times[i]! >= start);
+  const oldest = Math.min(...times.filter(Number.isFinite));
+  const gap = state.lastPostAt !== null && read.length > 0 && oldest > state.lastPostAt.getTime();
+  return { posts, gap };
+}
+
 async function fetchGroup(
-  client: ApifyClient,
   groupUrl: string,
+  now: Date,
 ): Promise<{ posts: FacebookGroupPost[]; markers: number }> {
   const state = await getWatermark(groupUrl);
-  const since = sinceFor(state);
-  const limit = limitFor(state);
   console.log(
-    `[fetch] ${groupUrl}\n        since ${since}${state.lastPostAt ? "" : ` (cold start, max ${limit} posts)`}`,
+    `[fetch] ${groupUrl}\n        since ${new Date(windowStart(state, now)).toISOString()}${state.lastPostAt ? "" : " (cold start)"}`,
   );
-
-  // waitSecs, because apify-client otherwise waits forever and Railway skips a
-  // cron slot while the previous container is still Active — one hung run
-  // silently kills every slot after it. A timeout leaves status RUNNING rather
-  // than throwing, so the check below turns it into a clean per-group failure
-  // that leaves the watermark alone.
-  const run = await client.actor(ACTOR_ID).call(
-    {
-      startUrls: [{ url: groupUrl }],
-      resultsLimit: limit,
-      viewOption: "CHRONOLOGICAL",
-      onlyPostsNewerThan: since,
-    },
-    { waitSecs: 420, maxTotalChargeUsd: 0.75 },
-  );
-
-  if (run.status !== "SUCCEEDED") {
-    if (run.status === "RUNNING") await client.run(run.id).abort().catch(() => {});
-    throw new Error(`Apify run ${run.id} ended ${run.status}`);
+  const read = await readGroup(groupUrl);
+  const { posts, gap } = inWindow(read, state, now);
+  // The one place posts are lost for good: after an outage, or in a burst of
+  // more posts in an hour than a reading shows, the watermark still advances
+  // to the newest post. Without this line a gap looks exactly like a busy run.
+  if (gap) {
+    console.warn(`[fetch] ${groupUrl} GAP — the reading did not reach back to the watermark; posts in between were not seen`);
   }
-
-  const { items } = await client.dataset<FacebookGroupPost>(run.defaultDatasetId).listItems();
-  // An empty window still returns one billed item: {"error": "no_items"}. It
-  // is not a post, so it is split off here — "fetched" means real posts
-  // everywhere downstream, and the marker count rides along for the bill.
-  const markers = items.filter((p) => (p as { error?: string }).error != null).length;
-  const posts = items.filter((p) => (p as { error?: string }).error == null);
-  // The only place the watermark advances past posts we never stored: the
-  // batch truncates newest-first, so the middle of the gap is lost for good.
-  // Without this line a truncated run looks exactly like a busy one. A cold
-  // start is exempt: hitting COLD_START_LIMIT is the point of it, and the line
-  // above already says so.
-  if (state.lastPostAt && posts.length >= limit) {
-    console.warn(`[fetch] ${groupUrl} TRUNCATED at ${limit} — older posts in this window were dropped`);
-  }
-  console.log(`[fetch] ${posts.length} posts returned${markers > 0 ? ` · ${markers} tomme markører` : ""}`);
-  return { posts, markers };
+  console.log(`[fetch] ${posts.length} posts in the window, of ${read.length} read`);
+  // The CLI returns no empty-run markers: those were Apify's billed placeholder.
+  return { posts, markers: 0 };
 }
 
 /**
@@ -220,10 +200,10 @@ async function main(runStarted: Date): Promise<void> {
     console.error(`[runs] ${describe(error)}`);
   }
 
-  const token = process.env.APIFY_TOKEN;
-  if (!token) throw new Error("Missing APIFY_TOKEN");
+  // Without the proxy every reading leaves from Railway's datacenter address,
+  // which Facebook answers with its sign-in wall: fail the run loudly instead.
+  if (!process.env.SITE_CLI_PROXY) throw new Error("Missing SITE_CLI_PROXY");
   assertBucketConfig();
-  const client = new ApifyClient({ token });
 
   let totalNew = 0;
   let totalFetched = 0;
@@ -232,8 +212,7 @@ async function main(runStarted: Date): Promise<void> {
   let groupsFailed = 0;
 
   // Each group has its own watermark and its own failure handling, so they are
-  // independent; awaiting them in turn made the cron take the sum of four Apify
-  // runs instead of the longest one.
+  // independent; FETCH_CONCURRENCY says why they are still read one at a time.
   let groupsResting = 0;
   await mapLimit(GROUP_URLS, FETCH_CONCURRENCY, async (groupUrl) => {
     try {
@@ -243,7 +222,7 @@ async function main(runStarted: Date): Promise<void> {
         groupsResting += 1;
         return;
       }
-      const { posts, markers } = await fetchGroup(client, groupUrl);
+      const { posts, markers } = await fetchGroup(groupUrl, runStarted);
       const stats = await upsertPosts(posts);
       totalNew += stats.inserted;
       totalFetched += posts.length;
@@ -449,7 +428,7 @@ async function main(runStarted: Date): Promise<void> {
 
 // Guarded like every other job entry point (see notify.ts): without it, so
 // much as importing this module — a unit test, a script reaching for one
-// helper — starts a real Apify cycle and pays for it.
+// helper — starts a real cycle.
 if (import.meta.main) {
   const runStartedAt = new Date();
   try {

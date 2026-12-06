@@ -1,6 +1,3 @@
-/** Actor ID for apify/facebook-groups-scraper. */
-export const ACTOR_ID = "apify~facebook-groups-scraper";
-
 /**
  * Groups to scrape, each carrying a per-run watermark in `ingest_state`.
  *
@@ -58,16 +55,6 @@ export const GROUP_URLS = [
  *   URLs); adding it re-buys every post. Removed 2026-08 after one ABORTED
  *   cold start.
  */
-
-/**
- * Posts per group per run. Never reached in steady state — the date filter
- * stops the actor early, and the busiest group returns 5-8 posts per two-hour
- * window. It only sizes the backlog one run can absorb after an outage: at 300
- * that is 5.5 days of the busiest group instead of 1.8. Past the cap the batch
- * truncates newest-first while the watermark still advances, so the middle of
- * the gap is lost for good — see the TRUNCATED warning in jobs/ingest.ts.
- */
-export const RESULTS_LIMIT = Number(process.env.BOLIGHER_RESULTS_LIMIT ?? 300);
 
 /**
  * What one returned post costs. The $0.002 date-filter add-on stopped being
