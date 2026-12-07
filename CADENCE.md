@@ -18,7 +18,7 @@ answer and most of the intuitions are wrong.
 
 | | |
 |---|---|
-| Cron | `0 7-22 * * *` UTC — hourly inside a 16-hour window, 16 cycles a day, all 10 groups every cycle |
+| Cron | `0 * * * *` UTC since 2026-12-07 — every hour, 24 cycles a day, all 10 groups every cycle; agent mail and link checks only 07–22 UTC (`inDayWindow`). Until then `0 7-22 * * *`, 16 cycles, which the numbers below are about |
 | The window in Danish time | 09–00 in summer, 08–23 in winter |
 | Window lower bound | `min(watermark + 1s, last_run_at − FLOOR_MS)`, `FLOOR_MS` = 0 — nothing is re-bought |
 | Apify | modelled ~$329/yr, ~$27.4/mo — **measured $1.12/day = $33.6/mo** (22–28 Aug 2026) |

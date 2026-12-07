@@ -56,8 +56,8 @@ const COLD_START = "14 days";
 /**
  * The one cycle a day that also mails, reads cost and prunes photos.
  *
- * Bound to the worker cron, today `0 7-22 * * *` UTC: this hour MUST be one the
- * cron actually fires in, and 07 is that window's first slot — the morning mail
+ * Bound to the worker cron, today `0 * * * *` UTC: this hour MUST be one the
+ * cron actually fires in, and 07 is the day window's first slot — the morning mail
  * goes out at 09:00 Danish in summer, 08:00 in winter, because Railway's cron is
  * UTC and does not follow summer time. Move the window without moving this
  * number and the gate never opens: no agent digests, no image prune, and not one
@@ -65,6 +65,19 @@ const COLD_START = "14 days";
  * the one thing that keeps working. See CADENCE.md.
  */
 const DAILY_JOBS_UTC_HOUR = 7;
+
+/**
+ * The hours (UTC) that also mail agent digests and check links: 07-22, the
+ * window the cron fired in until 2026-12-07. The cron now fires every hour, so
+ * the facebook-groups CLI reads the groups through the night too: it sees only
+ * the 7-16 newest posts of a group, and a nine-hour pause lost the busiest
+ * group's night every morning. The mail and the link check keep their day: no
+ * digest lands at three in the morning (the night's matches go out at 07), and
+ * Facebook sees no more link probes from Railway's address than before.
+ */
+export function inDayWindow(hour: number): boolean {
+  return hour >= DAILY_JOBS_UTC_HOUR && hour <= 22;
+}
 
 /**
  * Groups read at once: one. Each reading is a Chrome through the residential
@@ -326,7 +339,8 @@ async function main(runStarted: Date): Promise<void> {
   //
   // Isolated like the usage block above: Resend being down is not a reason to
   // fail an ingest that already stored posts.
-  try {
+  const hour = runStarted.getUTCHours();
+  if (inDayWindow(hour)) try {
     const notify = await runNotify();
     console.log(
       `[notify] ${notify.digests} digests` +
@@ -337,7 +351,7 @@ async function main(runStarted: Date): Promise<void> {
   }
 
   // Housekeeping that belongs to the day, not to the cycle. The cron fires
-  // sixteen times a day and exactly one of those slots is hour 07 UTC, so the
+  // every hour and exactly one of those slots is hour 07 UTC, so the
   // photo prune keeps its once-a-day rhythm. The cost reading used to sit here
   // too and now runs every cycle, above; so do the agent digests, which moved
   // out of the gate when the mail became immediate.
@@ -349,7 +363,6 @@ async function main(runStarted: Date): Promise<void> {
   // DAILY_JOBS_UTC_HOUR fails by doing nothing at all, and one line naming the
   // hour it is waiting for is the only thing that turns that silence into
   // evidence. The process cannot see its own cron string, so it cannot check.
-  const hour = runStarted.getUTCHours();
   const dailyJobs = hour === DAILY_JOBS_UTC_HOUR;
   console.log(`[daily] ${dailyJobs ? "running" : "skipped"} — hour ${hour} UTC, gate at ${DAILY_JOBS_UTC_HOUR}`);
   if (dailyJobs) {
@@ -383,8 +396,9 @@ async function main(runStarted: Date): Promise<void> {
   // Railway's per-service cron config is the one thing in this project that has
   // silently applied nothing — and 16 cycles already spread the batches out
   // better than a cron would. Isolated like the blocks above: a checker that
-  // cannot reach Facebook is no reason to fail a run that stored posts.
-  try {
+  // cannot reach Facebook is no reason to fail a run that stored posts. Only in
+  // the day window (inDayWindow), so the night adds no probes.
+  if (inDayWindow(hour)) try {
     const links = await checkLinks();
     console.log(
       `[links] ${links.probed} probed · ${links.deleted} deleted · ` +

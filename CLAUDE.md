@@ -1576,7 +1576,7 @@ scripts refuse to run unless `DATABASE_URL` contains `localhost`.
 | Design system | `design/` — canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071 |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
-| Worker cron | `0 7-22 * * *` UTC (16 cyklusser, 09-00 dansk sommertid), restart policy `NEVER` |
+| Worker cron | `0 * * * *` UTC (24 cyklusser; mail og link-tjek kun 07-22 UTC), restart policy `NEVER` |
 | DNS | one.com registers, Cloudflare serves, proxied to Railway |
 
 Deploy with `railway up --service web|worker --detach`, then poll
