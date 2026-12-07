@@ -815,17 +815,14 @@ things to know:
   backfill (page views and Facebook presses only, tagged `imported`, never in
   the funnels).
 
-**The site-future notice (`public/lukning.js`) is on the eight pages and the
-landings, and its text lives only there.** It said the site might close
-(2026-11-29); since 2026-12-06 it says the site stays open and asks for ideas
-on making it better and better known. It shows once per browser (a new
-localStorage key, so those who answered the closing notice see it too). Messages go to the
-`feedback` table through `POST /api/feedback` and are read on `/admin/adfaerd`.
-Two things to keep: the notice and `/privatliv` promise the message is
+**The site-future notice (`public/lukning.js`) is off since 2026-12-07: no
+page loads it.** It said the site might close (2026-11-29), then that it stays
+open (2026-12-06). The file, `POST /api/feedback` and the messages on
+`/admin/adfaerd` are kept; to show it again, add the script tag back to the
+eight pages and `src/web/seo.ts`. Two things to keep: the notice and `/privatliv` promise the message is
 anonymous, so never add a user id to the table, and the dialog carries its own
 button and label rules because `/grupper` styles the bare elements. Bump `?v=`
-on the eight pages and in `src/web/seo.ts` when the file changes. To take it
-down, remove those nine script tags.
+on all nine tags when the file changes.
 
 ## Behaviour that looks like a bug but is not
 
