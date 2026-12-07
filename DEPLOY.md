@@ -558,7 +558,8 @@ curl -s https://backboard.railway.com/graphql/v2 \
 Note the credential is `user.accessToken` in `~/.railway/config.json`; the
 `user.token` field the docs reference is empty under an OAuth login.
 
-Current live values: worker `0 7-22 * * *` / `NEVER`, web healthcheck
+Current live values: worker `0 * * * *` / `NEVER` (since 2026-12-07; it was
+`0 7-22 * * *`, see `inDayWindow` in `src/jobs/ingest.ts`), web healthcheck
 `/health`. The worker moved off `0 5 * * *` on 2026-08-15, when the fetch window
 stopped overlapping by six hours — see `CADENCE.md` for why more cycles came out
 cheaper than one.

@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 // sinceFor touches neither the database nor Apify, so a dummy URL keeps this a
 // unit test.
 process.env.DATABASE_URL ??= "postgresql://unused/unused";
-const { sinceFor, inWindow } = await import("./ingest");
+const { sinceFor, inWindow, inDayWindow } = await import("./ingest");
 
 /**
  * Every minute this function moves the window back is money, and every minute
@@ -76,4 +76,8 @@ test("a cold start takes the last fourteen days and has no watermark to miss", (
 test("an empty reading keeps nothing and is no gap", () => {
   const state = { lastPostAt: new Date("2026-08-15T08:00:00Z"), lastRunAt: run };
   expect(inWindow([], state, run)).toEqual({ posts: [], gap: false });
+});
+
+test("mail and link checks keep the 07-22 UTC day; the night only reads groups", () => {
+  expect([6, 7, 22, 23, 0].map(inDayWindow)).toEqual([false, true, true, false, false]);
 });
