@@ -93,7 +93,7 @@ export const ACTOR_USD_PER_RUN = 0.001;
  * have caught them as "not_housing" and did not, which is the second reason the
  * domain is the more reliable half.
  */
-export const BLOCKED_DOMAINS = ["akutbolig.dk", "boligskift.dk", "danbolig.dk", "findroommate.dk", "grenesrental.com"];
+export const BLOCKED_DOMAINS = ["akutbolig.dk", "boliger.io", "boligskift.dk", "danbolig.dk", "findroommate.dk", "grenesrental.com"];
 
 /**
  * Days without posting activity before a SCRAPED listing leaves the default
