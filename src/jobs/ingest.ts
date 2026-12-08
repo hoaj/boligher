@@ -90,20 +90,20 @@ export function inDayWindow(hour: number): boolean {
 const FETCH_CONCURRENCY = 1;
 
 /**
- * How long a group that keeps coming back empty may rest before it is asked
- * again. An empty run is not free — the actor bills one no_items marker at
- * the full post rate, so a quiet (group, cycle) pair costs $0.006 where the
- * old cost model said $0.001. The four quiet groups are empty in 10-11 of 16
- * cycles; resting them saves most of that bill (~$60-90/yr, see CADENCE.md)
- * at the price of their posts waiting up to the rest length.
+ * How long a group that keeps coming back empty may rest before it is read
+ * again. Every reading costs proxy traffic, about 0.5-0.9 MB, and the quiet
+ * groups have nothing new in most hours, the night above all. Resting them is
+ * safe because they are quiet: a reading shows the 7-16 newest posts, and a
+ * group that rests four hours has written far fewer than that.
  *
  * The streak is read from ingest_group_runs, newest first: consecutive ok
- * runs that returned only a marker. Any run with a real post resets it, a
- * failed run neither counts nor resets (an error says nothing about whether
- * the group was empty), and a skipped cycle writes no row, so the streak
- * stands until a real run settles the question. The watermark is untouched
- * by a skip: the next real run's window still opens at watermark + 1s and
- * nothing is lost, only delayed.
+ * runs that returned no post in the window (until 2026-12-08 only Apify's
+ * empty-run markers counted, which the CLI never returns). Any run with a post
+ * resets it, a failed run neither counts nor resets (an error says nothing
+ * about whether the group was empty), and a skipped cycle writes no row, so
+ * the streak stands until a real run settles the question. The watermark is
+ * untouched by a skip: the next real run's window still opens at watermark +
+ * 1s, and the GAP warning says if the rest was too long.
  *
  * Ten minutes of slack keep the comparison from losing to cron jitter — a
  * rest of exactly two cycles measures as slightly under two hours.
@@ -122,7 +122,7 @@ export function backoffDecision(
 ): { skip: boolean; streak: number } {
   let streak = 0;
   for (const run of runs) {
-    if (run.fetched === 0 && run.markers > 0) streak++;
+    if (run.fetched === 0) streak++;
     else break;
   }
   const rest = backoffRestMs(streak);

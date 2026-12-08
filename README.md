@@ -17,7 +17,7 @@ cp .env.example .env   # then fill in both keys
 
 | Variable | Where from |
 | --- | --- |
-| `SITE_CLI_PROXY` | the Webshare rotating residential proxy, `http://user:password@p.webshare.io:80` (https://dashboard.webshare.io → Endpoint Generator); Facebook walls a datacenter address |
+| `SITE_CLI_PROXY` | the Webshare rotating residential proxy pinned to Denmark, `http://user-DK-rotate:password@p.webshare.io:80` (https://dashboard.webshare.io → Endpoint Generator); Facebook walls a datacenter address, and an exit in another country each reading gets another language's scripts, which the Chrome cache then misses (about 4 MB a miss against 0.5 MB a warm reading) |
 | `FACEBOOK_GROUPS_BIN` | optional, the facebook-groups CLI binary from its releases; defaults to `facebook-groups` on the PATH, where `Dockerfile.worker` puts it |
 | `APIFY_TOKEN` | only for the Apify spend on `/admin/forbrug`, from before the switch to the CLI |
 | `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
