@@ -78,6 +78,16 @@ group("linksToBlockedDomain", () => {
     expect(linksToBlockedDomain(post({ text: "se danbolig.dkx" }))).toBe(false);
   });
 
+  // The corpus shape: "Se mere og kontakt udlejer her:" and a boliger.io/bolig/
+  // link in the body. "boliger" alone is ordinary Danish for homes.
+  test("boliger.io is blocked, the word boliger is not", () => {
+    expect(
+      linksToBlockedDomain(post({ text: "👉 Se mere og kontakt udlejer her:\nhttps://boliger.io/bolig/renoveret-2-vaerelses-lejlighed" })),
+    ).toBe(true);
+    expect(linksToBlockedDomain(post({ text: "Vi har flere ledige boliger. Io er vores vicevært." }))).toBe(false);
+    expect(linksToBlockedDomain(post({ text: "se ledigeboliger.io" }))).toBe(false);
+  });
+
   // The corpus case: a poster whose photos were screenshots of findroommate.dk,
   // with no link and no domain in the body — only Facebook's OCR of the images.
   test("the domain read by OCR off the poster's own photos is caught", () => {
