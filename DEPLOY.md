@@ -116,7 +116,7 @@ connection, so `src/jobs/ingest.ts` owns closing it.
 | `APIFY_TOKEN` | — | yes | **paste by hand** |
 | `DEEPINFRA_API_KEY` | — | yes | **paste by hand** |
 | `BOLIGHER_MODEL` | — | yes | literal `google/gemma-4-31B-it` |
-| `SITE_CLI_PROXY` | — | yes | **paste by hand**: the Webshare rotating residential proxy URL |
+| `SITE_CLI_PROXY` | — | yes | **paste by hand**: the Webshare rotating residential proxy URL, pinned to Denmark (`user-DK-rotate`, see the README) |
 | `SITE_CLI_HOME` | — | yes | literal `/data/facebook-groups` |
 | `RAILWAY_RUN_UID` | — | yes | literal `0` |
 

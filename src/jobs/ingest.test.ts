@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 // sinceFor touches neither the database nor Apify, so a dummy URL keeps this a
 // unit test.
 process.env.DATABASE_URL ??= "postgresql://unused/unused";
-const { sinceFor, inWindow, inDayWindow } = await import("./ingest");
+const { sinceFor, inWindow, inDayWindow, backoffDecision } = await import("./ingest");
 
 /**
  * Every minute this function moves the window back is money, and every minute
@@ -80,4 +80,24 @@ test("an empty reading keeps nothing and is no gap", () => {
 
 test("mail and link checks keep the 07-22 UTC day; the night only reads groups", () => {
   expect([6, 7, 22, 23, 0].map(inDayWindow)).toEqual([false, true, true, false, false]);
+});
+
+/** Hourly runs, newest first, `fetched` posts each, the newest one hour before `now`. */
+const runs = (now: Date, ...fetched: number[]) =>
+  fetched.map((n, i) => ({ runStartedAt: new Date(now.getTime() - (i + 1) * 3600_000), fetched: n, markers: 0 }));
+
+test("a group read empty three times rests two hours, six times four", () => {
+  const now = new Date("2026-12-08T12:00:00Z");
+  expect(backoffDecision(runs(now, 0, 0), now)).toEqual({ skip: false, streak: 2 });
+  expect(backoffDecision(runs(now, 0, 0, 0), now)).toEqual({ skip: true, streak: 3 });
+  expect(backoffDecision(runs(now, 0, 0, 0, 0, 0, 0), now)).toEqual({ skip: true, streak: 6 });
+  // Two hours after the newest empty run the three-run rest is over, the six-run one is not.
+  const later = new Date(now.getTime() + 3600_000);
+  expect(backoffDecision(runs(now, 0, 0, 0), later).skip).toBe(false);
+  expect(backoffDecision(runs(now, 0, 0, 0, 0, 0, 0), later).skip).toBe(true);
+});
+
+test("a run with a post ends the streak", () => {
+  const now = new Date("2026-12-08T12:00:00Z");
+  expect(backoffDecision(runs(now, 0, 1, 0, 0, 0), now)).toEqual({ skip: false, streak: 1 });
 });
