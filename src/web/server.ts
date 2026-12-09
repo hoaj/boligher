@@ -711,7 +711,7 @@ async function credentialApi(url: URL, request: Request, origin: string): Promis
  * otherwise widen the agent to the whole corpus and mail everything.
  */
 const AGENT_QUERY_KEYS = new Set([
-  "form", "type", "dwelling", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "rooms",
+  "form", "type", "dwelling", "shared", "kommune", "neighborhood", "furnishing", "cpr", "source", "gender", "rooms",
   "rentMin", "rentMax", "roomSqmMin", "roomSqmMax",
   "availableFrom", "period", "q", "quality", "includeUnknown",
 ]);
@@ -2531,8 +2531,8 @@ async function handle(request: Request): Promise<Response> {
     // reads a key that is no longer there. 2 seeded every furnishing and CPR
     // bucket at zero, so a tick a filter has emptied prints 0 rather than the
     // dash that means "not counted"; 3 dropped `rent` and `sqm`, the two slider
-    // histograms, when the sliders stopped drawing them.
-    const FACETS_SHAPE = 3;
+    // histograms, when the sliders stopped drawing them; 4 added `source`.
+    const FACETS_SHAPE = 4;
     const filtered = url.search.length > 1;
     const filters = filtered ? parseFilters(url) : null;
     const etag = `"${await cachedDataVersion()}-f${shortHash(JSON.stringify([filters, FACETS_SHAPE]))}"`;

@@ -172,6 +172,10 @@ const FURNISHING_LABEL: Record<string, Key> = {
 const CPR_LABEL: Record<string, Key> = {
   allowed: "chipCprAllowed", not_allowed: "chipCprNot", unknown: "chipCprUnknown",
 };
+const SOURCE_LABEL: Record<string, Key> = {
+  facebook: "chipSourceFacebook", manual: "chipSourceManual",
+  heimstaden: "chipSourceHeimstaden", kereby: "chipSourceKereby",
+};
 const GENDER_LABEL: Record<string, Key> = {
   woman: "chipWoman", man: "chipMan", other: "chipOtherGender", unknown: "chipAnyGender",
 };
@@ -233,6 +237,7 @@ function criteriaOf(f: Filters, lang: Lang): string {
   if (head) parts.push(rest.length ? `${head} ${t(lang, "chipMore", { n: rest.length })}` : head);
   for (const value of f.furnishing) parts.push(label(lang, FURNISHING_LABEL, value));
   for (const value of f.cpr) parts.push(label(lang, CPR_LABEL, value));
+  for (const value of f.sources) parts.push(label(lang, SOURCE_LABEL, value));
   for (const value of f.types) parts.push(label(lang, TYPE_LABEL, value));
   for (const value of f.gender) parts.push(label(lang, GENDER_LABEL, value));
   for (const value of f.rooms) parts.push(label(lang, ROOMS_LABEL, value));

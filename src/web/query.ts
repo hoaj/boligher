@@ -1,5 +1,5 @@
 import { sql } from "../db/pg";
-import { FRESH_DAYS } from "../config";
+import { FRESH_DAYS, SOURCES } from "../config";
 import { kommuneFor } from "../derive";
 import { sha256Hex } from "../runner";
 import { NEIGHBORHOODS } from "../schema";
@@ -44,6 +44,8 @@ export interface Filters {
    * consulted — see the clause in queryListings().
    */
   cpr: string[];
+  /** Where the listing came from, values of SOURCES. */
+  sources: string[];
   /**
    * The panel's four ticks, not the six schema values: "woman", "man", "other"
    * and "unknown" — see GENDER_BUCKET, which maps between them for the filter
@@ -90,6 +92,7 @@ export const DEFAULT_FILTERS: Filters = {
   periods: [],
   furnishing: [],
   cpr: [],
+  sources: [],
   gender: [],
   rooms: [],
   includeUnknown: true,
@@ -176,6 +179,7 @@ export function parseFilters(url: URL): Filters {
         : list("dwelling"),
     furnishing: list("furnishing"),
     cpr: list("cpr"),
+    sources: list("source").filter((v) => (SOURCES as readonly string[]).includes(v)),
     gender: list("gender"),
     rooms: list("rooms"),
     periods: list("period"),
@@ -221,6 +225,7 @@ export function serializeFilters(f: Filters): string {
   for (const value of f.neighborhoods) p.append("neighborhood", value);
   for (const value of f.furnishing) p.append("furnishing", value);
   for (const value of f.cpr) p.append("cpr", value);
+  for (const value of f.sources) p.append("source", value);
   for (const value of f.gender) p.append("gender", value);
   for (const value of f.rooms) p.append("rooms", value);
   for (const value of f.periods) p.append("period", value);
@@ -606,6 +611,7 @@ export function listingWhere(
     );
     where.push(`(${parts.join(" OR ")})`);
   }
+  oneOf("l.source", f.sources);
 
   /**
    * CPR-registrering partitions the same way, and needs it more than any other
@@ -1179,10 +1185,11 @@ export async function facets(f: Filters | null = null): Promise<unknown> {
     period: facetWhere(f, "periods"),
     furnish: facetWhere(f, "furnishing"),
     cpr: facetWhere(f, "cpr"),
+    source: facetWhere(f, "sources"),
     gender: facetWhere(f, "gender"),
     rooms: facetWhere(f, "rooms"),
   };
-  const [counts, formRows, periodRows, furnishRows, cprRows, genderRows, roomsRows, totalRows] = await Promise.all([
+  const [counts, formRows, periodRows, furnishRows, cprRows, sourceRows, genderRows, roomsRows, totalRows] = await Promise.all([
     // The coalesce is what gives the "Område ukendt" tick a count, out of the
     // same statement and the same gate as every named område: a landlord may
     // publish without naming one, and those rows are in scope with a NULL.
@@ -1236,6 +1243,12 @@ export async function facets(f: Filters | null = null): Promise<unknown> {
       ${SERIES_SOURCE}
       WHERE ${w.cpr.sql}
       GROUP BY 1`, w.cpr.params),
+    // Kilde, the feed or group the listing came from.
+    sql.unsafe<Array<{ source: string; n: number }>>(`
+      SELECT l.source AS source, count(*)::int AS n
+      ${SERIES_SOURCE}
+      WHERE ${w.source.sql}
+      GROUP BY 1`, w.source.params),
     // Køn, folded to the panel's four ticks by GENDER_BUCKET — the same
     // expression the filter matches on, so each number is what ticking it
     // returns rather than a paraphrase that can drift from it.
@@ -1299,6 +1312,8 @@ export async function facets(f: Filters | null = null): Promise<unknown> {
       ...Object.fromEntries(furnishRows.map((r) => [r.furnishing, r.n])) },
     cpr: { allowed: 0, not_allowed: 0, unknown: 0,
       ...Object.fromEntries(cprRows.map((r) => [r.cpr, r.n])) },
+    source: { ...Object.fromEntries(SOURCES.map((s) => [s, 0])),
+      ...Object.fromEntries(sourceRows.map((r) => [r.source, r.n])) },
     // Seeded at zero, because a GROUP BY only emits the buckets that exist and
     // "Andet" is empty most days: without this its tick would stand with no
     // number at all beside three that have one, and never dim itself.
@@ -1345,6 +1360,7 @@ export const RELAX_GROUPS: Array<{ key: string; clear: (f: Filters) => Partial<F
   { key: "periods", clear: () => ({ periods: [] }) },
   { key: "furnishing", clear: () => ({ furnishing: [] }) },
   { key: "cpr", clear: () => ({ cpr: [] }) },
+  { key: "sources", clear: () => ({ sources: [] }) },
   { key: "gender", clear: () => ({ gender: [] }) },
   { key: "rooms", clear: () => ({ rooms: [] }) },
   { key: "search", clear: () => ({ search: null }) },
@@ -1361,6 +1377,7 @@ export const isActive = (f: Filters, key: string): boolean => {
     case "periods": return f.periods.length > 0;
     case "furnishing": return f.furnishing.length > 0;
     case "cpr": return f.cpr.length > 0;
+    case "sources": return f.sources.length > 0;
     case "gender": return f.gender.length > 0;
     case "rooms": return f.rooms.length > 0;
     case "search": return Boolean(f.search);
