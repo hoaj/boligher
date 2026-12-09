@@ -1,0 +1,70 @@
+# Every hour, after the ingest cron's run (at :00) has had time to finish, asks boligher.dk/api/health/ingest
+# (src/pipeline-health.ts) whether the pipeline is broken. When it is,
+# opens an issue labelled pipeline-crash, and that issue starts the fixer routine (fixer/README.md). When it is
+# healthy again, closes the issue. One issue per incident: nothing new is opened while one is open, and a break
+# within six hours of a close reopens that issue instead (a reopen starts no fixer).
+name: pipeline-watch
+
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Open a TEST issue, to check that the fixer starts
+        type: boolean
+        default: false
+
+permissions:
+  issues: write
+
+concurrency:
+  group: pipeline-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the pipeline's health
+        id: health
+        run: |
+          if ! curl -fsS --retry 3 --retry-all-errors --max-time 30 https://boligher.dk/api/health/ingest -o health.json; then
+            echo '{"state":"broken","reason":"boligher.dk did not answer /api/health/ingest"}' > health.json
+          fi
+          cat health.json
+          echo "state=$(jq -r .state health.json)" >> "$GITHUB_OUTPUT"
+          echo "reason=$(jq -r .reason health.json | tr -d '\n' | cut -c1-200)" >> "$GITHUB_OUTPUT"
+      - name: Open a test issue
+        if: inputs.test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue create --label pipeline-crash --title "TEST: does the fixer start?" \
+            --body "Opened by hand through pipeline-watch's test input, not by a broken pipeline. The fixer only answers and closes it."
+      - name: Open, reopen or close the issue
+        if: ${{ !inputs.test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATE: ${{ steps.health.outputs.state }}
+          REASON: ${{ steps.health.outputs.reason }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --label pipeline-crash --state open --json number --jq '.[0].number // empty')
+          if [ "$STATE" = broken ] && [ -z "$open" ]; then
+            since=$(date -u -d '-6 hours' +%FT%TZ)
+            recent=$(gh issue list --label pipeline-crash --state closed --json number,closedAt \
+              --jq "map(select(.closedAt > \"$since\")) | .[0].number // empty")
+            if [ -n "$recent" ]; then
+              gh issue reopen "$recent"
+              gh issue comment "$recent" --body "Broken again: $REASON ($RUN_URL)"
+            else
+              gh issue create --label pipeline-crash --title "Pipeline broken: $REASON" \
+                --body "$(printf 'pipeline-watch found the ingest pipeline broken.\n\n%s\n\nSeen by %s. The fixer routine (fixer/README.md) starts on this issue; this workflow closes it once a run is healthy again.' "$REASON" "$RUN_URL")"
+            fi
+          elif [ "$STATE" = healthy ] && [ -n "$open" ]; then
+            gh issue comment "$open" --body "Healthy again: $REASON ($RUN_URL)"
+            gh issue close "$open"
+          fi

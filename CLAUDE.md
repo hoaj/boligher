@@ -125,6 +125,14 @@ still ran 10:00 and 11:00 UTC), so the pipeline is not down — check
 reading CRASHED tells you nothing about the *latest* run; read the `[done]` line
 instead, which prints `N extracted · M failed`.
 
+**A broken pipeline opens an issue, and the issue starts a fixer** (since
+2026-12-09, `fixer/README.md`). `pipeline-watch` reads `/api/health/ingest` every hour
+and opens an issue labelled `pipeline-crash` after two bad runs in a row or two
+hours without one; that starts a cloud routine that works through the traps
+below, may restart the worker, set `BOLIGHER_MODEL`, or merge and deploy a fix,
+and reports on the issue. Read that issue's thread before you debug the same
+incident by hand. Its "two hours" assumes the hourly cron: change both together.
+
 **A worker that logs only "Starting Container" every hour is being skipped
 behind a hung run.** Railway does not start a cron slot while the previous
 container is still running. On 2026-11-28 a run hung in the link check and

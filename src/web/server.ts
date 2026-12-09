@@ -5,6 +5,7 @@ import { feedbackText, listFeedback, saveFeedback } from "../feedback";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
+import { health } from "../pipeline-health";
 import { extractions, groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
 import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS, MAIL_PAYWALL, MAIL_PRICE_DKK } from "../config";
 import {
@@ -1109,6 +1110,14 @@ async function handle(request: Request): Promise<Response> {
   // whole rule, and it costs no extra query, because a signed-in choice can
   // only be known once currentUser() has run anyway.
   let lang = acceptLang(request.headers.get("accept-language"));
+
+  // The pipeline's health for pipeline-watch (fixer/README.md): public, and so
+  // only a verdict, never a run's error text.
+  if (url.pathname === "/api/health/ingest") {
+    const to = DANISH_DAY.format(new Date());
+    const from = new Date(Date.parse(to) - 2 * 86_400_000).toISOString().slice(0, 10);
+    return json(health(await ingestRuns(from, to), Date.now()), request, noStore);
+  }
 
   // Everything under /api/admin/ shares the one key gate, so a future admin
   // endpoint only needs a branch inside it. Sits above the method guard:
