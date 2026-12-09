@@ -573,12 +573,17 @@ export async function pruneStaleImages(): Promise<PruneStats> {
     -- freshness exemption in isFresh() would be undone a week later by the
     -- prune, and silently: the card would still be on the site, holding
     -- nothing.
-    WHERE p.source = 'facebook'
+    WHERE (p.source = 'facebook'
       AND p.posted_at < current_date - ${FRESH_DAYS}
       AND NOT EXISTS (
         SELECT 1 FROM posts fp
         WHERE fp.listing_group = p.listing_group
-          AND fp.posted_at >= current_date - ${FRESH_DAYS})
+          AND fp.posted_at >= current_date - ${FRESH_DAYS}))
+    -- A landlord feed's home has no clock either: it is on the site while it is
+    -- on the landlord's list. Its photos go a week after it left the list — the
+    -- detail page still opens on an old link and shows it was let.
+       OR (p.source NOT IN ('facebook', 'manual')
+      AND p.deleted_at < current_date - ${FRESH_DAYS})
   `) as Array<{ hash: string; key: string; thumb_key: string | null; bytes: number }>;
 
   const stats = await deleteImages(rows);

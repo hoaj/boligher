@@ -323,20 +323,22 @@ const ROOMS_BUCKET = `(CASE
  * re-extraction and no cron; the alternative froze the answer at extraction
  * time and quietly kept stale rooms on the front page forever.
  *
- * Manual listings are exempt: a landlord's post lives until deactivated —
- * their "ledig fra" is a move-in date, not a deadline. isFresh() exempts them
- * too, so between the two of them nothing but `ul.status` ends a landlord's
- * listing.
+ * Only scraped Facebook posts expire. A manual listing lives until deactivated
+ * and a landlord feed's home until it leaves the landlord's list
+ * (src/landlord-feeds.ts) — for both, "ledig fra" is a move-in date, not a
+ * deadline. isFresh() exempts them too, so between the two of them nothing but
+ * `ul.status` ends a manual listing and nothing but `deleted_at` a feed's.
  */
 const notExpired = (alias: string) =>
-  `(${alias}.source = 'manual' OR ${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
+  `(${alias}.source <> 'facebook' OR ${alias}.expires_on IS NULL OR ${alias}.expires_on >= to_char(current_date, 'YYYY-MM-DD'))`;
 
 /**
- * What the public may see: every scraped listing (the Facebook group already
- * published it), a landlord-authored one only while moderation says 'live'.
- * Every statement using it must LEFT JOIN user_listings ul.
+ * What the public may see: every scraped or fed listing (the Facebook group or
+ * the landlord's own site already published it), a landlord-authored one only
+ * while moderation says 'live'. Every statement using it must LEFT JOIN
+ * user_listings ul.
  */
-const PUBLIC_GATE = "(l.source = 'facebook' OR ul.status = 'live')";
+const PUBLIC_GATE = "(l.source <> 'manual' OR ul.status = 'live')";
 
 /**
  * Freshness belongs to the cluster, not the canonical post: a repost or a bump
@@ -352,9 +354,12 @@ const PUBLIC_GATE = "(l.source = 'facebook' OR ul.status = 'live')";
  * the renewal prompt and the "your listing is hidden" mail it needed.
  * pruneStaleImages() carries the matching source gate, or the exemption would
  * be undone a week later by a photo delete.
+ *
+ * Landlord feeds are exempt the same way: their list is the freshness, and a
+ * home that leaves it gets deleted_at, which hasLiveCopy() reads.
  */
 const isFresh = (alias: string) =>
-  `(${alias}.source = 'manual' OR EXISTS (SELECT 1 FROM posts fp
+  `(${alias}.source <> 'facebook' OR EXISTS (SELECT 1 FROM posts fp
      WHERE fp.listing_group = ${alias}.listing_group
        AND fp.posted_at >= current_date - ${FRESH_DAYS}))`;
 
@@ -1009,8 +1014,8 @@ export async function priceSeries(
   };
 }
 
-/** A copy the reader can be sent to: a scraped post with a real address. */
-const hasLink = (r: ListingRow) => r.source === "facebook" && /^https?:\/\//i.test(r.url);
+/** A copy the reader can be sent to: a scraped post or a fed home with a real address. */
+const hasLink = (r: ListingRow) => r.source !== "manual" && /^https?:\/\//i.test(r.url);
 
 /**
  * One row as the API serves it. The detail page needs the same shape.
@@ -1025,8 +1030,8 @@ export function shape(r: ListingRow) {
   return {
     id: r.id,
     link: hasLink(r),
-    // 'facebook' or 'manual' — the card badge and the detail page's contact
-    // section branch on it.
+    // 'facebook', 'manual' or a landlord feed ('heimstaden', 'kereby') — the
+    // card badge and the detail page's contact section branch on it.
     source: r.source,
     // Whether "Skriv til udlejer" may be offered. It is the landlord's own
     // tick, not an inference from source: a manual listing whose owner did not

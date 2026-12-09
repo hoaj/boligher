@@ -41,7 +41,7 @@ const rows = (await sql`
     WHERE x.listing_group = l.listing_group
     ORDER BY x.posted_at DESC, x.legacy_id DESC LIMIT 1
   ) p ON true
-  WHERE l.model <> 'manual'
+  WHERE l.model NOT IN ('manual', 'feed')
 `) as Array<{ listing_group: string; data: ExtractedListing | string; text: string | null; listed_on: string | null }>;
 
 const now: Record<string, string> = {};

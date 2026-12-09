@@ -393,6 +393,27 @@ own structured data, clustering re-keys their post into a Facebook cluster and
 orphans its `user_listings` row, or rederive clobbers their explicit boligtype
 with text regexes.
 
+**A third kind of row: landlord feeds (`source = 'heimstaden' | 'kereby'`,
+`model = 'feed'`, `src/landlord-feeds.ts`).** Built from the landlord's list,
+like a manual row skips the model, and synced every hour by `syncFeed()`.
+Every source gate is now one of three questions, and a new feed must answer
+all of them the way these do: *only Facebook* (extraction, clustering,
+checklinks, expiry in `notExpired()`, the clock in `isFresh()` and
+`pruneStaleImages()`, the Messenger fallback in `opslag.html`), *everything but
+manual* (`PUBLIC_GATE`, `hasLink`), and *not the model's* (rederive skips
+`'manual'` and `'feed'`). A feed home lives exactly as long as it is on the
+landlord's list: leaving it sets `deleted_at`, which `hasLiveCopy()` reads, and
+coming back clears it. **`syncFeed()` only runs on a full reading** —
+`readFeed()` throws on any CLI failure, because an empty list it believed would
+mark every home let. A row is rewritten when the home as read OR the
+`data`/`derived` built from it differ (`sameJson()`, never a plain
+`JSON.stringify`: jsonb comes back in its own key order, and the plain compare
+rewrote all 62 homes and moved the ETag every hour) — rederive skips feed rows,
+so this is how a mapping change reaches them. A reading of zero homes is refused
+while more than 5 are live. **Known:** homes sharing one photo URL (Heimstaden
+uses one per building) get it on the first only; `images.hash` is the primary
+key, so the rest show the text thumb.
+
 **`#summary` is the page's status line, not just a count — and it is on screen
 at every width.** It carries "312 lejemål fra de sidste 7 dage" most of the
 time, and it is also where `pressBell()` prints "Søgningen er gemt…", where a
