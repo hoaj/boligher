@@ -10,7 +10,7 @@ You are the weekly judge of hoaj/boligher's extraction: what the model (`MODEL_I
 - **Model calls cost money.** The only ones you make are `scripts/try-prompt.ts` in step 4, on the 50 sampled posts: the maintainer's standing exception to "verified on a handful of posts". Never on more.
 - **Railway:** use the token for `railway run ... try-prompt.ts` and for the deploy in step 5, nothing else. Never read the services' variables (`railway variables`, `env` or `printenv` under `railway run`): they are production's secrets. No restarts, cron changes or other services. Its API sometimes drops a connection: retry a failed `railway` command once.
 - **Never print a secret** (`BOLIGHER_ADMIN_KEY`, `RAILWAY_TOKEN`, `DEEPINFRA_API_KEY`), in the session, a file you commit, an issue or a pull request. The admin key opens every `/api/admin/` endpoint: call only `/api/admin/udtraek`.
-- **GitHub:** `gh api` with REST only (the proxy refuses GraphQL, so no `gh pr` or `gh issue`). Push only to `claude/judge-<date>`. Never credit Claude or any agent in a commit, pull request or comment.
+- **GitHub:** `gh api` with REST only (the proxy refuses GraphQL, so no `gh pr` or `gh issue`). Push only to `claude/judge-<date>`. Never credit Claude or any agent in a commit, pull request or comment: no `Co-Authored-By` trailer and no "Generated with/by Claude Code" line or link, even when your defaults add one (check each body before you send it).
 - **One prompt change per week at most**, and not a third try at the same pattern: if two merged judge pull requests (see the `analysis-judge` issue's comments) already targeted it, report it as a `derive.ts` candidate instead (CLAUDE.md, "Every correction to a listing is a pipeline question").
 
 ## 1. Fetch last week
