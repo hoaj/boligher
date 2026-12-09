@@ -88,9 +88,9 @@ CREATE TABLE ingest_state (
 );
 ```
 
-Hver læsning er de 7–16 nyeste opslag, som en logget-ud besøgende ser. `inWindow` i `src/jobs/ingest.ts` beholder dem, der er nyere end `min(last_post_at + 1 s, last_run_at)`; der er intet overlap (`FLOOR_MS` = 0, se `CADENCE.md`). Er selv læsningens ældste opslag nyere end `last_post_at`, logges `GAP`: opslagene imellem blev aldrig set, og dem kan ingen senere læsning hente.
+Hver læsning går tilbage til vinduets start, `min(last_post_at + 1 s, last_run_at)`, som CLI'en får som `--since` (fra CLI 0.2.0 også forbi Facebooks login-væg, højst 100 opslag). Der er intet overlap (`FLOOR_MS` = 0, se `CADENCE.md`). Svarer CLI'en `reachedSince: false`, nåede læsningen ikke tilbage, og `inWindow` i `src/jobs/ingest.ts` logger `GAP`: opslagene imellem blev aldrig set, og dem kan ingen senere læsning hente. En stille gruppe svarer `reachedSince: true` med 0 opslag.
 
-Ved allerførste run er `last_post_at` NULL, og vinduet går 14 dage tilbage (`COLD_START`); læsningen når dog kun de 7–16 nyeste opslag.
+Ved allerførste run er `last_post_at` NULL, og vinduet går 14 dage tilbage (`COLD_START`); læsningen når dog højst 100 opslag tilbage.
 
 ## Dubletkontrol — fire lag
 
