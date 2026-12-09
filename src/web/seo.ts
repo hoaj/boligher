@@ -286,6 +286,7 @@ ${n > shown.length ? `<p>${escapeHtml(t("da", "seoMore", { n: n - shown.length }
 ${kindLinks ? `<h2>${escapeHtml(t("da", "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
 ${placeLinks ? `<h2>${escapeHtml(t("da", "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}
 </main>
+<script src="/beacon.js?v=b1" defer></script>
 </body>
 </html>
 `;
