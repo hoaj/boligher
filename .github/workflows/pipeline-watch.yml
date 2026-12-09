@@ -33,7 +33,12 @@ jobs:
             echo '{"state":"broken","reason":"boligher.dk did not answer /api/health/ingest"}' > health.json
           fi
           cat health.json
-          echo "state=$(jq -r .state health.json)" >> "$GITHUB_OUTPUT"
+          state=$(jq -r .state health.json 2>/dev/null || true)
+          case "$state" in
+            broken|healthy|unsure) ;;
+            *) state=broken; echo '{"reason":"/api/health/ingest answered something that is not its verdict"}' > health.json ;;
+          esac
+          echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "reason=$(jq -r .reason health.json | tr -d '\n' | cut -c1-200)" >> "$GITHUB_OUTPUT"
       - name: Open a test issue
         if: inputs.test
@@ -52,11 +57,13 @@ jobs:
           REASON: ${{ steps.health.outputs.reason }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          open=$(gh issue list --label pipeline-crash --state open --json number --jq '.[0].number // empty')
+          # TEST: issues (the test input) never count: neither as an open incident nor as a recent one.
+          open=$(gh issue list --label pipeline-crash --state open --json number,title \
+            --jq 'map(select(.title | startswith("TEST:") | not)) | .[0].number // empty')
           if [ "$STATE" = broken ] && [ -z "$open" ]; then
             since=$(date -u -d '-6 hours' +%FT%TZ)
-            recent=$(gh issue list --label pipeline-crash --state closed --json number,closedAt \
-              --jq "map(select(.closedAt > \"$since\")) | .[0].number // empty")
+            recent=$(gh issue list --label pipeline-crash --state closed --json number,title,closedAt \
+              --jq "map(select(.closedAt > \"$since\" and (.title | startswith(\"TEST:\") | not))) | .[0].number // empty")
             if [ -n "$recent" ]; then
               gh issue reopen "$recent"
               gh issue comment "$recent" --body "Broken again: $REASON ($RUN_URL)"

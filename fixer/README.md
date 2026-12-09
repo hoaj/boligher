@@ -25,6 +25,6 @@ Its settings live on claude.ai, not here, so they are written down here.
 | Repository | `hoaj/boligher` |
 | Model | Opus (`claude-opus-5-5`) |
 | Tools | Bash, Read, Edit, Write, Glob, Grep, Agent (the reviewer), TodoWrite |
-| Trigger | no schedule; GitHub `issues.opened` on hoaj/boligher where the labels include `pipeline-crash` |
+| Trigger | no schedule; GitHub `issues.opened` on hoaj/boligher where the labels include `pipeline-crash` (the label exists; `gh issue create --label` fails without it) |
 | Connectors | none |
 | Environment | `boligher judge` (`env_01Bx8NwiEhFa6NrdzaHzctLD`), shared with the weekly judge; see `judge/README.md` |

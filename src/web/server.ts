@@ -5,7 +5,7 @@ import { feedbackText, listFeedback, saveFeedback } from "../feedback";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { health } from "../pipeline-health";
+import { health, type Health } from "../pipeline-health";
 import { extractions, groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
 import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS, MAIL_PAYWALL, MAIL_PRICE_DKK } from "../config";
 import {
@@ -119,6 +119,9 @@ const json = (
 const shortHash = (input: string) => sha256Hex(input, 12);
 
 const noStore = { "cache-control": "no-store" };
+
+/** /api/health/ingest's last answer; see there. */
+let healthCache: { at: number; body: Health } | null = null;
 
 /**
  * Set on every response in one place (see the fetch wrapper), so a new route
@@ -1113,10 +1116,17 @@ async function handle(request: Request): Promise<Response> {
 
   // The pipeline's health for pipeline-watch (fixer/README.md): public, and so
   // only a verdict, never a run's error text.
+  // Kept a minute, so anyone calling it costs one run-log query a minute at most.
   if (url.pathname === "/api/health/ingest") {
-    const to = DANISH_DAY.format(new Date());
-    const from = new Date(Date.parse(to) - 2 * 86_400_000).toISOString().slice(0, 10);
-    return json(health(await ingestRuns(from, to), Date.now()), request, noStore);
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
+    }
+    if (!healthCache || Date.now() - healthCache.at > 60_000) {
+      const to = DANISH_DAY.format(new Date());
+      const from = new Date(Date.parse(to) - 2 * 86_400_000).toISOString().slice(0, 10);
+      healthCache = { at: Date.now(), body: health(await ingestRuns(from, to), Date.now()) };
+    }
+    return json(healthCache.body, request, noStore);
   }
 
   // Everything under /api/admin/ shares the one key gate, so a future admin
