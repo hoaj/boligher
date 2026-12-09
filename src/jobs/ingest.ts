@@ -1,6 +1,6 @@
 import { GROUP_URLS } from "../config";
 import { migrate } from "../db/pg";
-import { readGroup } from "../facebook-groups";
+import { readGroup, type Reading } from "../facebook-groups";
 import { FEEDS, readFeed, syncFeed } from "../landlord-feeds";
 import { assertBucketConfig, pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
@@ -70,9 +70,9 @@ const DAILY_JOBS_UTC_HOUR = 7;
 /**
  * The hours (UTC) that also mail agent digests and check links: 07-22, the
  * window the cron fired in until 2026-12-07. The cron now fires every hour, so
- * the facebook-groups CLI reads the groups through the night too: it sees only
- * the 7-16 newest posts of a group, and a nine-hour pause lost the busiest
- * group's night every morning. The mail and the link check keep their day: no
+ * the facebook-groups CLI reads the groups through the night too: until CLI
+ * 0.2.0 it saw only the 7-16 newest posts of a group, and a nine-hour pause
+ * lost the busiest group's night every morning. The mail and the link check keep their day: no
  * digest lands at three in the morning (the night's matches go out at 07), and
  * Facebook sees no more link probes from Railway's address than before.
  */
@@ -94,7 +94,7 @@ const FETCH_CONCURRENCY = 1;
  * How long a group that keeps coming back empty may rest before it is read
  * again. Every reading costs proxy traffic, about 0.5-0.9 MB, and the quiet
  * groups have nothing new in most hours, the night above all. Resting them is
- * safe because they are quiet: a reading shows the 7-16 newest posts, and a
+ * safe because they are quiet: a reading goes back to the watermark (at most 100 posts), and a
  * group that rests four hours has written far fewer than that.
  *
  * The streak is read from ingest_group_runs, newest first: consecutive ok
@@ -149,21 +149,19 @@ export function windowStart(state: IngestState, now: Date): number {
 }
 
 /**
- * The posts of one reading that fall inside this run's window. A reading is
- * the 7-16 newest posts a signed-out visitor sees, so `gap` says whether it
- * reached back to the watermark: when even its oldest post is newer, the posts
- * between were never seen.
+ * The posts of one reading that fall inside this run's window. The CLI reads
+ * back to the window's start (--since) and says whether it got there, so `gap`
+ * says the reading stopped short of the watermark (at its post cap, or
+ * Facebook stopped answering): the posts between were never seen.
  */
 export function inWindow(
-  read: FacebookGroupPost[],
+  read: Reading,
   state: IngestState,
   now: Date,
 ): { posts: FacebookGroupPost[]; gap: boolean } {
   const start = windowStart(state, now);
-  const times = read.map((p) => (p.time ? Date.parse(p.time) : NaN));
-  const posts = read.filter((_, i) => times[i]! >= start);
-  const oldest = Math.min(...times.filter(Number.isFinite));
-  const gap = state.lastPostAt !== null && read.length > 0 && oldest > state.lastPostAt.getTime();
+  const posts = read.posts.filter((p) => p.time !== null && p.time !== undefined && Date.parse(p.time) >= start);
+  const gap = state.lastPostAt !== null && read.reachedSince === false;
   return { posts, gap };
 }
 
@@ -175,15 +173,16 @@ async function fetchGroup(
   console.log(
     `[fetch] ${groupUrl}\n        since ${new Date(windowStart(state, now)).toISOString()}${state.lastPostAt ? "" : " (cold start)"}`,
   );
-  const read = await readGroup(groupUrl);
+  // One millisecond earlier, as the CLI keeps posts strictly after --since and the window includes its start.
+  const read = await readGroup(groupUrl, new Date(windowStart(state, now) - 1));
   const { posts, gap } = inWindow(read, state, now);
-  // The one place posts are lost for good: after an outage, or in a burst of
-  // more posts in an hour than a reading shows, the watermark still advances
-  // to the newest post. Without this line a gap looks exactly like a busy run.
+  // The one place posts are lost for good: when a reading stops short of the
+  // watermark (over 100 posts since it, or Facebook stopped answering the pages
+  // past the wall twice), the watermark still advances to the newest post. Without this line a gap looks exactly like a busy run.
   if (gap) {
     console.warn(`[fetch] ${groupUrl} GAP — the reading did not reach back to the watermark; posts in between were not seen`);
   }
-  console.log(`[fetch] ${posts.length} posts in the window, of ${read.length} read`);
+  console.log(`[fetch] ${posts.length} posts in the window, of ${read.posts.length} read`);
   // The CLI returns no empty-run markers: those were Apify's billed placeholder.
   return { posts, markers: 0 };
 }
