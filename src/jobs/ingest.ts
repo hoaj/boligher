@@ -70,9 +70,9 @@ const DAILY_JOBS_UTC_HOUR = 7;
 /**
  * The hours (UTC) that also mail agent digests and check links: 07-22, the
  * window the cron fired in until 2026-12-07. The cron now fires every hour, so
- * the facebook-groups CLI reads the groups through the night too: it sees only
- * the 7-16 newest posts of a group, and a nine-hour pause lost the busiest
- * group's night every morning. The mail and the link check keep their day: no
+ * the facebook-groups CLI reads the groups through the night too: until CLI
+ * 0.2.0 it saw only the 7-16 newest posts of a group, and a nine-hour pause
+ * lost the busiest group's night every morning. The mail and the link check keep their day: no
  * digest lands at three in the morning (the night's matches go out at 07), and
  * Facebook sees no more link probes from Railway's address than before.
  */
@@ -176,9 +176,9 @@ async function fetchGroup(
   // One millisecond earlier, as the CLI keeps posts strictly after --since and the window includes its start.
   const read = await readGroup(groupUrl, new Date(windowStart(state, now) - 1));
   const { posts, gap } = inWindow(read, state, now);
-  // The one place posts are lost for good: after an outage, or in a burst of
-  // more posts in an hour than a reading shows, the watermark still advances
-  // to the newest post. Without this line a gap looks exactly like a busy run.
+  // The one place posts are lost for good: when a reading stops short of the
+  // watermark (over 100 posts since it, or Facebook stopped answering the pages
+  // past the wall twice), the watermark still advances to the newest post. Without this line a gap looks exactly like a busy run.
   if (gap) {
     console.warn(`[fetch] ${groupUrl} GAP — the reading did not reach back to the watermark; posts in between were not seen`);
   }

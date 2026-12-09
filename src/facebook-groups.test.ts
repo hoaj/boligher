@@ -68,6 +68,15 @@ test("a short reading that did not reach --since gets one more, and the better o
   expect((await readGroup("g", since, fake([0, posts(1)], [0, posts(0, true)]).cli)).reachedSince).toBe(true);
 });
 
+test("a reading that stopped short of --since gets one more however many posts it has, unless it hit the cap", async () => {
+  const { cli, calls } = fake([0, posts(11, false)], [0, posts(15, true)]);
+  expect(await readGroup("g", since, cli)).toMatchObject({ reachedSince: true });
+  expect(calls.length).toBe(2);
+  const capped = fake([0, posts(100, false)]);
+  expect((await readGroup("g", since, capped.cli)).posts.length).toBe(100);
+  expect(capped.calls.length).toBe(1);
+});
+
 test("two short readings keep the longer, and a short one beats a failed retry", async () => {
   expect((await readGroup("g", since, fake([0, posts(2)], [0, posts(1)]).cli)).posts.length).toBe(2);
   expect((await readGroup("g", since, fake([0, posts(1)], [5, wall]).cli)).posts.length).toBe(1);
