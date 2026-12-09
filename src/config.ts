@@ -29,10 +29,14 @@ export const GROUP_URLS = [
   "https://www.facebook.com/groups/276651505784150",
   "https://www.facebook.com/groups/903433176531524",
   "https://www.facebook.com/groups/714147912053272",
-  // Added 2026-08-18 on request, not from the 2023 list, and its name does not
-  // resolve logged-out either. Name it in GROUP_NAMES once fetched posts reveal
-  // what it is; drop it if it stays empty or duplicates an active group.
+  // Added 2026-08-18 on request, not from the 2023 list. Its address is now
+  // roomieskobenhavn, but the numeric URL stays: it is the watermark's key.
   "https://www.facebook.com/groups/464693685033283",
+  // Added 2026-12-09 after a sweep of the groups housing guides link to: both
+  // public, ~3 posts a day, mostly private room offers in English. Both are run
+  // by Lejeboligmatch.dk, which posts its own ads in them.
+  "https://www.facebook.com/groups/roomateincopenhagen",
+  "https://www.facebook.com/groups/findroomandroommatesinCopenhagen",
 ];
 
 /**
@@ -40,8 +44,8 @@ export const GROUP_URLS = [
  * Recorded here because the only other copies of the tested list are the
  * private housing-posts repo and a /tmp scratchpad.
  *
- *   682227525150336                     ROOMMATE/ROOM COPENHAGEN DENMARK — rooms, English, confirmed public
- *   findroomandroommatesinCopenhagen    rooms, English
+ *   682227525150336                     ROOMMATE/ROOM COPENHAGEN DENMARK — rooms, English; no longer
+ *                                       readable signed out (2026-12-09)
  *   lejlighederNorrebro                 Lejligheder til leje på Nørrebro — whole apartments, confirmed
  *                                       public; removed on request 2026-08, ingest_state watermark
  *                                       deleted with it. Re-adding pays a cold start.
@@ -49,6 +53,15 @@ export const GROUP_URLS = [
  * Tested BAD in 2023 — do not re-pay for these:
  *   246497169585891 ("gav dårlige resultat"), 927654390605074, 202556487836655,
  *   roomsrentcopenhagen — the last three now redirect to login and look private.
+ *
+ * Swept 2026-12-09, not worth adding:
+ *   Not readable signed out: 690483657775319, roommatescopenhagen, lejeikobenhavn,
+ *   161191280733961, 808390812537693, 806763839346160.
+ *   No longer housing, ads only, or under a post a day: kbhlejebolig, bofaellesskab
+ *   (both business premises now), lejeboligikbh (HomeFinder.dk ads),
+ *   lejeogbytteboligkbh, lejeboligkbh, kollegievaerelser.
+ *   Rentincopenhagen: ~11 posts a day but mostly "wanted" posts and ads — the
+ *   next one to try if rooms run thin.
  *
  * Duplicates — do not re-add:
  *   46683458652 is the numeric id of LedigeLejlighederKBH (one group, two
@@ -160,5 +173,8 @@ export const GROUP_NAMES: Record<string, string> = {
   "https://www.facebook.com/groups/276651505784150": "Kollektiver i København",
   "https://www.facebook.com/groups/903433176531524": "Ledige lejligheder i København - Omegn",
   "https://www.facebook.com/groups/714147912053272": "Sublet Copenhagen / Fremleje København",
+  "https://www.facebook.com/groups/464693685033283": "Roomies & Værelser - København",
+  "https://www.facebook.com/groups/roomateincopenhagen": "Roommates & Shared Housing in Copenhagen",
+  "https://www.facebook.com/groups/findroomandroommatesinCopenhagen": "Find Room & Roommate in Copenhagen",
 };
 
