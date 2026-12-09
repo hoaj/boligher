@@ -2,6 +2,8 @@
 
 ## Overblik
 
+Opslagene læses siden 2026-12-06 med [facebook-groups CLI'en](https://github.com/hoaj/facebook-groups-plugin), ikke længere med Apify (PR #339). Apify-tal i `CADENCE.md` og `CLAUDE.md` er historik.
+
 ```
    facebook-groups CLI          RAILWAY PROJECT "boligher"
    Chrome, logget ud, via
@@ -68,7 +70,7 @@ svare efter navneserverskiftet.
 
 ## Hvorfor det er delt sådan
 
-**Worker adskilt fra web.** Ingestion er langvarig (Apify-kald + LLM pr. opslag) og kører én gang i døgnet. Web skal svare på millisekunder. Delte de en proces, ville et cron-run gøre siden langsom, og en web-genstart kunne afbryde en ingestion midt i.
+**Worker adskilt fra web.** Ingestion er langvarig (en Chrome-læsning pr. gruppe gennem proxyen + LLM pr. opslag) og kører hver time. Web skal svare på millisekunder. Delte de en proces, ville et cron-run gøre siden langsom, og en web-genstart kunne afbryde en ingestion midt i.
 
 **Postgres frem for SQLite.** Railway-containere har flygtig disk — en SQLite-fil ville forsvinde ved hver deploy. Postgres er også det, der gør det muligt for worker og web at være to processer mod samme data.
 
@@ -86,7 +88,7 @@ CREATE TABLE ingest_state (
 );
 ```
 
-Hvert run sender `onlyPostsNewerThan = last_post_at - 6 timer` til Apify. Overlappet på 6 timer er med vilje: Facebooks feed-rækkefølge er ikke strengt kronologisk, og et opslag kan dukke op lidt forsinket. Dubletter koster ingenting, fordi de afvises på primærnøglen — et *manglende* opslag koster et døgn.
+Hver læsning er de 7–16 nyeste opslag, som en logget-ud besøgende ser. `inWindow` i `src/jobs/ingest.ts` beholder dem, der er nyere end `min(last_post_at + 1 s, last_run_at)`; der er intet overlap (`FLOOR_MS` = 0, se `CADENCE.md`). Er selv læsningens ældste opslag nyere end `last_post_at`, logges `GAP`: opslagene imellem blev aldrig set, og dem kan ingen senere læsning hente.
 
 Ved allerførste run er `last_post_at` NULL, og vi henter `onlyPostsNewerThan = "14 days"`.
 
@@ -239,7 +241,7 @@ stadig caches aggressivt. LLM-kald sker kun for opslag, hvis `text_hash` eller `
 
 | Post | Estimat |
 |---|---|
-| Apify | ~$2.60 / 1000 posts |
+| Webshare residential proxy | ~0,5–0,8 MB pr. gruppelæsning, ~4 GB/md (5 GB-planen); se `CADENCE.md` |
 | LLM (gemma-4-31B-it) | ~$0.005 / opslag — kun nye |
 | Railway | Hobby-plan, ~$5/md + forbrug |
 | Bucket | Ubetydeligt ved dette volumen |

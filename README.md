@@ -31,7 +31,7 @@ cp .env.example .env   # then fill in both keys
 bun run ingest     # the whole cron job: fetch → dedupe → images → extract
 bun run extract    # extraction only, for rows still pending
 bun run rederive   # recompute derived from stored extractions — no API calls
-bun run seed       # load data/posts-*.json into Postgres — no Apify call
+bun run seed       # load data/posts-*.json into Postgres — no Facebook reading
 bun run dev        # http://localhost:4173
 bun run typecheck  # must pass before anything ships
 ```
