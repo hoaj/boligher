@@ -1162,7 +1162,11 @@ async function handle(request: Request): Promise<Response> {
       }
       // The weekly judge's input (judge/README.md): post text and the model's
       // answer, so behind the admin key like the rest, and never cached.
-      const { from, to } = parsePeriod(url, 7);
+      const period = parsePeriod(url, 7);
+      const to = period.to;
+      // At most 31 days: every row carries a whole post.
+      const floor = new Date(Date.parse(to) - 30 * 86_400_000).toISOString().slice(0, 10);
+      const from = period.from < floor ? floor : period.from;
       return json({ extractions: await extractions(from, to), period: { from, to } }, request, noStore);
     }
     if (url.pathname === "/api/admin/brugere") {

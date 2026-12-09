@@ -1511,7 +1511,7 @@ corpus therefore still lacks.
 **The one standing exception is the weekly judge** (`judge/README.md`, the
 maintainer's decision 2026-12-09): a cloud routine that grades last week's
 extractions and tries a better `SYSTEM_PROMPT` on 50 sampled posts with
-`scripts/try-prompt.ts` before it merges and deploys it — about $0.30-0.60 a
+`scripts/try-prompt.ts` before it merges and deploys it — about $0.45-0.75 a
 week. It writes nothing to the database and never backfills. Its weekly report
 is the issue labelled `analysis-judge`; read it before touching `prompt.ts`.
 

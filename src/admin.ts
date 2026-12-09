@@ -528,7 +528,8 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
  * answer that was stored (after the repairs in extract-listings.ts). The text
  * is the cluster's newest copy, as pendingExtractions() picks it, and a row
  * whose text has changed since its extraction is left out: its answer is not
- * of that text. Out-of-scope rows are included — a wrong scope verdict is a
+ * of that text — nor one whose newest copy arrived after the extraction: that
+ * copy's date is not the one the model was told. Out-of-scope rows are included — a wrong scope verdict is a
  * mistake to grade too.
  */
 export type Extraction = {
@@ -565,12 +566,13 @@ export async function extractions(from: string, to: string): Promise<Extraction[
     FROM listings l
     JOIN (
       SELECT DISTINCT ON (p.listing_group)
-             p.listing_group, p.text, p.posted_at, p.listed_at
+             p.listing_group, p.text, p.posted_at, p.listed_at, p.first_seen_at
       FROM posts p
       WHERE p.listing_group IS NOT NULL AND p.source = 'facebook'
       ORDER BY p.listing_group, p.posted_at DESC, p.legacy_id DESC
     ) n ON n.listing_group = l.listing_group
     WHERE (l.extracted_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
+      AND n.first_seen_at <= l.extracted_at
     ORDER BY l.extracted_at`;
 
   return rows

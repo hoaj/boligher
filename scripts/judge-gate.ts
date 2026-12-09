@@ -13,6 +13,23 @@
 const FILE = "src/prompt.ts";
 const START = "export const SYSTEM_PROMPT = `";
 
+/** At most this many of the prompt's lines may go, and this many come: one rule's worth, not a rewrite. */
+export const MAX_REMOVED = 5;
+export const MAX_ADDED = 15;
+
+/** Lines of `a` that `b` lacks, counted as a multiset. */
+function missing(a: string[], b: string[]): number {
+  const left = new Map<string, number>();
+  for (const l of b) left.set(l, (left.get(l) ?? 0) + 1);
+  let n = 0;
+  for (const l of a) {
+    const k = left.get(l) ?? 0;
+    if (k) left.set(l, k - 1);
+    else n++;
+  }
+  return n;
+}
+
 /**
  * SYSTEM_PROMPT's body and the file around it, or null when the file has no
  * plain template the gate can read. The prompt holds escaped backticks
@@ -24,6 +41,8 @@ export function split(file: string): { prompt: string; rest: string } | null {
   const from = at + START.length;
   for (let i = from; i < file.length; i++) {
     if (file[i] === "\\") {
+      // Only \` and \\: \u, \x or \1 do not even parse, and \d silently loses its backslash.
+      if (file[i + 1] !== "`" && file[i + 1] !== "\\") return null;
       i++;
       continue;
     }
@@ -42,10 +61,16 @@ export function problems(changed: string[], before: string, after: string): stri
   if (!changed.includes(FILE)) return [...out, `${FILE} is unchanged`];
   const [b, a] = [split(before), split(after)];
   if (!b) return [...out, `main's ${FILE} has no SYSTEM_PROMPT the gate can read`];
-  if (!a) return [...out, "SYSTEM_PROMPT is gone, doubled, or not a plain template"];
+  if (!a) return [...out, "SYSTEM_PROMPT is gone, doubled, or not a plain template (escapes: only \\` and \\\\)"];
   if (a.rest !== b.rest) out.push(`something besides SYSTEM_PROMPT's text changed in ${FILE}`);
   if (a.prompt === b.prompt) out.push("SYSTEM_PROMPT is unchanged");
   if (a.prompt.includes("${")) out.push("SYSTEM_PROMPT may not interpolate");
+  const [bl, al] = [b.prompt.split("\n"), a.prompt.split("\n")];
+  const removed = missing(bl, al);
+  const added = missing(al, bl);
+  if (removed > MAX_REMOVED || added > MAX_ADDED) {
+    out.push(`too large a change: ${removed} lines removed, ${added} added (at most ${MAX_REMOVED} and ${MAX_ADDED})`);
+  }
   return out;
 }
 
