@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { readGroup, type Cli } from "./facebook-groups";
 
 const seven = Array.from({ length: 7 }, (_, i) => ({ legacyId: String(i), time: "2026-12-06T20:00:00.000Z", text: "Værelse" }));
@@ -62,4 +62,12 @@ test("a short reading gets one more, and the longer one is kept", async () => {
 test("two short readings keep the longer, and a short one beats a failed retry", async () => {
   expect((await readGroup("g", fake([0, posts(2)], [0, posts(1)]).cli)).length).toBe(2);
   expect((await readGroup("g", fake([0, posts(1)], [5, wall]).cli)).length).toBe(1);
+});
+
+test("logs each reading's proxy traffic from the CLI's note", async () => {
+  const log = spyOn(console, "log").mockImplementation(() => {});
+  const cli: Cli = async () => ({ exitCode: 0, stdout: ok, stderr: "· the page got 3 answers to collect\n· proxy traffic: 512 KB\n" });
+  await readGroup("g", cli);
+  expect(log.mock.calls.map((c) => String(c[0]))).toContain("        512 KB proxy traffic");
+  log.mockRestore();
 });

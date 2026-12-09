@@ -45,6 +45,9 @@ export async function readGroup(groupUrl: string, cli: Cli = runCli): Promise<Fa
   let best: FacebookGroupPost[] | null = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const { exitCode, stdout, stderr } = await cli(["post", "list", "--group", groupUrl]);
+    // What the reading cost on the Webshare plan, which is sized by it (CADENCE.md).
+    const traffic = stderr.match(/proxy traffic: (\d+) KB/)?.[1];
+    if (traffic) console.log(`        ${traffic} KB proxy traffic`);
     const out = parseJson(stdout) as { posts?: FacebookGroupPost[]; error?: { kind?: string; blocked?: string; message?: string } } | null;
     if (exitCode === 0 && Array.isArray(out?.posts)) {
       if (!best || out.posts.length > best.length) best = out.posts;
