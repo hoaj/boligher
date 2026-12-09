@@ -90,7 +90,7 @@ CREATE TABLE ingest_state (
 
 Hver læsning er de 7–16 nyeste opslag, som en logget-ud besøgende ser. `inWindow` i `src/jobs/ingest.ts` beholder dem, der er nyere end `min(last_post_at + 1 s, last_run_at)`; der er intet overlap (`FLOOR_MS` = 0, se `CADENCE.md`). Er selv læsningens ældste opslag nyere end `last_post_at`, logges `GAP`: opslagene imellem blev aldrig set, og dem kan ingen senere læsning hente.
 
-Ved allerførste run er `last_post_at` NULL, og vi henter `onlyPostsNewerThan = "14 days"`.
+Ved allerførste run er `last_post_at` NULL, og vinduet går 14 dage tilbage (`COLD_START`); læsningen når dog kun de 7–16 nyeste opslag.
 
 ## Dubletkontrol — fire lag
 
