@@ -45,37 +45,38 @@ test("a missing last run falls back to the watermark itself", () => {
 });
 
 /**
- * A reading is the 7-16 newest posts, whatever the window: the window is
- * applied here, and a reading that does not reach back to the watermark is the
- * one way posts go missing, so it must say so.
+ * The CLI reads back to the window's start and says whether it got there
+ * (reachedSince). The window is applied here, and a reading that stopped short
+ * of the watermark is the one way posts go missing, so it must say so.
  */
 const post = (legacyId: string, time: string) => ({ legacyId, time });
+const reading = (reachedSince: boolean | null, ...posts: ReturnType<typeof post>[]) => ({ posts, reachedSince });
 
-test("keeps the posts from the watermark on, and sees no gap when the reading reaches past it", () => {
+test("keeps the posts from the watermark on, and sees no gap when the reading reached --since", () => {
   const state = { lastPostAt: new Date("2026-08-15T11:00:00Z"), lastRunAt: run };
-  const read = [post("3", "2026-08-15T11:50:00Z"), post("2", "2026-08-15T11:00:01Z"), post("1", "2026-08-15T11:00:00Z")];
+  const read = reading(true, post("3", "2026-08-15T11:50:00Z"), post("2", "2026-08-15T11:00:01Z"), post("1", "2026-08-15T11:00:00Z"));
   const { posts, gap } = inWindow(read, state, run);
   expect(posts.map((p) => p.legacyId)).toEqual(["3", "2"]);
   expect(gap).toBe(false);
 });
 
-test("a reading whose oldest post is newer than the watermark is a gap", () => {
+test("a reading that stopped short of --since is a gap", () => {
   const state = { lastPostAt: new Date("2026-08-15T08:00:00Z"), lastRunAt: run };
-  const { posts, gap } = inWindow([post("2", "2026-08-15T11:50:00Z"), post("1", "2026-08-15T10:00:00Z")], state, run);
+  const { posts, gap } = inWindow(reading(false, post("2", "2026-08-15T11:50:00Z"), post("1", "2026-08-15T10:00:00Z")), state, run);
   expect(posts.length).toBe(2);
   expect(gap).toBe(true);
 });
 
 test("a cold start takes the last fourteen days and has no watermark to miss", () => {
   const state = { lastPostAt: null, lastRunAt: null };
-  const { posts, gap } = inWindow([post("2", "2026-08-10T12:00:00Z"), post("1", "2026-07-30T12:00:00Z")], state, run);
+  const { posts, gap } = inWindow(reading(false, post("2", "2026-08-10T12:00:00Z"), post("1", "2026-07-30T12:00:00Z")), state, run);
   expect(posts.map((p) => p.legacyId)).toEqual(["2"]);
   expect(gap).toBe(false);
 });
 
-test("an empty reading keeps nothing and is no gap", () => {
+test("a quiet group: nothing new, the reading reached --since, no gap", () => {
   const state = { lastPostAt: new Date("2026-08-15T08:00:00Z"), lastRunAt: run };
-  expect(inWindow([], state, run)).toEqual({ posts: [], gap: false });
+  expect(inWindow(reading(true), state, run)).toEqual({ posts: [], gap: false });
 });
 
 test("mail and link checks keep the 07-22 UTC day; the night only reads groups", () => {
