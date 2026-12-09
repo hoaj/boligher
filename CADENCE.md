@@ -8,8 +8,12 @@
 > where a warm reading measured about 0.5 MB. There is no per-post price
 > and no empty-run marker any more; since 2026-12-08 the empty-streak backoff
 > counts runs with no post in the window, which rests the quiet groups (and
-> the night) to save proxy traffic. The Apify measurements below are
-> history: they explain the watermark and the floor.
+> the night) to save proxy traffic. In production, with the proxy pinned to
+> Denmark, a reading averaged 0.77 MB on 2026-12-08/09 (155 readings, 26% of
+> group-cycles resting): about 4 GB a month, the Webshare 5 GB plan. Each
+> reading logs its own traffic (`N KB proxy traffic`) since CLI 0.1.1. The
+> Apify measurements below are history: they explain the watermark and the
+> floor.
 
 Everything here was measured against production in August 2026, not read off a
 price list. Read it before changing the worker cron; the numbers decide the
