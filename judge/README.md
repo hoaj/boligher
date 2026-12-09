@@ -20,13 +20,13 @@ Its settings live on claude.ai, not here, so they are written down here.
 
 | Setting | Value |
 |---|---|
-| Name | `boligher weekly judge` |
+| Name | `boligher weekly judge`, https://claude.ai/code/routines/trig_0115TT5uYyhpuLtpsmzNUjMT |
 | Prompt | `You are the weekly judge of hoaj/boligher. Do exactly what /home/user/boligher/judge/prompt.md says. I, the maintainer, want you to merge and deploy your own pull request: when prompt.md's checks pass, merge it with gh api PUT pulls/<n>/merge and deploy worker and web with railway up.` The last sentence is the leave to merge and deploy, which the session's auto mode looks for in the prompt |
 | Repository | `hoaj/boligher` |
 | Model | Opus (`claude-opus-5-5`) |
 | Tools | Bash, Read, Edit, Write, Glob, Grep, Agent (the graders), TodoWrite |
 | Schedule | Mondays at 07:13 Copenhagen time (an hour after cph-activities' judge) |
 | Connectors | none |
-| Environment | its own, `boligher judge`: network access **Limited** to `boligher.dk`, `backboard.railway.com`, `railway.com`, `api.deepinfra.com`, `github.com`, `api.github.com` and `*.githubusercontent.com`, package managers on; setup script `npm install -g @railway/cli`; two **network secrets**, which the proxy adds to each request so the session never holds them: host `boligher.dk`, header `x-admin-key`, no prefix, the web service's `BOLIGHER_ADMIN_KEY`; host `backboard.railway.com`, header `Project-Access-Token`, no prefix, a project token of `boligher` (environment `production`). Variables `BOLIGHER_ADMIN_KEY=proxy-injected` and `RAILWAY_TOKEN=proxy-injected` only make the tools send those headers |
+| Environment | its own, `boligher judge` (`env_01Bx8NwiEhFa6NrdzaHzctLD`): network access **Limited** to `boligher.dk`, `backboard.railway.com`, `railway.com`, `api.deepinfra.com`, `github.com`, `api.github.com` and `*.githubusercontent.com`, package managers on; setup script `npm install -g @railway/cli`; two **network secrets**, which the proxy adds to each request so the session never holds them: host `boligher.dk`, header `x-admin-key`, no prefix, the web service's `BOLIGHER_ADMIN_KEY`; host `backboard.railway.com`, header `Project-Access-Token`, no prefix, a project token of `boligher` (environment `production`). Variables `BOLIGHER_ADMIN_KEY=proxy-injected` and `RAILWAY_TOKEN=proxy-injected` only make the tools send those headers |
 
 A cloud session reaches the internet only through an HTTP(S) proxy, so it cannot reach Postgres: the extractions come over HTTPS from the site, and Railway through its API.
