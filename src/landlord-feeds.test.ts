@@ -4,7 +4,7 @@ import type { Feed, FeedHome } from "./landlord-feeds";
 // landlord-feeds.ts pulls in the pool, which exits the process without a
 // DATABASE_URL. Nothing under test here touches Postgres.
 process.env.DATABASE_URL ??= "postgresql://unused/unused";
-const { neighborhoodFor, readFeed, sameHome, toListing } = await import("./landlord-feeds");
+const { neighborhoodFor, readFeed, sameJson, toListing } = await import("./landlord-feeds");
 const { listingSchema } = await import("./schema");
 
 const heimstaden: Feed = { source: "heimstaden", name: "Heimstaden", bin: "heimstaden" };
@@ -75,6 +75,11 @@ describe("toListing", () => {
     expect(listing.data.restrictions).toEqual([]);
   });
 
+  test("a studiebolig is a kollegium, not a flat", () => {
+    const listing = toListing(heimstaden, { ...flat, studentHousing: true }, "2026-12-09")!;
+    expect(listing.derived.dwelling).toBe("kollegium");
+  });
+
   test("a home outside the metro area is not stored", () => {
     expect(toListing(heimstaden, { ...flat, postcode: "8800", city: "Viborg" }, "2026-12-09")).toBeNull();
   });
@@ -124,14 +129,14 @@ describe("readFeed", () => {
   });
 });
 
-describe("sameHome", () => {
+describe("sameJson", () => {
   test("ignores the key order Postgres gives jsonb back in", () => {
     const stored = Object.fromEntries(Object.entries(flat).reverse());
-    expect(sameHome(stored, flat)).toBe(true);
-    expect(sameHome(JSON.stringify(stored), flat)).toBe(true);
+    expect(sameJson(stored, flat)).toBe(true);
+    expect(sameJson(JSON.stringify(stored), flat)).toBe(true);
   });
 
   test("sees a changed rent", () => {
-    expect(sameHome({ ...flat, rentDKK: 8400 }, flat)).toBe(false);
+    expect(sameJson({ ...flat, rentDKK: 8400 }, flat)).toBe(false);
   });
 });

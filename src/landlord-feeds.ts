@@ -34,6 +34,8 @@ export interface FeedHome {
   title?: string | null;
   /** Heimstaden's BoligType: Lejlighed, Rækkehus, Tvillingehus … */
   type?: string | null;
+  /** Heimstaden's studiebolig: let to students only. */
+  studentHousing?: boolean;
   petsAllowed?: boolean;
   imageUrl: string | null;
 }
@@ -148,8 +150,13 @@ export function neighborhoodFor(postcode: string): Neighborhood | null {
   return POSTCODES.find(([from, to]) => n >= from && n <= to)?.[2] ?? null;
 }
 
-/** Heimstaden's BoligType; everything that is not a flat is a house of some kind. */
+/**
+ * Heimstaden's BoligType; everything that is not a flat is a house of some kind.
+ * A studiebolig is let to students only, so it is a kollegium on boligher: the
+ * students looking for one find it, and nobody else mistakes it for a flat.
+ */
 function dwellingFor(home: FeedHome): Dwelling {
+  if (home.studentHousing) return "kollegium";
   return !home.type || /lejlighed/i.test(home.type) ? "lejlighed" : "hus";
 }
 
@@ -218,12 +225,8 @@ export function toListing(feed: Feed, home: FeedHome, today: string): FeedListin
   return { id, url: home.url, text, data, derived };
 }
 
-/**
- * Whether the stored copy of a home is the one just read. Not a plain
- * JSON.stringify comparison: Postgres hands jsonb back with its own key order,
- * so that would call every home changed and rewrite the whole feed every hour.
- */
-export function sameHome(stored: unknown, home: FeedHome): boolean {
+/** JSON equality that ignores key order: Postgres hands jsonb back with its own. */
+export function sameJson(stored: unknown, fresh: unknown): boolean {
   const canonical = (value: unknown) =>
     JSON.stringify(value, (_key, v) =>
       v && typeof v === "object" && !Array.isArray(v)
@@ -231,8 +234,15 @@ export function sameHome(stored: unknown, home: FeedHome): boolean {
         : v,
     );
   const parsed = typeof stored === "string" ? JSON.parse(stored) : stored;
-  return canonical(parsed) === canonical(home);
+  return canonical(parsed) === canonical(fresh);
 }
+
+/**
+ * A reading of no homes is only believed while the feed is small. A landlord
+ * site that renames the status its CLI filters on yields an empty list with
+ * exit 0, and believing it would mark every home let.
+ */
+const EMPTY_READING_LIMIT = 5;
 
 export interface SyncStats {
   listed: number;
@@ -248,26 +258,44 @@ export interface SyncStats {
  * homes are inserted, changed ones rewritten, returning ones revived and the
  * ones that left marked deleted. posted_at is the first time boligher saw the
  * home and never moves, so "Nyeste" does not reshuffle every hour.
+ *
+ * "Changed" means the home as read OR what boligher builds from it: rederive
+ * skips feed rows, so a change to toListing(), the postcode table or derive()
+ * reaches stored homes here, on the next hourly sync.
  */
 export async function syncFeed(feed: Feed, homes: FeedHome[], now = new Date()): Promise<SyncStats> {
-  const today = now.toISOString().slice(0, 10);
-  const listings = homes.flatMap((home) => {
-    const listing = toListing(feed, home, today);
-    return listing ? [{ listing, home }] : [];
-  });
-  const stats: SyncStats = { listed: listings.length, added: 0, updated: 0, removed: 0, touched: [] };
+  // One row per id, the last reading of it winning: a duplicate would hit the
+  // insert twice and roll back the whole sync, every hour.
+  const unique = [...new Map(homes.map((home) => [home.id, home])).values()];
+  const stats: SyncStats = { listed: 0, added: 0, updated: 0, removed: 0, touched: [] };
 
   await sql.begin(async (tx) => {
     const existing = (await tx`
-      SELECT legacy_id, raw, deleted_at FROM posts WHERE source = ${feed.source}`) as Array<{
+      SELECT p.legacy_id, p.raw, p.deleted_at, to_char(p.posted_at, 'YYYY-MM-DD') AS listed_on,
+             l.data, l.derived
+      FROM posts p LEFT JOIN listings l ON l.listing_group = p.legacy_id
+      WHERE p.source = ${feed.source}`) as Array<{
       legacy_id: string;
       raw: unknown;
       deleted_at: Date | null;
+      listed_on: string;
+      data: unknown;
+      derived: unknown;
     }>;
     const byId = new Map(existing.map((row) => [row.legacy_id, row]));
+    const live = existing.filter((row) => row.deleted_at === null).length;
+    if (unique.length === 0 && live > EMPTY_READING_LIMIT) {
+      throw new Error(`${feed.source}: the reading has no homes while ${live} are live; not believed`);
+    }
 
-    for (const { listing, home } of listings) {
-      const old = byId.get(listing.id);
+    const listed: string[] = [];
+    for (const home of unique) {
+      const old = byId.get(`${feed.source}-${home.id}`);
+      // derive() anchors durations on the listing date: the first time seen,
+      // not today, or every home would read as changed once a day.
+      const listing = toListing(feed, home, old?.listed_on ?? now.toISOString().slice(0, 10));
+      if (!listing) continue;
+      listed.push(listing.id);
       if (!old) {
         await tx`
           INSERT INTO posts (legacy_id, url, author_name, posted_at, text, content_hash, listing_group, source, raw)
@@ -281,7 +309,12 @@ export async function syncFeed(feed: Feed, homes: FeedHome[], now = new Date()):
         stats.touched.push({ id: listing.id, imageUrl: home.imageUrl });
         continue;
       }
-      if (sameHome(old.raw, home) && old.deleted_at === null) continue;
+      const same =
+        old.deleted_at === null &&
+        sameJson(old.raw, home) &&
+        sameJson(old.data, listing.data) &&
+        sameJson(old.derived, listing.derived);
+      if (same) continue;
       await tx`
         UPDATE posts SET url = ${listing.url}, text = ${listing.text}, raw = ${home}::jsonb,
                deleted_at = NULL, last_seen_at = ${now}
@@ -293,10 +326,12 @@ export async function syncFeed(feed: Feed, homes: FeedHome[], now = new Date()):
       stats.updated++;
       stats.touched.push({ id: listing.id, imageUrl: home.imageUrl });
     }
+    stats.listed = listed.length;
 
-    const listed = listings.map(({ listing }) => listing.id);
+    // last_seen_at too: dataVersion() (the ETag) reads it, and setting only
+    // deleted_at would leave a let home in cached lists until the next write.
     const gone = (await tx`
-      UPDATE posts SET deleted_at = ${now}
+      UPDATE posts SET deleted_at = ${now}, last_seen_at = ${now}
       WHERE source = ${feed.source} AND deleted_at IS NULL
         AND legacy_id NOT IN (SELECT value FROM jsonb_array_elements_text(${listed}::jsonb))
       RETURNING legacy_id`) as unknown[];
