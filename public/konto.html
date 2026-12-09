@@ -872,6 +872,10 @@ const T = {
     chipCprAllowed: "cpr-registrering mulig",
     chipCprNot: "cpr-registrering ikke mulig",
     chipCprUnknown: "cpr-registrering ikke oplyst",
+    chipSourceFacebook: "Facebook",
+    chipSourceManual: "opslået på boligher",
+    chipSourceHeimstaden: "Heimstaden",
+    chipSourceKereby: "Kereby",
     chipRooms1: "1 værelse",
     chipRooms2: "2 værelser",
     chipRooms3: "3 værelser",
@@ -1121,6 +1125,10 @@ const T = {
     chipCprAllowed: "CPR registration possible",
     chipCprNot: "CPR registration not possible",
     chipCprUnknown: "CPR registration not stated",
+    chipSourceFacebook: "Facebook",
+    chipSourceManual: "posted on boligher",
+    chipSourceHeimstaden: "Heimstaden",
+    chipSourceKereby: "Kereby",
     chipRooms1: "1 room",
     chipRooms2: "2 rooms",
     chipRooms3: "3 rooms",
@@ -2099,6 +2107,10 @@ const FURNISHING_LABEL = {
 const CPR_LABEL = {
   allowed: "chipCprAllowed", not_allowed: "chipCprNot", unknown: "chipCprUnknown",
 };
+const SOURCE_LABEL = {
+  facebook: "chipSourceFacebook", manual: "chipSourceManual",
+  heimstaden: "chipSourceHeimstaden", kereby: "chipSourceKereby",
+};
 const PERIOD_LABEL = {
   lt3: "chipPeriodLt3", "3to6": "chipPeriod3to6", "6to12": "chipPeriod6to12",
   "12plus": "chipPeriod12plus", open: "chipPeriodOpen", unknown: "chipPeriodUnknown",
@@ -2153,6 +2165,7 @@ function criteriaChips(query) {
   for (const value of p.getAll("period")) chips.push(chipOf(PERIOD_LABEL, value));
   for (const value of p.getAll("furnishing")) chips.push(chipOf(FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(CPR_LABEL, value));
+  for (const value of p.getAll("source")) chips.push(chipOf(SOURCE_LABEL, value));
   for (const value of p.getAll("gender")) chips.push(chipOf(GENDER_LABEL, value));
   for (const value of p.getAll("rooms")) chips.push(chipOf(ROOMS_LABEL, value));
   const rent = rangeLabel(p.get("rentMin"), p.get("rentMax"), t("unitKr"));

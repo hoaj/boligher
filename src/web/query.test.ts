@@ -129,6 +129,22 @@ test("the unstated tick is read on neighborhood=, never on kommune=", () => {
   );
 });
 
+// Kilde: an unknown value is dropped rather than reaching the SQL or a stored
+// agent, and the known ones round-trip.
+test("source= round-trips and drops unknown values", () => {
+  const f = parseFilters(new URL("https://x/api/listings?source=heimstaden&source=evil&source=kereby"));
+  expect(f.sources).toEqual(["heimstaden", "kereby"]);
+  expect(serializeFilters(f)).toBe("source=heimstaden&source=kereby");
+});
+
+test("source= filters on l.source", () => {
+  const params: unknown[] = [];
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere(parseFilters(new URL("https://x/api/listings?source=heimstaden&source=kereby")), bind);
+  expect(where).toContain("(l.source IN ($1,$2))");
+  expect(params).toEqual(["heimstaden", "kereby"]);
+});
+
 // The værelses-ticks are the panel's own six keys and not the raw number in the
 // post, so the round trip is what keeps a stored søgning matching what it was
 // ticked as.
@@ -169,6 +185,7 @@ test("every relax group clears exactly the fields that made it active", () => {
     periods: { periods: ["6to12"] },
     furnishing: { furnishing: ["furnished"] },
     cpr: { cpr: ["allowed"] },
+    sources: { sources: ["kereby"] },
     gender: { gender: ["woman"] },
     rooms: { rooms: ["3"] },
     search: { search: "altan" },
