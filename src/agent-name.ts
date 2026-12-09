@@ -50,6 +50,9 @@ const CPR_LABEL: Record<string, string> = {
   allowed: "cpr-registrering mulig", not_allowed: "cpr-registrering ikke mulig",
   unknown: "cpr-registrering ikke oplyst",
 };
+const SOURCE_LABEL: Record<string, string> = {
+  facebook: "Facebook", manual: "opslået på boligher", heimstaden: "Heimstaden", kereby: "Kereby",
+};
 const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",
   "12plus": "mere end 1 år", open: "ubegrænset", unknown: "periode ikke oplyst",
@@ -179,6 +182,7 @@ function extraLabels(f: Filters): string[] {
   const sqm = rangeLabel(f.roomSqmMin, f.roomSqmMax, "kvm");
   if (sqm) extras.push(sqm);
   for (const value of f.cpr) extras.push(CPR_LABEL[value] ?? value);
+  for (const value of f.sources) extras.push(SOURCE_LABEL[value] ?? value);
   for (const value of f.gender) extras.push(GENDER_LABEL[value] ?? value);
   if (f.availableFrom) extras.push(`indflytning senest ${shortDate(f.availableFrom)}`);
   return extras;

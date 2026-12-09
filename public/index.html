@@ -1808,6 +1808,7 @@
      spans. */
   .sheet-body fieldset[data-group="rooms"],
   .sheet-body fieldset[data-group="cpr"],
+  .sheet-body fieldset[data-group="source"],
   .sheet-body fieldset[data-group="gender"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3386,6 +3387,14 @@
       <label class="check"><input type="checkbox" name="cpr" value="unknown" data-label="cpr-registrering ikke oplyst" data-t-label="chipCprUnknown"><span data-t="tickNotStated">Ikke oplyst i opslaget</span><span class="count" data-cpr-count="unknown"></span></label>
     </fieldset>
 
+    <fieldset data-group="source">
+      <legend data-t="legendSource">Kilde</legend>
+      <label class="check"><input type="checkbox" name="source" value="facebook" data-label="Facebook" data-t-label="chipSourceFacebook"><span data-t="tickSourceFacebook">Facebook</span><span class="count" data-source-count="facebook"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="manual" data-label="opslået på boligher" data-t-label="chipSourceManual"><span data-t="tickSourceManual">boligher</span><span class="count" data-source-count="manual"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="heimstaden" data-label="Heimstaden" data-t-label="chipSourceHeimstaden"><span data-t="tickSourceHeimstaden">Heimstaden</span><span class="count" data-source-count="heimstaden"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="kereby" data-label="Kereby" data-t-label="chipSourceKereby"><span data-t="tickSourceKereby">Kereby</span><span class="count" data-source-count="kereby"></span></label>
+    </fieldset>
+
     <!-- Hvem opslaget søger. Kun et værelse vælger sin lejer — et helt lejemål
          lejes ud til den, der skriver under — så de tre første hak rammer i
          praksis værelser. Skemaets seks værdier bliver fire hak: non-binær og
@@ -3748,6 +3757,7 @@ import { track } from "/track.js?v=t2";
  *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
  *       furnishing: { furnished, partly_furnished, unfurnished, tenant_choice, unknown },
  *       cpr: { allowed, not_allowed, unknown },
+ *       source: { facebook, manual, heimstaden, kereby },
  *       gender: { woman, man, other, unknown },   // four ticks, six schema values
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
  *
@@ -3798,8 +3808,8 @@ import { track } from "/track.js?v=t2";
  *
  * The wire names are not the Filters field names — parseFilters() in
  * src/web/server.ts maps neighborhood -> neighborhoods, type -> types and
- * q -> search and period -> periods and cpr -> cpr. neighborhood, type,
- * furnishing, cpr, gender and
+ * q -> search and period -> periods and cpr -> cpr, source -> sources. neighborhood, type,
+ * furnishing, cpr, source, gender and
  * period repeat; rentMax,
  * roomSqmMin, availableFrom, q, sort, limit and offset are single; quality=1,
  * includeExpired=1 is the non-default spelling, so a default
@@ -3979,6 +3989,10 @@ const T = {
     chipCprAllowed: "cpr-registrering mulig",
     chipCprNot: "cpr-registrering ikke mulig",
     chipCprUnknown: "cpr-registrering ikke oplyst",
+    chipSourceFacebook: "Facebook",
+    chipSourceManual: "opslået på boligher",
+    chipSourceHeimstaden: "Heimstaden",
+    chipSourceKereby: "Kereby",
     chipRooms1: "1 værelse",
     chipRooms2: "2 værelser",
     chipRooms3: "3 værelser",
@@ -4022,6 +4036,7 @@ const T = {
     legendPeriod: "Lejeperiode",
     legendFurnishing: "Møblering",
     legendCpr: "CPR-registrering",
+    legendSource: "Kilde",
     legendGender: "Køn",
     legendSearch: "Søg",
     tickRoom: "Værelse",
@@ -4046,6 +4061,10 @@ const T = {
     tickTenantChoice: "Møblering valgfri",
     tickCprAllowed: "Mulig",
     tickCprNot: "Ikke mulig",
+    tickSourceFacebook: "Facebook",
+    tickSourceManual: "boligher",
+    tickSourceHeimstaden: "Heimstaden",
+    tickSourceKereby: "Kereby",
     tickWoman: "Kvinde",
     tickMan: "Mand",
     tickOtherGender: "Andet",
@@ -4187,6 +4206,7 @@ const T = {
     relaxForm: "fjerne boligform ({list})",
     relaxFurnishing: "fjerne møblering ({list})",
     relaxCpr: "fjerne CPR-registrering ({list})",
+    relaxSource: "fjerne kilde ({list})",
     relaxRooms: "fjerne antal værelser ({list})",
     relaxGender: "fjerne køn ({list})",
     relaxPeriod: "fjerne lejeperiode ({list})",
@@ -4394,6 +4414,10 @@ const T = {
     chipCprAllowed: "CPR registration possible",
     chipCprNot: "CPR registration not possible",
     chipCprUnknown: "CPR registration not stated",
+    chipSourceFacebook: "Facebook",
+    chipSourceManual: "posted on boligher",
+    chipSourceHeimstaden: "Heimstaden",
+    chipSourceKereby: "Kereby",
     chipRooms1: "1 room",
     chipRooms2: "2 rooms",
     chipRooms3: "3 rooms",
@@ -4434,6 +4458,7 @@ const T = {
     legendPeriod: "Lease period",
     legendFurnishing: "Furnishing",
     legendCpr: "CPR registration at the address",
+    legendSource: "Source",
     legendGender: "Gender",
     legendSearch: "Search",
     tickRoom: "Room",
@@ -4455,6 +4480,10 @@ const T = {
     tickTenantChoice: "Furnishing optional",
     tickCprAllowed: "Possible",
     tickCprNot: "Not possible",
+    tickSourceFacebook: "Facebook",
+    tickSourceManual: "boligher",
+    tickSourceHeimstaden: "Heimstaden",
+    tickSourceKereby: "Kereby",
     tickWoman: "Woman",
     tickMan: "Man",
     tickOtherGender: "Other",
@@ -4591,6 +4620,7 @@ const T = {
     relaxForm: "remove type of home ({list})",
     relaxFurnishing: "remove furnishing ({list})",
     relaxCpr: "remove CPR registration ({list})",
+    relaxSource: "remove source ({list})",
     relaxRooms: "remove number of rooms ({list})",
     relaxGender: "remove gender ({list})",
     relaxPeriod: "remove lease period ({list})",
@@ -5330,7 +5360,7 @@ function setQ(text) {
 
 function currentParams() {
   const p = new URLSearchParams();
-  for (const name of ["form", "shared", "kommune", "neighborhood", "furnishing", "cpr", "gender", "rooms", "period"]) {
+  for (const name of ["form", "shared", "kommune", "neighborhood", "furnishing", "cpr", "source", "gender", "rooms", "period"]) {
     for (const value of checkedValues(name)) p.append(name, value);
   }
   // Each slider's two end positions are "no floor" and "no cap", so a default
@@ -5452,6 +5482,8 @@ function activeFilters() {
   if (furnishing.length) out.push(t("relaxFurnishing", { list: furnishing.join(", ") }));
   const cpr = checkedLabels("cpr");
   if (cpr.length) out.push(t("relaxCpr", { list: cpr.join(", ") }));
+  const source = checkedLabels("source");
+  if (source.length) out.push(t("relaxSource", { list: source.join(", ") }));
   const gender = checkedLabels("gender");
   if (gender.length) out.push(t("relaxGender", { list: gender.join(", ") }));
   const rooms = checkedLabels("rooms");
@@ -5490,7 +5522,7 @@ function chipsFor() {
   const q = qValue();
   if (q) add(`“${q}”`, () => setQ(""));
 
-  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="kommune"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="gender"]:checked, input[name="rooms"]:checked, input[name="period"]:checked')) {
+  for (const box of document.querySelectorAll('input[name="form"]:checked, input[name="shared"]:checked, input[name="kommune"]:checked, input[name="neighborhood"]:checked, input[name="furnishing"]:checked, input[name="cpr"]:checked, input[name="source"]:checked, input[name="gender"]:checked, input[name="rooms"]:checked, input[name="period"]:checked')) {
     add(box.dataset.label ?? box.value, () => { box.checked = false; });
   }
 
@@ -5537,6 +5569,7 @@ const PILL_ICONS = {
   period: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   furnishing: '<path d="M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"/><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 17v2.5"/><path d="M21 17v2.5"/>',
   cpr: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="8.8" cy="11" r="2"/><path d="M5.5 15.6c.5-1.4 1.8-2.1 3.3-2.1s2.8.7 3.3 2.1"/><path d="M14.5 10.5h4"/><path d="M14.5 13.8h4"/>',
+  source: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5Z"/>',
   gender: '<circle cx="9" cy="8" r="2.8"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 14.2c2.6.3 4.5 2.2 4.5 4.8"/>',
   rooms: '<path d="M7 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v15.5"/><path d="M4 20.5h16"/><path d="M14 11.5h.01"/>',
   q: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
@@ -5651,6 +5684,8 @@ function groupDefs() {
       clear: boxes("furnishing").clear },
     { key: "cpr", title: t("legendCpr"), values: checkedLabels("cpr"),
       clear: boxes("cpr").clear },
+    { key: "source", title: t("legendSource"), values: checkedLabels("source"),
+      clear: boxes("source").clear },
     { key: "gender", title: t("legendGender"), values: checkedLabels("gender"),
       clear: boxes("gender").clear },
     { key: "q", title: t("legendSearch"), value: qLabel, values: qLabel ? [qLabel] : [],
@@ -5746,7 +5781,7 @@ const GROUP_TITLE = {
   form: "legendForm", neighborhood: "legendArea", rent: "legendPrice",
   rooms: "legendRooms", sqm: "legendSize",
   availableFrom: "legendMoveIn", period: "legendPeriod", furnishing: "legendFurnishing",
-  cpr: "legendCpr", gender: "legendGender", q: "legendSearch", view: "navView",
+  cpr: "legendCpr", source: "legendSource", gender: "legendGender", q: "legendSearch", view: "navView",
 };
 
 /**
@@ -5764,7 +5799,7 @@ const ALL = "__all";
    field in front of it. What a group holds is its own ticks now, so no row
    summarises it: the head's Ryd and its accent glyph say "this one is set",
    and the ticks say what to. */
-const PAGE_ORDER = ["form", "neighborhood", "rooms", "rent", "sqm", "availableFrom", "period", "furnishing", "cpr", "gender", "view", "q"];
+const PAGE_ORDER = ["form", "neighborhood", "rooms", "rent", "sqm", "availableFrom", "period", "furnishing", "cpr", "gender", "view", "source", "q"];
 function openSheet() {
   // One surface: a second press on the toolbar's button closes it.
   if (sheetKey === ALL) { closeSheet(); return; }
@@ -6616,7 +6651,7 @@ let relaxOffers = [];
 const RELAX_TO_GROUP = {
   forms: "form", neighborhoods: "neighborhood", rent: "rent",
   sqm: "sqm", availableFrom: "availableFrom", periods: "period",
-  furnishing: "furnishing", cpr: "cpr", gender: "gender", rooms: "rooms", search: "q", quality: "view",
+  furnishing: "furnishing", cpr: "cpr", sources: "source", gender: "gender", rooms: "rooms", search: "q", quality: "view",
 };
 
 function emptyState(suggestions = relaxable()) {
@@ -7800,6 +7835,7 @@ function paintFacets(data) {
   renderCounts("period", data.periods);
   renderCounts("furnishing", data.furnishing);
   renderCounts("cpr", data.cpr);
+  renderCounts("source", data.source);
   renderCounts("gender", data.gender);
   renderCounts("rooms", data.rooms);
 
@@ -9169,6 +9205,10 @@ const AGENT_FURNISHING_LABEL = {
   unknown: "chipFurnishingUnknown",
 };
 const AGENT_CPR_LABEL = { allowed: "chipCprAllowed", not_allowed: "chipCprNot", unknown: "chipCprUnknown" };
+const AGENT_SOURCE_LABEL = {
+  facebook: "chipSourceFacebook", manual: "chipSourceManual",
+  heimstaden: "chipSourceHeimstaden", kereby: "chipSourceKereby",
+};
 const AGENT_ROOMS_LABEL = {
   "1": "chipRooms1", "2": "chipRooms2", "3": "chipRooms3", "4": "chipRooms4",
   "5plus": "chipRooms5plus", unknown: "chipRoomsUnknown",
@@ -9206,6 +9246,7 @@ function criteriaChips(query) {
   for (const value of p.getAll("period")) chips.push(chipOf(AGENT_PERIOD_LABEL, value));
   for (const value of p.getAll("furnishing")) chips.push(chipOf(AGENT_FURNISHING_LABEL, value));
   for (const value of p.getAll("cpr")) chips.push(chipOf(AGENT_CPR_LABEL, value));
+  for (const value of p.getAll("source")) chips.push(chipOf(AGENT_SOURCE_LABEL, value));
   for (const value of p.getAll("gender")) chips.push(chipOf(AGENT_GENDER_LABEL, value));
   for (const value of p.getAll("rooms")) chips.push(chipOf(AGENT_ROOMS_LABEL, value));
   const rent = rangeLabel(numOrNull(p.get("rentMin")), numOrNull(p.get("rentMax")), t("unitKr"));
