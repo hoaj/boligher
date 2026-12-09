@@ -9,6 +9,22 @@ shape and `DEPLOY.md` for the infrastructure.
 This file is the stuff you cannot see from the code, and that costs real money
 or hours to rediscover. Everything below was learned by getting it wrong.
 
+## Checking one Facebook post against the site
+
+**Is this post on boligher, and where? Ask the public API, not the database.**
+A Facebook post's number is its boligher id (`posts.legacy_id`), so
+`facebook.com/groups/<any name or number>/posts/<N>` is
+`https://boligher.dk/opslag/<N>`, and
+
+```sh
+curl -s https://boligher.dk/api/listing/<N>
+```
+
+answers the listing as JSON, or 404 when the post was never collected or is
+hidden. Any copy's number opens the same listing: the lookup goes through the
+post's `listing_group`. Only a 404 you need explained (hidden or never
+collected?) is worth the database connection below.
+
 ## Getting a database connection locally
 
 `DATABASE_URL` on Railway points at `postgres.railway.internal`, which does not
