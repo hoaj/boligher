@@ -1,6 +1,7 @@
 import { GROUP_URLS } from "../config";
 import { migrate } from "../db/pg";
 import { readGroup } from "../facebook-groups";
+import { FEEDS, readFeed, syncFeed } from "../landlord-feeds";
 import { assertBucketConfig, pruneStaleImages, purgeBlockedPosts, storePostImages } from "../images";
 import { describe, mapLimit } from "../runner";
 import { extractPending } from "../extract-listings";
@@ -275,6 +276,31 @@ async function main(runStarted: Date): Promise<void> {
       }).catch(() => {});
     }
   });
+
+  // Landlords' own lists (src/landlord-feeds.ts): one plain request each, no
+  // proxy, no model. Each is isolated like a group: a landlord's site being
+  // down must not fail a run that stored posts, and a failed reading changes
+  // nothing — the sync only runs on a full list. A new home's photo is fetched
+  // here; the URLs do not expire, but the bucket is what the cards read.
+  for (const feed of FEEDS) {
+    try {
+      const stats = await syncFeed(feed, await readFeed(feed));
+      console.log(
+        `[feed] ${feed.source}: ${stats.listed} in the metro area, ${stats.added} new, ${stats.updated} changed, ${stats.removed} gone`,
+      );
+      const needImages = await postsNeedingImages(stats.touched.map((t) => t.id));
+      for (const { id, imageUrl } of stats.touched) {
+        if (!imageUrl || !needImages.has(id)) continue;
+        try {
+          await storePostImages(id, { attachments: [{ image: { uri: imageUrl } }] } as unknown as FacebookGroupPost);
+        } catch (error) {
+          console.error(`[feed] ${id} image: ${describe(error)}`);
+        }
+      }
+    } catch (error) {
+      console.error(`[feed] ${describe(error)}`);
+    }
+  }
 
   // Before clustering, images and extraction: a purged post must never cost a
   // download or a model call. Not a reason to fail a run that stored posts.

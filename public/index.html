@@ -2272,7 +2272,9 @@
      end-alignment and 4:5 box are load-bearing; the house is a closed shape
      and sits centred instead. */
   .src-fb,
-  .src-bh {
+  .src-bh,
+  .src-hs,
+  .src-kb {
     flex: none;
     display: flex;
     align-items: flex-end;
@@ -2288,6 +2290,11 @@
      what keeps the roof off the rim at the size the card actually draws it. */
   .src-bh { align-items: center; }
   .src-bh svg { width: 12px; height: 12px; }
+  /* The landlords' letters sit centred like the house, at the f's cap height. */
+  .src-hs,
+  .src-kb { align-items: center; }
+  .src-hs svg { width: 10px; height: 11.5px; fill: #fff; }
+  .src-kb svg { width: 8.5px; height: 11.5px; fill: #fff; }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -4140,6 +4147,8 @@ const T = {
     badgeAllotment: "Kolonihavehus",
     srcBoligher: "Oprettet på boligher",
     srcFacebook: "Fra Facebook",
+    srcHeimstaden: "Fra Heimstaden",
+    srcKereby: "Fra Kereby",
     noPhotoNoText: "Lejemålet har hverken billede eller tekst.",
     noPrice: "Ingen pris oplyst",
     titleInHood: "Lejemål i {hood}",
@@ -4543,6 +4552,8 @@ const T = {
     badgeAllotment: "Allotment house",
     srcBoligher: "Created on boligher",
     srcFacebook: "From Facebook",
+    srcHeimstaden: "From Heimstaden",
+    srcKereby: "From Kereby",
     noPhotoNoText: "This listing has neither photo nor text.",
     noPrice: "No price stated",
     titleInHood: "Listing in {hood}",
@@ -6282,21 +6293,39 @@ const FB_F =
 // box scales 2.3 down to 0.9px, which is a hairline the scrim swallows.
 const BH_HOUSE = "M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z";
 
+// The landlords' own marks, from their logos: Heimstaden's H (the first glyph of
+// its wordmark) and Kereby's k (its favicon letter, the wordmark's first glyph).
+// Each in its own box, drawn white like Facebook's f.
+const HS_H = "M83.4 5.6v95.8h-20V61.2H20v40.2H0V5.6h20v38.1h43.4V5.6z";
+const KB_K = "M14.103 21.135 26.597 8.649h-7.921L8.694 18.859H6.376V.158H0v36.231h6.376V23.903h2.383l10.238 12.486h7.857z";
+
+// Landlord feeds (src/landlord-feeds.ts): class, label and the mark's box.
+const FEED_MARKS = {
+  heimstaden: { cls: "src-hs", label: "srcHeimstaden", box: "0 5.6 83.4 95.8", d: HS_H },
+  kereby: { cls: "src-kb", label: "srcKereby", box: "0 0 26.9 36.5", d: KB_K },
+};
+
 // The listing's provenance beside the dwelling badge: Facebook's mark for a
-// scraped post, ours for one its landlord typed in here, in the same circle at
-// the same size. Neither mark carries text, so the label is the only thing a
-// screen reader gets. The namespace is spelled out rather than taken from
-// SVG_NS, which is declared a thousand lines below this.
+// scraped post, ours for one its landlord typed in here, the landlord's own for
+// a home from its list, all in the same circle at the same size. No mark
+// carries text, so the label is the only thing a screen reader gets. The
+// namespace is spelled out rather than taken from SVG_NS, which is declared a
+// thousand lines below this.
 function sourcePill(source) {
   const NS = "http://www.w3.org/2000/svg";
   const manual = source === "manual";
-  const mark = el("span", manual ? "src-bh" : "src-fb");
+  const feed = FEED_MARKS[source];
+  const mark = el("span", feed ? feed.cls : manual ? "src-bh" : "src-fb");
   mark.setAttribute("role", "img");
-  mark.setAttribute("aria-label", t(manual ? "srcBoligher" : "srcFacebook"));
+  mark.setAttribute("aria-label", t(feed ? feed.label : manual ? "srcBoligher" : "srcFacebook"));
   const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", manual ? "0 0 32 32" : "0 0 320 512");
+  svg.setAttribute("viewBox", feed ? feed.box : manual ? "0 0 32 32" : "0 0 320 512");
   svg.setAttribute("aria-hidden", "true");
-  if (manual) {
+  if (feed) {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", feed.d);
+    svg.append(path);
+  } else if (manual) {
     const roof = document.createElementNS(NS, "path");
     roof.setAttribute("d", BH_HOUSE);
     roof.setAttribute("fill", "none");

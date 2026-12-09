@@ -695,6 +695,7 @@ const T = {
     listingGone: "Lejemålet findes ikke længere.",
     listingInactive: "Lejemålet er ikke længere aktivt. Boligen er sandsynligvis udlejet.",
     listingDeleted: "Opslaget er slettet på Facebook. Boligen er sandsynligvis udlejet.",
+    listingDeletedLandlord: "Boligen er ikke længere på {landlord}s liste over ledige boliger. Den er sandsynligvis udlejet.",
     untitledListing: "Lejemål",
     ownerOnly: "Kun du kan se lejemålet lige nu ({status}).",
     statusFlagged: "Til gennemsyn",
@@ -848,6 +849,7 @@ const T = {
     /* Pilen er væk af strengen: knappen bærer nu ikonet, og to udgange på én
        knap er én for meget. */
     ctaOpenPost: "Åbn opslaget på Facebook",
+    ctaOpenLandlord: "Se boligen hos {landlord}",
     ctaNoPostLink: "Der er ikke noget link til det oprindelige opslag.",
 
     /* --- afsnit og kilde --- */
@@ -862,6 +864,7 @@ const T = {
     authorAnonymous: "en anonym deltager",
     provCopies: "opslået {n} gange",
     provManual: "Udlejeren har selv skrevet oplysningerne. Vi har ikke kontrolleret dem.",
+    provLandlord: "Vi henter boligen automatisk fra {landlord}s egen liste over ledige boliger og opdaterer den hver time. Tjek altid detaljerne hos {landlord}, før du søger.",
     provFacebook: "Vi henter opslaget automatisk fra en offentlig boliggruppe på Facebook, og en sprogmodel læser det igennem. Modellen kan tage fejl. Tallene ovenfor er modellens læsning af teksten, ikke udlejerens ord.",
 
     /* --- rapportér --- */
@@ -896,6 +899,7 @@ const T = {
     listingGone: "The listing no longer exists.",
     listingInactive: "The listing is no longer active. The home is probably rented out.",
     listingDeleted: "The post has been deleted on Facebook. The home has probably been let.",
+    listingDeletedLandlord: "The home is no longer on {landlord}'s list of available homes. It has probably been let.",
     untitledListing: "Listing",
     ownerOnly: "Only you can see this listing right now ({status}).",
     statusFlagged: "In review",
@@ -1030,6 +1034,7 @@ const T = {
     ctaCallLandlord: "Call the landlord",
     ctaNoContact: "The landlord gave no email or phone number.",
     ctaOpenPost: "Open the post on Facebook",
+    ctaOpenLandlord: "See the home at {landlord}",
     ctaNoPostLink: "There is no link to the original post.",
 
     sectionPost: "The post",
@@ -1041,6 +1046,7 @@ const T = {
     authorAnonymous: "an anonymous participant",
     provCopies: "posted {n} times",
     provManual: "The landlord entered the details. We have not checked them.",
+    provLandlord: "We fetch the home automatically from {landlord}'s own list of available homes and update it every hour. Always check the details with {landlord} before you apply.",
     provFacebook: "We fetch the post automatically from a public housing group on Facebook, and a language model reads it. The model can get things wrong. The figures above are the model's reading of the text, not the landlord's own words.",
 
     reportSummary: "Is something wrong with this listing?",
@@ -1696,7 +1702,7 @@ function tags(l, d) {
   // since the server refuses a manual listing with neither mail nor telefon.
   if (l.contact_email) add("mail", t("tagContact", { contact: l.contact_email }));
   if (l.contact_phone) add("phone", t("tagContact", { contact: phoneText(l.contact_phone) }));
-  if (!l.contact_email && !l.contact_phone && l.source !== "manual") add("chat", t("tagContactMessenger"));
+  if (!l.contact_email && !l.contact_phone && l.source === "facebook") add("chat", t("tagContactMessenger"));
 
   return row.children.length ? row : null;
 }
@@ -1964,8 +1970,10 @@ function render(l) {
   } else {
     // The address is not in the page: /opslag/:id/facebook asks the server,
     // which answers with the redirect. Same tab rules as before — the post
-    // opens beside the lejemål, not over it.
-    const a = action("external", t("ctaOpenPost"));
+    // opens beside the lejemål, not over it. A landlord feed's home opens on
+    // the landlord's own site, through the same route.
+    const fb = l.source === "facebook";
+    const a = action("external", fb ? t("ctaOpenPost") : t("ctaOpenLandlord", { landlord: l.author }));
     a.href = `/opslag/${encodeURIComponent(l.id)}/facebook`;
     // The visit number rides the press itself, not the render: a "ja" given
     // on this page after it was drawn still counts. Empty without a ja.
@@ -1975,9 +1983,8 @@ function render(l) {
   }
   main.append(cta);
 
-  const manual = l.source === "manual";
   const postSection = el("section");
-  postSection.append(el("h2", null, t(manual ? "sectionDescription" : "sectionPost")));
+  postSection.append(el("h2", null, t(l.source === "facebook" ? "sectionPost" : "sectionDescription")));
   postSection.append(postBody(l.text || l.excerpt || t("postNoText")));
   main.append(postSection);
   // Under the opslag, not under the button: what the reader compares a wrong
@@ -1999,7 +2006,11 @@ function render(l) {
   // itself — and how many times the same home has been put in front of a group.
   const prov = el("section", "provenance");
   if (l.copies > 1) prov.append(el("p", null, `${cap(t("provCopies", { n: l.copies }))}.`));
-  prov.append(el("p", null, t(l.source === "manual" ? "provManual" : "provFacebook")));
+  prov.append(
+    el("p", null, l.source === "facebook" ? t("provFacebook")
+      : l.source === "manual" ? t("provManual")
+      : t("provLandlord", { landlord: l.author })),
+  );
   main.append(prov);
 }
 
@@ -2070,7 +2081,7 @@ async function load() {
     // same tombstone a deactivated landlord listing gets rather than a page
     // whose one button leads nowhere.
     if (listing && listing.deleted) {
-      showState(t("listingDeleted"));
+      showState(listing.source === "facebook" ? t("listingDeleted") : t("listingDeletedLandlord", { landlord: listing.author }));
       return;
     }
     render(listing);
