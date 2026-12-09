@@ -29,6 +29,17 @@ RUN apt-get update \
  && chmod +x /usr/local/bin/facebook-groups \
  && rm -rf /var/lib/apt/lists/*
 
+# Landlords' own lists of available homes (src/landlord-feeds.ts), one CLI each
+# (https://github.com/hoaj/heimstaden-plugin, https://github.com/hoaj/kereby-plugin).
+# Plain HTTP, no Chrome. Pinned like facebook-groups.
+ARG HEIMSTADEN_VERSION=0.1.0
+ARG KEREBY_VERSION=0.1.0
+RUN curl -fsSL -o /usr/local/bin/heimstaden \
+      "https://github.com/hoaj/heimstaden-plugin/releases/download/v${HEIMSTADEN_VERSION}/heimstaden-linux-x64" \
+ && curl -fsSL -o /usr/local/bin/kereby \
+      "https://github.com/hoaj/kereby-plugin/releases/download/v${KEREBY_VERSION}/kereby-linux-x64" \
+ && chmod +x /usr/local/bin/heimstaden /usr/local/bin/kereby
+
 COPY --from=deps --chown=bun:bun /app/node_modules ./node_modules
 COPY --chown=bun:bun package.json bun.lock tsconfig.json ./
 COPY --chown=bun:bun src ./src
