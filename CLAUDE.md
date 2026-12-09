@@ -130,7 +130,7 @@ behind a hung run.** Railway does not start a cron slot while the previous
 container is still running. On 2026-11-28 a run hung in the link check and
 nothing came in for 24 hours. `railway status --json` shows the worker RUNNING
 with `canRedeploy: false`, `railway redeploy` refuses, and `railway restart
---service worker` clears it and runs a cycle at once (bills Apify). Since
+--service worker` clears it and runs a cycle at once (spends proxy traffic). Since
 2026-11-29 `Dockerfile.worker` kills a run after 45 minutes; the run row then
 reads "Afbrudt" on `/admin/indhentning`.
 
@@ -842,11 +842,10 @@ on all nine tags when the file changes.
 
 ## Behaviour that looks like a bug but is not
 
-**A quiet group is not fetched every cycle, on purpose.** An empty Apify run
-still bills a no_items marker at the full post rate ($0.006 per quiet group per
-cycle, ~$130/yr — the whole story is in `CADENCE.md`), so `backoffDecision` in
-`src/jobs/ingest.ts` rests a group after 3 straight marker-only runs (every
-2 h) and deeper after 6 (every 4 h). Consequences that look wrong but are not:
+**A quiet group is not fetched every cycle, on purpose.** Every reading costs
+proxy traffic (about 0.5-0.9 MB, `CADENCE.md`), so `backoffDecision` in
+`src/jobs/ingest.ts` rests a group after 3 straight ok runs with no post in the
+window (every 2 h) and deeper after 6 (every 4 h). Consequences that look wrong but are not:
 a healthy cycle can log fewer than 10 groups and print "N grupper hviler" in
 `[done]`; a resting group writes no `ingest_group_runs` row, so its admin
 status and last-run age go stale by up to 4 h; and a post in a quiet group can
@@ -1449,7 +1448,7 @@ well, or the account page says nothing about the card for almost everyone.
 
 ## Cost discipline
 
-Every model call is real money, and so is every Apify run.
+Every model call is real money, and so is every group reading (proxy traffic).
 
 - **`bun run rederive` is free** — it recomputes `derived` from the stored
   extraction with no LLM call. Use it for any change to `derive.ts`: scope
@@ -1463,15 +1462,16 @@ Every model call is real money, and so is every Apify run.
   deleting its `listings` row and running `bun run extract` (a deleted row is
   pending again).
 - **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
-  `bun run seed` loads them. Apify bills $0.005 per post plus $0.001 per run —
-  verified to the cent against the invoice, Aug 2026. The $0.002 date-filter
+  `bun run seed` loads them. Until 2026-12-06 the posts came from Apify, which
+  billed $0.005 per post plus $0.001 per run — verified to the cent against the
+  invoice, Aug 2026. The $0.002 date-filter
   add-on stopped being charged when the account moved FREE to BRONZE on
   2026-08-12; `ACTOR_USD_PER_POST` said 0.007 until then and `/admin/forbrug`
   overstated by 40%. **Importing `src/jobs/ingest.ts` used to start a paid run**
   — the entry point is now behind `import.meta.main` like every other job.
 - **How often the cron may fire is a budget question, not a taste question.**
-  `maxMonthlyUsageUsd` on the Apify account is a hard 29, so a flat schedule
-  caps out at 90 minutes. `CADENCE.md` has the cost model, the traps that bite
+  Every cycle spends proxy traffic from the Webshare plan's gigabytes.
+  `CADENCE.md` has the cost model, the traps that bite
   below hourly, and the canary query.
 - Extraction is idempotent: a run with nothing new makes zero model calls.
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
@@ -1524,7 +1524,7 @@ ever seems warranted, name it as a question and wait.
 
 ```sh
 bun run typecheck   # must pass; run it before you finish
-bun run seed        # load data/posts-*.json into Postgres (no Apify call)
+bun run seed        # load data/posts-*.json into Postgres (no Facebook reading)
 bun run ingest      # the full cron job: fetch → dedupe → images → extract
 bun run extract     # extraction only, for pending rows
 bun run rederive    # recompute derived from stored extractions, no API calls

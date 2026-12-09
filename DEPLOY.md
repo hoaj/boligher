@@ -97,8 +97,8 @@ railway environment edit --service-config worker deploy.restartPolicyType "NEVER
 ```
 
 `NEVER` matters: a cron container that crashes must not be restarted into a
-loop that re-bills Apify. A failed run is visible in the logs and the next
-window is 24 hours away.
+loop that spends proxy traffic. A failed run is visible in the logs and the
+next cycle is an hour away.
 
 The ingest process must exit when it is done — Railway skips a scheduled run if
 the previous container is still alive. `src/db/pg.ts` holds a pooled Postgres
@@ -515,7 +515,7 @@ deploys reported SUCCESS while the container never started, the watermarks
 stayed at the morning cron's timestamps and the deployments produced zero log
 lines. `railway redeploy` is the command that actually fires the container
 off-schedule. So: config changes ship with `up` and take effect at the next
-cron; use `redeploy` only when the run itself must happen now (it bills Apify).
+cron; use `redeploy` only when the run itself must happen now (it spends proxy traffic).
 
 Bumping Bun: change `ARG BUN_VERSION` in **both** `Dockerfile.web` and
 `Dockerfile.worker`, match it locally with `bun upgrade`, then redeploy both.
