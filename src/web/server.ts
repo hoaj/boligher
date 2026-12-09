@@ -5,7 +5,7 @@ import { feedbackText, listFeedback, saveFeedback } from "../feedback";
 import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
-import { groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
+import { extractions, groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
 import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS, MAIL_PAYWALL, MAIL_PRICE_DKK } from "../config";
 import {
   PASSWORD_BUSY,
@@ -1155,6 +1155,19 @@ async function handle(request: Request): Promise<Response> {
         request,
         noStore,
       );
+    }
+    if (url.pathname === "/api/admin/udtraek") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
+      }
+      // The weekly judge's input (judge/README.md): post text and the model's
+      // answer, so behind the admin key like the rest, and never cached.
+      const period = parsePeriod(url, 7);
+      const to = period.to;
+      // At most 31 days: every row carries a whole post.
+      const floor = new Date(Date.parse(to) - 30 * 86_400_000).toISOString().slice(0, 10);
+      const from = period.from < floor ? floor : period.from;
+      return json({ extractions: await extractions(from, to), period: { from, to } }, request, noStore);
     }
     if (url.pathname === "/api/admin/brugere") {
       if (request.method !== "GET" && request.method !== "HEAD") {

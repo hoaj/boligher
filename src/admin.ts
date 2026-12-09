@@ -1,5 +1,7 @@
 import { sql } from "./db/pg";
 import { GROUP_URLS, GROUP_NAMES, MAIL_PRICE_DKK } from "./config";
+import { buildUserPrompt } from "./prompt";
+import { textHash } from "./store";
 
 /**
  * Read models for /admin/indhentning. Groups come from config joined with
@@ -518,4 +520,77 @@ export async function userOverview(from: string, to: string): Promise<UserOvervi
       paying: row.paying,
     })),
   };
+}
+
+/**
+ * What the weekly judge (judge/README.md) grades: each Facebook listing
+ * extracted in the period, with the exact user prompt the model read and the
+ * answer that was stored (after the repairs in extract-listings.ts). The text
+ * is the cluster's newest copy, as pendingExtractions() picks it, and a row
+ * whose text has changed since its extraction is left out: its answer is not
+ * of that text — nor one whose newest copy arrived after the extraction: that
+ * copy's date is not the one the model was told. Out-of-scope rows are included — a wrong scope verdict is a
+ * mistake to grade too.
+ */
+export type Extraction = {
+  listingGroup: string;
+  extractedAt: string;
+  model: string;
+  schemaVersion: number;
+  postedAt: string;
+  listedAt: string | null;
+  text: string;
+  prompt: string;
+  data: unknown;
+  inScope: boolean | null;
+};
+
+export async function extractions(from: string, to: string): Promise<Extraction[]> {
+  const rows = await sql<
+    Array<{
+      listing_group: string;
+      extracted_at: Date;
+      model: string;
+      schema_version: number;
+      text_hash: string;
+      data: unknown;
+      in_scope: boolean | null;
+      text: string;
+      posted_at: Date;
+      listed_at: Date | null;
+    }>
+  >`
+    SELECT l.listing_group, l.extracted_at, l.model, l.schema_version, l.text_hash, l.data,
+           (l.derived->>'in_scope')::boolean AS in_scope,
+           n.text, n.posted_at, n.listed_at
+    FROM listings l
+    JOIN (
+      SELECT DISTINCT ON (p.listing_group)
+             p.listing_group, p.text, p.posted_at, p.listed_at, p.first_seen_at
+      FROM posts p
+      WHERE p.listing_group IS NOT NULL AND p.source = 'facebook'
+      ORDER BY p.listing_group, p.posted_at DESC, p.legacy_id DESC
+    ) n ON n.listing_group = l.listing_group
+    WHERE (l.extracted_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN ${from}::date AND ${to}::date
+      AND n.first_seen_at <= l.extracted_at
+    ORDER BY l.extracted_at`;
+
+  return rows
+    .filter((r) => r.text_hash === textHash(r.text))
+    .map((r) => {
+      const postedAt = r.posted_at.toISOString();
+      const listedAt = r.listed_at?.toISOString() ?? null;
+      return {
+        listingGroup: r.listing_group,
+        extractedAt: r.extracted_at.toISOString(),
+        model: r.model,
+        schemaVersion: r.schema_version,
+        postedAt,
+        listedAt,
+        text: r.text,
+        prompt: buildUserPrompt({ text: r.text, postedAt, listedAt }),
+        data: r.data,
+        inScope: r.in_scope,
+      };
+    });
 }
