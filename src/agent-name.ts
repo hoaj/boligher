@@ -52,6 +52,7 @@ const CPR_LABEL: Record<string, string> = {
 };
 const SOURCE_LABEL: Record<string, string> = {
   facebook: "Facebook", manual: "opslået på boligher", heimstaden: "Heimstaden", kereby: "Kereby",
+  letsstay: "Lets Stay", balder: "Balder", akf: "AKF", newsec: "Newsec",
 };
 const PERIOD_LABEL: Record<string, string> = {
   lt3: "under 3 mdr.", "3to6": "3-6 mdr.", "6to12": "6-12 mdr.",

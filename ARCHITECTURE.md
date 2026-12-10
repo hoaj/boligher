@@ -226,10 +226,15 @@ hånden. En godkendelse skal buste cachen samme minut, ikke ved næste ingest.
 
 ## Udlejer-feeds
 
-Heimstaden og Kereby viser deres ledige lejemål på deres egne sider. De læses
-hver time med hver sin CLI, lavet med site-cli-creator ligesom facebook-groups
+Heimstaden, Kereby, Lets Stay, Balder, AKF og Newsec viser deres ledige
+lejemål på deres egne sider. De læses hver time med hver sin CLI, lavet med
+site-cli-creator ligesom facebook-groups
 ([heimstaden-plugin](https://github.com/hoaj/heimstaden-plugin),
-[kereby-plugin](https://github.com/hoaj/kereby-plugin)), og `syncFeed()` i
+[kereby-plugin](https://github.com/hoaj/kereby-plugin),
+[letsstay-plugin](https://github.com/hoaj/letsstay-plugin),
+[balder-plugin](https://github.com/hoaj/balder-plugin),
+[akf-plugin](https://github.com/hoaj/akf-plugin),
+[newsec-plugin](https://github.com/hoaj/newsec-plugin)), og `syncFeed()` i
 `src/landlord-feeds.ts` gør de gemte rækker lig med listen: nye boliger
 indsættes, ændrede skrives om, og en bolig der er væk fra listen får
 `deleted_at` og forsvinder fra siden. Dataene er strukturerede, så de går
@@ -237,7 +242,10 @@ uden om modellen som udlejer-opslag: `data` bygges som en komplet
 `ExtractedListing` med `model = 'feed'`, og postnummeret giver området —
 boliger uden for metroområdet gemmes ikke. Id'et er `<kilde>-<landlordens id>`,
 og "Se boligen hos …" går gennem samme redirect-route som Facebook-linket.
-Kortet viser udlejerens eget bogstav (H, k) i samme cirkel som Facebooks f.
+Kortet viser udlejerens eget mærke i samme cirkel som Facebooks f: et bogstav
+(Heimstadens H, Kerebys k, Balders B) eller symbolet fra favicon'et (Lets Stays
+hus, AKF's kasse, Newsecs hjørne). En studiebolig eller ungdomsbolig er et
+kollegium; en seniorbolig gemmes ikke, for boligher kan ikke vise aldersgrænsen.
 
 ## Caching
 

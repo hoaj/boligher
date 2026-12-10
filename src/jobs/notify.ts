@@ -175,6 +175,7 @@ const CPR_LABEL: Record<string, Key> = {
 const SOURCE_LABEL: Record<string, Key> = {
   facebook: "chipSourceFacebook", manual: "chipSourceManual",
   heimstaden: "chipSourceHeimstaden", kereby: "chipSourceKereby",
+  letsstay: "chipSourceLetsStay", balder: "chipSourceBalder", akf: "chipSourceAkf", newsec: "chipSourceNewsec",
 };
 const GENDER_LABEL: Record<string, Key> = {
   woman: "chipWoman", man: "chipMan", other: "chipOtherGender", unknown: "chipAnyGender",

@@ -401,9 +401,17 @@ own structured data, clustering re-keys their post into a Facebook cluster and
 orphans its `user_listings` row, or rederive clobbers their explicit boligtype
 with text regexes.
 
-**A third kind of row: landlord feeds (`source = 'heimstaden' | 'kereby'`,
-`model = 'feed'`, `src/landlord-feeds.ts`).** Built from the landlord's list,
-like a manual row skips the model, and synced every hour by `syncFeed()`.
+**A third kind of row: landlord feeds (`source = 'heimstaden' | 'kereby' |
+'letsstay' | 'balder' | 'akf' | 'newsec'`, `model = 'feed'`,
+`src/landlord-feeds.ts`).** One CLI per landlord, each its own repo:
+[heimstaden-plugin](https://github.com/hoaj/heimstaden-plugin),
+[kereby-plugin](https://github.com/hoaj/kereby-plugin),
+[letsstay-plugin](https://github.com/hoaj/letsstay-plugin),
+[balder-plugin](https://github.com/hoaj/balder-plugin),
+[akf-plugin](https://github.com/hoaj/akf-plugin) and
+[newsec-plugin](https://github.com/hoaj/newsec-plugin). Built from the
+landlord's list, like a manual row skips the model, and synced every hour by
+`syncFeed()`.
 Every source gate is now one of three questions, and a new feed must answer
 all of them the way these do: *only Facebook* (extraction, clustering,
 checklinks, expiry in `notExpired()`, the clock in `isFresh()` and

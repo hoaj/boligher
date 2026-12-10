@@ -1036,7 +1036,7 @@ export function shape(r: ListingRow) {
   return {
     id: r.id,
     link: hasLink(r),
-    // 'facebook', 'manual' or a landlord feed ('heimstaden', 'kereby') — the
+    // 'facebook', 'manual' or a landlord feed ('heimstaden', 'kereby', …) — the
     // card badge and the detail page's contact section branch on it.
     source: r.source,
     // Whether "Skriv til udlejer" may be offered. It is the landlord's own

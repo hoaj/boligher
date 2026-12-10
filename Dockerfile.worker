@@ -30,15 +30,30 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Landlords' own lists of available homes (src/landlord-feeds.ts), one CLI each
-# (https://github.com/hoaj/heimstaden-plugin, https://github.com/hoaj/kereby-plugin).
+# (https://github.com/hoaj/heimstaden-plugin, https://github.com/hoaj/kereby-plugin,
+# https://github.com/hoaj/letsstay-plugin, https://github.com/hoaj/balder-plugin,
+# https://github.com/hoaj/akf-plugin, https://github.com/hoaj/newsec-plugin).
 # Plain HTTP, no Chrome. Pinned like facebook-groups.
 ARG HEIMSTADEN_VERSION=0.1.0
 ARG KEREBY_VERSION=0.1.0
+ARG LETSSTAY_VERSION=0.1.1
+ARG BALDER_VERSION=0.1.0
+ARG AKF_VERSION=0.1.1
+ARG NEWSEC_VERSION=0.1.1
 RUN curl -fsSL -o /usr/local/bin/heimstaden \
       "https://github.com/hoaj/heimstaden-plugin/releases/download/v${HEIMSTADEN_VERSION}/heimstaden-linux-x64" \
  && curl -fsSL -o /usr/local/bin/kereby \
       "https://github.com/hoaj/kereby-plugin/releases/download/v${KEREBY_VERSION}/kereby-linux-x64" \
- && chmod +x /usr/local/bin/heimstaden /usr/local/bin/kereby
+ && curl -fsSL -o /usr/local/bin/letsstay \
+      "https://github.com/hoaj/letsstay-plugin/releases/download/v${LETSSTAY_VERSION}/letsstay-linux-x64" \
+ && curl -fsSL -o /usr/local/bin/balder \
+      "https://github.com/hoaj/balder-plugin/releases/download/v${BALDER_VERSION}/balder-linux-x64" \
+ && curl -fsSL -o /usr/local/bin/akf \
+      "https://github.com/hoaj/akf-plugin/releases/download/v${AKF_VERSION}/akf-linux-x64" \
+ && curl -fsSL -o /usr/local/bin/newsec \
+      "https://github.com/hoaj/newsec-plugin/releases/download/v${NEWSEC_VERSION}/newsec-linux-x64" \
+ && chmod +x /usr/local/bin/heimstaden /usr/local/bin/kereby /usr/local/bin/letsstay \
+      /usr/local/bin/balder /usr/local/bin/akf /usr/local/bin/newsec
 
 COPY --from=deps --chown=bun:bun /app/node_modules ./node_modules
 COPY --chown=bun:bun package.json bun.lock tsconfig.json ./
