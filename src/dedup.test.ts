@@ -88,6 +88,14 @@ group("linksToBlockedDomain", () => {
     expect(linksToBlockedDomain(post({ text: "se ledigeboliger.io" }))).toBe(false);
   });
 
+  // The same funnel under a new name, posted by "Billig lejebolig København".
+  test("hejmo.dk is blocked", () => {
+    expect(
+      linksToBlockedDomain(post({ text: "👉 Se mere og kontakt udlejer her:\nhttps://hejmo.dk/bolig/lys-2-vaerelses-lejlighed-i-ishoej" })),
+    ).toBe(true);
+    expect(linksToBlockedDomain(post({ text: "se nothejmo.dk" }))).toBe(false);
+  });
+
   // The corpus case: a poster whose photos were screenshots of findroommate.dk,
   // with no link and no domain in the body — only Facebook's OCR of the images.
   test("the domain read by OCR off the poster's own photos is caught", () => {
