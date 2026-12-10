@@ -462,9 +462,15 @@ const LISTING_SOURCE = `
         ),
         '[]'::json
       ) AS images
-      FROM images im
-      JOIN posts ip ON ip.legacy_id = im.legacy_id
-      WHERE ip.listing_group = l.listing_group
+      -- A repost carries the same photo as its original, each with its own
+      -- row: once per hash, or the card shows it twice.
+      FROM (
+        SELECT DISTINCT ON (im.hash) im.*
+        FROM images im
+        JOIN posts ip ON ip.legacy_id = im.legacy_id
+        WHERE ip.listing_group = l.listing_group
+        ORDER BY im.hash, im.position
+      ) im
     ) i ON true`;
 
 export interface ListingRow {
@@ -1036,7 +1042,7 @@ export function shape(r: ListingRow) {
   return {
     id: r.id,
     link: hasLink(r),
-    // 'facebook', 'manual' or a landlord feed ('heimstaden', 'kereby') — the
+    // 'facebook', 'manual' or a landlord feed ('heimstaden', 'kereby', …) — the
     // card badge and the detail page's contact section branch on it.
     source: r.source,
     // Whether "Skriv til udlejer" may be offered. It is the landlord's own

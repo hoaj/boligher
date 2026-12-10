@@ -9,6 +9,10 @@ const { listingSchema } = await import("./schema");
 
 const heimstaden: Feed = { source: "heimstaden", name: "Heimstaden", bin: "heimstaden" };
 const kereby: Feed = { source: "kereby", name: "Kereby", bin: "kereby" };
+const letsstay: Feed = { source: "letsstay", name: "Lets Stay", bin: "letsstay" };
+const balder: Feed = { source: "balder", name: "Balder", bin: "balder" };
+const akf: Feed = { source: "akf", name: "AKF", bin: "akf" };
+const newsec: Feed = { source: "newsec", name: "Newsec", bin: "newsec" };
 
 const flat: FeedHome = {
   id: "10929",
@@ -103,6 +107,106 @@ describe("toListing", () => {
     expect(listing.data.available_from).toBeNull();
     expect(listing.data.neighborhood).toBe("Vesterbro");
     expect(listing.derived.dwelling).toBe("lejlighed");
+  });
+
+  test("a Lets Stay Lejelejlighed is a flat, and its Studiebolig a kollegium", () => {
+    const home: FeedHome = {
+      id: "1234",
+      url: "https://letsstay.dk/unit/some-place/some-street-2-1-4/2605/1234",
+      address: "Some Street 2, 1. 4",
+      postcode: "2605",
+      city: "Brøndby",
+      rooms: 2,
+      areaM2: 61,
+      rentDKK: 10950,
+      availableFrom: null,
+      description: null,
+      type: "Lejelejlighed",
+      petsAllowed: false,
+      imageUrl: "https://images.example/ls.jpg",
+    };
+    const flat = toListing(letsstay, home, "2026-12-10")!;
+    expect(flat.id).toBe("letsstay-1234");
+    expect(flat.data.neighborhood).toBe("Brøndby");
+    expect(flat.data.title).toBe("Lejlighed på 61 kvm i Brøndby");
+    expect(flat.derived.dwelling).toBe("lejlighed");
+    expect(flat.text).toBe("Some Street 2, 1. 4, 2605 Brøndby");
+    const studio = toListing(letsstay, { ...home, type: "Studiebolig", rooms: 1, areaM2: 26 }, "2026-12-10")!;
+    expect(studio.derived.dwelling).toBe("kollegium");
+  });
+
+  test("a Balder home has no type, so it is a flat under its own headline", () => {
+    const home: FeedHome = {
+      id: "a050N00000abcdeQAA",
+      url: "https://www.balder.dk/lejeboliger/some-street-3-2-th",
+      address: "Some Street 3, 2. th.",
+      postcode: "2300",
+      city: "København S",
+      rooms: 3,
+      areaM2: 92,
+      rentDKK: 14500,
+      availableFrom: "2027-02-01",
+      description: "Lys lejlighed med altan.",
+      title: "3 værelses lejlighed med vestvendt altan",
+      type: null,
+      imageUrl: "https://images.example/bd.jpg",
+    };
+    const listing = toListing(balder, home, "2026-12-10")!;
+    expect(listing.id).toBe("balder-a050N00000abcdeQAA");
+    expect(listing.data.neighborhood).toBe("Amager");
+    expect(listing.data.title).toBe("3 værelses lejlighed med vestvendt altan");
+    expect(listing.data.available_from).toBe("2027-02-01");
+    expect(listing.data.restrictions).toEqual([]);
+    expect(listing.derived.dwelling).toBe("lejlighed");
+  });
+
+  test("an AKF home's short building name gives way to a composed title", () => {
+    const home: FeedHome = {
+      id: "6600",
+      url: "https://akf.as/bolig/some-place/some-street-14-2-tv/",
+      address: "Some Street 14, 2. tv.",
+      postcode: "2600",
+      city: "Glostrup",
+      rooms: 2,
+      areaM2: 70,
+      rentDKK: 11200,
+      availableFrom: "2027-01-14",
+      title: "Somewhere",
+      type: "Lejlighed",
+      petsAllowed: true,
+      imageUrl: "https://images.example/akf.jpg",
+    };
+    const listing = toListing(akf, home, "2026-12-10")!;
+    expect(listing.id).toBe("akf-6600");
+    expect(listing.data.neighborhood).toBe("Glostrup");
+    expect(listing.data.title).toBe("Lejlighed på 70 kvm i Glostrup");
+    expect(listing.data.restrictions).toEqual(["pets_welcome"]);
+    expect(listing.derived.dwelling).toBe("lejlighed");
+  });
+
+  test("a Newsec rækkehus is a house, and a seniorbolig is left out", () => {
+    const home: FeedHome = {
+      id: "66f0000000000000000000aa",
+      url: "https://bolig.newsec.dk/bolig/66f0000000000000000000aa",
+      address: "Some Street 5",
+      postcode: "2770",
+      city: "Kastrup",
+      rooms: 4,
+      areaM2: 110,
+      rentDKK: 16900,
+      availableFrom: "2027-03-01",
+      description: "Rækkehus med have.",
+      title: "Skønt rækkehus med egen have",
+      type: "Rækkehus",
+      petsAllowed: false,
+      imageUrl: "https://images.example/ns.jpg",
+    };
+    const listing = toListing(newsec, home, "2026-12-10")!;
+    expect(listing.id).toBe("newsec-66f0000000000000000000aa");
+    expect(listing.data.neighborhood).toBe("Tårnby");
+    expect(listing.derived.dwelling).toBe("hus");
+    const senior = { ...home, type: "Lejlighed", title: "Seniorbolig med terrasse i et seniorfællesskab" };
+    expect(toListing(newsec, senior, "2026-12-10")).toBeNull();
   });
 });
 

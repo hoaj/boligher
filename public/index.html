@@ -2275,7 +2275,11 @@
   .src-fb,
   .src-bh,
   .src-hs,
-  .src-kb {
+  .src-kb,
+  .src-ls,
+  .src-bd,
+  .src-akf,
+  .src-ns {
     flex: none;
     display: flex;
     align-items: flex-end;
@@ -2291,11 +2295,22 @@
      what keeps the roof off the rim at the size the card actually draws it. */
   .src-bh { align-items: center; }
   .src-bh svg { width: 12px; height: 12px; }
-  /* The landlords' letters sit centred like the house, at the f's cap height. */
+  /* The landlords' marks sit centred like the house, the letters at the f's cap
+     height. AKF's box and Newsec's corner are wide and solid, so they are sized
+     to the H's weight rather than its height; the corner's ink is all top and
+     right, so it sits 1px down and left, as Newsec's own favicon sets it. */
   .src-hs,
-  .src-kb { align-items: center; }
+  .src-kb,
+  .src-ls,
+  .src-bd,
+  .src-akf,
+  .src-ns { align-items: center; }
   .src-hs svg { width: 10px; height: 11.5px; fill: #fff; }
   .src-kb svg { width: 8.5px; height: 11.5px; fill: #fff; }
+  .src-ls svg { width: 10.8px; height: 11.5px; fill: #fff; }
+  .src-bd svg { width: 8px; height: 11.5px; fill: #fff; }
+  .src-akf svg { width: 12.25px; height: 10.5px; fill: #fff; }
+  .src-ns svg { width: 15px; height: 9.6px; margin: 2px 2px 0 0; fill: #fff; }
 
   /* Three fixed rows: title, the two numbers, the timing line. No listing can
      add a fourth, which is what makes every card the same height without
@@ -3393,6 +3408,10 @@
       <label class="check"><input type="checkbox" name="source" value="manual" data-label="opslået på boligher" data-t-label="chipSourceManual"><span data-t="tickSourceManual">boligher</span><span class="count" data-source-count="manual"></span></label>
       <label class="check"><input type="checkbox" name="source" value="heimstaden" data-label="Heimstaden" data-t-label="chipSourceHeimstaden"><span data-t="tickSourceHeimstaden">Heimstaden</span><span class="count" data-source-count="heimstaden"></span></label>
       <label class="check"><input type="checkbox" name="source" value="kereby" data-label="Kereby" data-t-label="chipSourceKereby"><span data-t="tickSourceKereby">Kereby</span><span class="count" data-source-count="kereby"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="letsstay" data-label="Lets Stay" data-t-label="chipSourceLetsStay"><span data-t="tickSourceLetsStay">Lets Stay</span><span class="count" data-source-count="letsstay"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="balder" data-label="Balder" data-t-label="chipSourceBalder"><span data-t="tickSourceBalder">Balder</span><span class="count" data-source-count="balder"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="akf" data-label="AKF" data-t-label="chipSourceAkf"><span data-t="tickSourceAkf">AKF</span><span class="count" data-source-count="akf"></span></label>
+      <label class="check"><input type="checkbox" name="source" value="newsec" data-label="Newsec" data-t-label="chipSourceNewsec"><span data-t="tickSourceNewsec">Newsec</span><span class="count" data-source-count="newsec"></span></label>
     </fieldset>
 
     <!-- Hvem opslaget søger. Kun et værelse vælger sin lejer — et helt lejemål
@@ -3757,7 +3776,7 @@ import { track } from "/track.js?v=t2";
  *       periods: { lt3, "3to6", "6to12", "12plus", open, unknown },
  *       furnishing: { furnished, partly_furnished, unfurnished, tenant_choice, unknown },
  *       cpr: { allowed, not_allowed, unknown },
- *       source: { facebook, manual, heimstaden, kereby },
+ *       source: { facebook, manual, heimstaden, kereby, letsstay, balder, akf, newsec },
  *       gender: { woman, man, other, unknown },   // four ticks, six schema values
  *       totals: { total, in_scope, visible, expired, unknown_rent, unknown_sqm } }
  *
@@ -3993,6 +4012,10 @@ const T = {
     chipSourceManual: "opslået på boligher",
     chipSourceHeimstaden: "Heimstaden",
     chipSourceKereby: "Kereby",
+    chipSourceLetsStay: "Lets Stay",
+    chipSourceBalder: "Balder",
+    chipSourceAkf: "AKF",
+    chipSourceNewsec: "Newsec",
     chipRooms1: "1 værelse",
     chipRooms2: "2 værelser",
     chipRooms3: "3 værelser",
@@ -4065,6 +4088,10 @@ const T = {
     tickSourceManual: "boligher",
     tickSourceHeimstaden: "Heimstaden",
     tickSourceKereby: "Kereby",
+    tickSourceLetsStay: "Lets Stay",
+    tickSourceBalder: "Balder",
+    tickSourceAkf: "AKF",
+    tickSourceNewsec: "Newsec",
     tickWoman: "Kvinde",
     tickMan: "Mand",
     tickOtherGender: "Andet",
@@ -4168,6 +4195,10 @@ const T = {
     srcFacebook: "Fra Facebook",
     srcHeimstaden: "Fra Heimstaden",
     srcKereby: "Fra Kereby",
+    srcLetsStay: "Fra Lets Stay",
+    srcBalder: "Fra Balder",
+    srcAkf: "Fra AKF",
+    srcNewsec: "Fra Newsec",
     noPhotoNoText: "Lejemålet har hverken billede eller tekst.",
     noPrice: "Ingen pris oplyst",
     titleInHood: "Lejemål i {hood}",
@@ -4418,6 +4449,10 @@ const T = {
     chipSourceManual: "posted on boligher",
     chipSourceHeimstaden: "Heimstaden",
     chipSourceKereby: "Kereby",
+    chipSourceLetsStay: "Lets Stay",
+    chipSourceBalder: "Balder",
+    chipSourceAkf: "AKF",
+    chipSourceNewsec: "Newsec",
     chipRooms1: "1 room",
     chipRooms2: "2 rooms",
     chipRooms3: "3 rooms",
@@ -4484,6 +4519,10 @@ const T = {
     tickSourceManual: "boligher",
     tickSourceHeimstaden: "Heimstaden",
     tickSourceKereby: "Kereby",
+    tickSourceLetsStay: "Lets Stay",
+    tickSourceBalder: "Balder",
+    tickSourceAkf: "AKF",
+    tickSourceNewsec: "Newsec",
     tickWoman: "Woman",
     tickMan: "Man",
     tickOtherGender: "Other",
@@ -4583,6 +4622,10 @@ const T = {
     srcFacebook: "From Facebook",
     srcHeimstaden: "From Heimstaden",
     srcKereby: "From Kereby",
+    srcLetsStay: "From Lets Stay",
+    srcBalder: "From Balder",
+    srcAkf: "From AKF",
+    srcNewsec: "From Newsec",
     noPhotoNoText: "This listing has neither photo nor text.",
     noPrice: "No price stated",
     titleInHood: "Listing in {hood}",
@@ -6329,15 +6372,29 @@ const FB_F =
 const BH_HOUSE = "M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z";
 
 // The landlords' own marks, from their logos: Heimstaden's H (the first glyph of
-// its wordmark) and Kereby's k (its favicon letter, the wordmark's first glyph).
-// Each in its own box, drawn white like Facebook's f.
+// its wordmark), Kereby's k (its favicon letter, the wordmark's first glyph),
+// Lets Stay's house symbol (its favicon, re-outlined at a weight that survives
+// 11.5px), Balder's B (the first letter of its BAL/DER wordmark), AKF's folded
+// box (its favicon, with a gap opened along the seam its two colours drew) and
+// Newsec's corner bracket (its favicon). Each in its own box, drawn white like
+// Facebook's f.
 const HS_H = "M83.4 5.6v95.8h-20V61.2H20v40.2H0V5.6h20v38.1h43.4V5.6z";
 const KB_K = "M14.103 21.135 26.597 8.649h-7.921L8.694 18.859H6.376V.158H0v36.231h6.376V23.903h2.383l10.238 12.486h7.857z";
+const LS_HOUSE =
+  "M13 88.97L13 50.29L44.78 16.05L76.56 50.29L76.56 72.42L49.54 43.33A6.5 6.5 0 0 0 40.02 43.33L20.88 63.94A6.5 6.5 0 0 0 21.22 73.12A6.5 6.5 0 0 0 30.4 72.78L44.78 57.3L78.3 93.39A6.5 6.5 0 0 0 89.56 88.97L89.56 47.74A6.5 6.5 0 0 0 87.82 43.32L49.54 2.08A6.5 6.5 0 0 0 40.02 2.08L1.74 43.32A6.5 6.5 0 0 0 0 47.74L0 88.97A6.5 6.5 0 0 0 6.5 95.47A6.5 6.5 0 0 0 13 88.97Z";
+const BD_B =
+  "M10.954 27.276H0V0H10.529C15.557 0 18.715 2.876 18.715 7.464C18.715 10.413 16.893 12.518 15.059 13.252C17.148 14.097 19.128 16.128 19.128 19.579C19.128 24.596 15.739 27.276 10.954 27.276ZM10.201 3.72H4.117V11.539H10.201C12.825 11.539 14.61 10.156 14.61 7.636C14.61 5.115 12.825 3.732 10.201 3.732ZM10.578 15.247H4.117V23.556H10.578C13.432 23.556 15.023 21.794 15.023 19.383C15.023 16.972 13.42 15.247 10.578 15.247Z";
+const AKF_BOX = "M0 3.77 5.16 0 10.31 3.76 15.47 0 20.62 3.77 20.62 10.15 15.47 13.91 15.47 7.54 10.32 11.3ZM0 6.25 10.32 13.78 10.32 17.68 0 10.14Z";
+const NS_CORNER = "M10.898 0 0 8.072h31.08v16.95l8.073-10.897V0Z";
 
 // Landlord feeds (src/landlord-feeds.ts): class, label and the mark's box.
 const FEED_MARKS = {
   heimstaden: { cls: "src-hs", label: "srcHeimstaden", box: "0 5.6 83.4 95.8", d: HS_H },
   kereby: { cls: "src-kb", label: "srcKereby", box: "0 0 26.9 36.5", d: KB_K },
+  letsstay: { cls: "src-ls", label: "srcLetsStay", box: "0 0 89.56 95.47", d: LS_HOUSE },
+  balder: { cls: "src-bd", label: "srcBalder", box: "0 0 19.128 27.276", d: BD_B },
+  akf: { cls: "src-akf", label: "srcAkf", box: "0 0 20.62 17.68", d: AKF_BOX },
+  newsec: { cls: "src-ns", label: "srcNewsec", box: "0 0 39.153 25.022", d: NS_CORNER },
 };
 
 // The listing's provenance beside the dwelling badge: Facebook's mark for a
@@ -9208,6 +9265,7 @@ const AGENT_CPR_LABEL = { allowed: "chipCprAllowed", not_allowed: "chipCprNot", 
 const AGENT_SOURCE_LABEL = {
   facebook: "chipSourceFacebook", manual: "chipSourceManual",
   heimstaden: "chipSourceHeimstaden", kereby: "chipSourceKereby",
+  letsstay: "chipSourceLetsStay", balder: "chipSourceBalder", akf: "chipSourceAkf", newsec: "chipSourceNewsec",
 };
 const AGENT_ROOMS_LABEL = {
   "1": "chipRooms1", "2": "chipRooms2", "3": "chipRooms3", "4": "chipRooms4",

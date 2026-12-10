@@ -316,10 +316,12 @@ async function renditionOf(bytes: Uint8Array, contentType: string): Promise<Rend
 /**
  * Write one downloaded image — original object, rendition object, then the
  * row, so a row never points at a key that isn't there. Returns the content
- * hash and how many rows were inserted: zero rows means the bytes were already
- * stored, possibly under another post. The hash is handed back so the upload
- * route need not sha256 the same bytes a second time. Exported: landlord
- * uploads reuse the exact same write path.
+ * hash and how many rows were inserted: zero rows means this post already has
+ * these bytes. Bytes stored under another post get a row of their own that
+ * points at the same objects — a building's one photo shown on every home in
+ * it. The hash is handed back so the upload route need not sha256 the same
+ * bytes a second time. Exported: landlord uploads reuse the exact same write
+ * path.
  */
 export async function putImage(
   legacyId: string,
@@ -328,8 +330,17 @@ export async function putImage(
 ): Promise<{ rows: number; hash: string }> {
   const hash = sha256Hex(image.bytes);
 
-  const known = (await sql`SELECT 1 FROM images WHERE hash = ${hash}`) as unknown[];
-  if (known.length > 0) return { rows: 0, hash };
+  const known = (await sql`SELECT legacy_id FROM images WHERE hash = ${hash}`) as Array<{ legacy_id: string }>;
+  if (known.some((row) => row.legacy_id === legacyId)) return { rows: 0, hash };
+  if (known.length > 0) {
+    const shared = (await sql`
+      INSERT INTO images (hash, legacy_id, position, key, content_type, bytes, width, height, thumb_hash, thumb_key)
+      SELECT hash, ${legacyId}, ${position}, key, content_type, bytes, width, height, thumb_hash, thumb_key
+      FROM images WHERE hash = ${hash} LIMIT 1
+      ON CONFLICT (hash, legacy_id) DO NOTHING
+      RETURNING hash`) as unknown[];
+    return { rows: shared.length, hash };
+  }
 
   const rendition = await renditionOf(image.bytes, image.contentType);
   const key = `img/${hash}.${image.ext}`;
@@ -342,7 +353,7 @@ export async function putImage(
     INSERT INTO images (hash, legacy_id, position, key, content_type, bytes, width, height, thumb_hash, thumb_key)
     VALUES (${hash}, ${legacyId}, ${position}, ${key}, ${image.contentType}, ${image.bytes.byteLength},
             ${rendition.width}, ${rendition.height}, ${rendition.thumbHash}, ${rendition.thumbKey})
-    ON CONFLICT (hash) DO NOTHING
+    ON CONFLICT (hash, legacy_id) DO NOTHING
     RETURNING hash`) as unknown[];
 
   return { rows: inserted.length, hash };
@@ -367,8 +378,8 @@ async function storeOne(legacyId: string, url: string, position: number): Promis
  * they carry a hex expiry in `oe=` that is under five days out.
  *
  * Returns how many rows were written. Because the key is the sha256 of the
- * bytes, a photo already stored under another post counts zero: it is the same
- * object, and the first post that claimed it keeps it.
+ * bytes, a photo already stored under another post is not written again: the
+ * post gets a row pointing at the same object.
  */
 export async function storePostImages(legacyId: string, post: FacebookGroupPost): Promise<number> {
   const urls = imageUrlsFrom(post);
@@ -462,12 +473,13 @@ export async function reimageStoredPosts(): Promise<ReimageStats> {
         }
 
         for (const old of replaced) {
-          await sql`DELETE FROM images WHERE hash = ${old.hash}`;
-          await s3().file(old.key).delete();
+          await sql`DELETE FROM images WHERE hash = ${old.hash} AND legacy_id = ${legacyId}`;
+          // An object is only orphaned if no surviving row still points at it.
+          const shared = (await sql`SELECT 1 FROM images WHERE hash = ${old.hash}`) as unknown[];
+          if (shared.length === 0) await s3().file(old.key).delete();
           if (old.thumb_key) {
-            // A rendition is only orphaned if no surviving row still points at it.
-            const shared = (await sql`SELECT 1 FROM images WHERE thumb_key = ${old.thumb_key}`) as unknown[];
-            if (shared.length === 0) await s3().file(old.thumb_key).delete();
+            const sharedThumb = (await sql`SELECT 1 FROM images WHERE thumb_key = ${old.thumb_key}`) as unknown[];
+            if (sharedThumb.length === 0) await s3().file(old.thumb_key).delete();
           }
         }
 
@@ -563,7 +575,7 @@ export interface PruneStats {
  */
 export async function pruneStaleImages(): Promise<PruneStats> {
   const rows = (await sql`
-    SELECT i.hash, i.key, i.thumb_key, i.bytes
+    SELECT i.hash, i.legacy_id, i.key, i.thumb_key, i.bytes
     FROM images i
     JOIN posts p ON p.legacy_id = i.legacy_id
     -- Scraped posts only. A landlord's listing no longer lapses on a clock, so
@@ -584,7 +596,7 @@ export async function pruneStaleImages(): Promise<PruneStats> {
     -- detail page still opens on an old link and shows it was let.
        OR (p.source NOT IN ('facebook', 'manual')
       AND p.deleted_at < current_date - ${FRESH_DAYS})
-  `) as Array<{ hash: string; key: string; thumb_key: string | null; bytes: number }>;
+  `) as ImageRow[];
 
   const stats = await deleteImages(rows);
   stats.orphans = await sweepOrphanObjects();
@@ -642,7 +654,7 @@ async function sweepOrphanObjects(): Promise<number> {
   return deleted;
 }
 
-type ImageRow = { hash: string; key: string; thumb_key: string | null; bytes: number };
+type ImageRow = { hash: string; legacy_id: string; key: string; thumb_key: string | null; bytes: number };
 
 async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
   const stats: PruneStats = { images: 0, bytes: 0, thumbs: 0, orphans: 0, failed: 0 };
@@ -650,10 +662,15 @@ async function deleteImages(rows: ImageRow[]): Promise<PruneStats> {
     try {
       // Row first, object second: a crash between the two leaves an orphaned
       // object in the bucket, never a row pointing at missing bytes.
-      await sql`DELETE FROM images WHERE hash = ${row.hash}`;
-      await s3().file(row.key).delete();
+      await sql`DELETE FROM images WHERE hash = ${row.hash} AND legacy_id = ${row.legacy_id}`;
       stats.images += 1;
-      stats.bytes += row.bytes;
+      // An object is only orphaned if no surviving row still points at it: a
+      // building's one photo stays while another home in it is listed.
+      const sharedKey = (await sql`SELECT 1 FROM images WHERE hash = ${row.hash}`) as unknown[];
+      if (sharedKey.length === 0) {
+        await s3().file(row.key).delete();
+        stats.bytes += row.bytes;
+      }
       if (row.thumb_key) {
         // A rendition is only orphaned if no surviving row still points at it.
         const shared = (await sql`SELECT 1 FROM images WHERE thumb_key = ${row.thumb_key}`) as unknown[];
@@ -698,7 +715,7 @@ export async function purgeBlockedPosts(): Promise<{ posts: number; images: numb
   if (ids.length === 0) return { posts: 0, images: 0 };
 
   const imageRows = (await sql`
-    SELECT hash, key, thumb_key, bytes FROM images
+    SELECT hash, legacy_id, key, thumb_key, bytes FROM images
     WHERE legacy_id IN (SELECT value FROM jsonb_array_elements_text(${ids}::jsonb))
   `) as ImageRow[];
   const { images } = await deleteImages(imageRows);

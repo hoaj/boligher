@@ -401,9 +401,17 @@ own structured data, clustering re-keys their post into a Facebook cluster and
 orphans its `user_listings` row, or rederive clobbers their explicit boligtype
 with text regexes.
 
-**A third kind of row: landlord feeds (`source = 'heimstaden' | 'kereby'`,
-`model = 'feed'`, `src/landlord-feeds.ts`).** Built from the landlord's list,
-like a manual row skips the model, and synced every hour by `syncFeed()`.
+**A third kind of row: landlord feeds (`source = 'heimstaden' | 'kereby' |
+'letsstay' | 'balder' | 'akf' | 'newsec'`, `model = 'feed'`,
+`src/landlord-feeds.ts`).** One CLI per landlord, each its own repo:
+[heimstaden-plugin](https://github.com/hoaj/heimstaden-plugin),
+[kereby-plugin](https://github.com/hoaj/kereby-plugin),
+[letsstay-plugin](https://github.com/hoaj/letsstay-plugin),
+[balder-plugin](https://github.com/hoaj/balder-plugin),
+[akf-plugin](https://github.com/hoaj/akf-plugin) and
+[newsec-plugin](https://github.com/hoaj/newsec-plugin). Built from the
+landlord's list, like a manual row skips the model, and synced every hour by
+`syncFeed()`.
 Every source gate is now one of three questions, and a new feed must answer
 all of them the way these do: *only Facebook* (extraction, clustering,
 checklinks, expiry in `notExpired()`, the clock in `isFresh()` and
@@ -418,9 +426,10 @@ mark every home let. A row is rewritten when the home as read OR the
 `JSON.stringify`: jsonb comes back in its own key order, and the plain compare
 rewrote all 62 homes and moved the ETag every hour) — rederive skips feed rows,
 so this is how a mapping change reaches them. A reading of zero homes is refused
-while more than 5 are live. **Known:** homes sharing one photo URL (Heimstaden
-uses one per building) get it on the first only; `images.hash` is the primary
-key, so the rest show the text thumb.
+while more than 5 are live. Homes sharing one photo (Heimstaden, AKF and Newsec
+use one per building) each get their own `images` row: the key is
+`(hash, legacy_id)`, the bucket object stays one per hash, and a delete only
+removes the object once no row points at it.
 
 **`#summary` is the page's status line, not just a count — and it is on screen
 at every width.** It carries "312 lejemål fra de sidste 7 dage" most of the
