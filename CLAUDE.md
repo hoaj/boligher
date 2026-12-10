@@ -426,9 +426,10 @@ mark every home let. A row is rewritten when the home as read OR the
 `JSON.stringify`: jsonb comes back in its own key order, and the plain compare
 rewrote all 62 homes and moved the ETag every hour) — rederive skips feed rows,
 so this is how a mapping change reaches them. A reading of zero homes is refused
-while more than 5 are live. **Known:** homes sharing one photo URL (Heimstaden
-uses one per building) get it on the first only; `images.hash` is the primary
-key, so the rest show the text thumb.
+while more than 5 are live. Homes sharing one photo (Heimstaden, AKF and Newsec
+use one per building) each get their own `images` row: the key is
+`(hash, legacy_id)`, the bucket object stays one per hash, and a delete only
+removes the object once no row points at it.
 
 **`#summary` is the page's status line, not just a count — and it is on screen
 at every width.** It carries "312 lejemål fra de sidste 7 dage" most of the
