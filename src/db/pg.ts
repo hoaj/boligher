@@ -178,6 +178,17 @@ export async function migrate(): Promise<void> {
     await tx`ALTER TABLE images ADD COLUMN IF NOT EXISTS thumb_hash text`;
     await tx`ALTER TABLE images ADD COLUMN IF NOT EXISTS thumb_key text`;
     await tx`CREATE INDEX IF NOT EXISTS idx_images_thumb ON images(thumb_hash)`;
+    // One row per post per photo, not per photo: landlord feeds use one picture
+    // for a whole building, and with the hash alone as the key only the first
+    // home got it. The object stays one per hash; a delete only removes it when
+    // no row is left pointing at it.
+    await tx`
+      DO $$ BEGIN
+        IF (SELECT count(*) FROM pg_index WHERE indrelid = 'images'::regclass AND indisprimary AND indnatts = 1) > 0 THEN
+          ALTER TABLE images DROP CONSTRAINT images_pkey;
+          ALTER TABLE images ADD PRIMARY KEY (hash, legacy_id);
+        END IF;
+      END $$`;
 
     await tx`
       CREATE TABLE IF NOT EXISTS ingest_state (

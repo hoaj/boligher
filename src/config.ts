@@ -179,4 +179,4 @@ export const GROUP_NAMES: Record<string, string> = {
 };
 
 /** Where a listing came from (`listings.source`); a new feed adds its source here. */
-export const SOURCES = ["facebook", "manual", "heimstaden", "kereby"] as const;
+export const SOURCES = ["facebook", "manual", "heimstaden", "kereby", "letsstay", "balder", "akf", "newsec"] as const;

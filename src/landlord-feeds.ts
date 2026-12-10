@@ -6,7 +6,9 @@ import { textHash } from "./store";
 /**
  * Landlords' own lists of available homes ("ledige lejemål"), read with one CLI
  * each, made with site-cli-creator like the facebook-groups CLI:
- * https://github.com/hoaj/heimstaden-plugin and https://github.com/hoaj/kereby-plugin.
+ * https://github.com/hoaj/heimstaden-plugin, https://github.com/hoaj/kereby-plugin,
+ * https://github.com/hoaj/letsstay-plugin, https://github.com/hoaj/balder-plugin,
+ * https://github.com/hoaj/akf-plugin and https://github.com/hoaj/newsec-plugin.
  *
  * A feed is structured data, not prose, so it skips the model the way a manual
  * listing does: each home becomes one posts row and one listings row whose
@@ -17,7 +19,7 @@ import { textHash } from "./store";
  * on the site exactly as long as it is on the landlord's list.
  */
 
-/** What both CLIs' `home list` return, as far as boligher reads it. */
+/** What every feed CLI's `home list` returns, as far as boligher reads it. */
 export interface FeedHome {
   id: string;
   url: string;
@@ -30,9 +32,9 @@ export interface FeedHome {
   /** ISO date; null when available now, or (Kereby) not stated. */
   availableFrom?: string | null;
   description?: string | null;
-  /** Kereby's card headline. */
+  /** The card headline (Kereby, Balder, Newsec) or building name (AKF). */
   title?: string | null;
-  /** Heimstaden's BoligType: Lejlighed, Rækkehus, Tvillingehus … */
+  /** The site's own home type: Lejlighed, Lejelejlighed, Rækkehus, Studiebolig … */
   type?: string | null;
   /** Heimstaden's studiebolig: let to students only. */
   studentHousing?: boolean;
@@ -51,6 +53,10 @@ export interface Feed {
 export const FEEDS: Feed[] = [
   { source: "heimstaden", name: "Heimstaden", bin: process.env.HEIMSTADEN_BIN ?? "heimstaden" },
   { source: "kereby", name: "Kereby", bin: process.env.KEREBY_BIN ?? "kereby" },
+  { source: "letsstay", name: "Lets Stay", bin: process.env.LETSSTAY_BIN ?? "letsstay" },
+  { source: "balder", name: "Balder", bin: process.env.BALDER_BIN ?? "balder" },
+  { source: "akf", name: "AKF", bin: process.env.AKF_BIN ?? "akf" },
+  { source: "newsec", name: "Newsec", bin: process.env.NEWSEC_BIN ?? "newsec" },
 ];
 
 /** One reading is one plain HTTP request; this is for a hung process. */
@@ -151,12 +157,15 @@ export function neighborhoodFor(postcode: string): Neighborhood | null {
 }
 
 /**
- * Heimstaden's BoligType; everything that is not a flat is a house of some kind.
+ * The site's home type; everything that is not a flat is a house of some kind.
  * A studiebolig is let to students only, so it is a kollegium on boligher: the
  * students looking for one find it, and nobody else mistakes it for a flat.
+ * A type named studiebolig or ungdomsbolig without the students-only flag
+ * (Lets Stay's Studio 22: students and young professionals under 35) is a
+ * kollegium too, as the word is in a Facebook post (DWELLING_RULES in derive.ts).
  */
 function dwellingFor(home: FeedHome): Dwelling {
-  if (home.studentHousing) return "kollegium";
+  if (home.studentHousing || /studiebolig|ungdomsbolig/i.test(home.type ?? "")) return "kollegium";
   return !home.type || /lejlighed/i.test(home.type) ? "lejlighed" : "hus";
 }
 
@@ -169,14 +178,22 @@ export interface FeedListing {
 }
 
 /**
- * One home as boligher stores it, or null when it is outside the metro area.
+ * A seniorbolig (Newsec's titles say so; 50+ or 60+ in the text) is let by age,
+ * and boligher has no way to show that rule on a card or in a filter, so those
+ * homes are left out rather than shown as flats anyone can rent.
+ */
+const SENIOR = /seniorbolig/i;
+
+/**
+ * One home as boligher stores it, or null when it is outside the metro area
+ * or a seniorbolig.
  * Every field the model would have answered gets the schema's null/sentinel/[],
  * as validateManualPayload() does, so nothing downstream can tell a feed row
  * from an extracted one.
  */
 export function toListing(feed: Feed, home: FeedHome, today: string): FeedListing | null {
   const neighborhood = neighborhoodFor(home.postcode);
-  if (!neighborhood) return null;
+  if (!neighborhood || SENIOR.test(`${home.type ?? ""} ${home.title ?? ""}`)) return null;
   const dwelling = dwellingFor(home);
   const place = [home.address, [home.postcode, home.city].filter(Boolean).join(" ")].join(", ");
   const data = listingSchema.parse({

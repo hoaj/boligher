@@ -873,8 +873,7 @@ async function storeUploadedImages(legacyId: string, images: DownloadedImage[]):
     images.map(async (image, position): Promise<StoredUpload> => {
       try {
         // putImage hands back the hash it already computed — no second pass.
-        // Zero rows means the bytes were already stored (a re-upload or another
-        // post); the content hash is the primary key, so the first claim keeps it.
+        // Zero rows means this post already had these bytes (a re-upload).
         const { rows, hash } = await putImage(legacyId, position, image);
         return { hash, outcome: rows === 0 ? "known" : "inserted" };
       } catch (error) {
@@ -1855,8 +1854,7 @@ async function handle(request: Request): Promise<Response> {
       const hashes = stored.map((s) => s.hash);
       for (const [position, s] of stored.entries()) {
         // Re-uploaded bytes keep their old row; give it the new slot so the
-        // display order follows the upload order. A hash owned by another
-        // post is a no-op here — the first claim keeps it, as on create.
+        // display order follows the upload order.
         await sql`UPDATE images SET position = ${position} WHERE hash = ${s.hash} AND legacy_id = ${id}`;
       }
       await sql`
