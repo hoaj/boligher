@@ -18,11 +18,12 @@
  * is: importing ./query pulls in the database client, and this is the half a
  * test can reach.
  */
-import { FRESH_DAYS } from "../config";
+import { FRESH_DAYS, SOURCES } from "../config";
 import { kommuneFor } from "../derive";
 import { t, type Lang } from "../i18n";
 import { escapeHtml, PUBLIC_ORIGIN } from "../mail";
 import { NEIGHBORHOODS } from "../schema";
+import type { MedianRow } from "./query";
 
 /**
  * The stylesheet's cache-busting version. It must equal the one in
@@ -378,45 +379,33 @@ export function rentStats(listings: Array<Record<string, unknown>>): RentStats {
 
 export const RENTS_PATH = "/huslejer";
 
-/** A bucket of priceSeries(): the average all-in rent of the `n` priced lejemål first posted in it. */
-export interface RentPoint {
-  date: string;
-  avg: number;
-  n: number;
-}
-
 /**
- * One boligtype's rent over time as /api/prices answers it for the price view
- * — priceSeries() in query.ts, monthly, from `from` until today. The same
- * function and so the same measure: the AVERAGE, one observation per lejemål,
- * dated by the first time it was posted, expired ones included. That is what
- * makes this page and /?view=priser state the same figure for the same period;
- * a second definition of "rent over time" here would be a number the reader
- * could find contradicted one click away.
+ * /huslejer's history: rentMedians()' cells, and today as the database counts
+ * it, so the current month can be named as unfinished.
  */
-export interface RentSeries {
-  from: string;
-  to: string;
-  points: RentPoint[];
-  period: { avg: number | null; n: number };
-}
-
 export interface RentHistory {
-  rooms: RentSeries | null;
-  flats: RentSeries | null;
+  today: string;
+  rows: MedianRow[];
 }
 
 /**
- * Where a boligtype's history begins: the first month with MIN_MEDIAN priced
- * lejemål. The archive holds a few reshared posts from long before boligher read
- * the groups, and a curve opening on a one-listing month a year back is a line
- * drawn across nothing.
+ * How a source is named on the page: the front page's own source filter's
+ * labels, so the two cannot call one landlord two things.
  */
-export function historyStart(points: RentPoint[]): string | null {
-  return points.find((p) => p.n >= MIN_MEDIAN)?.date ?? null;
-}
+const SOURCE_NAMES: Record<string, string> = {
+  facebook: "Facebook",
+  manual: "boligher",
+  heimstaden: "Heimstaden",
+  kereby: "Kereby",
+  letsstay: "Lets Stay",
+  balder: "Balder",
+  akf: "AKF",
+  newsec: "Newsec",
+};
+const sourceName = (key: string) => SOURCE_NAMES[key] ?? key;
 
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+const monthDate = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`;
 const asDay = (date: string) => new Date(`${date}T00:00:00Z`);
 // The price view's monthFmt: "jul. 2026".
 const monthShort = (date: string) =>
@@ -428,9 +417,102 @@ const dayMonth = (date: string) =>
 // The price view's pctSigned: "+7,7 %", "-3,8 %".
 const pctSigned = (value: number) =>
   new Intl.NumberFormat("da-DK", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(value);
+// The same 50 kr. every figure on this page is rounded to; see quantile().
+const r50 = (value: number) => Math.round(value / 50) * 50;
 
-/** The months of a series that carry a figure: a thinner one is left out of the curve and the table says "for få". */
-const solid = (s: RentSeries) => s.points.filter((p) => p.n >= MIN_MEDIAN);
+interface Cell {
+  month: number;
+  median: number;
+  n: number;
+}
+
+/** One row of the page: a total, an område or a source, over the type's months. */
+interface Line {
+  key: string | null;
+  /** Every month it has rows in, thin ones included, oldest first. */
+  cells: Cell[];
+  /** The months with MIN_MEDIAN or more — the only ones that get a figure. */
+  solid: Cell[];
+  /** The figure a row leads with: the last FULL month with one, else the newest. */
+  pick: Cell;
+  /** The first month with a figure; the move is measured from here. */
+  first: Cell;
+  n: number;
+}
+
+interface KindHistory {
+  kind: Kind;
+  /** "værelser" / "lejligheder" in a sentence. */
+  noun: string;
+  label: string;
+  start: number;
+  end: number;
+  total: Line;
+  areas: Line[];
+  sources: Line[];
+  /** Sources with no month of MIN_MEDIAN, named rather than left out silently. */
+  thin: string[];
+  /** Every source's months, thin ones included: what a month's total is made of. */
+  raw: Array<{ key: string; cells: Cell[] }>;
+}
+
+function line(key: string | null, rows: MedianRow[], from: number, current: number): Line | null {
+  const cells = rows
+    .map((row) => ({ month: monthIndex(row.month), median: r50(row.median), n: row.n }))
+    .filter((c) => c.month >= from)
+    .sort((a, b) => a.month - b.month);
+  const solid = cells.filter((c) => c.n >= MIN_MEDIAN);
+  if (!solid.length) return null;
+  const pick = solid.filter((c) => c.month < current).at(-1) ?? solid.at(-1)!;
+  return { key, cells, solid, pick, first: solid[0]!, n: cells.reduce((sum, c) => sum + c.n, 0) };
+}
+
+/**
+ * One boligtype's history out of the cells: where it starts (the first month
+ * of the TOTAL with MIN_MEDIAN — the archive holds a few reshared posts from
+ * long before boligher read the groups, and a curve opening on a one-listing
+ * month a year back is a line across nothing), and every område and source
+ * with at least one month that says something.
+ */
+function kindHistory(history: RentHistory, kind: Kind, noun: string, label: string): KindHistory | null {
+  const own = history.rows.filter((row) => row.form === kind.form);
+  const current = monthIndex(history.today);
+  const totalRows = own.filter((row) => row.axis === "all");
+  const start = totalRows
+    .filter((row) => row.n >= MIN_MEDIAN)
+    .map((row) => monthIndex(row.month))
+    .sort((a, b) => a - b)[0];
+  if (start === undefined) return null;
+  const total = line(null, totalRows, start, current)!;
+  const keysOf = (axis: "area" | "source") => [...new Set(own.filter((row) => row.axis === axis).map((row) => row.key!))];
+  const group = (axis: "area" | "source") => {
+    const keys = keysOf(axis);
+    return keys
+      .map((key) => line(key, own.filter((row) => row.axis === axis && row.key === key), start, current))
+      .filter((l): l is Line => l !== null)
+      .sort((a, b) => b.n - a.n);
+  };
+  const sources = group("source");
+  const shown = new Set(sources.map((l) => l.key));
+  return {
+    kind,
+    noun,
+    label,
+    start,
+    end: Math.max(current, total.cells.at(-1)!.month),
+    total,
+    areas: group("area"),
+    sources,
+    thin: SOURCES.filter((s) => !shown.has(s)).map(sourceName),
+    raw: keysOf("source").map((key) => ({
+      key,
+      cells: own
+        .filter((row) => row.axis === "source" && row.key === key && monthIndex(row.month) >= start)
+        .map((row) => ({ month: monthIndex(row.month), median: r50(row.median), n: row.n }))
+        .sort((a, b) => a.month - b.month),
+    })).filter((x) => x.cells.length),
+  };
+}
 
 /** gridValues() in index.html: three to five round values inside the band the data occupies. */
 function gridValues(lo: number, hi: number): number[] {
@@ -442,6 +524,21 @@ function gridValues(lo: number, hi: number): number[] {
   return out;
 }
 
+/** The band a line is drawn in: not anchored at zero, and a flat line gets air — the price view's rule. */
+function band(values: number[]): [number, number] {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const air = hi > lo ? (hi - lo) * 0.12 : Math.max(1, hi * 0.06);
+  return [lo - air, hi + air];
+}
+
+/** A month left out is a hole in the data, so the line breaks there. */
+function pathOf(cells: Cell[], x: (i: number) => number, y: (v: number) => number): string {
+  return cells
+    .map((c, i) => `${i > 0 && c.month - cells[i - 1]!.month === 1 ? "L" : "M"}${x(c.month).toFixed(2)} ${y(c.median).toFixed(2)}`)
+    .join("");
+}
+
 /**
  * The price view's curve (renderChart in index.html), drawn on the server. The
  * browser draws its svg at the plot's measured pixel width; with no script that
@@ -450,22 +547,10 @@ function gridValues(lo: number, hi: number): number[] {
  * HTML placed in percent — 11.5px at every width instead of shrinking with the
  * box on a phone.
  */
-function curve(points: RentPoint[], to: string, aria: string): string {
+function curve(cells: Cell[], first: number, last: number, aria: string): string {
   const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
-  const idx = points.map((p) => monthIndex(p.date));
-  const first = idx[0]!;
-  // The axis runs to the end of the period even when the last months carry no
-  // figure: silence at the end must look like silence.
-  const last = Math.max(monthIndex(to), idx.at(-1)!);
   const x = (i: number) => (last > first ? ((i - first) / (last - first)) * 100 : 50);
-  const values = points.map((p) => p.avg);
-  let lo = Math.min(...values);
-  let hi = Math.max(...values);
-  // Not anchored at zero, as in the price view: this is a trend, and a floor at
-  // 0 kr. presses a 6.000-7.000 kr. corpus into one flat line.
-  const air = hi > lo ? (hi - lo) * 0.12 : Math.max(1, hi * 0.06);
-  lo -= air;
-  hi += air;
+  const [lo, hi] = band(cells.map((c) => c.median));
   const y = (value: number) => 100 - ((value - lo) / (hi - lo)) * 100;
   const at = (n: number) => n.toFixed(2);
 
@@ -473,14 +558,9 @@ function curve(points: RentPoint[], to: string, aria: string): string {
   const lines = grid
     .map((v) => `<line x1="0" x2="100" y1="${at(y(v))}" y2="${at(y(v))}" class="grid" vector-effect="non-scaling-stroke"/>`)
     .join("");
-  // A month the series leaves out is a hole in the data, so the line breaks there.
-  const d = idx
-    .map((n, i) => `${i > 0 && n - idx[i - 1]! === 1 ? "L" : "M"}${at(x(n))} ${at(y(points[i]!.avg))}`)
-    .join("");
   // A zero-length segment with a round cap is a dot, and under
   // non-scaling-stroke it stays round however far the box is stretched.
-  const dots = idx.map((n, i) => `M${at(x(n))} ${at(y(points[i]!.avg))}h0`).join("");
-
+  const dots = cells.map((c) => `M${at(x(c.month))} ${at(y(c.median))}h0`).join("");
   const yLabels = grid
     .map((v) => `<span class="hy" style="top: ${at(y(v))}%">${nf.format(v)}<span class="u"> kr.</span></span>`)
     .join("\n");
@@ -494,17 +574,30 @@ function curve(points: RentPoint[], to: string, aria: string): string {
   for (let i = last; i >= first; i -= wide) {
     const place = i === last ? " end" : i === first ? " start" : "";
     const only = (last - i) % narrow ? " wide" : "";
-    const date = `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`;
-    xLabels.push(`<span class="hx${place}${only}" style="left: ${at(x(i))}%">${escapeHtml(monthShort(date))}</span>`);
+    xLabels.push(`<span class="hx${place}${only}" style="left: ${at(x(i))}%">${escapeHtml(monthShort(monthDate(i)))}</span>`);
   }
 
   return `<div class="curve" role="img" aria-label="${escapeHtml(aria)}">
 <div class="curve-plot">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${lines}<path class="line" d="${d}" vector-effect="non-scaling-stroke"/><path class="ring" d="${dots}" vector-effect="non-scaling-stroke"/><path class="dot" d="${dots}" vector-effect="non-scaling-stroke"/></svg>
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${lines}<path class="line" d="${pathOf(cells, x, y)}" vector-effect="non-scaling-stroke"/><path class="ring" d="${dots}" vector-effect="non-scaling-stroke"/><path class="dot" d="${dots}" vector-effect="non-scaling-stroke"/></svg>
 ${yLabels}
 ${xLabels.reverse().join("\n")}
 </div>
 </div>`;
+}
+
+/**
+ * A row's sparkline: the same months on the same x axis for every row of a
+ * list, so two rows can be read against each other in time, and each row's
+ * own band on y, because what it shows is the shape — the figure beside it is
+ * the number. The dot is the month the figure is.
+ */
+function spark(l: Line, first: number, last: number): string {
+  const x = (i: number) => (last > first ? ((i - first) / (last - first)) * 100 : 50);
+  const [lo, hi] = band(l.solid.map((c) => c.median));
+  const y = (value: number) => 100 - ((value - lo) / (hi - lo)) * 100;
+  const dot = `M${x(l.pick.month).toFixed(2)} ${y(l.pick.median).toFixed(2)}h0`;
+  return `<svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="line" d="${pathOf(l.solid, x, y)}" vector-effect="non-scaling-stroke"/><path class="dot" d="${dot}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // The price view's "rise" glyph; the fall is the same arrow turned by CSS.
@@ -512,10 +605,20 @@ const RISE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V6"/><path d="m6 11 6-6 6 6"/></svg>';
 
 /**
- * The page an answer engine can quote: what renting costs in Copenhagen right
- * now, from boligher's own current list, how it has moved month by month, with
- * the question a person asks as a heading and its answer in FAQPage data. `now`
- * is passed in so the date the page states is testable.
+ * The basis a month needs before the FAQ names its område as the biggest rise
+ * or fall — the same 20 the price view's fordeling asks before it draws a p90.
+ */
+const MIN_MOVE = 20;
+
+/** First month's figure against the row's own: null where the two are the same month. */
+const moveOf = (l: Line) => (l.pick.month === l.first.month ? null : (l.pick.median - l.first.median) / l.first.median);
+
+/**
+ * The page an answer engine can quote: how the median rent for a room and a
+ * flat in Copenhagen has moved month by month over everything boligher has
+ * read, in total, per område and per udlejer, with the questions a person asks
+ * answered in FAQPage data out of the same numbers. `now` is passed in so the
+ * date the page states is testable.
  */
 export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): string {
   const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
@@ -527,62 +630,132 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
   const url = `${PUBLIC_ORIGIN}${RENTS_PATH}`;
   const rooms = atLeast(stats.rooms);
   const flats = atLeast(stats.flats);
+  const current = monthIndex(history.today);
+  // The month a figure is from, said with the figure: the current one is not over yet.
+  const whenLong = (i: number) =>
+    i === current ? `${monthLong(monthDate(i))} (til og med ${dayMonth(history.today)})` : monthLong(monthDate(i));
+  const whenShort = (i: number) => (i === current ? `${monthShort(monthDate(i))}, hidtil` : monthShort(monthDate(i)));
+  const moved = (move: number) => `${pctSigned(move).replace(/^[-+]/, "")} ${move > 0 ? "mere" : "mindre"}`;
 
-  const answer = (what: string, f: RentFigure | null) =>
-    f
-      ? sentence(`${what} koster typisk ${kr(f.median)} om måneden. Det er medianen af ${f.n} ${what === "Et værelse" ? "værelser" : "lejligheder"} med pris, slået op de sidste ${FRESH_DAYS} dage, og halvdelen af dem ligger mellem ${kr(f.p25)} og ${kr(f.p75)}.`)
-      : null;
+  const kinds = [
+    kindHistory(history, KINDS[1]!, "værelser", "Værelser"),
+    kindHistory(history, KINDS[2]!, "lejligheder", "Lejligheder"),
+  ].filter((k): k is KindHistory => k !== null);
 
-  // The cheapest and dearest område for a room, over the areas themselves —
-  // a kommune spanning several would compare a district with its own parts.
-  const areas = stats.places.filter((p) => p.place.param === "neighborhood" && p.rooms);
-  const byRoom = [...areas].sort((a, b) => a.rooms!.median - b.rooms!.median);
-  const cheapest = byRoom[0];
-  const dearest = byRoom.at(-1);
-
-  // A month is labelled by what it covers: the current one is not over yet.
-  const monthName = (s: RentSeries, month: string) =>
-    monthIndex(month) === monthIndex(s.to) ? `${monthLong(month)} (til og med ${dayMonth(s.to)})` : monthLong(month);
-  const trends = [
-    { s: history.rooms, kind: KINDS[1]!, what: "Et værelse", noun: "værelser", label: "Værelser" },
-    { s: history.flats, kind: KINDS[2]!, what: "En lejlighed", noun: "lejligheder", label: "Lejligheder" },
-  ].flatMap(({ s, ...rest }) => (s && s.period.avg !== null && solid(s).length >= 2 ? [{ s, ...rest }] : []));
+  /**
+   * A source that only starts partway through the history is not a market that
+   * moved: the month it joins, the total's median carries homes no earlier month
+   * had. Said in one sentence where it happens, with the Facebook median beside
+   * it, because that is the series that was there all along.
+   */
+  const feedNote = (k: KindHistory) => {
+    const feeds = k.raw.filter((l) => l.key !== "facebook" && l.key !== "manual");
+    const joined = Math.min(...feeds.map((l) => l.cells[0]!.month));
+    if (!feeds.length || joined <= k.start) return null;
+    const total = k.total.cells.find((c) => c.month === joined);
+    const facebook = k.sources.find((l) => l.key === "facebook")?.solid.find((c) => c.month === joined);
+    if (!total || total.n < MIN_MEDIAN || !facebook || total.median === facebook.median) return null;
+    const there = feeds
+      .filter((l) => l.cells.some((c) => c.month === joined))
+      .sort((a, b) => b.cells.find((c) => c.month === joined)!.n - a.cells.find((c) => c.month === joined)!.n);
+    const n = there.reduce((sum, l) => sum + l.cells.find((c) => c.month === joined)!.n, 0);
+    return sentence(
+      `Fra ${monthLong(monthDate(joined))} er lejemål direkte fra udlejerne med (${there.map((l) => sourceName(l.key)).join(", ")}): de er ${n} af ${total.n} ${k.noun} med pris i ${monthLong(monthDate(joined)).split(" ")[0]} og trækker medianen ${total.median > facebook.median ? "op" : "ned"} til ${kr(total.median)}, mens opslagene fra Facebook alene ligger på ${kr(facebook.median)}.`,
+    );
+  };
 
   const faq: Array<{ q: string; a: string }> = [];
-  const roomAnswer = answer("Et værelse", rooms);
-  if (roomAnswer) faq.push({ q: "Hvad koster et værelse i København?", a: roomAnswer });
-  const flatAnswer = answer("En lejlighed", flats);
-  if (flatAnswer) faq.push({ q: "Hvad koster en lejlighed i København?", a: flatAnswer });
-  if (cheapest && dearest && byRoom.length >= 2) {
+  for (const k of kinds) {
+    const { first, pick } = k.total;
+    const move = moveOf(k.total);
+    const last = k.total.solid.at(-1)!;
+    const parts = [
+      move === null
+        ? `Medianen for ${k.kind.form === "vaerelse" ? "et værelse" : "en lejlighed"} var ${kr(pick.median)} i ${whenLong(pick.month)}.`
+        : `Medianen for ${k.kind.form === "vaerelse" ? "et værelse" : "en lejlighed"} var ${kr(first.median)} i ${whenLong(first.month)} og ${kr(pick.median)} i ${whenLong(pick.month)}, ${moved(move)}.`,
+      last.month !== pick.month ? `I ${whenLong(last.month)} er den ${kr(last.median)}.` : "",
+      feedNote(k) ?? "",
+    ];
     faq.push({
-      q: "Hvor er det billigst at leje et værelse i København?",
-      a: sentence(`Lige nu ${cheapest.place.name}, hvor et værelse typisk koster ${kr(cheapest.rooms!.median)} om måneden. Dyrest er ${dearest.place.name} med ${kr(dearest.rooms!.median)}. Tallene er medianer over de områder, der har mindst ${MIN_MEDIAN} værelser med pris.`),
+      q: `Hvordan har medianhuslejen for ${k.kind.form === "vaerelse" ? "et værelse" : "en lejlighed"} udviklet sig?`,
+      a: sentence(parts.filter(Boolean).join(" ")),
     });
   }
-  if (trends.length) {
-    const moves = trends.map(({ s, what }) => {
-      const kept = solid(s);
-      const a = kept[0]!;
-      const b = kept.at(-1)!;
-      const move = (b.avg - a.avg) / a.avg;
-      const change = b.avg === a.avg ? "uændret" : `${pctSigned(move).replace(/^[-+]/, "")} ${move > 0 ? "mere" : "mindre"}`;
-      return `${what} kostede i gennemsnit ${kr(a.avg)} om måneden i ${monthName(s, a.date)} og ${kr(b.avg)} i ${monthName(s, b.date)}, ${change}.`;
-    });
+  // Rise and fall per område, each over its own first and last month with a
+  // figure — but only between months of MIN_MOVE: a median of five that moves
+  // 60 % is one room, and this is the sentence an answer engine will quote.
+  const extremes = kinds.flatMap((k) => {
+    const moving = k.areas
+      .map((l) => {
+        const a = l.cells.find((c) => c.n >= MIN_MOVE);
+        const b = l.cells.filter((c) => c.n >= MIN_MOVE && c.month < current).at(-1);
+        return a && b && a.month < b.month ? { l, a, b, move: (b.median - a.median) / a.median } : null;
+      })
+      .filter((x) => x !== null)
+      .sort((x, y) => y.move - x.move);
+    if (moving.length < 2) return [];
+    const say = ({ l, a, b, move }: (typeof moving)[number]) =>
+      `${l.key}, fra ${kr(a.median)} i ${monthShort(monthDate(a.month))} til ${kr(b.median)} i ${monthShort(monthDate(b.month))} (${pctSigned(move)})`;
+    const up = moving[0]!;
+    const down = moving.at(-1)!;
+    const bits = [up.move > 0 ? `steget mest i ${say(up)}` : "", down.move < 0 ? `faldet mest i ${say(down)}` : ""].filter(Boolean);
+    return bits.length ? [`For ${k.noun} er medianen ${bits.join(" og ")}.`] : [];
+  });
+  if (extremes.length) {
     faq.push({
-      q: "Hvordan har huslejen udviklet sig i København?",
-      a: sentence(`${moves.join(" ")} Det er gennemsnittet af alle lejemål med pris, der blev slået op i måneden, også dem der siden er udløbet — det samme tal som Prisudvikling på boligher.`),
+      q: "Hvilke områder er steget og faldet mest?",
+      a: sentence(`${extremes.join(" ")} Hvert område er målt fra sin første til sin seneste hele måned med mindst ${MIN_MOVE} lejemål med pris.`),
+    });
+  }
+  const compare = kinds.flatMap((k) => {
+    const facebook = k.sources.find((l) => l.key === "facebook");
+    const others = k.sources.filter((l) => l.key !== "facebook");
+    if (!facebook) return [];
+    // The newest month where Facebook and a landlord both have a figure.
+    const month = [...facebook.solid].reverse().find((c) => others.some((l) => l.solid.some((o) => o.month === c.month)));
+    if (!month) {
+      return [
+        facebook.n === k.total.n
+          ? `Alle ${nf.format(k.total.n)} ${k.noun} med pris kommer indtil videre fra Facebook-grupperne.`
+          : `${nf.format(facebook.n)} af de ${nf.format(k.total.n)} ${k.noun} med pris kommer fra Facebook-grupperne; udlejerne selv har endnu for få til en median.`,
+      ];
+    }
+    const theirs = others
+      .map((l) => ({ l, c: l.solid.find((o) => o.month === month.month) }))
+      .filter((x): x is { l: Line; c: Cell } => x.c !== undefined)
+      .map(({ l, c }) => `${sourceName(l.key!)} ${kr(c.median)}`);
+    return [`I ${whenLong(month.month)} er medianen for ${k.noun} fra Facebook-grupperne ${kr(month.median)}, mod ${theirs.join(", ")}.`];
+  });
+  if (compare.length) {
+    faq.push({ q: "Hvordan ligger udlejernes priser i forhold til private udlejere på Facebook?", a: sentence(compare.join(" ")) });
+  }
+  if (rooms || flats) {
+    faq.push({
+      q: "Hvad koster det at leje i København lige nu?",
+      a: sentence(
+        [
+          rooms ? `Et værelse koster typisk ${kr(rooms.median)} om måneden, medianen af ${rooms.n} værelser med pris.` : "",
+          flats ? `En lejlighed koster typisk ${kr(flats.median)}, medianen af ${flats.n} lejligheder med pris.` : "",
+          `Begge tal er over de lejemål, der er slået op de sidste ${FRESH_DAYS} dage.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      ),
     });
   }
   faq.push({
     q: "Hvor kommer tallene fra?",
-    a: `Fra boligopslag i de offentlige Facebook-grupper for bolig i København og omegn og fra udlejere, der slår op direkte på boligher. Huslejen er den månedlige leje plus de faste månedlige udgifter, opslaget nævner, fx aconto. En sprogmodel læser opslagene, så et enkelt tal kan være forkert. Tallene for lige nu er medianer, som tåler det bedre end et gennemsnit; udviklingen måned for måned er gennemsnit, det samme mål som Prisudvikling. Hvert lejemål tælles én gang, også når det er slået op i flere grupper, og tallene opdateres hver time.`,
+    a: `Fra boligopslag i de offentlige Facebook-grupper for bolig i København og omegn, fra lejemål slået op direkte på boligher, og fra udlejernes egne lister (${SOURCES.filter((s) => s !== "facebook" && s !== "manual").map(sourceName).join(", ")}). Under "efter udlejer" står de hver for sig. Huslejen er den månedlige leje plus de faste månedlige udgifter, opslaget nævner, fx aconto. Alle tal er medianer: den midterste husleje, så halvdelen koster mere og halvdelen mindre. Et lejemål tæller i den måned, det første gang blev slået op, også når det siden er udløbet, og én gang, også når det er slået op i flere grupper. En sprogmodel læser opslagene, så et enkelt tal kan være forkert; medianen tåler det bedre end et gennemsnit. Tallene opdateres hver time.`,
   });
 
+  const lead = kinds[0];
   const description = [
-    "Hvad koster det at leje i København?",
-    rooms ? `Et værelse koster typisk ${kr(rooms.median)} og` : "",
-    flats ? `en lejlighed ${kr(flats.median)} om måneden,` : "",
-    `ud fra ${stats.all.n} aktuelle lejemål fordelt på områder${trends.length ? ", og udviklingen måned for måned" : ""}. Opdateret hver time.`,
+    kinds.length ? "Hvordan har huslejen i København udviklet sig?" : "Hvad koster det at leje i København?",
+    kinds.length
+      ? `Medianhusleje for ${kinds.map((k) => k.noun).join(" og ")} måned for måned siden ${monthLong(monthDate(Math.min(...kinds.map((k) => k.start))))}, efter område og udlejer.`
+      : "",
+    rooms ? `Et værelse koster typisk ${kr(rooms.median)} om måneden lige nu.` : "",
+    "Opdateret hver time.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -591,7 +764,7 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     "@context": "https://schema.org",
     "@type": "FAQPage",
     name: title,
-    description,
+    description: sentence(description),
     url,
     inLanguage: "da",
     dateModified: now.toISOString(),
@@ -599,69 +772,88 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
   };
 
-  const tile = (label: string, path: string, f: RentFigure | null) =>
-    f
-      ? `<div class="stat"><span class="stat-n">${escapeHtml(kr(f.median))}</span><span class="stat-l"><a href="${path}">${label}</a>, ${escapeHtml(sentence(`median af ${f.n} med pris. Halvdelen ligger mellem ${kr(f.p25)} og ${kr(f.p75)}.`))}</span></div>`
-      : "";
-  const tiles = tile("Værelser", "/vaerelser", rooms) + tile("Lejligheder", "/lejligheder", flats);
+  const badge = (move: number | null, from: number, to: number) =>
+    move === null || move === 0
+      ? ""
+      : `<span class="price-change ${move > 0 ? "up" : "down"}">${RISE}<span>${escapeHtml(`${pctSigned(move)} fra ${monthShort(monthDate(from))} til ${monthShort(monthDate(to))}`)}</span></span>`;
 
-  // The price view's card: caption, the period's figure with its move, the curve.
-  const card = ({ s, kind, noun, label }: (typeof trends)[number]) => {
-    const kept = solid(s);
-    const a = kept[0]!;
-    const b = kept.at(-1)!;
-    const move = (b.avg - a.avg) / a.avg;
-    const badge =
-      b.avg === a.avg
-        ? ""
-        : `<span class="price-change ${move > 0 ? "up" : "down"}">${RISE}<span>${escapeHtml(`${pctSigned(move)} fra ${monthShort(a.date)} til ${monthShort(b.date)}`)}</span></span>`;
-    const aria = `${label}: gennemsnitlig husleje pr. måned fra ${monthLong(a.date)} til ${monthLong(b.date)}, fra ${kr(a.avg)} til ${kr(b.avg)}. Tallene står også i tabellen under graferne.`;
-    const live = `/?view=priser&form=${kind.form}&from=${s.from}`;
-    return `<section class="panel">
-<div class="price-head"><h3>${label} · gns. husleje</h3><div class="price-figure"><span class="price-avg">${escapeHtml(kr(s.period.avg!))}</span>${badge}</div></div>
-${curve(kept, s.to, aria)}
-<p class="hint">${escapeHtml(sentence(`Gennemsnit af ${nf.format(s.period.n)} ${noun} med pris, slået op fra ${dayMonth(s.from)} ${s.from.slice(0, 4)} til i dag. Udløbne lejemål tæller med.`))} <a href="${escapeHtml(live)}">Se kurven i Prisudvikling</a></p>
+  // A row per område or udlejer, grupper.html's list shape: name and basis,
+  // the sparkline, the figure and its month, the move since its first month.
+  const rowsOf = (k: KindHistory, lines: Line[], name: (l: Line) => string) =>
+    lines
+      .map((l) => {
+        const move = moveOf(l);
+        return `<li class="trow"><span class="tname">${name(l)}<small>${nf.format(l.n)} med pris</small></span>${spark(l, k.start, k.end)}<span class="tfig">${escapeHtml(kr(l.pick.median))}<small>${escapeHtml(whenShort(l.pick.month))}</small></span><span class="tchg${move === null ? "" : move > 0 ? " up" : " down"}">${move === null ? "" : escapeHtml(pctSigned(move))}</span></li>`;
+      })
+      .join("\n");
+
+  // Every month × row as text, for a reader the sparklines are only a shape to.
+  const table = (k: KindHistory, head: string, lines: Line[], name: (l: Line) => string) => {
+    const months: number[] = [];
+    for (let i = k.start; i <= k.end; i += 1) months.push(i);
+    const cell = (l: Line, i: number) => {
+      const c = l.cells.find((x) => x.month === i);
+      return c && c.n >= MIN_MEDIAN ? `${escapeHtml(kr(c.median))} <span>${c.n}</span>` : "<span>for få</span>";
+    };
+    const body = [k.total, ...lines]
+      .map((l) => `<tr><th scope="row">${l.key === null ? "I alt" : name(l)}</th>${months.map((i) => `<td class="num">${cell(l, i)}</td>`).join("")}</tr>`)
+      .join("\n");
+    return `<details class="months"><summary>Alle måneder som tabel</summary>
+<div class="scroll"><table>
+<thead><tr><th scope="col">${head}</th>${months.map((i) => `<th scope="col">${escapeHtml(whenShort(i))}</th>`).join("")}</tr></thead>
+<tbody>
+${body}
+</tbody>
+</table></div>
+</details>`;
+  };
+
+  const areaName = (k: KindHistory) => (l: Line) => {
+    const place = PLACES.find((p) => p.param === "neighborhood" && p.name === l.key);
+    return place ? `<a href="/${k.kind.path}/${place.slug}">${escapeHtml(l.key!)}</a>` : escapeHtml(l.key!);
+  };
+  const ownerName = (l: Line) => escapeHtml(sourceName(l.key!));
+
+  const section = (k: KindHistory) => {
+    const { total } = k;
+    const move = moveOf(total);
+    const aria = `${k.label}: medianhusleje pr. måned fra ${monthLong(monthDate(total.first.month))} til ${monthLong(monthDate(total.solid.at(-1)!.month))}. Tallene står også i tabellerne under grafen.`;
+    const live = `/?view=priser&form=${k.kind.form}&from=${monthDate(k.start)}`;
+    const note = feedNote(k);
+    return `<section class="block">
+<h2 class="kind">${k.label}</h2>
+<section class="panel">
+<div class="price-head"><h3 class="cap">${k.label} · medianhusleje</h3><div class="price-figure"><span class="price-avg">${escapeHtml(kr(total.pick.median))}</span><span class="price-when">${escapeHtml(whenLong(total.pick.month))}</span>${badge(move, total.first.month, total.pick.month)}</div></div>
+${total.solid.length >= 2 ? curve(total.solid, k.start, k.end, aria) : ""}
+<p class="hint">${escapeHtml(sentence(`Median pr. måned af ${nf.format(total.n)} ${k.noun} med pris siden ${monthLong(monthDate(k.start))}.`))} <a href="${escapeHtml(live)}">Se gennemsnittet i Prisudvikling</a></p>
+</section>
+${note ? `<p class="note">${escapeHtml(note)}</p>` : ""}
+${k.areas.length ? `<h3 class="eyebrow">Efter område</h3>\n<div class="card"><ul class="tlist">\n${rowsOf(k, k.areas, areaName(k))}\n</ul>\n${table(k, "Område", k.areas, areaName(k))}</div>` : ""}
+<h3 class="eyebrow">Efter udlejer</h3>
+<div class="card"><ul class="tlist">
+${rowsOf(k, k.sources, ownerName)}
+</ul>
+${table(k, "Udlejer", k.sources, ownerName)}</div>
+${k.thin.length ? `<p class="hint">${escapeHtml(`For få ${k.noun} med pris til en median: ${k.thin.join(", ")}.`)}</p>` : ""}
 </section>`;
   };
 
-  // One row per month, from the earliest start to today, both boligtyper side by side.
-  const starts = trends.map(({ s }) => monthIndex(s.from));
-  const monthRows: string[] = [];
-  if (trends.length) {
-    const end = monthIndex(trends[0]!.s.to);
-    const cellFor = (s: RentSeries | undefined, month: string) => {
-      const p = s?.points.find((x) => x.date === month);
-      return p && p.n >= MIN_MEDIAN ? `${escapeHtml(kr(p.avg))} <span>${p.n} stk.</span>` : "<span>for få</span>";
-    };
-    const series = (kind: Kind) => trends.find((x) => x.kind === kind)?.s;
-    for (let i = Math.min(...starts); i <= end; i += 1) {
-      const month = `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`;
-      monthRows.push(
-        `<tr><th scope="row">${escapeHtml(monthName(trends[0]!.s, month))}</th><td class="num">${cellFor(series(KINDS[1]!), month)}</td><td class="num">${cellFor(series(KINDS[2]!), month)}</td></tr>`,
-      );
-    }
-  }
-
-  const cell = (f: RentFigure | null, kind: Kind, place: Place) =>
-    f
-      ? `<a href="/${kind.path}/${place.slug}">${escapeHtml(kr(f.median))}</a> <span>${f.n} stk.</span>`
-      : "<span>for få</span>";
-  const rows = stats.places
-    .map(
-      (p) =>
-        `<tr><th scope="row">${escapeHtml(p.place.param === "kommune" ? `${p.place.name} (hele kommunen)` : p.place.name)}</th><td class="num">${cell(p.rooms, KINDS[1]!, p.place)}</td><td class="num">${cell(p.flats, KINDS[2]!, p.place)}</td></tr>`,
-    )
-    .join("\n");
+  const now7 = [
+    rooms ? `et værelse <a href="/vaerelser">${escapeHtml(kr(rooms.median))}</a>` : "",
+    flats ? `en lejlighed <a href="/lejligheder">${escapeHtml(kr(flats.median))}</a>` : "",
+  ].filter(Boolean);
 
   const main = `<div class="intro">
 <h1>${escapeHtml(title)}</h1>
-<p class="lead">Månedlig husleje i de ${stats.all.n} lejemål, der er slået op de sidste ${FRESH_DAYS} dage${trends.length ? ", og hvordan den har udviklet sig" : ""}. Opdateret ${escapeHtml(date)}.</p>
-<p class="hint">Huslejen er den månedlige leje plus de faste udgifter, opslaget nævner. Vil du vælge område, boligtype eller periode selv, så brug <a href="/?view=priser">Prisudvikling</a>.</p>
+<p class="lead">${escapeHtml(
+    lead
+      ? `Sådan har medianhuslejen for værelser og lejligheder udviklet sig måned for måned, i alt, efter område og efter udlejer, over alt det boligher har læst siden ${monthLong(monthDate(Math.min(...kinds.map((k) => k.start))))}.`
+      : "Huslejen for værelser og lejligheder i København og omegn.",
+  )} Opdateret ${escapeHtml(date)}.</p>
+<p class="hint">Medianen er den midterste husleje: halvdelen af lejemålene med pris koster mere, halvdelen mindre. Et lejemål tæller i den måned, det første gang blev slået op, også når det siden er udløbet. Huslejen er lejen plus de faste udgifter, opslaget nævner. Vil du vælge filtre selv, så brug <a href="/?view=priser">Prisudvikling</a>, som viser gennemsnittet.</p>
+${now7.length ? `<p class="now"><b>Lige nu</b>, de sidste ${FRESH_DAYS} dage: ${now7.join(" og ")} i median.</p>` : ""}
 </div>
-${tiles ? `<section class="block">\n<h2 class="eyebrow">Lige nu</h2>\n<div class="stats">${tiles}</div>\n</section>` : ""}
-${trends.length ? `<section class="block">\n<h2 class="eyebrow">Udvikling</h2>\n${trends.map(card).join("\n")}\n</section>` : ""}
-${monthRows.length ? `<section class="block">\n<h2 class="eyebrow">Gennemsnit pr. måned</h2>\n<p class="hint">Det samme mål som kurverne: gennemsnittet af de lejemål med pris, der blev slået op i måneden. En måned med færre end ${MIN_MEDIAN} står som for få.</p>\n<div class="card"><table>\n<thead><tr><th scope="col">Måned</th><th scope="col">Værelse</th><th scope="col">Lejlighed</th></tr></thead>\n<tbody>\n${monthRows.join("\n")}\n</tbody>\n</table></div>\n</section>` : ""}
-${rows ? `<section class="block">\n<h2 class="eyebrow">Efter område</h2>\n<p class="hint">Medianen for hvert område med mindst ${MIN_MEDIAN} lejemål med pris, over de sidste ${FRESH_DAYS} dage.</p>\n<div class="card"><table>\n<thead><tr><th scope="col">Område</th><th scope="col">Værelse</th><th scope="col">Lejlighed</th></tr></thead>\n<tbody>\n${rows}\n</tbody>\n</table></div>\n</section>` : ""}
+${kinds.map(section).join("\n")}
 <section class="block">
 <h2 class="eyebrow">Spørgsmål og svar</h2>
 <dl class="card faq">
@@ -669,7 +861,7 @@ ${faq.map(({ q, a }) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).jo
 </dl>
 </section>
 <a class="cta" href="/">${escapeHtml(t("da", "seoOpenAll"))} →</a>`;
-  return sitePage({ title, description, url, noindex: false, ld, main });
+  return sitePage({ title, description: sentence(description), url, noindex: false, ld, main });
 }
 
 /**
@@ -726,12 +918,14 @@ function sitePage(p: { title: string; description: string; url: string; noindex:
   .hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
   a { color: var(--accent); }
   .eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
-  .stats { display: flex; gap: 12px; }
-  .stat { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-  .stat-n { font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .stat-l { font-size: 13px; line-height: 1.5; color: var(--faint); }
-  @media (max-width: 520px) { .stats { flex-direction: column; } }
-  .card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow-x: auto; }
+  .now { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .now b { color: var(--ink); font-weight: 600; }
+  /* A boligtype is the page's unit, so its name is a sheet title rather than a caption. */
+  .kind { margin: 8px 0 0; font-size: var(--fs-sheet); line-height: 1.35; font-weight: 600; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+  /* What a month is made of, said where it moves the curve. --warn-bg: a
+     statement about the data, never a control (tokens.css). */
+  .note { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--ink); font-size: 13px; line-height: 1.5; }
   .cta { font-weight: 600; }
 
   /* The price view's card, from index.html. */
@@ -739,10 +933,11 @@ function sitePage(p: { title: string; description: string; url: string; noindex:
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --series-avg: #43a072; } }
   :root[data-theme="dark"] { --series-avg: #43a072; }
   .panel { display: flex; flex-direction: column; gap: 18px; padding: 20px 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); }
-  .panel h3 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .panel .cap { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .price-head { display: flex; flex-direction: column; gap: 8px 12px; }
   .price-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
   .price-avg { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .price-when { font-size: 13px; color: var(--muted); }
   .price-change { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .price-change.up { color: var(--warn); }
   .price-change svg { flex: none; width: 14px; height: 14px; }
@@ -768,18 +963,46 @@ function sitePage(p: { title: string; description: string; url: string; noindex:
     .hy .u, .hx.wide { display: none; }
   }
 
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 10px 14px; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; }
-  thead th { border-top: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-  tbody th { font-weight: 600; }
-  td.num { white-space: nowrap; }
-  td span { color: var(--faint); font-size: 12px; }
-  /* A 390px phone has no room for the count beside the figure: three columns of
-     "6.888 kr. 21 stk." scrolled the card sideways and cut the counts off. */
-  @media (max-width: 560px) {
-    th, td { padding: 10px; }
-    td span { display: block; }
+  /* An område or udlejer per row, grupper.html's list: the whole row a 58px
+     band, name over its basis, then the shape, the figure and its move. */
+  .tlist { margin: 0; padding: 0; list-style: none; }
+  .trow {
+    display: grid; grid-template-columns: minmax(0, 1fr) 96px 104px 58px; align-items: center; gap: 4px 14px;
+    min-height: 58px; padding: 8px 14px; border-top: 1px solid var(--line);
   }
+  .tlist li:first-child { border-top: 0; }
+  .tname { display: flex; flex-direction: column; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .tname a { color: inherit; text-decoration: none; }
+  @media (hover: hover) { .tname a:hover { color: var(--accent); } }
+  .tname small, .tfig small { font-size: 12px; line-height: 1.4; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .tfig { display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tchg { text-align: right; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tchg.up { color: var(--warn); }
+  .spark { display: block; width: 96px; height: 28px; overflow: visible; }
+  .spark .line { fill: none; stroke: var(--series-avg); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .dot { fill: none; stroke: var(--series-avg); stroke-width: 5; stroke-linecap: round; }
+  /* A phone: name and figure on the first line, the shape and the move under them. */
+  @media (max-width: 520px) {
+    .trow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name fig" "spark chg"; }
+    .tname { grid-area: name; }
+    .tfig { grid-area: fig; }
+    .spark { grid-area: spark; width: 100%; max-width: 160px; }
+    .tchg { grid-area: chg; }
+  }
+
+  /* The month table behind each list: a disclosure in the card's foot, like
+     grupper.html's "Vis flere" row, and scrolled sideways inside the card with
+     the row names held still, because a year of months is wider than a phone. */
+  .months { border-top: 1px solid var(--line); }
+  .months summary { padding: 14px; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
+  @media (hover: hover) { .months summary:hover { background: var(--accent-soft); } }
+  .scroll { overflow-x: auto; border-top: 1px solid var(--line); }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; font-size: 13px; font-weight: 400; white-space: nowrap; }
+  thead th { border-top: 0; font-weight: 600; color: var(--muted); }
+  tbody th { font-weight: 600; }
+  th[scope="row"], thead th:first-child { position: sticky; left: 0; background: var(--panel); }
+  td span { color: var(--faint); font-size: 12px; }
   .faq { margin: 0; padding: 4px 14px 14px; }
   .faq dt { margin-top: 12px; font-weight: 600; }
   .faq dd { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
@@ -893,7 +1116,7 @@ export function llmsTxt(counts: Map<string, number>): string {
     ...(places.length ? ["## Områder", "", ...places, ""] : []),
     "## Huslejer",
     "",
-    `- [Huslejer i København og omegn](${PUBLIC_ORIGIN}${RENTS_PATH}): medianhusleje for værelser og lejligheder, i alt og efter område, over de aktuelle lejemål, og gennemsnittet måned for måned`,
+    `- [Huslejer i København og omegn](${PUBLIC_ORIGIN}${RENTS_PATH}): medianhusleje måned for måned for værelser og lejligheder, i alt, efter område og efter udlejer, over hele arkivet`,
     "",
     "## Søgning",
     "",
