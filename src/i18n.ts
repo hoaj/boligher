@@ -285,6 +285,8 @@ const DA = {
   siteNavCreate: "Opret lejemål",
   siteNavMessages: "Beskeder",
   siteNavAccount: "Konto",
+  /** The DA/EN switch's name, in the page's own language. */
+  siteLanguage: "Sprog",
   siteFootNote: "Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.",
   siteFootGroups: "Se hvilke Facebook-grupper opslagene kommer fra",
   siteFootBrowse: "Se også:",
@@ -575,6 +577,7 @@ const EN: Partial<Record<Key, string>> = {
   siteNavCreate: "Post a listing",
   siteNavMessages: "Messages",
   siteNavAccount: "Account",
+  siteLanguage: "Language",
   siteFootNote: "We collect most posts automatically from public housing groups on Facebook, and a language model reads them. The model can get things wrong. The price, size and area on the cards are the model's reading of the text, not the landlord's own words. Always check the original post on Facebook before you act on a number.",
   siteFootGroups: "See which Facebook groups the posts come from",
   siteFootBrowse: "See also:",

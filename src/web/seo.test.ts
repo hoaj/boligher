@@ -240,6 +240,7 @@ const history: RentHistory = {
     ...cells("vaerelse", "area", "Nørrebro", { "07": [6900, 6], "08": [7000, 40], "11": [7700, 45], "12": [7600, 20] }),
     ...cells("vaerelse", "area", "Valby", { "08": [6000, 30], "09": [9999, MIN_MEDIAN - 1], "11": [5500, 32] }),
     ...cells("vaerelse", "area", "Glostrup", { "08": [5000, 2] }),
+    ...cells("vaerelse", "area", "Vesterbro", { "08": [6300, 8], "11": [6400, 12] }),
     ...cells("lejlighed", "all", null, { "07": [12000, 1], "08": [12500, 232], "09": [11500, 237], "10": [12000, 277], "11": [11000, 304], "12": [13350, 300] }),
     ...cells("lejlighed", "source", "facebook", flatsFacebook),
     ...cells("lejlighed", "source", "heimstaden", { "12": [12900, 53] }),
@@ -272,7 +273,12 @@ test("the rent page leads with the median per month, from the first month with e
 
 test("each område gets a row with its figure, its move and a sparkline, and a month table behind it", () => {
   const html = page();
-  expect(html).toMatch(/<a href="\/vaerelser\/noerrebro">Nørrebro<\/a>[^]*?7\.700 kr\.[^]*?\+11,6\s%/);
+  // The move is measured between months of MIN_MOVE, the FAQ's rule, and says
+  // which: Nørrebro's six-room July is not its baseline.
+  expect(html).toMatch(/<a href="\/vaerelser\/noerrebro">Nørrebro<\/a>[^]*?7\.700 kr\.[^]*?<span class="tchg up">\+10\s%<small>aug\.–nov\.<\/small><\/span>/);
+  expect(html).not.toContain("+11,6");
+  // No pair of months that size: the figure and the shape, but no move.
+  expect(html).toMatch(/<a href="\/vaerelser\/vesterbro">Vesterbro<\/a>[^]*?6\.400 kr\.<small>[^<]*<\/small><\/span><span class="tchg"><\/span>/);
   expect(html).toContain('class="spark"');
   // A place with no month of MIN_MEDIAN has no row, and a thin month reads "for få".
   expect(html).not.toContain("Glostrup");
@@ -401,4 +407,35 @@ test("the English front page points its footer at the English landings", async (
   const footer = en.slice(en.indexOf('<footer class="site-foot">'), en.indexOf("</footer>"));
   for (const kind of KINDS) expect(footer).toContain(`href="${landingPath({ kind, place: null })}?lang=en"`);
   expect(footer).toContain('href="/huslejer?lang=en"');
+});
+
+const switchOf = (html: string) => html.match(/<nav class="lang"[^]*?<\/nav>/)![0];
+
+test("a landing switches language with plain links to its other version", () => {
+  const l = parseLanding("/vaerelser/noerrebro")!;
+  const da = switchOf(landingHtml(l, [room], new Map()));
+  expect(da).toContain('<a href="/vaerelser/noerrebro" hreflang="da" lang="da" aria-current="page">DA</a>');
+  expect(da).toContain('<a href="/vaerelser/noerrebro?lang=en" hreflang="en" lang="en">EN</a>');
+  expect(da).toContain('aria-label="Sprog"');
+  const en = switchOf(landingHtml(l, [room], new Map(), "en", "?lang=en"));
+  expect(en).toContain('<a href="/vaerelser/noerrebro" hreflang="da" lang="da">DA</a>');
+  expect(en).toContain('<a href="/vaerelser/noerrebro?lang=en" hreflang="en" lang="en" aria-current="page">EN</a>');
+  expect(en).toContain('aria-label="Language"');
+});
+
+test("the switch keeps every other parameter, escaped", () => {
+  const l = parseLanding("/vaerelser")!;
+  const sw = switchOf(landingHtml(l, [room], new Map(), "en", '?utm_source=fb&lang=en&x="><script>'));
+  expect(sw).toContain('href="/vaerelser?utm_source=fb&amp;x=%22%3E%3Cscript%3E"');
+  expect(sw).toContain('href="/vaerelser?utm_source=fb&amp;x=%22%3E%3Cscript%3E&amp;lang=en"');
+  expect(sw).not.toContain("<script>");
+});
+
+test("/huslejer carries the same switch in its header", () => {
+  const da = page();
+  const header = da.slice(da.indexOf('<header class="site-header">'), da.indexOf("</header>"));
+  expect(switchOf(header)).toContain('<a href="/huslejer?lang=en" hreflang="en" lang="en">EN</a>');
+  const en = rentsHtml(rentStats([]), history, NOW, "en", "?lang=en");
+  expect(switchOf(en)).toContain('<a href="/huslejer" hreflang="da" lang="da">DA</a>');
+  expect(switchOf(en)).toContain('aria-current="page">EN</a>');
 });
