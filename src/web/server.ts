@@ -35,7 +35,22 @@ import {
   verifySignature,
 } from "../stripe";
 import { listingOg, ogListing, OG_BLOCK } from "./og";
-import { belongs, frontPage, landingCounts, landingHtml, llmsTxt, parseLanding, RENTS_PATH, rentsHtml, rentStats, robotsTxt, sitemapXml } from "./seo";
+import {
+  belongs,
+  frontPage,
+  historyStart,
+  landingCounts,
+  landingHtml,
+  llmsTxt,
+  parseLanding,
+  RENTS_PATH,
+  type RentHistory,
+  type RentSeries,
+  rentsHtml,
+  rentStats,
+  robotsTxt,
+  sitemapXml,
+} from "./seo";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -228,6 +243,34 @@ async function landingSource() {
   const rows = listings as Array<Record<string, unknown>>;
   landingCache = { version, listings: rows, counts: landingCounts(rows) };
   return landingCache;
+}
+
+/**
+ * Rent per month for rooms and for flats, once per data version: /huslejer is
+ * a page crawlers walk, and four series queries per request would be the
+ * expensive half of it. priceSeries() itself, so the page and the price view
+ * cannot measure rent over time two ways.
+ */
+let historyCache: { version: string; history: RentHistory } | null = null;
+
+async function historySource(): Promise<RentHistory> {
+  const version = await cachedDataVersion();
+  if (historyCache?.version === version) return historyCache.history;
+  const series = async (form: string): Promise<RentSeries | null> => {
+    const filters = { ...DEFAULT_FILTERS, forms: [form] };
+    // A date before the archive's first opslag, so the whole span answers —
+    // the price view's "Alt" — and the start can be read off its months.
+    const all = await priceSeries(filters, { from: "2000-01-01", to: null }, "month");
+    const from = historyStart(all.points);
+    if (!from) return null;
+    // Asked again from that month, so `period` is measured on exactly the rows
+    // the page charts — and equals what /?view=priser&from=… states for them.
+    const { to, points, period } = await priceSeries(filters, { from, to: null }, "month");
+    return { from, to, points, period };
+  };
+  const [rooms, flats] = await Promise.all([series("vaerelse"), series("lejlighed")]);
+  historyCache = { version, history: { rooms, flats } };
+  return historyCache.history;
 }
 
 /** If-None-Match is a list, and a proxy may have weakened our tag on the way out. */
@@ -2573,8 +2616,8 @@ async function handle(request: Request): Promise<Response> {
     });
   }
   if (url.pathname === RENTS_PATH) {
-    const { listings } = await landingSource();
-    return htmlResponse(rentsHtml(rentStats(listings), new Date()), request, "public, max-age=300");
+    const [{ listings }, history] = await Promise.all([landingSource(), historySource()]);
+    return htmlResponse(rentsHtml(rentStats(listings), history, new Date()), request, "public, max-age=300");
   }
 
   const landing = parseLanding(url.pathname);
