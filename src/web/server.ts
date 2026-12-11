@@ -37,6 +37,7 @@ import {
 import { listingOg, ogListing, OG_BLOCK } from "./og";
 import {
   belongs,
+  type FrontList,
   frontPage,
   landingCounts,
   landingHtml,
@@ -270,6 +271,22 @@ async function defaultPrices(): Promise<PriceSeries> {
   if (defaultPricesCache?.version === version) return defaultPricesCache.series;
   defaultPricesCache = { version, series: await priceSeries(parseFilters(new URL(PUBLIC_ORIGIN)), { from: null, to: null }) };
   return defaultPricesCache.series;
+}
+
+/**
+ * The front page's first page of listings, once per data version: what
+ * /api/listings answers the script's first request (limit=200, PAGE_SIZE in
+ * index.html) with no filters, which frontPage() writes into the list.
+ */
+let frontCache: { version: string; list: FrontList } | null = null;
+
+async function frontList(): Promise<FrontList> {
+  const version = await cachedDataVersion();
+  if (frontCache?.version === version) return frontCache.list;
+  const { listings, matchCount } = await queryListings(parseFilters(new URL(`${PUBLIC_ORIGIN}/?limit=200`)));
+  const list = { listings: listings as Array<Record<string, unknown>>, matchCount };
+  frontCache = { version, list };
+  return list;
 }
 
 /** If-None-Match is a list, and a proxy may have weakened our tag on the way out. */
@@ -2645,8 +2662,17 @@ async function handle(request: Request): Promise<Response> {
       ]);
       return htmlResponse(pricesPage(shell.body, pageLang, series, history), request, "public, max-age=60");
     }
-    // /?lang=en is the English alternate the head's hreflang names; see frontPage().
-    if (url.searchParams.get("lang") === "en") {
+    // / and its English alternate /?lang=en, with the default view's first
+    // page in the list; see frontPage(). Any other key is a filter, a view or
+    // a flow the script answers, so those get the bare shell.
+    if ([...url.searchParams.keys()].every((key) => key === "lang")) {
+      const file = Bun.file(`${PUBLIC_DIR}/index.html`);
+      if (!(await file.exists())) return new Response("public/index.html mangler", { status: 500 });
+      const [shell, list] = await Promise.all([cachedSource("/index.html", file), frontList()]);
+      return htmlResponse(frontPage(shell.body, pageLang, list), request, "public, max-age=60");
+    }
+    // /?lang=en with anything else still has to be the English page.
+    if (pageLang === "en") {
       const file = Bun.file(`${PUBLIC_DIR}/index.html`);
       if (!(await file.exists())) return new Response("public/index.html mangler", { status: 500 });
       const shell = (await cachedSource("/index.html", file)).body;
