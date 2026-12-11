@@ -931,6 +931,10 @@ type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknow
 /**
  * Average rent over time for the same filters the list uses.
  *
+ * `force` overrides the bucket resolvePeriod() picks from the span. /api/prices
+ * never passes it; /huslejer does, because a page that states rent per month
+ * cannot have its table turn weekly the day the archive's span shrinks.
+ *
  * Two round trips rather than one, because the second depends on the first: the
  * bucket width is chosen from the resolved span, and date_trunc's unit cannot be
  * a bind parameter — it comes from the three-value allowlist below and never
@@ -939,6 +943,7 @@ type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknow
 export async function priceSeries(
   f: Filters,
   range: { from: string | null; to: string | null },
+  force?: "month",
 ): Promise<{
   from: string;
   to: string;
@@ -986,7 +991,9 @@ export async function priceSeries(
 
   const span = { first: spanRow?.first ?? null, last: spanRow?.last ?? null };
   const today = spanRow?.today ?? "";
-  const { from, to, bucket } = resolvePeriod(range, span, today);
+  const resolved = resolvePeriod(range, span, today);
+  const { from, to } = resolved;
+  const bucket = force ?? resolved.bucket;
 
   // The second grouping set is the whole period, and it costs no round trip:
   // the total row comes back beside the buckets with a null date. It has to be

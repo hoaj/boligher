@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import {
   belongs,
   frontPage,
+  historyStart,
   KINDS,
   landingCounts,
   landingHtml,
@@ -13,6 +14,7 @@ import {
   MIN_MEDIAN,
   parseLanding,
   PLACES,
+  type RentHistory,
   rentStats,
   rentsHtml,
   robotsTxt,
@@ -195,7 +197,7 @@ test("rent figures are medians and quartiles over priced listings only", () => {
 
 test("the rent page states its figures, answers in FAQ data and names no person", () => {
   const listings = [...priced(room, [4000, 5000, 6000, 7000, 8000]), ...priced(flat, [11000, 13000])];
-  const html = rentsHtml(rentStats(listings), new Date("2026-12-11T12:00:00Z"));
+  const html = rentsHtml(rentStats(listings), { rooms: null, flats: null }, new Date("2026-12-11T12:00:00Z"));
   expect(html).toContain("<h1>Huslejer i København og omegn</h1>");
   expect(html).toContain('<link rel="canonical" href="https://boligher.dk/huslejer">');
   expect(html).toContain("11. december 2026");
@@ -216,4 +218,78 @@ test("the sitemap and llms.txt point at the rent figures", () => {
   const counts = landingCounts([room]);
   expect(sitemapXml(counts)).toContain("<loc>https://boligher.dk/huslejer</loc>");
   expect(llmsTxt(counts)).toContain("(https://boligher.dk/huslejer)");
+});
+
+test("the rent history starts at the first month with enough priced listings to say anything", () => {
+  expect(historyStart([
+    { date: "2025-10-01", avg: 8500, n: 1 },
+    { date: "2026-06-01", avg: 5050, n: MIN_MEDIAN - 1 },
+    { date: "2026-07-01", avg: 6888, n: MIN_MEDIAN },
+    { date: "2026-08-01", avg: 6332, n: 562 },
+  ])).toBe("2026-07-01");
+  expect(historyStart([{ date: "2026-07-01", avg: 6888, n: 1 }])).toBeNull();
+  expect(historyStart([])).toBeNull();
+});
+
+// priceSeries' own payload, monthly, as the server hands it over: one thin
+// month inside the period, and today in the middle of December.
+const history: RentHistory = {
+  rooms: {
+    from: "2026-07-01",
+    to: "2026-12-11",
+    points: [
+      { date: "2026-07-01", avg: 6888, n: 21 },
+      { date: "2026-08-01", avg: 6332, n: 562 },
+      { date: "2026-09-01", avg: 9999, n: MIN_MEDIAN - 1 },
+      { date: "2026-10-01", avg: 6659, n: 633 },
+      { date: "2026-12-01", avg: 6627, n: 251 },
+    ],
+    period: { avg: 6529, n: 1471 },
+  },
+  flats: {
+    from: "2026-08-01",
+    to: "2026-12-11",
+    points: [
+      { date: "2026-08-01", avg: 12611, n: 232 },
+      { date: "2026-11-01", avg: 11254, n: 304 },
+      { date: "2026-12-01", avg: 13873, n: 299 },
+    ],
+    period: { avg: 12388, n: 835 },
+  },
+};
+
+test("the rent page shows the development the price view draws, as a chart and as text", () => {
+  const listings = [...priced(room, [4000, 5000, 6000, 7000, 8000]), ...priced(flat, [11000, 13000])];
+  const html = rentsHtml(rentStats(listings), history, new Date("2026-12-11T12:00:00Z"));
+  // The period figure and the first-to-last move, as the price view's card states them.
+  expect(html).toContain('<span class="price-avg">6.529 kr.</span>');
+  expect(html).toMatch(/price-change down[^]*?-3,8\s%[^<]*jul\. 2026[^<]*dec\. 2026/);
+  expect(html).toMatch(/price-change up[^]*?\+10\s%[^<]*aug\. 2026[^<]*dec\. 2026/);
+  // Drawn on the server, with no script.
+  expect(html).toContain('<svg viewBox="0 0 100 100" preserveAspectRatio="none"');
+  // The same numbers as text, a month per row; a thin month says so instead.
+  expect(html).toContain("juli 2026");
+  expect(html).toMatch(/6\.888 kr\.[^]*?21 stk\./);
+  expect(html).not.toContain("9.999 kr.");
+  expect(html).toContain("for få");
+  expect(html).toContain("december 2026 (til og med 11. december)");
+  // The interactive version, on the same period and boligtype.
+  expect(html).toContain('href="/?view=priser&amp;form=vaerelse&amp;from=2026-07-01"');
+  expect(html).toContain('href="/?view=priser&amp;form=lejlighed&amp;from=2026-08-01"');
+
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!);
+  const trend = ld.mainEntity.find((q: { name: string }) => q.name === "Hvordan har huslejen udviklet sig i København?");
+  expect(trend.acceptedAnswer.text).toContain("6.888 kr.");
+  expect(trend.acceptedAnswer.text).toContain("13.873 kr.");
+  expect(trend.acceptedAnswer.text).not.toContain("kr..");
+});
+
+test("the rent page wears the site's own header and still works without history", () => {
+  const html = rentsHtml(rentStats(priced(room, [4000, 5000, 6000, 7000, 8000])), { rooms: null, flats: null }, new Date("2026-12-11T12:00:00Z"));
+  expect(html).toContain('<header class="site-header">');
+  expect(html).toContain('<a href="/?view=priser">Prisudvikling</a>');
+  expect(html).toContain('<footer class="site-foot">');
+  expect(html).not.toContain("<svg viewBox=\"0 0 100 100\"");
+  expect(html).not.toContain("Hvordan har huslejen udviklet sig");
+  expect(html).not.toContain("kr..");
 });
