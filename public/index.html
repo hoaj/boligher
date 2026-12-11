@@ -2787,6 +2787,52 @@
   .dist-rule { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 3 3; }
   .dist-rule.median { stroke-dasharray: none; stroke-width: 2; }
 
+  /* Prisudvikling's archive, under the chart: the median per month over the
+     whole corpus, by område and by udlejer. The server writes it
+     (pricesPage() in src/web/seo.ts) beside #chartBox, which renderChart()
+     never touches, so it stands through every redraw. The card is the chart's
+     own .panel and .price-head; the tables are admin.css's, copied like the
+     period bar above, reaching the card's edges the way they reach admin's. */
+  .history { display: grid; gap: 14px; }
+  /* A grid item's min-width is auto, so without this a wide month table
+     widens the card and the page instead of scrolling inside it (admin.css
+     says the same about its own). */
+  .history,
+  .history > * { min-width: 0; }
+  .history .price-head { margin-bottom: 0; }
+  .history-lede { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .history .hint { margin: 0; }
+  .history .tablewrap { overflow-x: auto; margin: 0 -20px; }
+  .history table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .history th,
+  .history td { padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
+  .history th:first-child,
+  .history td:first-child { padding-left: 20px; }
+  .history th:last-child,
+  .history td:last-child { padding-right: 20px; }
+  .history thead th {
+    text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); background: var(--bg);
+  }
+  .history tbody th { text-align: left; font-weight: 600; color: var(--ink); }
+  .history tbody tr:last-child th,
+  .history tbody tr:last-child td { border-bottom: 0; }
+  .history .num { text-align: right; }
+  .history td { color: var(--ink); }
+  .history td.dim { color: var(--muted); }
+  .history .subcell { font-size: 12px; color: var(--faint); }
+  /* The name stays in view while a wide month table scrolls under it. */
+  .history details tbody th { position: sticky; left: 0; background: var(--panel); }
+  .history details thead th:first-child { position: sticky; left: 0; z-index: 1; }
+  .history details { margin: 0 -20px; border-top: 1px solid var(--line); }
+  .history details .tablewrap { margin: 0; }
+  .history summary { padding: 9px 20px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .history details[open] summary { border-bottom: 1px solid var(--line); }
+  .history-faq { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+  .history-faq dt { font-weight: 600; color: var(--ink); }
+  .history-faq dd { margin: 2px 0 12px; color: var(--muted); }
+  .history-faq dd:last-child { margin-bottom: 0; }
+
   /* No frame of its own: the panels inside bring theirs. No horizontal padding
      either — the svg is drawn at .chart-plot's clientWidth, and padding here
      would be counted twice. */
@@ -3761,10 +3807,11 @@
 
 <footer class="site-foot">
   <p><span data-t="footerNote">Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.</span> <a href="/grupper" data-t="footerGroups">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
-  <!-- Plain links to the landings in src/web/seo.ts: they are the pages a
-       crawler can read, and without these it reached them only through the
-       sitemap. /lejemaal links on to every place. -->
-  <p><span data-t="footerBrowse">Se også:</span> <a href="/lejemaal" data-lang-href data-t="footerAll">Alle lejemål</a> · <a href="/vaerelser" data-lang-href data-t="footerRooms">Værelser til leje</a> · <a href="/lejligheder" data-lang-href data-t="footerFlats">Lejligheder til leje</a> · <a href="/huslejer" data-lang-href data-t="footerRents">Huslejer i København</a></p>
+  <!-- Plain links to the landings in src/web/seo.ts and to Prisudvikling,
+       which the server writes out for a crawler (pricesPage()): without these
+       a crawler reached them only through the sitemap. /lejemaal links on to
+       every place. -->
+  <p><span data-t="footerBrowse">Se også:</span> <a href="/lejemaal" data-lang-href data-t="footerAll">Alle lejemål</a> · <a href="/vaerelser" data-lang-href data-t="footerRooms">Værelser til leje</a> · <a href="/lejligheder" data-lang-href data-t="footerFlats">Lejligheder til leje</a> · <a href="/?view=priser" data-lang-href data-t="footerRents">Huslejer i København</a></p>
 </footer>
 
 <script type="module">
@@ -3795,9 +3842,11 @@ import { track } from "/track.js?v=t2";
  *     { from, to, bucket: "day" | "week" | "month",
  *       span: { first, last },              // the filtered set's own first and
  *                                           // last posting date, ignoring from/to
- *       points: [{ date, avg, n }],  // date is the bucket's START
- *       period: { avg, n },          // the same figures over from..to,
- *                                    // measured on the rows, not folded
+ *       points: [{ date, median, n }],  // date is the bucket's START
+ *       coarser: { week?, month? },     // the same rows at the ladder's
+ *                                       // coarser steps, as points
+ *       period: { median, n },          // the same figures over from..to,
+ *                                       // measured on the rows, not folded
  *       total }                      // opslag behind the whole range
  *     Same filters, a different corpus than /api/listings on purpose: no
  *     freshness window and no expiry gate, so the curve reaches back past what
@@ -4271,24 +4320,24 @@ const T = {
     nounPeriod: "periode",
     basisOne: "{n} lejemål med pris",
     basisMany: "{n} lejemål med pris",
-    chartHead: "Gns. husleje",
+    chartHead: "Medianhusleje",
     priceChangeOver: "{pct} på {n} dage",
     basisPrefix: "Baseret på dine aktuelle filtre:",
     noteBasisPeriod: "{basis} i perioden.",
-    chartAria: "Husleje pr. {bucket} fra {first} til {last}. Gennemsnittet går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
+    chartAria: "Husleje pr. {bucket} fra {first} til {last}. Medianen går fra {fromKr} til {toKr}. Bygger på {basis}. Brug venstre og højre piletast til at læse punkterne. Tallene står også i tabellen under grafen.",
     noPricesTitle: "Ingen priser i perioden",
     noPricesBody: "Ingen af lejemålene i din søgning oplyser en pris mellem de to datoer.",
     tryLongerPeriod: "Prøv en længere periode.",
     showWholePeriod: "Vis hele perioden",
     onePointTitle: "Kun ét punkt på kurven",
-    onePointBody: "{when}: {avg} i gennemsnit, ud af {basis}. Vælg en længere periode for at se en udvikling.",
-    tipAverage: "Gennemsnit",
-    chartRead: "{when}: gennemsnit {avg}, {count}.",
+    onePointBody: "{when}: {median} i median, ud af {basis}. Vælg en længere periode for at se en udvikling.",
+    tipMedian: "Median",
+    chartRead: "{when}: median {median}, {count}.",
     noteBeyondList: "Perioden rækker længere tilbage end listen, og udløbne lejemål tæller med.",
     noteExpired: "Udløbne lejemål tæller med.",
     noteThin: "Typisk kun {count} pr. punkt, så enkelte priser flytter kurven meget.",
-    tableCaption: "Husleje: gennemsnit pr. periode",
-    thAverage: "Gennemsnit",
+    tableCaption: "Husleje: median pr. periode",
+    thMedian: "Median",
     chartModeAria: "Hvad grafen viser",
     modeTrend: "Udvikling",
     modeDist: "Fordeling",
@@ -4701,24 +4750,24 @@ const T = {
     nounPeriod: "period",
     basisOne: "{n} listing with a price",
     basisMany: "{n} listings with a price",
-    chartHead: "Avg. rent",
+    chartHead: "Median rent",
     priceChangeOver: "{pct} over {n} days",
     basisPrefix: "Based on your current filters:",
     noteBasisPeriod: "{basis} in the period.",
-    chartAria: "Rent per {bucket} from {first} to {last}. The average goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
+    chartAria: "Rent per {bucket} from {first} to {last}. The median goes from {fromKr} to {toKr}. Based on {basis}. Use the left and right arrow keys to read the points. The figures are also in the table below the chart.",
     noPricesTitle: "No prices in the period",
     noPricesBody: "None of the listings in your search state a price between the two dates.",
     tryLongerPeriod: "Try a longer period.",
     showWholePeriod: "Show the whole period",
     onePointTitle: "Only one point on the curve",
-    onePointBody: "{when}: {avg} on average, out of {basis}. Choose a longer period to see a trend.",
-    tipAverage: "Average",
-    chartRead: "{when}: average {avg}, {count}.",
+    onePointBody: "{when}: {median} median, out of {basis}. Choose a longer period to see a trend.",
+    tipMedian: "Median",
+    chartRead: "{when}: median {median}, {count}.",
     noteBeyondList: "The period reaches further back than the list, and expired listings are counted too.",
     noteExpired: "Expired listings are counted too.",
     noteThin: "Typically only {count} per point, so single prices move the curve a lot.",
-    tableCaption: "Rent: average per period",
-    thAverage: "Average",
+    tableCaption: "Rent: median per period",
+    thMedian: "Median",
     chartModeAria: "What the chart shows",
     modeTrend: "Trend",
     modeDist: "Distribution",
@@ -4831,10 +4880,15 @@ function paintChrome() {
   for (const node of document.querySelectorAll("[data-t-aria]")) node.setAttribute("aria-label", t(node.dataset.tAria));
   for (const node of document.querySelectorAll("[data-t-ph]")) node.placeholder = t(node.dataset.tPh);
   for (const node of document.querySelectorAll("[data-t-label]")) node.dataset.label = t(node.dataset.tLabel);
-  // The landings and /huslejer have their English at ?lang=en, which the
-  // server also writes into these hrefs for /?lang=en; a switch without
-  // reload has to move them itself.
-  for (const node of document.querySelectorAll("[data-lang-href]")) node.search = LANG === "en" ? "?lang=en" : "";
+  // The landings and Prisudvikling have their English at ?lang=en, which the
+  // server also writes into these hrefs for an English page; a switch without
+  // reload has to move them itself, and keep the ?view= the price link carries.
+  for (const node of document.querySelectorAll("[data-lang-href]")) {
+    const target = new URL(node.href);
+    target.searchParams.delete("lang");
+    if (LANG === "en") target.searchParams.set("lang", "en");
+    node.search = target.search;
+  }
   // Facettallene på hurtigvalgene bærer samme slags sætning.
   renderQuickPicks();
   // Only a CHOSEN language renames the tab. A guess from navigator.language is
@@ -8260,9 +8314,9 @@ const bucketNoun = () =>
 /**
  * The one figure the curve is evidence for, and the one thing a reader opens
  * Prisudvikling to learn. It comes from the payload rather than from the buckets
- * on purpose: an unweighted mean of the bucket means would give a day with one
- * opslag the same say as a day with forty. `period` is measured on the rows
- * themselves, in the same query the buckets come from.
+ * on purpose: the median of the bucket medians is a number nobody measured, and
+ * would give a day with one opslag the same say as a day with forty. `period`
+ * is measured on the rows themselves, in the same query the buckets come from.
  *
  * The badge beside it is the first bucket against the last, which is a
  * different measurement from the level and says so by carrying the period it
@@ -8333,9 +8387,9 @@ function priceHead(points = []) {
   const measured = Array.isArray(series.points) ? series.points : [];
   const first = measured[0] ?? points[0];
   const last = measured[measured.length - 1] ?? points[points.length - 1];
-  figure.append(el("span", "price-avg", kr(series.period.avg)));
-  if (first?.avg && last.avg !== first.avg) {
-    const move = (last.avg - first.avg) / first.avg;
+  figure.append(el("span", "price-avg", kr(series.period.median)));
+  if (first?.median && last.median !== first.median) {
+    const move = (last.median - first.median) / first.median;
     const days = Math.round((Date.parse(series.to) - Date.parse(series.from)) / DAY) + 1;
     const badge = el("span", `price-change ${move > 0 ? "up" : "down"}`);
     badge.append(svgIcon("rise"),
@@ -8354,49 +8408,9 @@ const BUCKET_DAYS = { day: 1, week: 7, month: 30 };
 const BUCKET_LADDER = ["day", "week", "month"];
 
 /**
- * One step of the ladder: the points regrouped onto `bucket`, each group's
- * average WEIGHTED BY ITS OWN n. That makes it the true mean of those rows
- * rather than a mean of means — the same rule the period figure above the curve
- * is computed by, and for the same reason: a day carrying one opslag must not
- * weigh as much as a day carrying forty.
- *
- * The group's date is the start of its slot counted from `series.from`, which
- * is the arithmetic bucketIndex already does — so a merged point lands on the
- * axis exactly where its slot is, and "ugen fra 23. aug." means the seven days
- * from the 23rd rather than an ISO week that may begin before the period does.
- */
-function mergeTo(points, bucket) {
-  const start = parseDay(series.from);
-  if (!start) return points;
-  const groups = new Map();
-  for (const point of points) {
-    const at = parseDay(point.date);
-    if (!at) continue;
-    const offset = Math.round((at - start) / DAY);
-    const slot = bucket === "month"
-      ? (at.getFullYear() - start.getFullYear()) * 12 + (at.getMonth() - start.getMonth())
-      : Math.floor(offset / 7);
-    const group = groups.get(slot) ?? { slot, sum: 0, n: 0 };
-    group.sum += point.avg * point.n;
-    group.n += point.n;
-    groups.set(slot, group);
-  }
-  const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  return [...groups.values()]
-    .filter((group) => group.n > 0)
-    .sort((a, b) => a.slot - b.slot)
-    .map((group) => {
-      const at = bucket === "month"
-        ? new Date(start.getFullYear(), start.getMonth() + group.slot, 1)
-        : new Date(start.getFullYear(), start.getMonth(), start.getDate() + group.slot * 7);
-      return { date: iso(at), avg: group.sum / group.n, n: group.n };
-    });
-}
-
-/**
  * The payload's bucket is chosen from the DATA's span — a year of it would be
  * 365 points — and the server cannot know how wide the curve will be drawn. On
- * a 1144px desktop plot "30 dage" is thirty daily means 36px apart; on a 236px
+ * a 1144px desktop plot "30 dage" is thirty daily medians 36px apart; on a 236px
  * phone plot the same thirty sit 8px apart, under the gap the markers need and
  * well under what anyone can read a value off. It draws as a seismograph, which
  * is the one thing a price DEVELOPMENT must not look like.
@@ -8407,7 +8421,7 @@ function mergeTo(points, bucket) {
  * honest — "ugen fra 25. aug." is a bucket the reader already has a name for.
  *
  * Nothing is smoothed and nothing is dropped: every row still counts, in a
- * wider bucket. The basis under the graph is unchanged, and so is the figure
+ * wider bucket the server measured. The basis under the graph is unchanged, and so is the figure
  * above it, which never came from the buckets in the first place.
  */
 function coarsen(points, plotWidth) {
@@ -8425,7 +8439,9 @@ function coarsen(points, plotWidth) {
     const slots = Math.max(1, Math.round(window / BUCKET_DAYS[BUCKET_LADDER[at]]));
     if (track / slots >= MIN_POINT_GAP) break;
     at += 1;
-    out = mergeTo(out, BUCKET_LADDER[at]);
+    // The server measured this step on the rows (`coarser` in /api/prices): a
+    // median cannot be folded from the medians of its buckets.
+    out = series.coarser?.[BUCKET_LADDER[at]] ?? out;
   }
   if (BUCKET_LADDER[at] !== series.bucket) drawnBucket = BUCKET_LADDER[at];
   return out;
@@ -8493,7 +8509,7 @@ function renderChart() {
     const only = points[0];
     chartBoxEl.replaceChildren(notice(
       t("onePointTitle"),
-      t("onePointBody", { when: bucketLabel(only.date), avg: kr(only.avg), basis: nBasis(only.n) }),
+      t("onePointBody", { when: bucketLabel(only.date), median: kr(only.median), basis: nBasis(only.n) }),
     ));
     return;
   }
@@ -8529,7 +8545,7 @@ function renderChart() {
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
-  const values = points.map((point) => point.avg);
+  const values = points.map((point) => point.median);
   let lo = Math.min(...values);
   let hi = Math.max(...values);
   // Deliberately not anchored at zero: this is a trend, and a floor at 0 kr.
@@ -8561,7 +8577,7 @@ function renderChart() {
     "aria-label": t("chartAria", {
       bucket: bucketNoun(),
       first: bucketLabel(first.date), last: bucketLabel(last.date),
-      fromKr: kr(first.avg), toKr: kr(last.avg),
+      fromKr: kr(first.median), toKr: kr(last.median),
       basis: nBasis(basis),
     }),
   });
@@ -8603,7 +8619,7 @@ function renderChart() {
   const d = [];
   idx.forEach((n, i) => {
     const px = x(n).toFixed(1);
-    const py = y(points[i].avg).toFixed(1);
+    const py = y(points[i].median).toFixed(1);
     const joined = i > 0 && n - idx[i - 1] === 1;
     // A bucket the payload left out is a real hole in the data, so the line
     // breaks. An island with a hole on both sides would draw nothing at all;
@@ -8624,7 +8640,7 @@ function renderChart() {
     const dots = svgEl("g", {});
     points.forEach((point, i) => {
       dots.append(svgEl("circle", {
-        cx: x(idx[i]).toFixed(1), cy: y(point.avg).toFixed(1), r: 3.5,
+        cx: x(idx[i]).toFixed(1), cy: y(point.median).toFixed(1), r: 3.5,
         fill: STROKE, stroke: "var(--panel)", "stroke-width": 2,
       }));
     });
@@ -8649,7 +8665,7 @@ function renderChart() {
   const tipWhen = el("b");
   const tipRow = el("span");
   const tipValue = el("b");
-  tipRow.append(t("tipAverage"), tipValue);
+  tipRow.append(t("tipMedian"), tipValue);
   const tipN = el("span", "tip-n");
   tip.append(tipWhen, tipRow, tipN);
   // Written only when the keyboard moves the crosshair. A live region on the
@@ -8667,11 +8683,11 @@ function renderChart() {
       cross.setAttribute("x1", px);
       cross.setAttribute("x2", px);
       cross.setAttribute("visibility", "visible");
-      const py = y(point.avg);
+      const py = y(point.median);
       mark.setAttribute("cx", px);
       mark.setAttribute("cy", py);
       mark.setAttribute("visibility", "visible");
-      tipValue.textContent = kr(point.avg);
+      tipValue.textContent = kr(point.median);
       tipWhen.textContent = bucketLabel(point.date);
       // n belongs in every read-off: a point built from two opslag is noise, and
       // nothing else at that date says how thin it is.
@@ -8691,7 +8707,7 @@ function renderChart() {
     }
     if (speak) {
       live.textContent =
-        t("chartRead", { when: bucketLabel(point.date), avg: kr(point.avg), count: nListings(point.n) });
+        t("chartRead", { when: bucketLabel(point.date), median: kr(point.median), count: nListings(point.n) });
     }
   };
   const hide = () => {
@@ -8751,7 +8767,7 @@ function renderChart() {
   const table = el("table");
   table.append(el("caption", null, t("tableCaption")));
   const headRow = el("tr");
-  for (const text of [t("period"), t("thAverage"), t("navListings")]) {
+  for (const text of [t("period"), t("thMedian"), t("navListings")]) {
     const th = el("th", null, text);
     th.scope = "col";
     headRow.append(th);
@@ -8763,7 +8779,7 @@ function renderChart() {
     const row = el("tr");
     const th = el("th", null, bucketLabel(point.date));
     th.scope = "row";
-    row.append(th, el("td", null, kr(point.avg)), el("td", null, String(point.n)));
+    row.append(th, el("td", null, kr(point.median)), el("td", null, String(point.n)));
     tbody.append(row);
   }
   table.append(thead, tbody);

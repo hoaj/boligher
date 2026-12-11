@@ -921,15 +921,19 @@ export function resolvePeriod(
 
 export interface PricePoint {
   date: string;
-  avg: number;
+  median: number;
   n: number;
 }
 
-/** A bucket, or — where `date` is null — the total row the extra grouping set adds. */
-type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknown };
+/**
+ * One grouping-set row: a bucket at the payload's own width (`point`), at a
+ * coarser step of the ladder (`week`, `month`), or the whole period, where all
+ * three are null.
+ */
+type SeriesRow = { point: string | null; week: string | null; month: string | null; median: number | null; n: number; rents: unknown };
 
 /**
- * Average rent over time for the same filters the list uses.
+ * Median rent over time for the same filters the list uses.
  *
  * Two round trips rather than one, because the second depends on the first: the
  * bucket width is chosen from the resolved span, and date_trunc's unit cannot be
@@ -945,14 +949,22 @@ export async function priceSeries(
   bucket: "day" | "week" | "month";
   span: { first: string | null; last: string | null };
   points: PricePoint[];
+  /**
+   * The same rows at the coarser steps of the ladder the browser walks down
+   * when its plot cannot hold `points` apart (coarsen() in index.html): `week`
+   * counted in sevens from `from` when the payload is daily, `month` by the
+   * calendar unless it already is monthly. Measured on the rows here because a
+   * median cannot be folded — the median of seven daily medians is a number
+   * nobody measured.
+   */
+  coarser: { week?: PricePoint[]; month?: PricePoint[] };
   total: number;
   /**
-   * The average over every row in from..to, measured in the same query as the
-   * buckets. Not foldable from them: an unweighted mean of the bucket means
-   * would let a day with one opslag count as much as a day with forty. Null
-   * where the period holds no price at all.
+   * The median over every row in from..to, measured in the same query as the
+   * buckets, for the same reason as `coarser`. Null where the period holds no
+   * price at all.
    */
-  period: { avg: number | null; n: number };
+  period: { median: number | null; n: number };
   /**
    * Every rent in from..to, ascending — the same rows `period` is measured on.
    * Raw values rather than a finished histogram: the bin width comes from the
@@ -988,29 +1000,51 @@ export async function priceSeries(
   const today = spanRow?.today ?? "";
   const { from, to, bucket } = resolvePeriod(range, span, today);
 
-  // The second grouping set is the whole period, and it costs no round trip:
-  // the total row comes back beside the buckets with a null date. It has to be
-  // measured on the rows rather than folded from the buckets — see `period`.
+  // Every width is a grouping set of one statement over the same rows, and the
+  // whole period is the empty one: no round trip each, and no figure folded
+  // from another — see `coarser` and `period`. The week step counts from
+  // `from`, the slots coarsen() draws, not ISO weeks.
+  const fromAt = bind(from);
+  const sets = ["(point)", ...(bucket === "day" ? ["(week)"] : []), ...(bucket !== "month" ? ["(month)"] : []), "()"];
   const rows = await sql.unsafe<SeriesRow[]>(
-    `SELECT to_char(date_trunc('${bucket}', ${OBSERVED_ON}), 'YYYY-MM-DD') AS date,
-            round(avg(l.rent_all_in))::int AS avg,
+    `WITH priced AS (
+       SELECT ${OBSERVED_ON} AS day, l.rent_all_in AS rent
+       ${source}
+         AND l.rent_all_in IS NOT NULL
+         AND ${OBSERVED_ON} >= ${fromAt}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
+     ), slots AS (
+       SELECT rent,
+              to_char(date_trunc('${bucket}', day), 'YYYY-MM-DD') AS point,
+              to_char(${fromAt}::date + 7 * ((day - ${fromAt}::date) / 7), 'YYYY-MM-DD') AS week,
+              to_char(date_trunc('month', day), 'YYYY-MM-DD') AS month
+       FROM priced
+     )
+     SELECT CASE WHEN grouping(point) = 0 THEN point END AS point,
+            CASE WHEN grouping(week) = 0 THEN week END AS week,
+            CASE WHEN grouping(month) = 0 THEN month END AS month,
+            round(percentile_cont(0.5) WITHIN GROUP (ORDER BY rent))::int AS median,
             count(*)::int AS n,
-            coalesce(json_agg(l.rent_all_in::int ORDER BY l.rent_all_in), '[]'::json) AS rents
-     ${source}
-       AND l.rent_all_in IS NOT NULL
-       AND ${OBSERVED_ON} >= ${bind(from)}::date AND ${OBSERVED_ON} <= ${bind(to)}::date
-     GROUP BY GROUPING SETS ((1), ()) ORDER BY 1`,
+            coalesce(json_agg(rent::int ORDER BY rent), '[]'::json) AS rents
+     FROM slots
+     GROUP BY GROUPING SETS (${sets.join(", ")})
+     ORDER BY 1, 2, 3`,
     params,
   );
   // The empty grouping set answers even when nothing matched, so the total row
-  // is always there — with a zero count and null figures.
+  // is always there — with a zero count and a null median.
   // Mapped down rather than filtered: `rents` rides on every grouping-set row,
   // and only the whole-period one is wanted — at the daily bucket the payload
   // would otherwise carry the same numbers ninety times over.
-  const points: PricePoint[] = rows
-    .filter((row) => row.date !== null)
-    .map(({ date, avg, n }) => ({ date: date as string, avg, n }));
-  const whole = rows.find((row) => row.date === null);
+  const at = (key: "point" | "week" | "month"): PricePoint[] =>
+    rows
+      .filter((row) => row[key] !== null)
+      .map((row) => ({ date: row[key] as string, median: row.median as number, n: row.n }));
+  const points = at("point");
+  const coarser = {
+    ...(bucket === "day" ? { week: at("week") } : {}),
+    ...(bucket !== "month" ? { month: at("month") } : {}),
+  };
+  const whole = rows.find((row) => row.point === null && row.week === null && row.month === null);
 
   // A bucket nobody posted a price in is simply absent — the caller draws the
   // gap. Emitting a zero-rent point would be a lie about the market.
@@ -1020,14 +1054,15 @@ export async function priceSeries(
     bucket,
     span,
     points,
+    coarser,
     total: points.reduce((sum, p) => sum + p.n, 0),
-    period: { avg: whole?.avg ?? null, n: whole?.n ?? 0 },
+    period: { median: whole?.median ?? null, n: whole?.n ?? 0 },
     rents: asArray(whole?.rents) as number[],
   };
 }
 
 /**
- * One cell of /huslejer: the median all-in rent of the `n` priced lejemål of a
+ * One cell of Prisudvikling's archive: the median all-in rent of the `n` priced lejemål of a
  * boligtype first posted in `month` — in total, in one område, or from one
  * source. `key` is the område or the source value; null on the total.
  */
@@ -1041,7 +1076,7 @@ export interface MedianRow {
 }
 
 /**
- * The two boligtyper /huslejer follows, spelled as the `forms` clause of
+ * The two boligtyper the archive follows, spelled as the `forms` clause of
  * listingWhere() spells them: a room is a room_offer whatever it sits in, a
  * flat is a whole home whose dwelling is lejlighed.
  */
@@ -1050,7 +1085,7 @@ const MEDIAN_FORM = `CASE WHEN l.record_type = 'room_offer' THEN 'vaerelse'
 
 /**
  * Median rent per month for rooms and flats, in total, per område and per
- * source, over the whole archive — /huslejer's history, in one statement.
+ * source, over the whole archive — Prisudvikling's archive, in one statement.
  *
  * The rows are priceSeries()' rows: SERIES_SOURCE, listingWhere() with none of
  * the as-of-today gates, dated by OBSERVED_ON. So a month here counts the same
