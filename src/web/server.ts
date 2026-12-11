@@ -35,7 +35,7 @@ import {
   verifySignature,
 } from "../stripe";
 import { listingOg, ogListing, OG_BLOCK } from "./og";
-import { belongs, frontPage, landingCounts, landingHtml, llmsTxt, parseLanding, robotsTxt, sitemapXml } from "./seo";
+import { belongs, frontPage, landingCounts, landingHtml, llmsTxt, parseLanding, RENTS_PATH, rentsHtml, rentStats, robotsTxt, sitemapXml } from "./seo";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
   DESCRIPTION_MAX,
@@ -2572,6 +2572,11 @@ async function handle(request: Request): Promise<Response> {
       },
     });
   }
+  if (url.pathname === RENTS_PATH) {
+    const { listings } = await landingSource();
+    return htmlResponse(rentsHtml(rentStats(listings), new Date()), request, "public, max-age=300");
+  }
+
   const landing = parseLanding(url.pathname);
   if (landing) {
     const { listings, counts } = await landingSource();
