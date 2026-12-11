@@ -4896,6 +4896,7 @@ function paintChrome() {
   // description in the search result. The English page is /?lang=en, which
   // counts as a choice and which the server already titles in English.
   if (document.documentElement.dataset.langChosen) document.title = t("docTitle");
+  syncArchiveLang();
   // De tre navngiver den visning, der er på skærmen: springlinkets mål er
   // display:none i den anden, og landmærket ville beholde det forkerte navn.
   const skip = $(".skip");
@@ -4914,6 +4915,29 @@ function paintChrome() {
   renderApply();
   renderSavedSearches();
   for (const paint of dateFaces) paint();
+}
+
+/* Prisudvikling's archive (#medianHistory) is written by the server in the
+   URL's language — pricesPage() in src/web/seo.ts — and carries no data-t,
+   because its sentences are built from the numbers. A page painted in the
+   other language, by a guess or a switch, fetches the server's own archive in
+   that language and swaps it in, so the section never stands in Danish under
+   an English chart. */
+async function syncArchiveLang() {
+  const section = $("#medianHistory");
+  if (!section || section.lang === LANG || section.dataset.fetching === LANG) return;
+  section.dataset.fetching = LANG;
+  try {
+    const res = await fetch(`/?view=priser&lang=${LANG}`, { headers: { accept: "text/html" } });
+    if (!res.ok) return;
+    const fresh = new DOMParser().parseFromString(await res.text(), "text/html").getElementById("medianHistory");
+    // Only if nothing moved on meanwhile: the language may have switched again.
+    if (fresh && fresh.lang === LANG && $("#medianHistory") === section) section.replaceWith(document.importNode(fresh, true));
+  } catch {
+    // The archive stays in the language it was written in.
+  } finally {
+    delete section.dataset.fetching;
+  }
 }
 
 /* Sproget ligger på KONTOEN, ikke i localStorage som temaet: serveren skriver

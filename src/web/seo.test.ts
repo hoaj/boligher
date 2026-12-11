@@ -402,6 +402,10 @@ test("/?view=priser&lang=en is the same page in English, in the view's own numbe
   expect(html).toMatch(/-1\.2%\sover 7 days/);
   expect(html).toContain("Jul 2026");
   expect(html).toContain("too few");
+  // The script swaps the archive for the other language's when it paints the
+  // page in that one (syncArchiveLang() in index.html), and reads this to know.
+  expect(html).toContain('id="medianHistory" lang="en"');
+  expect(prices()).toContain('id="medianHistory" lang="da"');
   expect(ldOf(html).find((ld) => ld["@type"] === "FAQPage").inLanguage).toBe("en");
   const footer = html.slice(html.indexOf('<footer class="site-foot">'), html.indexOf("</footer>"));
   expect(footer).toContain('href="/?view=priser&amp;lang=en"');

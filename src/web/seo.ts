@@ -718,7 +718,7 @@ ${rows}
   const notes = kinds.map(feedNote).filter((n): n is string => n !== null);
   const thin = kinds.filter((k) => k.thin.length).map((k) => L("rentsThin", { noun: k.noun, names: k.thin.join(", ") }));
   const section = kinds.length
-    ? `<section class="panel history" id="medianHistory" aria-labelledby="historyHead">
+    ? `<section class="panel history" id="medianHistory" lang="${lang}" aria-labelledby="historyHead">
 <div class="price-head"><h2 id="historyHead">${escapeHtml(L("historyHead"))}</h2></div>
 <p class="history-lede">${escapeHtml(L("historyLede", { month: long(start), min: MIN_MEDIAN, move: MIN_MOVE }))}</p>
 <div class="tablewrap"><table>
