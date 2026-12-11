@@ -893,7 +893,8 @@ export function llmsTxt(counts: Map<string, number>): string {
  * seo.test.ts runs this against the real file, so a markup change that stops
  * a pattern matching fails there rather than silently serving Danish.
  */
-export function frontPage(html: string, lang: Lang): string {
+export function frontPage(html: string, lang: Lang, list: FrontList | null = null): string {
+  if (list?.listings.length) html = withList(html, lang, list);
   if (lang === "da") return html;
   return html
     .replace('<html lang="da">', '<html lang="en">')
@@ -901,6 +902,51 @@ export function frontPage(html: string, lang: Lang): string {
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeHtml(t("en", "frontDescription"))}">`)
     .replace('<link rel="canonical" href="https://boligher.dk/">', `<link rel="canonical" href="${PUBLIC_ORIGIN}/?lang=en">`)
     .replace(/[^]*/, englishLinks);
+}
+
+/** The default view's first page, as /api/listings answers the script's first request. */
+export interface FrontList {
+  listings: Array<Record<string, unknown>>;
+  matchCount: number | null;
+}
+
+/**
+ * The default view's first page written into the list, so a crawler that
+ * runs no script reads listings and not "indlæser…". Each card is card() in
+ * index.html in the same classes and at the same height, minus what a card
+ * may only show once the script runs: no photo (the empty thumb holds its
+ * box, the way the skeleton's does), no post text, no name and no contact —
+ * only the title, the rent, the size, the område and the link. The script
+ * keeps these cards until its own answer replaces them with the same ones,
+ * and starts from skeletons instead when it is showing another view or the
+ * other language (data-lang). data-count is the count the script puts back
+ * over its own placeholder.
+ */
+function withList(html: string, lang: Lang, list: FrontList): string {
+  const nf = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 0 });
+  const cards = list.listings.map((listing) => {
+    const derived = obj(listing.derived);
+    // rentLine()'s and the card's size rule, as facts() spells them.
+    const rent = num(derived.rent_all_in_dkk) ?? num(obj(listing.rent).dkk);
+    const sqm = listing.record_type === "room_offer" ? num(listing.room_sqm) : (num(listing.room_sqm) ?? num(listing.home_sqm));
+    // derived.title is the model's headline, which card() prints first; the
+    // script's fallbacks after it read the post text, which this must not.
+    const title = str(derived.title) ?? t(lang, "digestFallbackTitle");
+    const href = withLang(`/opslag/${encodeURIComponent(String(listing.id))}`, lang);
+    return `<article class="card"><div class="thumb"></div><div class="card-body">` +
+      `<h2 class="card-title"><a href="${escapeHtml(href)}">${escapeHtml(title)}</a></h2>` +
+      `<div class="figures"><p class="rent${rent === null ? " unknown" : ""}">${escapeHtml(rent === null ? t(lang, "frontNoPrice") : `${nf.format(rent)} ${t(lang, "unitKr")}`)}</p>` +
+      (sqm === null ? "" : `<p class="sqm">${nf.format(sqm)} ${escapeHtml(t(lang, "unitSqm"))}</p>`) +
+      `</div><div class="timing"><span class="where">${escapeHtml(str(listing.neighborhood) ?? t(lang, "frontAreaUnknown"))}</span></div></div></article>`;
+  });
+  const count = list.matchCount ?? list.listings.length;
+  const summary = t(lang, "frontSummaryMatch", {
+    count: t(lang, count === 1 ? "frontListingOne" : "frontListingMany", { n: nf.format(count) }),
+  });
+  return html
+    .replace(/(<p class="summary" id="summary" aria-live="polite">)[^<]*/, (_, open: string) => `${open}${escapeHtml(summary)}`)
+    .replace('<div class="cards" id="cards" tabindex="-1"></div>', () =>
+      `<div class="cards" id="cards" tabindex="-1" data-lang="${lang}" data-count="${count}">\n${cards.join("\n")}\n</div>`);
 }
 
 /**

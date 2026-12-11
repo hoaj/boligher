@@ -155,6 +155,62 @@ test("/?lang=en is an English page in the HTML itself, and / stays Danish", asyn
   expect(en).toContain('<link rel="alternate" hreflang="da" href="https://boligher.dk/">');
 });
 
+test("/ carries the default view's first page in the list, in the card's own classes", () => {
+  const html = frontPage(INDEX, "da", { listings: [room, flat, house], matchCount: 530 });
+  const list = html.slice(html.indexOf('<div class="cards" id="cards"'), html.indexOf("</div>\n", html.lastIndexOf("</article>")));
+  expect(list).toContain('data-lang="da" data-count="530"');
+  expect(list.match(/<article class="card">/g)).toHaveLength(3);
+  expect(list).toContain('<h2 class="card-title"><a href="/opslag/101">Værelse i Nørrebro</a></h2>');
+  // A room is its own size, never the home's 90.
+  expect(list).toContain('<p class="rent">5.800 kr.</p><p class="sqm">14 kvm</p>');
+  expect(list).toContain('<span class="where">Nørrebro</span>');
+  expect(list).toContain('<p class="rent">11.000 kr.</p><p class="sqm">62 kvm</p>');
+  expect(list).toContain('<p class="rent unknown">Ingen pris oplyst</p></div>');
+  expect(html).toContain('<p class="summary" id="summary" aria-live="polite">530 lejemål fra de sidste 7 dage</p>');
+  // The head is the static page's: the list changes nothing a search engine keys on.
+  expect(html.slice(0, html.indexOf("</head>"))).toBe(INDEX.slice(0, INDEX.indexOf("</head>")));
+});
+
+test("the front page's list names no person and prints no contact detail or post text", () => {
+  const poster = { ...room, id: "404", title: "Ring til Jens", rent: { dkk: 5000 }, images: [{ hash: "abc123" }], derived: { rent_all_in_dkk: 5000 } };
+  for (const lang of ["da", "en"] as const) {
+    const html = frontPage(INDEX, lang, { listings: [room, poster], matchCount: 2 });
+    for (const leak of ["Jens", "12 34 56 78", "12345678", "jens@example.com", "abc123"]) expect(html).not.toContain(leak);
+  }
+  const html = frontPage(INDEX, "da", { listings: [poster], matchCount: 1 });
+  // No model headline: the neutral fallback, never the post's own words.
+  expect(html).toContain('<a href="/opslag/404">Lejemål</a>');
+  expect(html).toContain("1 lejemål fra de sidste 7 dage");
+});
+
+test("/?lang=en's list is English, links the English pages and keeps the English head", () => {
+  const html = frontPage(INDEX, "en", { listings: [room], matchCount: 1 });
+  expect(html).toContain('data-lang="en"');
+  expect(html).toContain('<a href="/opslag/101?lang=en">Værelse i Nørrebro</a>');
+  expect(html).toContain('<p class="rent">5,800 kr.</p><p class="sqm">14 sqm</p>');
+  expect(html).toContain(">1 listing in the last 7 days</p>");
+  expect(html).toContain('<link rel="canonical" href="https://boligher.dk/?lang=en">');
+  expect(html).toContain('<link rel="alternate" hreflang="da" href="https://boligher.dk/">');
+});
+
+test("an empty first page leaves the list to the script", () => {
+  expect(frontPage(INDEX, "da", { listings: [], matchCount: 0 })).toBe(INDEX);
+});
+
+test("the server's copy of the list's words is the script's own, in both languages", () => {
+  for (const [server, script] of [
+    ["frontSummaryMatch", "summaryMatch"],
+    ["frontListingOne", "listingOne"],
+    ["frontListingMany", "listingMany"],
+    ["frontNoPrice", "noPrice"],
+    ["frontAreaUnknown", "areaUnknown"],
+  ] as const) {
+    const [da, en] = [...INDEX.matchAll(new RegExp(`\\b${script}: "([^"]*)"`, "g"))].map((m) => m[1]);
+    expect(t("da", server)).toBe(da!);
+    expect(t("en", server)).toBe(en!);
+  }
+});
+
 test("the Danish front title and description match the dictionary", async () => {
   const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
   expect(index).toContain(`<title>${t("da", "frontTitle")}</title>`);
