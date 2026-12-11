@@ -2604,14 +2604,14 @@ async function handle(request: Request): Promise<Response> {
   const pageLang = url.searchParams.get("lang") === "en" ? "en" : "da";
   if (url.pathname === RENTS_PATH) {
     const [{ listings }, history] = await Promise.all([landingSource(), historySource()]);
-    return htmlResponse(rentsHtml(rentStats(listings), history, new Date(), pageLang), request, "public, max-age=300");
+    return htmlResponse(rentsHtml(rentStats(listings), history, new Date(), pageLang, url.search), request, "public, max-age=300");
   }
 
   const landing = parseLanding(url.pathname);
   if (landing) {
     const { listings, counts } = await landingSource();
     const own = listings.filter((listing) => belongs(landing, listing));
-    return htmlResponse(landingHtml(landing, own, counts, pageLang), request, "public, max-age=300");
+    return htmlResponse(landingHtml(landing, own, counts, pageLang, url.search), request, "public, max-age=300");
   }
 
   if (url.pathname === "/") {
