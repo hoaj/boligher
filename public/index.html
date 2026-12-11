@@ -10780,8 +10780,21 @@ if (resume) {
 
 // Something card-shaped before the first byte lands: the two requests are ~1.4s
 // each on mobile data and the page used to be a blank grey rectangle for both.
-$("#cards").classList.add("is-skeleton");
-$("#cards").replaceChildren(...Array.from({ length: 8 }, skeletonCard));
+// The server writes the default view's first page into the grid (frontPage()
+// in src/web/seo.ts, so a crawler reads listings), and those cards are the
+// right ones only for the default view in the language they were written in;
+// load() then replaces them with the same cards and their photos. Their count
+// goes back over the placeholder updateSummary(null) wrote above, in the same
+// task, so it is never painted. Any other view starts from skeletons, as before.
+const cardsBox = $("#cards");
+if (cardsBox.dataset.lang === LANG && !currentParams().toString()) {
+  $("#summary").textContent = t("summaryMatch", { count: nListings(Number(cardsBox.dataset.count)) });
+} else {
+  cardsBox.classList.add("is-skeleton");
+  cardsBox.replaceChildren(...Array.from({ length: 8 }, skeletonCard));
+}
+delete cardsBox.dataset.lang;
+delete cardsBox.dataset.count;
 
 // load() does not depend on the facets, so it no longer waits for them — the two
 // round trips were serialised, which doubled time to first listing.

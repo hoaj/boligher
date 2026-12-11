@@ -340,6 +340,14 @@ const DA = {
   // /?lang=en. The Danish pair is the static one in public/index.html.
   frontTitle: "boligher · lejemål i København",
   frontDescription: "Boligopslag fra Facebook-grupperne i København og omegn. Hvert lejemål står her én gang, og du kan filtrere på pris, størrelse, bydel og periode.",
+  // The words of the cards and the count the server writes into the front
+  // page's list before the script runs; the script's own are in
+  // public/index.html, and seo.test.ts holds the two together.
+  frontSummaryMatch: "{count} fra de sidste 7 dage",
+  frontListingOne: "{n} lejemål",
+  frontListingMany: "{n} lejemål",
+  frontNoPrice: "Ingen pris oplyst",
+  frontAreaUnknown: "Område ukendt",
 
 } as const;
 
@@ -533,6 +541,11 @@ const EN: Partial<Record<Key, string>> = {
 
   frontTitle: "boligher · homes to rent in Copenhagen",
   frontDescription: "Rental posts from the Facebook groups in Copenhagen and around. Every listing appears here once, and you can filter by price, size, area and period.",
+  frontSummaryMatch: "{count} in the last 7 days",
+  frontListingOne: "{n} listing",
+  frontListingMany: "{n} listings",
+  frontNoPrice: "No price stated",
+  frontAreaUnknown: "Area unknown",
 
   seoPlaceAll: "Copenhagen and surroundings",
   seoCopenhagen: "Copenhagen",

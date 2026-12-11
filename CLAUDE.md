@@ -827,7 +827,12 @@ a search engine — except `/?view=priser` (and `&lang=en`), which the server
 answers with `pricesPage()`: its own title, canonical, hreflang and FAQPage
 JSON-LD, the card filled in for the default view, and the median archive by
 område and udlejer under the chart. `/huslejer` was that page standing alone
-for a few days in 2026-12 and now answers 301 to it.
+for a few days in 2026-12 and now answers 301 to it. `/` and `/?lang=en` carry
+the default view's first page in `#cards` (`frontPage()`): card() in the same
+classes with only title, rent, size, område and the link (no photo, post
+text, name or contact), and the count in `#summary`. The boot keeps them only
+for the default view in the language they were written in (`data-lang`), and
+starts from skeletons otherwise.
 
 **The behaviour log (`events`, `/admin/adfaerd`) asks before it links
 anything — option B on the canvas page "Samtykke", 2026-10-14, replacing
