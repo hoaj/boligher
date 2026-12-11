@@ -774,6 +774,12 @@ function sitePage(p: { title: string; description: string; url: string; noindex:
   tbody th { font-weight: 600; }
   td.num { white-space: nowrap; }
   td span { color: var(--faint); font-size: 12px; }
+  /* A 390px phone has no room for the count beside the figure: three columns of
+     "6.888 kr. 21 stk." scrolled the card sideways and cut the counts off. */
+  @media (max-width: 560px) {
+    th, td { padding: 10px; }
+    td span { display: block; }
+  }
   .faq { margin: 0; padding: 4px 14px 14px; }
   .faq dt { margin-top: 12px; font-weight: 600; }
   .faq dd { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
