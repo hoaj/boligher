@@ -166,6 +166,32 @@ export function withLang(href: string, lang: Lang): string {
   return lang === "da" ? href : `${href}${href.includes("?") ? "&" : "?"}lang=en`;
 }
 
+/**
+ * The DA/EN switch on the landings and /huslejer: plain links between the
+ * page's two versions, so it works without script and names the pair the way
+ * hreflang does. Every other parameter rides along — a utm tag should survive a
+ * change of language. The look is /konto's segmented language picker, smaller.
+ */
+function langSwitch(path: string, search: string, lang: Lang): string {
+  const href = (to: Lang) => {
+    const params = new URLSearchParams(search);
+    params.delete("lang");
+    if (to === "en") params.set("lang", "en");
+    const query = params.toString();
+    return escapeHtml(query ? `${path}?${query}` : path);
+  };
+  const link = (to: Lang, label: string) =>
+    `<a href="${href(to)}" hreflang="${to}" lang="${to}"${to === lang ? ' aria-current="page"' : ""}>${label}</a>`;
+  return `<nav class="lang" aria-label="${escapeHtml(t(lang, "siteLanguage"))}">${link("da", "DA")}${link("en", "EN")}</nav>`;
+}
+
+/** /konto's .seg, at header height: the lit half is the page's own language. */
+const LANG_SWITCH_CSS = `
+  .lang { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--line); }
+  .lang a { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--radius-pill); color: var(--muted); font-size: var(--fs-meta); font-weight: 600; text-decoration: none; }
+  .lang a:hover { color: var(--ink); }
+  .lang a[aria-current] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }`;
+
 /** Place names stay as written; only the kommune label reads differently in English. */
 const placeName = (place: Place, lang: Lang) =>
   place.param === "kommune" && place.name === "København" ? t(lang, "seoCopenhagen") : place.name;
@@ -199,6 +225,7 @@ export function landingHtml(
   listings: Array<Record<string, unknown>>,
   counts: Map<string, number>,
   lang: Lang = "da",
+  search = "",
 ): string {
   const head = heading(l, lang);
   const n = listings.length;
@@ -262,7 +289,7 @@ ${n > shown.length ? `<p>${escapeHtml(t(lang, "seoMore", { n: n - shown.length }
 <a class="cta" href="${escapeHtml(listUrl)}">${escapeHtml(t(lang, "seoOpenAll"))} →</a>
 ${kindLinks ? `<h2>${escapeHtml(t(lang, "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
 ${placeLinks ? `<h2>${escapeHtml(t(lang, "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}`;
-  return page({ title: head, description, path, lang, noindex: n < MIN_INDEXED, ld: jsonLd, body });
+  return page({ title: head, description, path, search, lang, noindex: n < MIN_INDEXED, ld: jsonLd, body });
 }
 
 /**
@@ -304,11 +331,11 @@ function docHead(p: { title: string; description: string; path: string; lang: La
 }
 
 /** A landing's document: the shared head, and the logo back to the front page. */
-function page(p: { title: string; description: string; path: string; lang: Lang; noindex: boolean; ld: unknown; body: string }): string {
+function page(p: { title: string; description: string; path: string; search: string; lang: Lang; noindex: boolean; ld: unknown; body: string }): string {
   return `${docHead(p)}<style>
   body { margin: 0; background: var(--bg); color: var(--ink); }
-  header { border-bottom: 1px solid var(--line); background: var(--panel); }
-  header a { display: inline-flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--accent); font-weight: 700; font-size: var(--fs-title); text-decoration: none; }
+  header { display: flex; align-items: center; justify-content: space-between; padding-right: 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header a { display: inline-flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--accent); font-weight: 700; font-size: var(--fs-title); text-decoration: none; }${LANG_SWITCH_CSS}
   main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: var(--fs-title); margin: 0 0 8px; }
   h2 { font-size: var(--fs-body); margin: 32px 0 8px; }
@@ -323,7 +350,7 @@ function page(p: { title: string; description: string; path: string; lang: Lang;
 </style>
 </head>
 <body>
-<header><a href="${withLang("/", p.lang)}"><img src="/logo.svg?v=hus2" width="24" height="24" alt="">boligher</a></header>
+<header><a href="${withLang("/", p.lang)}"><img src="/logo.svg?v=hus2" width="24" height="24" alt="">boligher</a>${langSwitch(p.path, p.search, p.lang)}</header>
 <main>
 ${p.body}
 </main>
@@ -634,10 +661,24 @@ const RISE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V6"/><path d="m6 11 6-6 6 6"/></svg>';
 
 /**
- * The basis a month needs before the FAQ names its område as the biggest rise
- * or fall — the same 20 the price view's fordeling asks before it draws a p90.
+ * The basis both ends of a move need, in an område or udlejer row and in the
+ * FAQ's biggest rise and fall. 5 is enough to state a median, not to compare
+ * two: a median of five moves by double digits on one room (Amager's rooms read
+ * -23,5 % from a five-room July). 20 is the basis the price view's fordeling
+ * already asks before it draws a p90.
  */
 const MIN_MOVE = 20;
+
+/**
+ * A row's move from its first to its latest full month with MIN_MOVE behind
+ * each, or null where it has no such pair. The current month is left out
+ * because it is not over.
+ */
+function steadyMove(l: Line, current: number): { a: Cell; b: Cell; move: number } | null {
+  const a = l.cells.find((c) => c.n >= MIN_MOVE);
+  const b = l.cells.filter((c) => c.n >= MIN_MOVE && c.month < current).at(-1);
+  return a && b && a.month < b.month ? { a, b, move: (b.median - a.median) / a.median } : null;
+}
 
 /** First month's figure against the row's own: null where the two are the same month. */
 const moveOf = (l: Line) => (l.pick.month === l.first.month ? null : (l.pick.median - l.first.median) / l.first.median);
@@ -649,7 +690,7 @@ const moveOf = (l: Line) => (l.pick.month === l.first.month ? null : (l.pick.med
  * answered in FAQPage data out of the same numbers. `now` is passed in so the
  * date the page states is testable.
  */
-export function rentsHtml(stats: RentStats, history: RentHistory, now: Date, lang: Lang = "da"): string {
+export function rentsHtml(stats: RentStats, history: RentHistory, now: Date, lang: Lang = "da", search = ""): string {
   const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
   const kr = (n: number) => `${nf.format(n)} ${t(lang, "unitKr")}`;
   const L = (key: Parameters<typeof t>[1], vars?: Record<string, string | number>) => t(lang, key, vars);
@@ -727,9 +768,8 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date, lan
   const extremes = kinds.flatMap((k) => {
     const moving = k.areas
       .map((l) => {
-        const a = l.cells.find((c) => c.n >= MIN_MOVE);
-        const b = l.cells.filter((c) => c.n >= MIN_MOVE && c.month < current).at(-1);
-        return a && b && a.month < b.month ? { l, a, b, move: (b.median - a.median) / a.median } : null;
+        const step = steadyMove(l, current);
+        return step && { l, ...step };
       })
       .filter((x) => x !== null)
       .sort((x, y) => y.move - x.move);
@@ -808,12 +848,18 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date, lan
       : `<span class="price-change ${move > 0 ? "up" : "down"}">${RISE}<span>${escapeHtml(L("rentsBadge", { pct: pctSigned(move), from: short(from), to: short(to) }))}</span></span>`;
 
   // A row per område or udlejer, grupper.html's list shape: name and basis,
-  // the sparkline, the figure and its month, the move since its first month.
+  // the sparkline, the figure and its month, and the move with the two months
+  // it is between — they need not be the figure's month or the row's first.
+  const monthOnly = (i: number) =>
+    new Intl.DateTimeFormat(locale(lang), { month: "short", timeZone: "UTC" }).format(asDay(monthDate(i)));
   const rowsOf = (k: KindHistory, lines: Line[], name: (l: Line) => string) =>
     lines
       .map((l) => {
-        const move = moveOf(l);
-        return `<li class="trow"><span class="tname">${name(l)}<small>${escapeHtml(L("rentsWithPrice", { n: nf.format(l.n) }))}</small></span>${spark(l, k.start, k.end)}<span class="tfig">${escapeHtml(kr(l.pick.median))}<small>${escapeHtml(whenShort(l.pick.month))}</small></span><span class="tchg${move === null ? "" : move > 0 ? " up" : " down"}">${move === null ? "" : escapeHtml(pctSigned(move))}</span></li>`;
+        const step = steadyMove(l, current);
+        const change = step
+          ? `${escapeHtml(pctSigned(step.move))}<small>${escapeHtml(`${monthOnly(step.a.month)}–${monthOnly(step.b.month)}`)}</small>`
+          : "";
+        return `<li class="trow"><span class="tname">${name(l)}<small>${escapeHtml(L("rentsWithPrice", { n: nf.format(l.n) }))}</small></span>${spark(l, k.start, k.end)}<span class="tfig">${escapeHtml(kr(l.pick.median))}<small>${escapeHtml(whenShort(l.pick.month))}</small></span><span class="tchg${step === null ? "" : step.move > 0 ? " up" : " down"}">${change}</span></li>`;
       })
       .join("\n");
 
@@ -886,7 +932,7 @@ ${faq.map(({ q, a }) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).jo
 </dl>
 </section>
 <a class="cta" href="${link("/")}">${escapeHtml(L("seoOpenAll"))} →</a>`;
-  return sitePage({ title, description, path: RENTS_PATH, lang, noindex: false, ld, main });
+  return sitePage({ title, description, path: RENTS_PATH, search, lang, noindex: false, ld, main });
 }
 
 /**
@@ -897,7 +943,7 @@ ${faq.map(({ q, a }) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).jo
  * "The header is copied into all SEVEN pages"). No script but the beacon: the
  * burger is a popover, which opens without one.
  */
-function sitePage(p: { title: string; description: string; path: string; lang: Lang; noindex: boolean; ld: unknown; main: string }): string {
+function sitePage(p: { title: string; description: string; path: string; search: string; lang: Lang; noindex: boolean; ld: unknown; main: string }): string {
   const L = (key: Parameters<typeof t>[1]) => escapeHtml(t(p.lang, key));
   const to = (href: string) => escapeHtml(withLang(href, p.lang));
   return `${docHead(p)}<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
@@ -919,9 +965,11 @@ function sitePage(p: { title: string; description: string; path: string; lang: L
   .user-nav a { display: inline-flex; align-items: center; height: 32px; padding: 3px 10px; white-space: nowrap; font-size: 13px; color: var(--muted); text-decoration: none; }
   .user-nav a:hover { color: var(--ink); }
   .burger { display: none; align-items: center; justify-content: center; min-width: 44px; height: 44px; margin-block: -6px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
-  .burger:hover { color: var(--ink); }
+  .burger:hover { color: var(--ink); }${LANG_SWITCH_CSS}
+  .site-header .lang { order: 1; }
   @media (max-width: 860px) {
-    .burger { display: inline-flex; margin-left: auto; }
+    .burger { display: inline-flex; }
+    .site-header .lang { order: 0; margin-left: auto; }
     #userNav:not(:popover-open) { display: none; }
     @supports not selector(:popover-open) { .burger { display: none; } }
     .nav-sep { width: auto; height: 1px; margin: 5px 8px; }
@@ -994,16 +1042,16 @@ function sitePage(p: { title: string; description: string; path: string; lang: L
      band, name over its basis, then the shape, the figure and its move. */
   .tlist { margin: 0; padding: 0; list-style: none; }
   .trow {
-    display: grid; grid-template-columns: minmax(0, 1fr) 96px 104px 58px; align-items: center; gap: 4px 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 96px 104px 72px; align-items: center; gap: 4px 14px;
     min-height: 58px; padding: 8px 14px; border-top: 1px solid var(--line);
   }
   .tlist li:first-child { border-top: 0; }
   .tname { display: flex; flex-direction: column; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   .tname a { color: inherit; text-decoration: none; }
   @media (hover: hover) { .tname a:hover { color: var(--accent); } }
-  .tname small, .tfig small { font-size: 12px; line-height: 1.4; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .tname small, .tfig small, .tchg small { font-size: 12px; line-height: 1.4; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; }
   .tfig { display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .tchg { text-align: right; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tchg { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tchg.up { color: var(--warn); }
   .spark { display: block; width: 96px; height: 28px; overflow: visible; }
   .spark .line { fill: none; stroke: var(--series-avg); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -1050,6 +1098,7 @@ function sitePage(p: { title: string; description: string; path: string; lang: L
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
   <p class="tagline">${L("siteTagline")}</p>
+  ${langSwitch(p.path, p.search, p.lang)}
   <button type="button" class="burger" popovertarget="userNav" aria-controls="userNav" aria-label="Menu">☰</button>
   <nav class="user-nav" id="userNav" popover aria-label="Menu">
     <a href="${to("/")}">${L("siteNavListings")}</a>
