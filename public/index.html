@@ -2859,6 +2859,7 @@
   /* This page has no global anchor colour, so without this the one footer link
      falls back to the UA blue — unreadable against --bg in dark mode. */
   .site-foot a { color: var(--accent); }
+  .site-foot p + p { margin-top: 8px; }
 
   /* ---------- narrow ---------- */
 
@@ -3760,6 +3761,10 @@
 
 <footer class="site-foot">
   <p><span data-t="footerNote">Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.</span> <a href="/grupper" data-t="footerGroups">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
+  <!-- Plain links to the landings in src/web/seo.ts: they are the pages a
+       crawler can read, and without these it reached them only through the
+       sitemap. /lejemaal links on to every place. -->
+  <p><span data-t="footerBrowse">Se også:</span> <a href="/lejemaal" data-t="footerAll">Alle lejemål</a> · <a href="/vaerelser" data-t="footerRooms">Værelser til leje</a> · <a href="/lejligheder" data-t="footerFlats">Lejligheder til leje</a></p>
 </footer>
 
 <script type="module">
@@ -4355,6 +4360,10 @@ const T = {
     /* --- fodnoten: her er det POSTEN på Facebook, ikke lejemålet --- */
     footerNote: "Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal.",
     footerGroups: "Se hvilke Facebook-grupper opslagene kommer fra",
+    footerBrowse: "Se også:",
+    footerAll: "Alle lejemål",
+    footerRooms: "Værelser til leje",
+    footerFlats: "Lejligheder til leje",
   },
   en: {
     navView: "View",
@@ -4758,6 +4767,10 @@ const T = {
 
     footerNote: "We collect most posts automatically from public housing groups on Facebook, and a language model reads them. The model can get things wrong. The price, size and area on the cards are the model's reading of the text, not the landlord's own words. Always check the original post on Facebook before you act on a number.",
     footerGroups: "See which Facebook groups the posts come from",
+    footerBrowse: "See also:",
+    footerAll: "All rentals",
+    footerRooms: "Rooms to rent",
+    footerFlats: "Flats to rent",
   },
 };
 
