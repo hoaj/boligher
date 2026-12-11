@@ -234,25 +234,40 @@ export function landingHtml(l: Landing, listings: Array<Record<string, unknown>>
       })),
     },
   };
+  const body = `<h1>${escapeHtml(head)}</h1>
+<p>${escapeHtml(lede)}</p>
+${n ? `<ul class="rows">\n${rows}\n</ul>` : ""}
+${n > shown.length ? `<p>${escapeHtml(t("da", "seoMore", { n: n - shown.length }))}</p>` : ""}
+<a class="cta" href="${escapeHtml(listUrl)}">${escapeHtml(t("da", "seoOpenAll"))} →</a>
+${kindLinks ? `<h2>${escapeHtml(t("da", "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
+${placeLinks ? `<h2>${escapeHtml(t("da", "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}`;
+  return page({ title: head, description, url, noindex: n < MIN_INDEXED, ld: jsonLd, body });
+}
+
+/**
+ * The document around a crawlable page: head, social card, stylesheet, the
+ * logo back to the front page. Shared by the landings and /huslejer so the two
+ * cannot drift apart on the canonical, the og tags or the token version.
+ */
+function page(p: { title: string; description: string; url: string; noindex: boolean; ld: unknown; body: string }): string {
   // "</" inside a script element ends it whatever the type; a title cannot be
   // allowed to close the block it is data in.
-  const ld = JSON.stringify(jsonLd).replaceAll("</", "<\\/");
-
+  const ld = JSON.stringify(p.ld).replaceAll("</", "<\\/");
   return `<!doctype html>
 <html lang="da">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escapeHtml(head)} · boligher</title>
-<meta name="description" content="${escapeHtml(description)}">
-<link rel="canonical" href="${url}">${n < MIN_INDEXED ? '\n<meta name="robots" content="noindex, follow">' : ""}
+<title>${escapeHtml(p.title)} · boligher</title>
+<meta name="description" content="${escapeHtml(p.description)}">
+<link rel="canonical" href="${p.url}">${p.noindex ? '\n<meta name="robots" content="noindex, follow">' : ""}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="boligher">
 <meta property="og:locale" content="da_DK">
-<meta property="og:url" content="${url}">
-<meta property="og:title" content="${escapeHtml(head)}">
-<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:url" content="${p.url}">
+<meta property="og:title" content="${escapeHtml(p.title)}">
+<meta property="og:description" content="${escapeHtml(p.description)}">
 <meta property="og:image" content="${PUBLIC_ORIGIN}/og.png?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
@@ -273,23 +288,194 @@ export function landingHtml(l: Landing, listings: Array<Record<string, unknown>>
   .links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .links a, .cta { color: var(--accent); }
   .cta { display: inline-block; margin-top: 16px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: var(--fs-meta); color: var(--muted); font-weight: 600; }
+  td a { color: var(--accent); }
+  td.num { white-space: nowrap; }
+  td a + span { display: block; }
+  td span, dd { color: var(--muted); font-size: var(--fs-meta); }
+  dt { font-weight: 600; margin-top: 16px; }
+  dd { margin: 4px 0 0; }
 </style>
 </head>
 <body>
 <header><a href="/"><img src="/logo.svg?v=hus2" width="24" height="24" alt="">boligher</a></header>
 <main>
-<h1>${escapeHtml(head)}</h1>
-<p>${escapeHtml(lede)}</p>
-${n ? `<ul class="rows">\n${rows}\n</ul>` : ""}
-${n > shown.length ? `<p>${escapeHtml(t("da", "seoMore", { n: n - shown.length }))}</p>` : ""}
-<a class="cta" href="${escapeHtml(listUrl)}">${escapeHtml(t("da", "seoOpenAll"))} →</a>
-${kindLinks ? `<h2>${escapeHtml(t("da", "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
-${placeLinks ? `<h2>${escapeHtml(t("da", "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}
+${p.body}
 </main>
 <script src="/beacon.js?v=b1" defer></script>
 </body>
 </html>
 `;
+}
+
+/**
+ * Below this many priced listings a group gets no median on /huslejer. A median
+ * of three rents is one listing's price with company; five is still small, so
+ * the page prints the count beside every figure and lets the reader weigh it.
+ */
+export const MIN_MEDIAN = 5;
+
+export interface RentFigure {
+  n: number;
+  median: number;
+  p25: number;
+  p75: number;
+}
+
+/**
+ * Linear interpolation between the nearest ranks — percentile_cont, so the
+ * price chart and this page agree — rounded to 50 kr.: "7.038 kr." claims a
+ * precision a few hundred posts read by a model do not have.
+ */
+function quantile(sorted: number[], q: number): number {
+  const at = (sorted.length - 1) * q;
+  const lo = Math.floor(at);
+  const hi = Math.ceil(at);
+  return Math.round((sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (at - lo)) / 50) * 50;
+}
+
+function figure(listings: Array<Record<string, unknown>>): RentFigure | null {
+  const rents = listings
+    .map((listing) => num(obj(listing.derived).rent_all_in_dkk))
+    .filter((rent): rent is number => rent !== null)
+    .sort((a, b) => a - b);
+  if (rents.length === 0) return null;
+  return { n: rents.length, median: quantile(rents, 0.5), p25: quantile(rents, 0.25), p75: quantile(rents, 0.75) };
+}
+
+const atLeast = (f: RentFigure | null) => (f && f.n >= MIN_MEDIAN ? f : null);
+
+export interface RentStats {
+  all: RentFigure | { n: 0 };
+  rooms: RentFigure | null;
+  flats: RentFigure | null;
+  /** Places with a median for rooms or flats, the most priced first. */
+  places: Array<{ place: Place; rooms: RentFigure | null; flats: RentFigure | null }>;
+}
+
+/**
+ * What /huslejer prints, over the same current list the landings show: the
+ * all-in monthly rent (rent plus the fixed monthly extras the post names), so a
+ * figure here is the figure on the cards. Same rooms and flats as /vaerelser and
+ * /lejligheder, by belongs().
+ */
+export function rentStats(listings: Array<Record<string, unknown>>): RentStats {
+  const [all, rooms, flats] = KINDS;
+  const of = (kind: Kind, place: Place | null) => listings.filter((x) => belongs({ kind, place }, x));
+  const places = PLACES.map((place) => ({
+    place,
+    rooms: atLeast(figure(of(rooms!, place))),
+    flats: atLeast(figure(of(flats!, place))),
+  }))
+    .filter((p) => p.rooms || p.flats)
+    .sort((a, b) => (b.rooms?.n ?? 0) + (b.flats?.n ?? 0) - ((a.rooms?.n ?? 0) + (a.flats?.n ?? 0)));
+  return {
+    all: figure(of(all!, null)) ?? { n: 0 },
+    rooms: figure(of(rooms!, null)),
+    flats: figure(of(flats!, null)),
+    places,
+  };
+}
+
+export const RENTS_PATH = "/huslejer";
+
+/**
+ * The page an answer engine can quote: what renting costs in Copenhagen right
+ * now, from boligher's own current list, with the question a person asks as a
+ * heading and its answer in FAQPage data. `now` is passed in so the date the
+ * page states is testable.
+ */
+export function rentsHtml(stats: RentStats, now: Date): string {
+  const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
+  const kr = (n: number) => `${nf.format(n)} ${t("da", "unitKr")}`;
+  // "kr." closing a sentence would print "kr.." — the collapse t() does for its own strings.
+  const sentence = (text: string) => text.replace(/\.\.(?=\s|$)/g, ".");
+  const date = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Copenhagen" }).format(now);
+  const title = "Huslejer i København og omegn";
+  const url = `${PUBLIC_ORIGIN}${RENTS_PATH}`;
+  const rooms = atLeast(stats.rooms);
+  const flats = atLeast(stats.flats);
+
+  const answer = (what: string, f: RentFigure | null) =>
+    f
+      ? sentence(`${what} koster typisk ${kr(f.median)} om måneden. Det er medianen af ${f.n} ${what === "Et værelse" ? "værelser" : "lejligheder"} med pris, slået op de sidste ${FRESH_DAYS} dage, og halvdelen af dem ligger mellem ${kr(f.p25)} og ${kr(f.p75)}.`)
+      : null;
+
+  // The cheapest and dearest område for a room, over the areas themselves —
+  // a kommune spanning several would compare a district with its own parts.
+  const areas = stats.places.filter((p) => p.place.param === "neighborhood" && p.rooms);
+  const byRoom = [...areas].sort((a, b) => a.rooms!.median - b.rooms!.median);
+  const cheapest = byRoom[0];
+  const dearest = byRoom.at(-1);
+
+  const faq: Array<{ q: string; a: string }> = [];
+  const roomAnswer = answer("Et værelse", rooms);
+  if (roomAnswer) faq.push({ q: "Hvad koster et værelse i København?", a: roomAnswer });
+  const flatAnswer = answer("En lejlighed", flats);
+  if (flatAnswer) faq.push({ q: "Hvad koster en lejlighed i København?", a: flatAnswer });
+  if (cheapest && dearest && byRoom.length >= 2) {
+    faq.push({
+      q: "Hvor er det billigst at leje et værelse i København?",
+      a: sentence(`Lige nu ${cheapest.place.name}, hvor et værelse typisk koster ${kr(cheapest.rooms!.median)} om måneden. Dyrest er ${dearest.place.name} med ${kr(dearest.rooms!.median)}. Tallene er medianer over de områder, der har mindst ${MIN_MEDIAN} værelser med pris.`),
+    });
+  }
+  faq.push({
+    q: "Hvor kommer tallene fra?",
+    a: `Fra boligopslag i de offentlige Facebook-grupper for bolig i København og omegn og fra udlejere, der slår op direkte på boligher. Huslejen er den månedlige leje plus de faste månedlige udgifter, opslaget nævner, fx aconto. En sprogmodel læser opslagene, så et enkelt tal kan være forkert; medianen tåler det bedre end et gennemsnit. Hvert lejemål tælles én gang, også når det er slået op i flere grupper, og tallene opdateres hver time.`,
+  });
+
+  const cell = (f: RentFigure | null, kind: Kind, place: Place) =>
+    f
+      ? `<a href="/${kind.path}/${place.slug}">${escapeHtml(kr(f.median))}</a> <span>${f.n} stk.</span>`
+      : "<span>for få</span>";
+  const rows = stats.places
+    .map(
+      (p) =>
+        `<tr><td>${escapeHtml(p.place.param === "kommune" ? `${p.place.name} (hele kommunen)` : p.place.name)}</td><td class="num">${cell(p.rooms, KINDS[1]!, p.place)}</td><td class="num">${cell(p.flats, KINDS[2]!, p.place)}</td></tr>`,
+    )
+    .join("\n");
+  const summary = (label: string, path: string, f: RentFigure | null) =>
+    `<tr><td><a href="${path}">${label}</a></td><td class="num">${f ? escapeHtml(kr(f.median)) : "<span>for få</span>"}</td><td class="num">${f ? `${escapeHtml(kr(f.p25))}–${escapeHtml(kr(f.p75))}` : ""}</td><td>${f?.n ?? 0}</td></tr>`;
+
+  const description = [
+    "Hvad koster det at leje i København?",
+    rooms ? `Et værelse koster typisk ${kr(rooms.median)} og` : "",
+    flats ? `en lejlighed ${kr(flats.median)} om måneden,` : "",
+    `ud fra ${stats.all.n} aktuelle lejemål fordelt på områder. Opdateret hver time.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    name: title,
+    description,
+    url,
+    inLanguage: "da",
+    dateModified: now.toISOString(),
+    isPartOf: { "@type": "WebSite", name: "boligher", url: `${PUBLIC_ORIGIN}/` },
+    mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  };
+
+  const body = `<h1>${escapeHtml(title)}</h1>
+<p>Månedlig husleje i de ${stats.all.n} lejemål, der er slået op de sidste ${FRESH_DAYS} dage. Opdateret ${escapeHtml(date)}.</p>
+<table>
+<thead><tr><th>Boligtype</th><th>Median</th><th>Halvdelen ligger mellem</th><th>Antal med pris</th></tr></thead>
+<tbody>
+${summary("Værelser", "/vaerelser", rooms)}
+${summary("Lejligheder", "/lejligheder", flats)}
+</tbody>
+</table>
+${rows ? `<h2>Efter område</h2>\n<p>Medianen for hvert område med mindst ${MIN_MEDIAN} lejemål med pris.</p>\n<table>\n<thead><tr><th>Område</th><th>Værelse</th><th>Lejlighed</th></tr></thead>\n<tbody>\n${rows}\n</tbody>\n</table>` : ""}
+<h2>Spørgsmål og svar</h2>
+<dl>
+${faq.map(({ q, a }) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).join("\n")}
+</dl>
+<a class="cta" href="/">${escapeHtml(t("da", "seoOpenAll"))} →</a>`;
+  return page({ title, description, url, noindex: false, ld, body });
 }
 
 /** Size of every landing over one fetch of the current list. */
@@ -327,7 +513,7 @@ export function robotsTxt(): string {
 /** The front page in both languages, the group list and every landing that holds something. */
 export function sitemapXml(counts: Map<string, number>): string {
   // /?lang=en is the front page's English alternate (hreflang), with its own canonical.
-  const paths = ["/", "/?lang=en", "/grupper", ...allLandings().map(landingPath).filter((p) => indexable(counts, p))];
+  const paths = ["/", "/?lang=en", "/grupper", RENTS_PATH, ...allLandings().map(landingPath).filter((p) => indexable(counts, p))];
   const urls = paths.map((p) => `  <url><loc>${PUBLIC_ORIGIN}${p}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -360,6 +546,10 @@ export function llmsTxt(counts: Map<string, number>): string {
     ...kinds,
     "",
     ...(places.length ? ["## Områder", "", ...places, ""] : []),
+    "## Huslejer",
+    "",
+    `- [Huslejer i København og omegn](${PUBLIC_ORIGIN}${RENTS_PATH}): medianhusleje for værelser og lejligheder, i alt og efter område, over de aktuelle lejemål`,
+    "",
     "## Søgning",
     "",
     `- [Forsiden med filtre](${PUBLIC_ORIGIN}/): filtrér på pris, størrelse, område, boligtype, møblering, lejeperiode og indflytning. Filtrene står i adressen, fx ${PUBLIC_ORIGIN}/?form=vaerelse&neighborhood=N%C3%B8rrebro&rentMax=6000`,
