@@ -823,7 +823,11 @@ one and change the other, or a landing's count disagrees with the list behind
 its button. **`TOKENS_VERSION` in seo.ts must equal index.html's `?v=`**; the
 test reads the file. The front page carries `<link rel="canonical">` to `/`
 and the WebSite/Organization JSON-LD; every filtered view is the same page to
-a search engine.
+a search engine — except `/?view=priser` (and `&lang=en`), which the server
+answers with `pricesPage()`: its own title, canonical, hreflang and FAQPage
+JSON-LD, the card filled in for the default view, and the median archive by
+område and udlejer under the chart. `/huslejer` was that page standing alone
+for a few days in 2026-12 and now answers 301 to it.
 
 **The behaviour log (`events`, `/admin/adfaerd`) asks before it links
 anything — option B on the canvas page "Samtykke", 2026-10-14, replacing
@@ -1118,7 +1122,12 @@ word the same filter differently. Four riders.
   with them; they were never only the slider's.
 
 **Prisudvikling has two faner over the same rows: Udvikling draws one line and
-one måling — the average rent — and Fordeling draws the spread.** The median
+one måling — the median rent since 2026-12-11, the average before — and
+Fordeling draws the spread.** The median is the owner's choice. Because a
+median cannot be folded, `/api/prices` measures every step of the bucket
+ladder on the rows (`coarser`: the week counted from `from` and the calendar
+month), and `coarsen()` in index.html only picks one; `scripts/coarsen.ts`
+checks that it never computes a figure. The median
 and the kr./m² fane were both built, shipped and then removed on request in
 2026-08, and the fordeling is the fresh decision that brought half of that
 back in 2026-08-24: `/api/prices` now carries `rents`, every rent in the
@@ -1152,7 +1161,8 @@ did for the slider histograms until those were removed.
 the same commit.** It is the ETag basis: a body cached before `rents` existed
 revalidates 304 on the same filters and range, the client reads `undefined`,
 the card answers "Noget gik galt", and "Prøv igen" replays the same cache. It
-went 2 → 3 for `rents`.
+went 2 → 3 for `rents` and 3 → 4 for the median (`avg` became `median`, and
+`coarser` arrived).
 
 **Filter, sort and the card must read the same size.** A whole home's card
 falls back from `room_sqm` to `home_sqm`, so filtering on `room_sqm` alone made

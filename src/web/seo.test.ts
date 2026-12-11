@@ -15,8 +15,8 @@ import {
   parseLanding,
   PLACES,
   type RentHistory,
-  rentStats,
-  rentsHtml,
+  pricesPage,
+  type PriceSeries,
   robotsTxt,
   sitemapXml,
   slugify,
@@ -161,65 +161,16 @@ test("the Danish front title and description match the dictionary", async () => 
   expect(index).toContain(`<meta name="description" content="${t("da", "frontDescription")}">`);
 });
 
-test("the front page links each boligtype's landing and the rent figures, so a crawler can reach them from /", async () => {
+test("the front page links each boligtype's landing and the price view, so a crawler can reach them from /", async () => {
   // The front page is a shell its script fills; without these plain links the
   // landings were reachable only through the sitemap. /lejemaal links on to
   // every place, so the three type pages are the whole way in.
   const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
   const footer = index.slice(index.indexOf('<footer class="site-foot">'), index.indexOf("</footer>"));
   for (const kind of KINDS) expect(footer).toContain(`href="${landingPath({ kind, place: null })}"`);
-  expect(footer).toContain('href="/huslejer"');
+  expect(footer).toContain('href="/?view=priser"');
 });
 
-const priced = (listing: Record<string, unknown>, rents: Array<number | null>) =>
-  rents.map((rent, i) => ({
-    ...listing,
-    id: `${listing.id}-${i}`,
-    derived: { ...(listing.derived as Record<string, unknown>), rent_all_in_dkk: rent },
-  }));
-
-test("rent figures are medians and quartiles over priced listings only", () => {
-  const listings = [...priced(room, [4000, 5000, 6000, 7000, 8000, null]), ...priced(flat, [11000, 13000])];
-  const stats = rentStats(listings);
-  expect(stats.rooms).toEqual({ n: 5, median: 6000, p25: 5000, p75: 7000 });
-  // Linear interpolation, the same percentile_cont the price chart uses.
-  expect(stats.flats).toEqual({ n: 2, median: 12000, p25: 11500, p75: 12500 });
-  expect(stats.all.n).toBe(7);
-  // Five priced rooms on Nørrebro make a median; two flats in Valby do not.
-  const noerrebro = stats.places.find((p) => p.place.name === "Nørrebro")!;
-  expect(noerrebro.rooms?.median).toBe(6000);
-  expect(noerrebro.flats).toBeNull();
-  expect(stats.places.find((p) => p.place.name === "Valby")).toBeUndefined();
-  expect(MIN_MEDIAN).toBe(5);
-  // Rounded to 50 kr.: 5000, 5100, 5200, 5300 has its median at 5150.
-  expect(rentStats(priced(room, [5000, 5100, 5200, 5300, 5400, 5450])).rooms?.median).toBe(5250);
-});
-
-const NOW = new Date("2026-12-11T12:00:00Z");
-const NO_HISTORY: RentHistory = { today: "2026-12-11", rows: [] };
-
-test("the rent page states the current figures, answers in FAQ data and names no person", () => {
-  const listings = [...priced(room, [4000, 5000, 6000, 7000, 8000]), ...priced(flat, [11000, 13000])];
-  const html = rentsHtml(rentStats(listings), NO_HISTORY, NOW);
-  expect(html).toContain("<h1>Huslejer i København og omegn</h1>");
-  expect(html).toContain('<link rel="canonical" href="https://boligher.dk/huslejer">');
-  expect(html).toContain("11. december 2026");
-  expect(html).toContain("6.000 kr.");
-  // Too few flats for a median: the page says so instead of printing a number.
-  expect(html).not.toContain("12.000 kr.");
-  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!);
-  expect(ld["@type"]).toBe("FAQPage");
-  const now = ld.mainEntity.find((q: { name: string }) => q.name === "Hvad koster det at leje i København lige nu?");
-  expect(now.acceptedAnswer.text).toContain("6.000 kr.");
-  expect(now.acceptedAnswer.text).not.toContain("kr..");
-  for (const leak of ["Jens", "12 34 56 78", "jens@example.com"]) expect(html).not.toContain(leak);
-});
-
-test("the sitemap and llms.txt point at the rent figures", () => {
-  const counts = landingCounts([room]);
-  expect(sitemapXml(counts)).toContain("<loc>https://boligher.dk/huslejer</loc>");
-  expect(llmsTxt(counts)).toContain("(https://boligher.dk/huslejer)");
-});
 
 /** rentMedians()' rows, as the server hands them over. */
 const cells = (
@@ -250,77 +201,6 @@ const history: RentHistory = {
     ...cells("lejlighed", "area", "Amager", { "08": [13000, 30], "11": [12000, 40] }),
   ],
 };
-
-const page = () => rentsHtml(rentStats([...priced(room, [4000, 5000, 6000, 7000, 8000])]), history, NOW);
-const faqOf = (html: string) =>
-  JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!).mainEntity as Array<{
-    name: string;
-    acceptedAnswer: { text: string };
-  }>;
-
-test("the rent page leads with the median per month, from the first month with enough data", () => {
-  const html = page();
-  // The last full month's median, and its move since the first month.
-  expect(html).toContain('<span class="price-avg">6.200 kr.</span>');
-  expect(html).toMatch(/price-change down[^]*?-4,6\s%[^<]*jul\. 2026[^<]*nov\. 2026/);
-  expect(html).toContain("medianen");
-  // Drawn on the server, with no script.
-  expect(html).toContain('<svg viewBox="0 0 100 100" preserveAspectRatio="none"');
-  // The stray June is before the history starts.
-  expect(html).not.toContain("jun. 2026");
-  expect(html).toContain('href="/?view=priser&amp;form=vaerelse&amp;from=2026-07-01"');
-});
-
-test("each område gets a row with its figure, its move and a sparkline, and a month table behind it", () => {
-  const html = page();
-  // The move is measured between months of MIN_MOVE, the FAQ's rule, and says
-  // which: Nørrebro's six-room July is not its baseline.
-  expect(html).toMatch(/<a href="\/vaerelser\/noerrebro">Nørrebro<\/a>[^]*?7\.700 kr\.[^]*?<span class="tchg up">\+10\s%<small>aug\.–nov\.<\/small><\/span>/);
-  expect(html).not.toContain("+11,6");
-  // No pair of months that size: the figure and the shape, but no move.
-  expect(html).toMatch(/<a href="\/vaerelser\/vesterbro">Vesterbro<\/a>[^]*?6\.400 kr\.<small>[^<]*<\/small><\/span><span class="tchg"><\/span>/);
-  expect(html).toContain('class="spark"');
-  // A place with no month of MIN_MEDIAN has no row, and a thin month reads "for få".
-  expect(html).not.toContain("Glostrup");
-  expect(html).not.toContain("9.999");
-  expect(html).toContain("for få");
-  expect(html).toContain("<details");
-});
-
-test("each udlejer gets a row under the front page's own name, and the thin ones are named as such", () => {
-  const html = page();
-  expect(html).toMatch(/Heimstaden[^]*?12\.900 kr\./);
-  expect(html).toContain("Balder");
-  // 26.328 rounds to the 50 kr. every figure on the page rounds to.
-  expect(html).toContain("26.350 kr.");
-  expect(html).toMatch(/For få lejligheder med pris til en median: [^<]*Lets Stay/);
-});
-
-test("a month the landlord feeds join is explained, with the Facebook median beside it", () => {
-  const html = page();
-  expect(html).toMatch(/Fra december 2026 er lejemål direkte fra udlejerne med[^<]*104 af 300[^<]*op[^<]*13\.350 kr\.[^<]*11\.500 kr\./);
-});
-
-test("the FAQ answers how rents moved, where, and how the landlords compare, with the page's numbers", () => {
-  const faq = faqOf(page());
-  const answer = (q: string) => faq.find((f) => f.name === q)!.acceptedAnswer.text;
-  expect(answer("Hvordan har medianhuslejen for et værelse udviklet sig?")).toMatch(/6\.500 kr\.[^]*juli 2026[^]*6\.200 kr\.[^]*november 2026/);
-  // Measured between months of 20 or more, so Nørrebro's thin July is not the baseline.
-  expect(answer("Hvilke områder er steget og faldet mest?")).toMatch(/Nørrebro, fra 7\.000 kr\.[^]*\+10\s%[^]*Valby[^]*-8,3\s%/);
-  expect(answer("Hvordan ligger udlejernes priser i forhold til private udlejere på Facebook?")).toMatch(/11\.500 kr\.[^]*Heimstaden 12\.900 kr\./);
-  expect(answer("Hvor kommer tallene fra?")).toContain("median");
-  for (const { a } of faq.map((f) => ({ a: f.acceptedAnswer.text }))) expect(a).not.toContain("kr..");
-});
-
-test("the rent page wears the site's own header and still works without history", () => {
-  const html = rentsHtml(rentStats(priced(room, [4000, 5000, 6000, 7000, 8000])), NO_HISTORY, NOW);
-  expect(html).toContain('<header class="site-header">');
-  expect(html).toContain('<a href="/?view=priser">Prisudvikling</a>');
-  expect(html).toContain('<footer class="site-foot">');
-  expect(html).not.toContain('<svg viewBox="0 0 100 100"');
-  expect(html).not.toContain("udviklet sig?");
-  expect(html).not.toContain("kr..");
-});
 
 const hreflangs = (html: string) => [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => `${m[1]} ${m[2]}`);
 
@@ -362,35 +242,14 @@ test("the English landings name Copenhagen in English and link the other English
   expect(landingHtml(parseLanding("/vaerelser")!, [hostile], new Map(), "en")).not.toContain("</script><script>alert(1)");
 });
 
-test("/huslejer?lang=en is the same page in English", () => {
-  const en = rentsHtml(rentStats([...priced(room, [4000, 5000, 6000, 7000, 8000])]), history, NOW, "en");
-  const da = page();
-  const pair = ["da https://boligher.dk/huslejer", "en https://boligher.dk/huslejer?lang=en", "x-default https://boligher.dk/huslejer"];
-  expect(hreflangs(da)).toEqual(pair);
-  expect(hreflangs(en)).toEqual(pair);
-  expect(en).toContain('<link rel="canonical" href="https://boligher.dk/huslejer?lang=en">');
-  expect(en).toContain('<html lang="en">');
-  expect(en).toContain("<title>Rents in Copenhagen and surroundings · boligher</title>");
-  expect(en).toContain("<h1>Rents in Copenhagen and surroundings</h1>");
-  expect(en).toContain('<a href="/?view=priser&amp;lang=en">Price trend</a>');
-  expect(en).toContain('href="/vaerelser/noerrebro?lang=en"');
-  expect(en).toContain("6.200 kr.");
-  expect(en).toContain("July 2026");
-  const ld = JSON.parse(en.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!);
-  expect(ld.inLanguage).toBe("en");
-  const q = ld.mainEntity.find((f: { name: string }) => f.name === "How has the median rent for a room developed?");
-  expect(q.acceptedAnswer.text).toMatch(/6\.500 kr\. in July 2026[^]*6\.200 kr\. in November 2026/);
-  for (const danish of ["København og omegn", "Spørgsmål og svar", "Efter område", "medianhusleje", "for få"]) expect(en).not.toContain(danish);
-  expect(en).not.toContain("kr..");
-  for (const leak of ["Jens", "12 34 56 78", "jens@example.com"]) expect(en).not.toContain(leak);
-});
-
 test("the sitemap lists both languages of every indexed page with their alternates, and stays well-formed", () => {
   const xml = sitemapXml(landingCounts([...copies(room, MIN_INDEXED), flat]));
   expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
   expect(xml).toContain("<loc>https://boligher.dk/vaerelser/noerrebro?lang=en</loc>");
-  expect(xml).toContain("<loc>https://boligher.dk/huslejer?lang=en</loc>");
-  expect(xml).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://boligher.dk/huslejer?lang=en"/>');
+  expect(xml).toContain("<loc>https://boligher.dk/?view=priser</loc>");
+  expect(xml).toContain("<loc>https://boligher.dk/?view=priser&amp;lang=en</loc>");
+  expect(xml).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://boligher.dk/?view=priser&amp;lang=en"/>');
+  expect(xml).not.toContain("huslejer");
   expect(xml).not.toContain("/lejligheder/valby");
   // A raw & ends the document for an XML parser.
   expect(xml).not.toMatch(/&(?!amp;)/);
@@ -406,7 +265,7 @@ test("the English front page points its footer at the English landings", async (
   const en = frontPage(index, "en");
   const footer = en.slice(en.indexOf('<footer class="site-foot">'), en.indexOf("</footer>"));
   for (const kind of KINDS) expect(footer).toContain(`href="${landingPath({ kind, place: null })}?lang=en"`);
-  expect(footer).toContain('href="/huslejer?lang=en"');
+  expect(footer).toContain('href="/?view=priser&amp;lang=en"');
 });
 
 const switchOf = (html: string) => html.match(/<nav class="lang"[^]*?<\/nav>/)![0];
@@ -431,11 +290,142 @@ test("the switch keeps every other parameter, escaped", () => {
   expect(sw).not.toContain("<script>");
 });
 
-test("/huslejer carries the same switch in its header", () => {
-  const da = page();
-  const header = da.slice(da.indexOf('<header class="site-header">'), da.indexOf("</header>"));
-  expect(switchOf(header)).toContain('<a href="/huslejer?lang=en" hreflang="en" lang="en">EN</a>');
-  const en = rentsHtml(rentStats([]), history, NOW, "en", "?lang=en");
-  expect(switchOf(en)).toContain('<a href="/huslejer" hreflang="da" lang="da">DA</a>');
-  expect(switchOf(en)).toContain('aria-current="page">EN</a>');
+
+const INDEX = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
+
+/** The default price view's answer, as priceSeries() gives it: the last seven days. */
+const SERIES: PriceSeries = {
+  from: "2026-12-05",
+  to: "2026-12-11",
+  bucket: "day",
+  span: { first: "2026-06-20", last: "2026-12-11" },
+  points: [
+    { date: "2026-12-05", median: 11300, n: 60 },
+    { date: "2026-12-08", median: 12900, n: 80 },
+    { date: "2026-12-11", median: 11166, n: 40 },
+  ],
+  coarser: { week: [{ date: "2026-12-05", median: 11187, n: 460 }], month: [{ date: "2026-12-01", median: 11187, n: 460 }] },
+  total: 460,
+  period: { median: 11187, n: 460 },
+  rents: [],
+};
+const prices = (lang: "da" | "en" = "da", series: PriceSeries | null = SERIES) => pricesPage(INDEX, lang, series, history);
+const ldOf = (html: string) =>
+  [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]!));
+const faqOf = (html: string) =>
+  ldOf(html).find((ld) => ld["@type"] === "FAQPage")!.mainEntity as Array<{ name: string; acceptedAnswer: { text: string } }>;
+const answer = (html: string, q: string) => faqOf(html).find((f) => f.name === q)!.acceptedAnswer.text;
+
+test("/?view=priser has its own head: title, description, canonical, hreflang and FAQ data", () => {
+  const html = prices();
+  expect(html).toContain("<title>boligher · huslejer og prisudvikling i København</title>");
+  expect(html).toMatch(/<meta name="description" content="[^"]*11\.187 kr\.[^"]*">/);
+  expect(html.match(/rel="canonical"/g)!.length).toBe(1);
+  expect(html).toContain('<link rel="canonical" href="https://boligher.dk/?view=priser">');
+  expect(html).toContain('<meta property="og:url" content="https://boligher.dk/?view=priser">');
+  expect(hreflangs(html)).toEqual([
+    "da https://boligher.dk/?view=priser",
+    "en https://boligher.dk/?view=priser&amp;lang=en",
+    "x-default https://boligher.dk/?view=priser",
+  ]);
+  expect(answer(html, "Hvad koster det at leje i København lige nu?")).toMatch(/11\.187 kr\.[^]*460/);
+  // The front page's own WebSite data stays beside it.
+  expect(ldOf(html).some((ld) => ld["@graph"])).toBe(true);
+  for (const ld of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) expect(ld[1]).not.toContain("</");
+});
+
+test("the default view's figure is in the HTML, in the card the script draws", () => {
+  const html = prices();
+  expect(html).toContain('<body class="view-priser">');
+  const box = html.slice(html.indexOf('<div class="chart-box" id="chartBox">'), html.indexOf('id="medianHistory"'));
+  expect(box).toContain("<h2>Medianhusleje</h2>");
+  expect(box).toContain('<span class="price-avg">11.187 kr.</span>');
+  expect(box).toMatch(/<span class="price-change down"><svg[^]*?<\/svg><span>-1,2\s%\spå 7 dage<\/span><\/span>/);
+  expect(box).toContain('<button type="button" class="on" aria-pressed="true">Udvikling</button>');
+  // The period bar stands in the card already, where renderChart() moves it, with
+  // the default step lit — one node, so the pills do not jump when the script takes over.
+  expect(html.match(/id="pricePresets"/g)!.length).toBe(1);
+  expect(box).toContain('id="pricePresets"');
+  expect(box).toMatch(/data-days="7"[^>]*aria-pressed="true" class="on"/);
+});
+
+test("a filtered or other period view gets the head and the archive, but no figure it cannot vouch for", () => {
+  const html = prices("da", null);
+  expect(html).toContain('<div class="chart-box" id="chartBox"></div>');
+  expect(html).not.toContain('class="price-avg"');
+  expect(html).toContain('id="medianHistory"');
+  expect(html).toContain('<link rel="canonical" href="https://boligher.dk/?view=priser">');
+});
+
+test("the archive section: the median per month, by område and by udlejer, and too few under five", () => {
+  const html = prices();
+  const at = html.indexOf('id="medianHistory"');
+  expect(at).toBeGreaterThan(html.indexOf('id="chartBox"'));
+  expect(at).toBeLessThan(html.indexOf("</main>"));
+  const section = html.slice(at, html.indexOf("</section>", at));
+  // Rooms start in July, the first month with five; flats had one that month.
+  expect(section).toMatch(/<th scope="row">jul\. 2026<\/th><td class="num">6\.500 kr\. <span class="subcell">21<\/span><\/td><td class="num dim">for få<\/td>/);
+  expect(section).not.toContain("jun. 2026");
+  expect(section).toContain("<summary>Værelser efter område</summary>");
+  // The move between months of MIN_MOVE: Nørrebro's six-room July is not its baseline.
+  expect(section).toMatch(/Nørrebro<\/th><td class="num">\+10\s%<\/td>/);
+  expect(section).toMatch(/Vesterbro<\/th><td class="num"><\/td>/);
+  expect(section).not.toContain("Glostrup");
+  expect(section).not.toContain("9.999");
+  expect(section).toContain("<summary>Lejligheder efter udlejer</summary>");
+  expect(section).toMatch(/Heimstaden<\/th>[^]*?12\.900 kr\./);
+  expect(section).toContain("26.328 kr.");
+  expect(section).toMatch(/For få lejligheder med pris til en median: [^<]*Lets Stay/);
+  expect(section).toMatch(/Fra december 2026 er lejemål direkte fra udlejerne med[^<]*104 af 300[^<]*op[^<]*13\.350 kr\.[^<]*11\.500 kr\./);
+});
+
+test("every FAQ answer stands on the page as text, with the section's numbers", () => {
+  const html = prices();
+  const faq = faqOf(html);
+  for (const { name, acceptedAnswer } of faq) {
+    expect(html).toContain(`<dt>${name}</dt><dd>${acceptedAnswer.text.replaceAll('"', "&quot;")}</dd>`);
+    expect(acceptedAnswer.text).not.toContain("kr..");
+  }
+  expect(answer(html, "Hvordan har medianhuslejen for et værelse udviklet sig?")).toMatch(/6\.500 kr\.[^]*juli 2026[^]*6\.200 kr\.[^]*november 2026/);
+  expect(answer(html, "Hvilke områder er steget og faldet mest?")).toMatch(/Nørrebro, fra 7\.000 kr\.[^]*\+10\s%[^]*Valby[^]*-8,3\s%/);
+  expect(answer(html, "Hvordan ligger udlejernes priser i forhold til private udlejere på Facebook?")).toMatch(/11\.500 kr\.[^]*Heimstaden 12\.900 kr\./);
+  expect(answer(html, "Hvor kommer tallene fra?")).toContain("median");
+});
+
+test("/?view=priser&lang=en is the same page in English, in the view's own number style", () => {
+  const html = prices("en");
+  expect(html).toContain('<html lang="en">');
+  expect(html).toContain("<title>boligher · rents and price trend in Copenhagen</title>");
+  expect(html).toContain('<link rel="canonical" href="https://boligher.dk/?view=priser&amp;lang=en">');
+  expect(html).toContain("<h2>Median rent</h2>");
+  expect(html).toContain('<span class="price-avg">11,187 kr.</span>');
+  expect(html).toMatch(/-1\.2%\sover 7 days/);
+  expect(html).toContain("Jul 2026");
+  expect(html).toContain("too few");
+  expect(ldOf(html).find((ld) => ld["@type"] === "FAQPage").inLanguage).toBe("en");
+  const footer = html.slice(html.indexOf('<footer class="site-foot">'), html.indexOf("</footer>"));
+  expect(footer).toContain('href="/?view=priser&amp;lang=en"');
+  // What the server wrote; the rest of <main> is the shell the script paints.
+  const written = html.slice(html.indexOf('id="chartBox"'), html.indexOf("</section>", html.indexOf('id="medianHistory"')));
+  for (const danish of ["for få", "efter område", "Medianhusleje", "Udvikling"]) expect(written).not.toContain(danish);
+});
+
+test("the server's copy of the card's words is the script's own, in both languages", () => {
+  for (const [server, script] of [
+    ["priceChartHead", "chartHead"],
+    ["priceModeAria", "chartModeAria"],
+    ["priceModeTrend", "modeTrend"],
+    ["priceModeDist", "modeDist"],
+    ["priceChangeOver", "priceChangeOver"],
+  ] as const) {
+    const [da, en] = [...INDEX.matchAll(new RegExp(`\\b${script}: "([^"]*)"`, "g"))].map((m) => m[1]);
+    expect(t("da", server)).toBe(da!);
+    expect(t("en", server)).toBe(en!);
+  }
+});
+
+test("llms.txt points at the price view, and /huslejer is gone from it", () => {
+  const txt = llmsTxt(landingCounts([room]));
+  expect(txt).toContain("(https://boligher.dk/?view=priser)");
+  expect(txt).not.toContain("huslejer)");
 });

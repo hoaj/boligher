@@ -23,7 +23,7 @@ import {
   type AuthUser,
 } from "../auth";
 import { displayAgentName, uniqueAgentName } from "../agent-name";
-import { escapeHtml, mailPage, sendMail } from "../mail";
+import { escapeHtml, mailPage, PUBLIC_ORIGIN, sendMail } from "../mail";
 import {
   createCheckoutSession,
   createPortalSession,
@@ -42,12 +42,13 @@ import {
   landingHtml,
   llmsTxt,
   parseLanding,
-  RENTS_PATH,
+  type PriceSeries,
+  pricesPage,
+  PRICES_PATH,
   type RentHistory,
-  rentsHtml,
-  rentStats,
   robotsTxt,
   sitemapXml,
+  withLang,
 } from "./seo";
 import { acceptLang, t, type Lang } from "../i18n";
 import {
@@ -245,8 +246,8 @@ async function landingSource() {
 }
 
 /**
- * /huslejer's median cells, once per data version: a page crawlers walk, and
- * percentile_cont over the whole archive is the expensive half of it.
+ * Prisudvikling's archive cells, once per data version: a page crawlers walk,
+ * and percentile_cont over the whole archive is the expensive half of it.
  */
 let historyCache: { version: string; history: RentHistory } | null = null;
 
@@ -255,6 +256,20 @@ async function historySource(): Promise<RentHistory> {
   if (historyCache?.version === version) return historyCache.history;
   historyCache = { version, history: await rentMedians() };
   return historyCache.history;
+}
+
+/**
+ * The default price view's answer, the one /api/prices gives a browser with no
+ * filters and no period — once per data version, which already turns over at
+ * midnight, when the default week moves.
+ */
+let defaultPricesCache: { version: string; series: PriceSeries } | null = null;
+
+async function defaultPrices(): Promise<PriceSeries> {
+  const version = await cachedDataVersion();
+  if (defaultPricesCache?.version === version) return defaultPricesCache.series;
+  defaultPricesCache = { version, series: await priceSeries(parseFilters(new URL(PUBLIC_ORIGIN)), { from: null, to: null }) };
+  return defaultPricesCache.series;
 }
 
 /** If-None-Match is a list, and a proxy may have weakened our tag on the way out. */
@@ -2445,7 +2460,7 @@ async function handle(request: Request): Promise<Response> {
     // `period` existed revalidates to 304 on the same filters and range — and
     // the new statsPanel then reads a field that body does not carry. The whole
     // chart answers "Noget gik galt", and "Prøv igen" replays the same cache.
-    const PRICE_SHAPE = 3;
+    const PRICE_SHAPE = 4;
     const filters = parseFilters(url);
     const range = { from: url.searchParams.get("from"), to: url.searchParams.get("to") };
     // The requested range is part of the key, or two periods would share one
@@ -2599,12 +2614,13 @@ async function handle(request: Request): Promise<Response> {
       },
     });
   }
-  // The landings and /huslejer in English at ?lang=en, the front page's
+  // The landings and Prisudvikling in English at ?lang=en, the front page's
   // pattern. Only the HTML differs: the data caches above serve both.
   const pageLang = url.searchParams.get("lang") === "en" ? "en" : "da";
-  if (url.pathname === RENTS_PATH) {
-    const [{ listings }, history] = await Promise.all([landingSource(), historySource()]);
-    return htmlResponse(rentsHtml(rentStats(listings), history, new Date(), pageLang, url.search), request, "public, max-age=300");
+  // /huslejer was the price view's crawlable twin until the view itself became
+  // crawlable (pricesPage()); its links and index entries now land there.
+  if (url.pathname === "/huslejer") {
+    return new Response(null, { status: 301, headers: { location: `${PUBLIC_ORIGIN}${withLang(PRICES_PATH, pageLang)}` } });
   }
 
   const landing = parseLanding(url.pathname);
@@ -2615,6 +2631,20 @@ async function handle(request: Request): Promise<Response> {
   }
 
   if (url.pathname === "/") {
+    // Prisudvikling in its own words for a crawler; see pricesPage(). The card
+    // is filled in only for the default view: any other key is a filter or a
+    // period the server would have to answer first.
+    if (url.searchParams.get("view") === "priser") {
+      const file = Bun.file(`${PUBLIC_DIR}/index.html`);
+      if (!(await file.exists())) return new Response("public/index.html mangler", { status: 500 });
+      const plain = [...url.searchParams.keys()].every((key) => key === "view" || key === "lang");
+      const [shell, series, history] = await Promise.all([
+        cachedSource("/index.html", file),
+        plain ? defaultPrices() : null,
+        historySource(),
+      ]);
+      return htmlResponse(pricesPage(shell.body, pageLang, series, history), request, "public, max-age=60");
+    }
     // /?lang=en is the English alternate the head's hreflang names; see frontPage().
     if (url.searchParams.get("lang") === "en") {
       const file = Bun.file(`${PUBLIC_DIR}/index.html`);
