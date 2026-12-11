@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import {
   belongs,
   frontPage,
+  KINDS,
   landingCounts,
   landingHtml,
   landingPath,
@@ -153,4 +154,13 @@ test("the Danish front title and description match the dictionary", async () => 
   const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
   expect(index).toContain(`<title>${t("da", "frontTitle")}</title>`);
   expect(index).toContain(`<meta name="description" content="${t("da", "frontDescription")}">`);
+});
+
+test("the front page links each boligtype's landing, so a crawler can reach them from /", async () => {
+  // The front page is a shell its script fills; without these plain links the
+  // landings were reachable only through the sitemap. /lejemaal links on to
+  // every place, so the three type pages are the whole way in.
+  const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
+  const footer = index.slice(index.indexOf('<footer class="site-foot">'), index.indexOf("</footer>"));
+  for (const kind of KINDS) expect(footer).toContain(`href="${landingPath({ kind, place: null })}"`);
 });
