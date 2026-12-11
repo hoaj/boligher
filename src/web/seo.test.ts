@@ -10,8 +10,11 @@ import {
   landingQuery,
   llmsTxt,
   MIN_INDEXED,
+  MIN_MEDIAN,
   parseLanding,
   PLACES,
+  rentStats,
+  rentsHtml,
   robotsTxt,
   sitemapXml,
   slugify,
@@ -156,11 +159,61 @@ test("the Danish front title and description match the dictionary", async () => 
   expect(index).toContain(`<meta name="description" content="${t("da", "frontDescription")}">`);
 });
 
-test("the front page links each boligtype's landing, so a crawler can reach them from /", async () => {
+test("the front page links each boligtype's landing and the rent figures, so a crawler can reach them from /", async () => {
   // The front page is a shell its script fills; without these plain links the
   // landings were reachable only through the sitemap. /lejemaal links on to
   // every place, so the three type pages are the whole way in.
   const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
   const footer = index.slice(index.indexOf('<footer class="site-foot">'), index.indexOf("</footer>"));
   for (const kind of KINDS) expect(footer).toContain(`href="${landingPath({ kind, place: null })}"`);
+  expect(footer).toContain('href="/huslejer"');
+});
+
+const priced = (listing: Record<string, unknown>, rents: Array<number | null>) =>
+  rents.map((rent, i) => ({
+    ...listing,
+    id: `${listing.id}-${i}`,
+    derived: { ...(listing.derived as Record<string, unknown>), rent_all_in_dkk: rent },
+  }));
+
+test("rent figures are medians and quartiles over priced listings only", () => {
+  const listings = [...priced(room, [4000, 5000, 6000, 7000, 8000, null]), ...priced(flat, [11000, 13000])];
+  const stats = rentStats(listings);
+  expect(stats.rooms).toEqual({ n: 5, median: 6000, p25: 5000, p75: 7000 });
+  // Linear interpolation, the same percentile_cont the price chart uses.
+  expect(stats.flats).toEqual({ n: 2, median: 12000, p25: 11500, p75: 12500 });
+  expect(stats.all.n).toBe(7);
+  // Five priced rooms on Nørrebro make a median; two flats in Valby do not.
+  const noerrebro = stats.places.find((p) => p.place.name === "Nørrebro")!;
+  expect(noerrebro.rooms?.median).toBe(6000);
+  expect(noerrebro.flats).toBeNull();
+  expect(stats.places.find((p) => p.place.name === "Valby")).toBeUndefined();
+  expect(MIN_MEDIAN).toBe(5);
+  // Rounded to 50 kr.: 5000, 5100, 5200, 5300 has its median at 5150.
+  expect(rentStats(priced(room, [5000, 5100, 5200, 5300, 5400, 5450])).rooms?.median).toBe(5250);
+});
+
+test("the rent page states its figures, answers in FAQ data and names no person", () => {
+  const listings = [...priced(room, [4000, 5000, 6000, 7000, 8000]), ...priced(flat, [11000, 13000])];
+  const html = rentsHtml(rentStats(listings), new Date("2026-12-11T12:00:00Z"));
+  expect(html).toContain("<h1>Huslejer i København og omegn</h1>");
+  expect(html).toContain('<link rel="canonical" href="https://boligher.dk/huslejer">');
+  expect(html).toContain("11. december 2026");
+  expect(html).toContain("6.000 kr.");
+  expect(html).toContain('href="/vaerelser/noerrebro"');
+  // Too few flats for a median: the page says so instead of printing a number.
+  expect(html).not.toContain("12.000 kr.");
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!);
+  expect(ld["@type"]).toBe("FAQPage");
+  const faq = ld;
+  expect(faq.mainEntity[0].name).toBe("Hvad koster et værelse i København?");
+  expect(faq.mainEntity[0].acceptedAnswer.text).toContain("6.000 kr.");
+  expect(faq.mainEntity[0].acceptedAnswer.text).not.toContain("kr..");
+  for (const leak of ["Jens", "12 34 56 78", "jens@example.com"]) expect(html).not.toContain(leak);
+});
+
+test("the sitemap and llms.txt point at the rent figures", () => {
+  const counts = landingCounts([room]);
+  expect(sitemapXml(counts)).toContain("<loc>https://boligher.dk/huslejer</loc>");
+  expect(llmsTxt(counts)).toContain("(https://boligher.dk/huslejer)");
 });
