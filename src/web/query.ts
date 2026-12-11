@@ -931,10 +931,6 @@ type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknow
 /**
  * Average rent over time for the same filters the list uses.
  *
- * `force` overrides the bucket resolvePeriod() picks from the span. /api/prices
- * never passes it; /huslejer does, because a page that states rent per month
- * cannot have its table turn weekly the day the archive's span shrinks.
- *
  * Two round trips rather than one, because the second depends on the first: the
  * bucket width is chosen from the resolved span, and date_trunc's unit cannot be
  * a bind parameter — it comes from the three-value allowlist below and never
@@ -943,7 +939,6 @@ type SeriesRow = Omit<PricePoint, "date"> & { date: string | null; rents: unknow
 export async function priceSeries(
   f: Filters,
   range: { from: string | null; to: string | null },
-  force?: "month",
 ): Promise<{
   from: string;
   to: string;
@@ -991,9 +986,7 @@ export async function priceSeries(
 
   const span = { first: spanRow?.first ?? null, last: spanRow?.last ?? null };
   const today = spanRow?.today ?? "";
-  const resolved = resolvePeriod(range, span, today);
-  const { from, to } = resolved;
-  const bucket = force ?? resolved.bucket;
+  const { from, to, bucket } = resolvePeriod(range, span, today);
 
   // The second grouping set is the whole period, and it costs no round trip:
   // the total row comes back beside the buckets with a null date. It has to be
@@ -1031,6 +1024,71 @@ export async function priceSeries(
     period: { avg: whole?.avg ?? null, n: whole?.n ?? 0 },
     rents: asArray(whole?.rents) as number[],
   };
+}
+
+/**
+ * One cell of /huslejer: the median all-in rent of the `n` priced lejemål of a
+ * boligtype first posted in `month` — in total, in one område, or from one
+ * source. `key` is the område or the source value; null on the total.
+ */
+export interface MedianRow {
+  form: "vaerelse" | "lejlighed";
+  month: string;
+  axis: "all" | "area" | "source";
+  key: string | null;
+  median: number;
+  n: number;
+}
+
+/**
+ * The two boligtyper /huslejer follows, spelled as the `forms` clause of
+ * listingWhere() spells them: a room is a room_offer whatever it sits in, a
+ * flat is a whole home whose dwelling is lejlighed.
+ */
+const MEDIAN_FORM = `CASE WHEN l.record_type = 'room_offer' THEN 'vaerelse'
+  WHEN l.record_type = 'home_offer' AND l.dwelling = 'lejlighed' THEN 'lejlighed' END`;
+
+/**
+ * Median rent per month for rooms and flats, in total, per område and per
+ * source, over the whole archive — /huslejer's history, in one statement.
+ *
+ * The rows are priceSeries()' rows: SERIES_SOURCE, listingWhere() with none of
+ * the as-of-today gates, dated by OBSERVED_ON. So a month here counts the same
+ * lejemål the price view's curve does; only the measure differs — the median,
+ * because rents are skewed right and a handful of 25.000 kr. homes moves an
+ * average a long way. percentile_cont is the same linear interpolation the
+ * page's other figures and the price view's fordeling use.
+ *
+ * Three grouping sets in one scan rather than three queries: the corpus is a
+ * few thousand rows and the result a few hundred cells.
+ */
+export async function rentMedians(): Promise<{ today: string; rows: MedianRow[] }> {
+  const params: unknown[] = [];
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere({ ...DEFAULT_FILTERS, forms: ["vaerelse", "lejlighed"] }, bind, { currentOnly: false });
+  const [rows, [clock]] = await Promise.all([
+    sql.unsafe<MedianRow[]>(
+      `SELECT ${MEDIAN_FORM} AS form,
+              to_char(date_trunc('month', ${OBSERVED_ON}), 'YYYY-MM-DD') AS month,
+              CASE WHEN grouping(l.neighborhood) = 0 THEN 'area'
+                   WHEN grouping(l.source) = 0 THEN 'source' ELSE 'all' END AS axis,
+              CASE WHEN grouping(l.neighborhood) = 0 THEN l.neighborhood
+                   WHEN grouping(l.source) = 0 THEN l.source END AS key,
+              round(percentile_cont(0.5) WITHIN GROUP (ORDER BY l.rent_all_in::float8))::int AS median,
+              count(*)::int AS n
+       ${SERIES_SOURCE}
+       WHERE ${where.join(" AND ")} AND l.rent_all_in IS NOT NULL
+       GROUP BY GROUPING SETS ((1, 2), (1, 2, l.neighborhood), (1, 2, l.source))
+       ORDER BY 2`,
+      params,
+    ),
+    // Today as the series count it, so the current month is named as unfinished.
+    sql.unsafe<Array<{ today: string }>>(
+      `SELECT to_char(current_timestamp AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS today`,
+    ),
+  ]);
+  // A lejemål with no område is in the total and nowhere else.
+  return { today: clock!.today, rows: rows.filter((row) => row.axis === "all" || row.key !== null) };
 }
 
 /** A copy the reader can be sent to: a scraped post or a fed home with a real address. */
