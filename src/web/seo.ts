@@ -156,18 +156,33 @@ export function allLandings(): Landing[] {
   return out;
 }
 
-const heading = (l: Landing) => t("da", l.kind.head, { place: l.place?.name ?? t("da", "seoPlaceAll") });
+/**
+ * A link that keeps the reader's language: the English pages are the Danish
+ * paths with ?lang=en, the front page's own pattern, and an English page that
+ * linked on to Danish ones would hand the reader back to the other language
+ * one click in.
+ */
+export function withLang(href: string, lang: Lang): string {
+  return lang === "da" ? href : `${href}${href.includes("?") ? "&" : "?"}lang=en`;
+}
+
+/** Place names stay as written; only the kommune label reads differently in English. */
+const placeName = (place: Place, lang: Lang) =>
+  place.param === "kommune" && place.name === "København" ? t(lang, "seoCopenhagen") : place.name;
+
+const heading = (l: Landing, lang: Lang = "da") =>
+  t(lang, l.kind.head, { place: l.place ? placeName(l.place, lang) : t(lang, "seoPlaceAll") });
 
 /** "8.500 kr. · 45 kvm · Amager" — the og card's facts line, for the same reason it is that line. */
-function facts(listing: Record<string, unknown>): string {
+function facts(listing: Record<string, unknown>, lang: Lang): string {
   const derived = obj(listing.derived);
   const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
   const rent = num(derived.rent_all_in_dkk);
   // A room's size is the room, never the home it sits in — DISPLAYED_SQM's rule.
   const sqm = listing.record_type === "room_offer" ? num(listing.room_sqm) : (num(listing.room_sqm) ?? num(listing.home_sqm));
   return [
-    rent === null ? t("da", "seoNoPrice") : `${nf.format(rent)} ${t("da", "unitKr")}`,
-    sqm === null ? null : `${nf.format(sqm)} ${t("da", "unitSqm")}`,
+    rent === null ? t(lang, "seoNoPrice") : `${nf.format(rent)} ${t(lang, "unitKr")}`,
+    sqm === null ? null : `${nf.format(sqm)} ${t(lang, "unitSqm")}`,
     str(listing.neighborhood),
   ]
     .filter(Boolean)
@@ -179,27 +194,32 @@ function facts(listing: Record<string, unknown>): string {
  * every landing's size so the links can skip the empty ones — a link to an
  * empty page is a crawl spent on nothing.
  */
-export function landingHtml(l: Landing, listings: Array<Record<string, unknown>>, counts: Map<string, number>): string {
-  const head = heading(l);
+export function landingHtml(
+  l: Landing,
+  listings: Array<Record<string, unknown>>,
+  counts: Map<string, number>,
+  lang: Lang = "da",
+): string {
+  const head = heading(l, lang);
   const n = listings.length;
-  const url = `${PUBLIC_ORIGIN}${landingPath(l)}`;
+  const path = landingPath(l);
+  const url = `${PUBLIC_ORIGIN}${withLang(path, lang)}`;
   const lede =
-    n === 0 ? t("da", "seoEmpty")
-    : n === 1 ? t("da", "seoLedeOne", { days: FRESH_DAYS })
-    : t("da", "seoLede", { n, days: FRESH_DAYS });
-  const description = t("da", "seoDescription", { head, n });
+    n === 0 ? t(lang, "seoEmpty")
+    : n === 1 ? t(lang, "seoLedeOne", { days: FRESH_DAYS })
+    : t(lang, "seoLede", { n, days: FRESH_DAYS });
+  const description = t(lang, "seoDescription", { head, n });
   const shown = listings.slice(0, LANDING_ROWS);
   const query = landingQuery(l);
-  const listUrl = query ? `/?${query}` : "/";
+  const listUrl = withLang(query ? `/?${query}` : "/", lang);
 
   const titleOf = (listing: Record<string, unknown>) =>
-    str(obj(listing.derived).title) ?? str(listing.title) ?? t("da", "digestFallbackTitle");
+    str(obj(listing.derived).title) ?? str(listing.title) ?? t(lang, "digestFallbackTitle");
+  const listingPath = (listing: Record<string, unknown>) =>
+    withLang(`/opslag/${encodeURIComponent(String(listing.id))}`, lang);
 
   const rows = shown
-    .map((listing) => {
-      const id = encodeURIComponent(String(listing.id));
-      return `<li><a href="/opslag/${id}">${escapeHtml(titleOf(listing))}</a><span>${escapeHtml(facts(listing))}</span></li>`;
-    })
+    .map((listing) => `<li><a href="${listingPath(listing)}">${escapeHtml(titleOf(listing))}</a><span>${escapeHtml(facts(listing, lang))}</span></li>`)
     .join("\n");
 
   // Links to the other kinds here and to every place under this kind, each
@@ -207,12 +227,12 @@ export function landingHtml(l: Landing, listings: Array<Record<string, unknown>>
   const link = (target: Landing, label: string) => {
     const size = counts.get(landingPath(target)) ?? 0;
     if (size === 0 || landingPath(target) === landingPath(l)) return null;
-    return `<li><a href="${landingPath(target)}">${escapeHtml(label)}</a> <span>${size}</span></li>`;
+    return `<li><a href="${withLang(landingPath(target), lang)}">${escapeHtml(label)}</a> <span>${size}</span></li>`;
   };
-  const kindLinks = KINDS.map((kind) => link({ kind, place: l.place }, heading({ kind, place: l.place })))
+  const kindLinks = KINDS.map((kind) => link({ kind, place: l.place }, heading({ kind, place: l.place }, lang)))
     .filter(Boolean)
     .join("\n");
-  const placeLinks = PLACES.map((place) => link({ kind: l.kind, place }, place.name))
+  const placeLinks = PLACES.map((place) => link({ kind: l.kind, place }, placeName(place, lang)))
     .filter(Boolean)
     .join("\n");
 
@@ -222,8 +242,8 @@ export function landingHtml(l: Landing, listings: Array<Record<string, unknown>>
     name: head,
     description,
     url,
-    inLanguage: "da",
-    isPartOf: { "@type": "WebSite", name: "boligher", url: `${PUBLIC_ORIGIN}/` },
+    inLanguage: lang,
+    isPartOf: { "@type": "WebSite", name: "boligher", url: `${PUBLIC_ORIGIN}${withLang("/", lang)}` },
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: n,
@@ -231,18 +251,18 @@ export function landingHtml(l: Landing, listings: Array<Record<string, unknown>>
         "@type": "ListItem",
         position: i + 1,
         name: titleOf(listing),
-        url: `${PUBLIC_ORIGIN}/opslag/${encodeURIComponent(String(listing.id))}`,
+        url: `${PUBLIC_ORIGIN}${listingPath(listing)}`,
       })),
     },
   };
   const body = `<h1>${escapeHtml(head)}</h1>
 <p>${escapeHtml(lede)}</p>
 ${n ? `<ul class="rows">\n${rows}\n</ul>` : ""}
-${n > shown.length ? `<p>${escapeHtml(t("da", "seoMore", { n: n - shown.length }))}</p>` : ""}
-<a class="cta" href="${escapeHtml(listUrl)}">${escapeHtml(t("da", "seoOpenAll"))} →</a>
-${kindLinks ? `<h2>${escapeHtml(t("da", "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
-${placeLinks ? `<h2>${escapeHtml(t("da", "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}`;
-  return page({ title: head, description, url, noindex: n < MIN_INDEXED, ld: jsonLd, body });
+${n > shown.length ? `<p>${escapeHtml(t(lang, "seoMore", { n: n - shown.length }))}</p>` : ""}
+<a class="cta" href="${escapeHtml(listUrl)}">${escapeHtml(t(lang, "seoOpenAll"))} →</a>
+${kindLinks ? `<h2>${escapeHtml(t(lang, "seoOtherKinds"))}</h2>\n<ul class="links">\n${kindLinks}\n</ul>` : ""}
+${placeLinks ? `<h2>${escapeHtml(t(lang, "seoPlaces"))}</h2>\n<ul class="links">\n${placeLinks}\n</ul>` : ""}`;
+  return page({ title: head, description, path, lang, noindex: n < MIN_INDEXED, ld: jsonLd, body });
 }
 
 /**
@@ -250,23 +270,29 @@ ${placeLinks ? `<h2>${escapeHtml(t("da", "seoPlaces"))}</h2>\n<ul class="links">
  * stylesheet and its JSON-LD. Shared by the landings and /huslejer so the two
  * cannot drift apart on the canonical, the og tags or the token version.
  */
-function docHead(p: { title: string; description: string; url: string; noindex: boolean; ld: unknown }): string {
+function docHead(p: { title: string; description: string; path: string; lang: Lang; noindex: boolean; ld: unknown }): string {
   // "</" inside a script element ends it whatever the type; a title cannot be
   // allowed to close the block it is data in.
   const ld = JSON.stringify(p.ld).replaceAll("</", "<\\/");
+  // Canonical to itself in each language, and both versions name the same
+  // pair — the front page's hreflang, with the Danish path as x-default.
+  const url = `${PUBLIC_ORIGIN}${withLang(p.path, p.lang)}`;
   return `<!doctype html>
-<html lang="da">
+<html lang="${p.lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(p.title)} · boligher</title>
 <meta name="description" content="${escapeHtml(p.description)}">
-<link rel="canonical" href="${p.url}">${p.noindex ? '\n<meta name="robots" content="noindex, follow">' : ""}
+<link rel="canonical" href="${url}">${p.noindex ? '\n<meta name="robots" content="noindex, follow">' : ""}
+<link rel="alternate" hreflang="da" href="${PUBLIC_ORIGIN}${p.path}">
+<link rel="alternate" hreflang="en" href="${PUBLIC_ORIGIN}${withLang(p.path, "en")}">
+<link rel="alternate" hreflang="x-default" href="${PUBLIC_ORIGIN}${p.path}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="boligher">
-<meta property="og:locale" content="da_DK">
-<meta property="og:url" content="${p.url}">
+<meta property="og:locale" content="${p.lang === "en" ? "en_GB" : "da_DK"}">
+<meta property="og:url" content="${url}">
 <meta property="og:title" content="${escapeHtml(p.title)}">
 <meta property="og:description" content="${escapeHtml(p.description)}">
 <meta property="og:image" content="${PUBLIC_ORIGIN}/og.png?v=2">
@@ -278,7 +304,7 @@ function docHead(p: { title: string; description: string; url: string; noindex: 
 }
 
 /** A landing's document: the shared head, and the logo back to the front page. */
-function page(p: { title: string; description: string; url: string; noindex: boolean; ld: unknown; body: string }): string {
+function page(p: { title: string; description: string; path: string; lang: Lang; noindex: boolean; ld: unknown; body: string }): string {
   return `${docHead(p)}<style>
   body { margin: 0; background: var(--bg); color: var(--ink); }
   header { border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -297,7 +323,7 @@ function page(p: { title: string; description: string; url: string; noindex: boo
 </style>
 </head>
 <body>
-<header><a href="/"><img src="/logo.svg?v=hus2" width="24" height="24" alt="">boligher</a></header>
+<header><a href="${withLang("/", p.lang)}"><img src="/logo.svg?v=hus2" width="24" height="24" alt="">boligher</a></header>
 <main>
 ${p.body}
 </main>
@@ -407,13 +433,16 @@ const sourceName = (key: string) => SOURCE_NAMES[key] ?? key;
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 const monthDate = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`;
 const asDay = (date: string) => new Date(`${date}T00:00:00Z`);
-// The price view's monthFmt: "jul. 2026".
-const monthShort = (date: string) =>
-  new Intl.DateTimeFormat("da-DK", { month: "short", year: "numeric", timeZone: "UTC" }).format(asDay(date));
-const monthLong = (date: string) =>
-  new Intl.DateTimeFormat("da-DK", { month: "long", year: "numeric", timeZone: "UTC" }).format(asDay(date));
-const dayMonth = (date: string) =>
-  new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", timeZone: "UTC" }).format(asDay(date));
+// Months and dates follow the language, as on the front page; figures stay
+// Danish ("6.200 kr.", "+7,7 %") in both, because they are kroner in Denmark.
+const locale = (lang: Lang) => (lang === "en" ? "en-GB" : "da-DK");
+// The price view's monthFmt: "jul. 2026", "Jul 2026".
+const monthShort = (date: string, lang: Lang = "da") =>
+  new Intl.DateTimeFormat(locale(lang), { month: "short", year: "numeric", timeZone: "UTC" }).format(asDay(date));
+const monthLong = (date: string, lang: Lang = "da") =>
+  new Intl.DateTimeFormat(locale(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(asDay(date));
+const dayMonth = (date: string, lang: Lang = "da") =>
+  new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", timeZone: "UTC" }).format(asDay(date));
 // The price view's pctSigned: "+7,7 %", "-3,8 %".
 const pctSigned = (value: number) =>
   new Intl.NumberFormat("da-DK", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(value);
@@ -547,7 +576,7 @@ function pathOf(cells: Cell[], x: (i: number) => number, y: (v: number) => numbe
  * HTML placed in percent — 11.5px at every width instead of shrinking with the
  * box on a phone.
  */
-function curve(cells: Cell[], first: number, last: number, aria: string): string {
+function curve(cells: Cell[], first: number, last: number, aria: string, lang: Lang): string {
   const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
   const x = (i: number) => (last > first ? ((i - first) / (last - first)) * 100 : 50);
   const [lo, hi] = band(cells.map((c) => c.median));
@@ -574,7 +603,7 @@ function curve(cells: Cell[], first: number, last: number, aria: string): string
   for (let i = last; i >= first; i -= wide) {
     const place = i === last ? " end" : i === first ? " start" : "";
     const only = (last - i) % narrow ? " wide" : "";
-    xLabels.push(`<span class="hx${place}${only}" style="left: ${at(x(i))}%">${escapeHtml(monthShort(monthDate(i)))}</span>`);
+    xLabels.push(`<span class="hx${place}${only}" style="left: ${at(x(i))}%">${escapeHtml(monthShort(monthDate(i), lang))}</span>`);
   }
 
   return `<div class="curve" role="img" aria-label="${escapeHtml(aria)}">
@@ -620,27 +649,33 @@ const moveOf = (l: Line) => (l.pick.month === l.first.month ? null : (l.pick.med
  * answered in FAQPage data out of the same numbers. `now` is passed in so the
  * date the page states is testable.
  */
-export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): string {
+export function rentsHtml(stats: RentStats, history: RentHistory, now: Date, lang: Lang = "da"): string {
   const nf = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 0 });
-  const kr = (n: number) => `${nf.format(n)} ${t("da", "unitKr")}`;
-  // "kr." closing a sentence would print "kr.." — the collapse t() does for its own strings.
-  const sentence = (text: string) => text.replace(/\.\.(?=\s|$)/g, ".");
-  const date = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Copenhagen" }).format(now);
-  const title = "Huslejer i København og omegn";
-  const url = `${PUBLIC_ORIGIN}${RENTS_PATH}`;
+  const kr = (n: number) => `${nf.format(n)} ${t(lang, "unitKr")}`;
+  const L = (key: Parameters<typeof t>[1], vars?: Record<string, string | number>) => t(lang, key, vars);
+  // A dictionary string with HTML in its slots: the words are escaped, the
+  // slots are markup this function built.
+  const html = (key: Parameters<typeof t>[1], slots: Record<string, string>) =>
+    escapeHtml(t(lang, key)).replace(/\{(\w+)\}/g, (whole, name: string) => slots[name] ?? whole);
+  const date = new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Copenhagen" }).format(now);
+  const title = L("rentsTitle");
   const rooms = atLeast(stats.rooms);
   const flats = atLeast(stats.flats);
   const current = monthIndex(history.today);
+  const long = (i: number) => monthLong(monthDate(i), lang);
+  const short = (i: number) => monthShort(monthDate(i), lang);
   // The month a figure is from, said with the figure: the current one is not over yet.
-  const whenLong = (i: number) =>
-    i === current ? `${monthLong(monthDate(i))} (til og med ${dayMonth(history.today)})` : monthLong(monthDate(i));
-  const whenShort = (i: number) => (i === current ? `${monthShort(monthDate(i))}, hidtil` : monthShort(monthDate(i)));
-  const moved = (move: number) => `${pctSigned(move).replace(/^[-+]/, "")} ${move > 0 ? "mere" : "mindre"}`;
+  const whenLong = (i: number) => (i === current ? L("rentsUntil", { month: long(i), day: dayMonth(history.today, lang) }) : long(i));
+  const whenShort = (i: number) => (i === current ? L("rentsSoFar", { month: short(i) }) : short(i));
+  const moved = (move: number) => L(move > 0 ? "rentsMore" : "rentsLess", { pct: pctSigned(move).replace(/^[-+]/, "") });
+  const link = (href: string) => escapeHtml(withLang(href, lang));
 
   const kinds = [
-    kindHistory(history, KINDS[1]!, "værelser", "Værelser"),
-    kindHistory(history, KINDS[2]!, "lejligheder", "Lejligheder"),
+    kindHistory(history, KINDS[1]!, L("rentsRoomsNoun"), L("rentsRooms")),
+    kindHistory(history, KINDS[2]!, L("rentsFlatsNoun"), L("rentsFlats")),
   ].filter((k): k is KindHistory => k !== null);
+  const one = (k: KindHistory) => L(k.kind.form === "vaerelse" ? "rentsRoomOne" : "rentsFlatOne");
+  const since = kinds.length ? long(Math.min(...kinds.map((k) => k.start))) : "";
 
   /**
    * A source that only starts partway through the history is not a market that
@@ -659,9 +694,17 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
       .filter((l) => l.cells.some((c) => c.month === joined))
       .sort((a, b) => b.cells.find((c) => c.month === joined)!.n - a.cells.find((c) => c.month === joined)!.n);
     const n = there.reduce((sum, l) => sum + l.cells.find((c) => c.month === joined)!.n, 0);
-    return sentence(
-      `Fra ${monthLong(monthDate(joined))} er lejemål direkte fra udlejerne med (${there.map((l) => sourceName(l.key)).join(", ")}): de er ${n} af ${total.n} ${k.noun} med pris i ${monthLong(monthDate(joined)).split(" ")[0]} og trækker medianen ${total.median > facebook.median ? "op" : "ned"} til ${kr(total.median)}, mens opslagene fra Facebook alene ligger på ${kr(facebook.median)}.`,
-    );
+    return L("rentsFeedNote", {
+      month: long(joined),
+      names: there.map((l) => sourceName(l.key)).join(", "),
+      n,
+      total: total.n,
+      noun: k.noun,
+      monthName: new Intl.DateTimeFormat(locale(lang), { month: "long", timeZone: "UTC" }).format(asDay(monthDate(joined))),
+      dir: L(total.median > facebook.median ? "rentsUp" : "rentsDown"),
+      median: kr(total.median),
+      facebook: kr(facebook.median),
+    });
   };
 
   const faq: Array<{ q: string; a: string }> = [];
@@ -671,15 +714,12 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     const last = k.total.solid.at(-1)!;
     const parts = [
       move === null
-        ? `Medianen for ${k.kind.form === "vaerelse" ? "et værelse" : "en lejlighed"} var ${kr(pick.median)} i ${whenLong(pick.month)}.`
-        : `Medianen for ${k.kind.form === "vaerelse" ? "et værelse" : "en lejlighed"} var ${kr(first.median)} i ${whenLong(first.month)} og ${kr(pick.median)} i ${whenLong(pick.month)}, ${moved(move)}.`,
-      last.month !== pick.month ? `I ${whenLong(last.month)} er den ${kr(last.median)}.` : "",
+        ? L("rentsATrendOne", { one: one(k), b: kr(pick.median), to: whenLong(pick.month) })
+        : L("rentsATrend", { one: one(k), a: kr(first.median), from: whenLong(first.month), b: kr(pick.median), to: whenLong(pick.month), moved: moved(move) }),
+      last.month !== pick.month ? L("rentsALatest", { month: whenLong(last.month), c: kr(last.median) }) : "",
       feedNote(k) ?? "",
     ];
-    faq.push({
-      q: `Hvordan har medianhuslejen for ${k.kind.form === "vaerelse" ? "et værelse" : "en lejlighed"} udviklet sig?`,
-      a: sentence(parts.filter(Boolean).join(" ")),
-    });
+    faq.push({ q: L("rentsQTrend", { one: one(k) }), a: parts.filter(Boolean).join(" ") });
   }
   // Rise and fall per område, each over its own first and last month with a
   // figure — but only between months of MIN_MOVE: a median of five that moves
@@ -695,17 +735,14 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
       .sort((x, y) => y.move - x.move);
     if (moving.length < 2) return [];
     const say = ({ l, a, b, move }: (typeof moving)[number]) =>
-      `${l.key}, fra ${kr(a.median)} i ${monthShort(monthDate(a.month))} til ${kr(b.median)} i ${monthShort(monthDate(b.month))} (${pctSigned(move)})`;
+      L("rentsSay", { area: l.key!, a: kr(a.median), from: short(a.month), b: kr(b.median), to: short(b.month), pct: pctSigned(move) });
     const up = moving[0]!;
     const down = moving.at(-1)!;
-    const bits = [up.move > 0 ? `steget mest i ${say(up)}` : "", down.move < 0 ? `faldet mest i ${say(down)}` : ""].filter(Boolean);
-    return bits.length ? [`For ${k.noun} er medianen ${bits.join(" og ")}.`] : [];
+    const bits = [up.move > 0 ? L("rentsRose", { say: say(up) }) : "", down.move < 0 ? L("rentsFell", { say: say(down) }) : ""].filter(Boolean);
+    return bits.length ? [L("rentsAAreas", { noun: k.noun, bits: bits.join(L("rentsAnd")) })] : [];
   });
   if (extremes.length) {
-    faq.push({
-      q: "Hvilke områder er steget og faldet mest?",
-      a: sentence(`${extremes.join(" ")} Hvert område er målt fra sin første til sin seneste hele måned med mindst ${MIN_MOVE} lejemål med pris.`),
-    });
+    faq.push({ q: L("rentsQAreas"), a: `${extremes.join(" ")} ${L("rentsAAreasTail", { n: MIN_MOVE })}` });
   }
   const compare = kinds.flatMap((k) => {
     const facebook = k.sources.find((l) => l.key === "facebook");
@@ -716,46 +753,39 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     if (!month) {
       return [
         facebook.n === k.total.n
-          ? `Alle ${nf.format(k.total.n)} ${k.noun} med pris kommer indtil videre fra Facebook-grupperne.`
-          : `${nf.format(facebook.n)} af de ${nf.format(k.total.n)} ${k.noun} med pris kommer fra Facebook-grupperne; udlejerne selv har endnu for få til en median.`,
+          ? L("rentsAOwnersAll", { n: nf.format(k.total.n), noun: k.noun })
+          : L("rentsAOwnersMost", { n: nf.format(facebook.n), total: nf.format(k.total.n), noun: k.noun }),
       ];
     }
     const theirs = others
       .map((l) => ({ l, c: l.solid.find((o) => o.month === month.month) }))
       .filter((x): x is { l: Line; c: Cell } => x.c !== undefined)
       .map(({ l, c }) => `${sourceName(l.key!)} ${kr(c.median)}`);
-    return [`I ${whenLong(month.month)} er medianen for ${k.noun} fra Facebook-grupperne ${kr(month.median)}, mod ${theirs.join(", ")}.`];
+    return [L("rentsAOwners", { month: whenLong(month.month), noun: k.noun, fb: kr(month.median), list: theirs.join(", ") })];
   });
-  if (compare.length) {
-    faq.push({ q: "Hvordan ligger udlejernes priser i forhold til private udlejere på Facebook?", a: sentence(compare.join(" ")) });
-  }
+  if (compare.length) faq.push({ q: L("rentsQOwners"), a: compare.join(" ") });
   if (rooms || flats) {
     faq.push({
-      q: "Hvad koster det at leje i København lige nu?",
-      a: sentence(
-        [
-          rooms ? `Et værelse koster typisk ${kr(rooms.median)} om måneden, medianen af ${rooms.n} værelser med pris.` : "",
-          flats ? `En lejlighed koster typisk ${kr(flats.median)}, medianen af ${flats.n} lejligheder med pris.` : "",
-          `Begge tal er over de lejemål, der er slået op de sidste ${FRESH_DAYS} dage.`,
-        ]
-          .filter(Boolean)
-          .join(" "),
-      ),
+      q: L("rentsQNow"),
+      a: [
+        rooms ? L("rentsANowRoom", { kr: kr(rooms.median), n: rooms.n }) : "",
+        flats ? L("rentsANowFlat", { kr: kr(flats.median), n: flats.n }) : "",
+        L("rentsANowTail", { days: FRESH_DAYS }),
+      ]
+        .filter(Boolean)
+        .join(" "),
     });
   }
   faq.push({
-    q: "Hvor kommer tallene fra?",
-    a: `Fra boligopslag i de offentlige Facebook-grupper for bolig i København og omegn, fra lejemål slået op direkte på boligher, og fra udlejernes egne lister (${SOURCES.filter((s) => s !== "facebook" && s !== "manual").map(sourceName).join(", ")}). Under "efter udlejer" står de hver for sig. Huslejen er den månedlige leje plus de faste månedlige udgifter, opslaget nævner, fx aconto. Alle tal er medianer: den midterste husleje, så halvdelen koster mere og halvdelen mindre. Et lejemål tæller i den måned, det første gang blev slået op, også når det siden er udløbet, og én gang, også når det er slået op i flere grupper. En sprogmodel læser opslagene, så et enkelt tal kan være forkert; medianen tåler det bedre end et gennemsnit. Tallene opdateres hver time.`,
+    q: L("rentsQSource"),
+    a: L("rentsASource", { feeds: SOURCES.filter((s) => s !== "facebook" && s !== "manual").map(sourceName).join(", ") }),
   });
 
-  const lead = kinds[0];
   const description = [
-    kinds.length ? "Hvordan har huslejen i København udviklet sig?" : "Hvad koster det at leje i København?",
-    kinds.length
-      ? `Medianhusleje for ${kinds.map((k) => k.noun).join(" og ")} måned for måned siden ${monthLong(monthDate(Math.min(...kinds.map((k) => k.start))))}, efter område og udlejer.`
-      : "",
-    rooms ? `Et værelse koster typisk ${kr(rooms.median)} om måneden lige nu.` : "",
-    "Opdateret hver time.",
+    L(kinds.length ? "rentsDescTrend" : "rentsDescNow"),
+    kinds.length ? L("rentsDescSince", { nouns: kinds.map((k) => k.noun).join(L("rentsAnd")), month: since }) : "",
+    rooms ? L("rentsDescRoom", { kr: kr(rooms.median) }) : "",
+    L("rentsDescHourly"),
   ]
     .filter(Boolean)
     .join(" ");
@@ -764,18 +794,18 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     "@context": "https://schema.org",
     "@type": "FAQPage",
     name: title,
-    description: sentence(description),
-    url,
-    inLanguage: "da",
+    description,
+    url: `${PUBLIC_ORIGIN}${withLang(RENTS_PATH, lang)}`,
+    inLanguage: lang,
     dateModified: now.toISOString(),
-    isPartOf: { "@type": "WebSite", name: "boligher", url: `${PUBLIC_ORIGIN}/` },
+    isPartOf: { "@type": "WebSite", name: "boligher", url: `${PUBLIC_ORIGIN}${withLang("/", lang)}` },
     mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
   };
 
   const badge = (move: number | null, from: number, to: number) =>
     move === null || move === 0
       ? ""
-      : `<span class="price-change ${move > 0 ? "up" : "down"}">${RISE}<span>${escapeHtml(`${pctSigned(move)} fra ${monthShort(monthDate(from))} til ${monthShort(monthDate(to))}`)}</span></span>`;
+      : `<span class="price-change ${move > 0 ? "up" : "down"}">${RISE}<span>${escapeHtml(L("rentsBadge", { pct: pctSigned(move), from: short(from), to: short(to) }))}</span></span>`;
 
   // A row per område or udlejer, grupper.html's list shape: name and basis,
   // the sparkline, the figure and its month, the move since its first month.
@@ -783,7 +813,7 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     lines
       .map((l) => {
         const move = moveOf(l);
-        return `<li class="trow"><span class="tname">${name(l)}<small>${nf.format(l.n)} med pris</small></span>${spark(l, k.start, k.end)}<span class="tfig">${escapeHtml(kr(l.pick.median))}<small>${escapeHtml(whenShort(l.pick.month))}</small></span><span class="tchg${move === null ? "" : move > 0 ? " up" : " down"}">${move === null ? "" : escapeHtml(pctSigned(move))}</span></li>`;
+        return `<li class="trow"><span class="tname">${name(l)}<small>${escapeHtml(L("rentsWithPrice", { n: nf.format(l.n) }))}</small></span>${spark(l, k.start, k.end)}<span class="tfig">${escapeHtml(kr(l.pick.median))}<small>${escapeHtml(whenShort(l.pick.month))}</small></span><span class="tchg${move === null ? "" : move > 0 ? " up" : " down"}">${move === null ? "" : escapeHtml(pctSigned(move))}</span></li>`;
       })
       .join("\n");
 
@@ -793,14 +823,14 @@ export function rentsHtml(stats: RentStats, history: RentHistory, now: Date): st
     for (let i = k.start; i <= k.end; i += 1) months.push(i);
     const cell = (l: Line, i: number) => {
       const c = l.cells.find((x) => x.month === i);
-      return c && c.n >= MIN_MEDIAN ? `${escapeHtml(kr(c.median))} <span>${c.n}</span>` : "<span>for få</span>";
+      return c && c.n >= MIN_MEDIAN ? `${escapeHtml(kr(c.median))} <span>${c.n}</span>` : `<span>${escapeHtml(L("rentsTooFew"))}</span>`;
     };
     const body = [k.total, ...lines]
-      .map((l) => `<tr><th scope="row">${l.key === null ? "I alt" : name(l)}</th>${months.map((i) => `<td class="num">${cell(l, i)}</td>`).join("")}</tr>`)
+      .map((l) => `<tr><th scope="row">${l.key === null ? escapeHtml(L("rentsTotal")) : name(l)}</th>${months.map((i) => `<td class="num">${cell(l, i)}</td>`).join("")}</tr>`)
       .join("\n");
-    return `<details class="months"><summary>Alle måneder som tabel</summary>
+    return `<details class="months"><summary>${escapeHtml(L("rentsTable"))}</summary>
 <div class="scroll"><table>
-<thead><tr><th scope="col">${head}</th>${months.map((i) => `<th scope="col">${escapeHtml(whenShort(i))}</th>`).join("")}</tr></thead>
+<thead><tr><th scope="col">${escapeHtml(head)}</th>${months.map((i) => `<th scope="col">${escapeHtml(whenShort(i))}</th>`).join("")}</tr></thead>
 <tbody>
 ${body}
 </tbody>
@@ -810,58 +840,53 @@ ${body}
 
   const areaName = (k: KindHistory) => (l: Line) => {
     const place = PLACES.find((p) => p.param === "neighborhood" && p.name === l.key);
-    return place ? `<a href="/${k.kind.path}/${place.slug}">${escapeHtml(l.key!)}</a>` : escapeHtml(l.key!);
+    return place ? `<a href="${link(`/${k.kind.path}/${place.slug}`)}">${escapeHtml(l.key!)}</a>` : escapeHtml(l.key!);
   };
   const ownerName = (l: Line) => escapeHtml(sourceName(l.key!));
 
   const section = (k: KindHistory) => {
     const { total } = k;
-    const move = moveOf(total);
-    const aria = `${k.label}: medianhusleje pr. måned fra ${monthLong(monthDate(total.first.month))} til ${monthLong(monthDate(total.solid.at(-1)!.month))}. Tallene står også i tabellerne under grafen.`;
+    const aria = L("rentsAria", { label: k.label, from: long(total.first.month), to: long(total.solid.at(-1)!.month) });
     const live = `/?view=priser&form=${k.kind.form}&from=${monthDate(k.start)}`;
     const note = feedNote(k);
     return `<section class="block">
-<h2 class="kind">${k.label}</h2>
+<h2 class="kind">${escapeHtml(k.label)}</h2>
 <section class="panel">
-<div class="price-head"><h3 class="cap">${k.label} · medianhusleje</h3><div class="price-figure"><span class="price-avg">${escapeHtml(kr(total.pick.median))}</span><span class="price-when">${escapeHtml(whenLong(total.pick.month))}</span>${badge(move, total.first.month, total.pick.month)}</div></div>
-${total.solid.length >= 2 ? curve(total.solid, k.start, k.end, aria) : ""}
-<p class="hint">${escapeHtml(sentence(`Median pr. måned af ${nf.format(total.n)} ${k.noun} med pris siden ${monthLong(monthDate(k.start))}.`))} <a href="${escapeHtml(live)}">Se gennemsnittet i Prisudvikling</a></p>
+<div class="price-head"><h3 class="cap">${escapeHtml(L("rentsCap", { label: k.label }))}</h3><div class="price-figure"><span class="price-avg">${escapeHtml(kr(total.pick.median))}</span><span class="price-when">${escapeHtml(whenLong(total.pick.month))}</span>${badge(moveOf(total), total.first.month, total.pick.month)}</div></div>
+${total.solid.length >= 2 ? curve(total.solid, k.start, k.end, aria, lang) : ""}
+<p class="hint">${escapeHtml(L("rentsCardHint", { n: nf.format(total.n), noun: k.noun, month: long(k.start) }))} <a href="${link(live)}">${escapeHtml(L("rentsCardLink"))}</a></p>
 </section>
 ${note ? `<p class="note">${escapeHtml(note)}</p>` : ""}
-${k.areas.length ? `<h3 class="eyebrow">Efter område</h3>\n<div class="card"><ul class="tlist">\n${rowsOf(k, k.areas, areaName(k))}\n</ul>\n${table(k, "Område", k.areas, areaName(k))}</div>` : ""}
-<h3 class="eyebrow">Efter udlejer</h3>
+${k.areas.length ? `<h3 class="eyebrow">${escapeHtml(L("rentsByArea"))}</h3>\n<div class="card"><ul class="tlist">\n${rowsOf(k, k.areas, areaName(k))}\n</ul>\n${table(k, L("rentsArea"), k.areas, areaName(k))}</div>` : ""}
+<h3 class="eyebrow">${escapeHtml(L("rentsByOwner"))}</h3>
 <div class="card"><ul class="tlist">
 ${rowsOf(k, k.sources, ownerName)}
 </ul>
-${table(k, "Udlejer", k.sources, ownerName)}</div>
-${k.thin.length ? `<p class="hint">${escapeHtml(`For få ${k.noun} med pris til en median: ${k.thin.join(", ")}.`)}</p>` : ""}
+${table(k, L("rentsOwner"), k.sources, ownerName)}</div>
+${k.thin.length ? `<p class="hint">${escapeHtml(L("rentsThin", { noun: k.noun, names: k.thin.join(", ") }))}</p>` : ""}
 </section>`;
   };
 
-  const now7 = [
-    rooms ? `et værelse <a href="/vaerelser">${escapeHtml(kr(rooms.median))}</a>` : "",
-    flats ? `en lejlighed <a href="/lejligheder">${escapeHtml(kr(flats.median))}</a>` : "",
+  const figures = [
+    rooms ? html("rentsNowRoom", { kr: `<a href="${link("/vaerelser")}">${escapeHtml(kr(rooms.median))}</a>` }) : "",
+    flats ? html("rentsNowFlat", { kr: `<a href="${link("/lejligheder")}">${escapeHtml(kr(flats.median))}</a>` }) : "",
   ].filter(Boolean);
 
   const main = `<div class="intro">
 <h1>${escapeHtml(title)}</h1>
-<p class="lead">${escapeHtml(
-    lead
-      ? `Sådan har medianhuslejen for værelser og lejligheder udviklet sig måned for måned, i alt, efter område og efter udlejer, over alt det boligher har læst siden ${monthLong(monthDate(Math.min(...kinds.map((k) => k.start))))}.`
-      : "Huslejen for værelser og lejligheder i København og omegn.",
-  )} Opdateret ${escapeHtml(date)}.</p>
-<p class="hint">Medianen er den midterste husleje: halvdelen af lejemålene med pris koster mere, halvdelen mindre. Et lejemål tæller i den måned, det første gang blev slået op, også når det siden er udløbet. Huslejen er lejen plus de faste udgifter, opslaget nævner. Vil du vælge filtre selv, så brug <a href="/?view=priser">Prisudvikling</a>, som viser gennemsnittet.</p>
-${now7.length ? `<p class="now"><b>Lige nu</b>, de sidste ${FRESH_DAYS} dage: ${now7.join(" og ")} i median.</p>` : ""}
+<p class="lead">${escapeHtml(kinds.length ? L("rentsLead", { month: since }) : L("rentsLeadEmpty"))} ${escapeHtml(L("rentsUpdated", { date }))}</p>
+<p class="hint">${html("rentsExplain", { link: `<a href="${link("/?view=priser")}">${escapeHtml(L("siteNavPrices"))}</a>` })}</p>
+${figures.length ? `<p class="now">${html("rentsNow", { label: `<b>${escapeHtml(L("rentsNowLabel"))}</b>`, days: String(FRESH_DAYS), figures: figures.join(escapeHtml(L("rentsAnd"))) })}</p>` : ""}
 </div>
 ${kinds.map(section).join("\n")}
 <section class="block">
-<h2 class="eyebrow">Spørgsmål og svar</h2>
+<h2 class="eyebrow">${escapeHtml(L("rentsFaq"))}</h2>
 <dl class="card faq">
 ${faq.map(({ q, a }) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).join("\n")}
 </dl>
 </section>
-<a class="cta" href="/">${escapeHtml(t("da", "seoOpenAll"))} →</a>`;
-  return sitePage({ title, description: sentence(description), url, noindex: false, ld, main });
+<a class="cta" href="${link("/")}">${escapeHtml(L("seoOpenAll"))} →</a>`;
+  return sitePage({ title, description, path: RENTS_PATH, lang, noindex: false, ld, main });
 }
 
 /**
@@ -872,7 +897,9 @@ ${faq.map(({ q, a }) => `<dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd>`).jo
  * "The header is copied into all SEVEN pages"). No script but the beacon: the
  * burger is a popover, which opens without one.
  */
-function sitePage(p: { title: string; description: string; url: string; noindex: boolean; ld: unknown; main: string }): string {
+function sitePage(p: { title: string; description: string; path: string; lang: Lang; noindex: boolean; ld: unknown; main: string }): string {
+  const L = (key: Parameters<typeof t>[1]) => escapeHtml(t(p.lang, key));
+  const to = (href: string) => escapeHtml(withLang(href, p.lang));
   return `${docHead(p)}<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
   .site-header {
@@ -1015,30 +1042,30 @@ function sitePage(p: { title: string; description: string; url: string; noindex:
 <body>
 <a class="skip" href="#main">Spring til indholdet</a>
 <header class="site-header">
-  <a class="brand wordmark" href="/">
+  <a class="brand wordmark" href="${to("/")}">
     <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
       <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
             stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>
       <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
     </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
   </a>
-  <p class="tagline">Lejemål fra Facebook-opslag samlet ét sted</p>
+  <p class="tagline">${L("siteTagline")}</p>
   <button type="button" class="burger" popovertarget="userNav" aria-controls="userNav" aria-label="Menu">☰</button>
   <nav class="user-nav" id="userNav" popover aria-label="Menu">
-    <a href="/">Lejemål</a>
-    <a href="/?view=priser">Prisudvikling</a>
+    <a href="${to("/")}">${L("siteNavListings")}</a>
+    <a href="${to("/?view=priser")}">${L("siteNavPrices")}</a>
     <span class="nav-sep" aria-hidden="true"></span>
-    <a href="/opret">Opret lejemål</a>
-    <a href="/beskeder">Beskeder</a>
-    <a href="/konto">Konto</a>
+    <a href="/opret">${L("siteNavCreate")}</a>
+    <a href="/beskeder">${L("siteNavMessages")}</a>
+    <a href="/konto">${L("siteNavAccount")}</a>
   </nav>
 </header>
 <main id="main" tabindex="-1">
 ${p.main}
 </main>
 <footer class="site-foot">
-  <p>Vi henter de fleste opslag automatisk fra offentlige boliggrupper på Facebook, og en sprogmodel læser dem igennem. Modellen kan tage fejl. Pris, størrelse og område på kortene er modellens læsning af teksten, ikke udlejerens ord. Tjek altid det originale opslag på Facebook, før du handler på et tal. <a href="/grupper">Se hvilke Facebook-grupper opslagene kommer fra</a>.</p>
-  <p>Se også: <a href="/lejemaal">Alle lejemål</a> · <a href="/vaerelser">Værelser til leje</a> · <a href="/lejligheder">Lejligheder til leje</a></p>
+  <p>${L("siteFootNote")} <a href="/grupper">${L("siteFootGroups")}</a>.</p>
+  <p>${L("siteFootBrowse")} <a href="${to("/lejemaal")}">${L("siteFootAll")}</a> · <a href="${to("/vaerelser")}">${L("siteFootRooms")}</a> · <a href="${to("/lejligheder")}">${L("siteFootFlats")}</a></p>
 </footer>
 <script src="/beacon.js?v=b1" defer></script>
 </body>
@@ -1081,10 +1108,21 @@ export function robotsTxt(): string {
 /** The front page in both languages, the group list and every landing that holds something. */
 export function sitemapXml(counts: Map<string, number>): string {
   // /?lang=en is the front page's English alternate (hreflang), with its own canonical.
-  const paths = ["/", "/?lang=en", "/grupper", RENTS_PATH, ...allLandings().map(landingPath).filter((p) => indexable(counts, p))];
-  const urls = paths.map((p) => `  <url><loc>${PUBLIC_ORIGIN}${p}</loc></url>`).join("\n");
+  // The pages with an English twin are listed in both languages, each entry
+  // naming the pair — the hreflang the pages carry, in the form Google reads
+  // from a sitemap. & is the one character in these URLs XML needs escaped.
+  const pairs = ["/", RENTS_PATH, ...allLandings().map(landingPath).filter((p) => indexable(counts, p))];
+  const alternates = (p: string) =>
+    (["da", "en", "x-default"] as const)
+      .map((h) => `<xhtml:link rel="alternate" hreflang="${h}" href="${PUBLIC_ORIGIN}${withLang(p, h === "en" ? "en" : "da")}"/>`)
+      .join("");
+  const entry = (loc: string, extra = "") => `  <url><loc>${PUBLIC_ORIGIN}${loc}</loc>${extra}</url>`;
+  const urls = [
+    ...pairs.flatMap((p) => [entry(p, alternates(p)), entry(withLang(p, "en"), alternates(p))]),
+    entry("/grupper"),
+  ].join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls}
 </urlset>
 `;
@@ -1107,7 +1145,7 @@ export function llmsTxt(counts: Map<string, number>): string {
     "",
     `> Lejeboliger i København og omegn, samlet fra de offentlige Facebook-grupper for bolig. Værelser, lejligheder, huse og kollektiver fra de sidste ${FRESH_DAYS} dage — i alt ${total} lejemål lige nu. Hvert lejemål står én gang, også når det er slået op i flere grupper, og listen opdateres hver time. Gratis at bruge, uden login.`,
     "",
-    "Siden er på dansk og engelsk. Priser er månedlig husleje i danske kroner.",
+    `Siden er på dansk og engelsk. Hver side herunder findes på engelsk med ?lang=en efter adressen, fx ${PUBLIC_ORIGIN}${RENTS_PATH}?lang=en og ${PUBLIC_ORIGIN}/vaerelser?lang=en. Priser er månedlig husleje i danske kroner.`,
     "",
     "## Boligtyper",
     "",
@@ -1142,5 +1180,8 @@ export function frontPage(html: string, lang: Lang): string {
     .replace('<html lang="da">', '<html lang="en">')
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(t("en", "frontTitle"))}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escapeHtml(t("en", "frontDescription"))}">`)
-    .replace('<link rel="canonical" href="https://boligher.dk/">', `<link rel="canonical" href="${PUBLIC_ORIGIN}/?lang=en">`);
+    .replace('<link rel="canonical" href="https://boligher.dk/">', `<link rel="canonical" href="${PUBLIC_ORIGIN}/?lang=en">`)
+    // The footer's links to the landings and /huslejer, so a crawler on the
+    // English front page walks on to the English pages.
+    .replace(/<a href="([^"?]+)" data-lang-href/g, '<a href="$1?lang=en" data-lang-href');
 }

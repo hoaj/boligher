@@ -315,3 +315,90 @@ test("the rent page wears the site's own header and still works without history"
   expect(html).not.toContain("udviklet sig?");
   expect(html).not.toContain("kr..");
 });
+
+const hreflangs = (html: string) => [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => `${m[1]} ${m[2]}`);
+
+test("a landing has an English twin at ?lang=en, each version canonical to itself and both naming the pair", () => {
+  const l = parseLanding("/vaerelser/noerrebro")!;
+  const counts = landingCounts([room, flat]);
+  const da = landingHtml(l, [room], counts);
+  const en = landingHtml(l, [room], counts, "en");
+  const pair = [
+    "da https://boligher.dk/vaerelser/noerrebro",
+    "en https://boligher.dk/vaerelser/noerrebro?lang=en",
+    "x-default https://boligher.dk/vaerelser/noerrebro",
+  ];
+  expect(hreflangs(da)).toEqual(pair);
+  expect(hreflangs(en)).toEqual(pair);
+  expect(da).toContain('<link rel="canonical" href="https://boligher.dk/vaerelser/noerrebro">');
+  expect(en).toContain('<link rel="canonical" href="https://boligher.dk/vaerelser/noerrebro?lang=en">');
+  expect(en).toContain('<html lang="en">');
+  expect(en).toContain("<title>Rooms to rent in Nørrebro · boligher</title>");
+  expect(en).toContain("<h1>Rooms to rent in Nørrebro</h1>");
+  expect(en).toContain('"inLanguage":"en"');
+  // Every way on from an English page stays English.
+  expect(en).toContain('href="/opslag/101?lang=en"');
+  expect(en).toContain('href="/?form=vaerelse&amp;neighborhood=N%C3%B8rrebro&amp;lang=en"');
+  expect(en).toContain('href="/?lang=en"');
+  expect(en).toContain("5.800 kr. · 14 sqm · Nørrebro");
+  for (const leak of ["Jens", "12 34 56 78", "12345678", "jens@example.com"]) expect(en).not.toContain(leak);
+});
+
+test("the English landings name Copenhagen in English and link the other English landings", () => {
+  const counts = landingCounts([room, flat]);
+  const en = landingHtml(parseLanding("/lejemaal")!, [room, flat], counts, "en");
+  expect(en).toContain("<h1>Homes to rent in Copenhagen and surroundings</h1>");
+  expect(en).toContain('<a href="/lejemaal/koebenhavn?lang=en">Copenhagen</a>');
+  expect(en).toContain('href="/vaerelser?lang=en"');
+  expect(en).not.toContain("København og omegn");
+  expect(en).not.toContain(">København<");
+  const hostile = { ...room, derived: { ...room.derived, title: "</script><script>alert(1)</script>" } };
+  expect(landingHtml(parseLanding("/vaerelser")!, [hostile], new Map(), "en")).not.toContain("</script><script>alert(1)");
+});
+
+test("/huslejer?lang=en is the same page in English", () => {
+  const en = rentsHtml(rentStats([...priced(room, [4000, 5000, 6000, 7000, 8000])]), history, NOW, "en");
+  const da = page();
+  const pair = ["da https://boligher.dk/huslejer", "en https://boligher.dk/huslejer?lang=en", "x-default https://boligher.dk/huslejer"];
+  expect(hreflangs(da)).toEqual(pair);
+  expect(hreflangs(en)).toEqual(pair);
+  expect(en).toContain('<link rel="canonical" href="https://boligher.dk/huslejer?lang=en">');
+  expect(en).toContain('<html lang="en">');
+  expect(en).toContain("<title>Rents in Copenhagen and surroundings · boligher</title>");
+  expect(en).toContain("<h1>Rents in Copenhagen and surroundings</h1>");
+  expect(en).toContain('<a href="/?view=priser&amp;lang=en">Price trend</a>');
+  expect(en).toContain('href="/vaerelser/noerrebro?lang=en"');
+  expect(en).toContain("6.200 kr.");
+  expect(en).toContain("July 2026");
+  const ld = JSON.parse(en.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!);
+  expect(ld.inLanguage).toBe("en");
+  const q = ld.mainEntity.find((f: { name: string }) => f.name === "How has the median rent for a room developed?");
+  expect(q.acceptedAnswer.text).toMatch(/6\.500 kr\. in July 2026[^]*6\.200 kr\. in November 2026/);
+  for (const danish of ["København og omegn", "Spørgsmål og svar", "Efter område", "medianhusleje", "for få"]) expect(en).not.toContain(danish);
+  expect(en).not.toContain("kr..");
+  for (const leak of ["Jens", "12 34 56 78", "jens@example.com"]) expect(en).not.toContain(leak);
+});
+
+test("the sitemap lists both languages of every indexed page with their alternates, and stays well-formed", () => {
+  const xml = sitemapXml(landingCounts([...copies(room, MIN_INDEXED), flat]));
+  expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+  expect(xml).toContain("<loc>https://boligher.dk/vaerelser/noerrebro?lang=en</loc>");
+  expect(xml).toContain("<loc>https://boligher.dk/huslejer?lang=en</loc>");
+  expect(xml).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://boligher.dk/huslejer?lang=en"/>');
+  expect(xml).not.toContain("/lejligheder/valby");
+  // A raw & ends the document for an XML parser.
+  expect(xml).not.toMatch(/&(?!amp;)/);
+  expect(xml.match(/<url>/g)!.length).toBe(xml.match(/<\/url>/g)!.length);
+});
+
+test("llms.txt says how to reach the English pages", () => {
+  expect(llmsTxt(landingCounts([room]))).toContain("?lang=en");
+});
+
+test("the English front page points its footer at the English landings", async () => {
+  const index = await Bun.file(new URL("../../public/index.html", import.meta.url)).text();
+  const en = frontPage(index, "en");
+  const footer = en.slice(en.indexOf('<footer class="site-foot">'), en.indexOf("</footer>"));
+  for (const kind of KINDS) expect(footer).toContain(`href="${landingPath({ kind, place: null })}?lang=en"`);
+  expect(footer).toContain('href="/huslejer?lang=en"');
+});
