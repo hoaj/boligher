@@ -7,9 +7,11 @@ import {
   SIMILARITY_THRESHOLD,
   UnionFind,
   containedRewrite,
+  datedFingerprint,
   jaccard,
   numericFingerprint,
   sameByNumbers,
+  sameByPhotos,
   sameSet,
   shingles,
   stripNumericDates,
@@ -199,12 +201,27 @@ export async function upsertPosts(posts: FacebookGroupPost[]): Promise<IngestSta
  * listing — exact reshares and lightly-edited reposts alike. Idempotent.
  */
 export async function clusterListings(): Promise<{ posts: number; groups: number }> {
+  // Kept on the post because pruneStaleImages() deletes the images rows after a
+  // week while clustering re-reads 120 days: read from `images`, a cluster held
+  // together by its photos would split again the night they are pruned.
+  await sql`
+    UPDATE posts p SET photo_hashes = i.hashes
+    FROM (SELECT legacy_id, jsonb_agg(hash) AS hashes FROM images GROUP BY legacy_id) i
+    WHERE i.legacy_id = p.legacy_id AND p.photo_hashes IS NULL AND p.source = 'facebook'
+  `;
+
   // Bounded on purpose: the write-back only touches ids present in the
   // assignment map, so posts outside the window keep the group they were given.
   const rows = await sql<
-    Array<{ legacy_id: string; author_id: string | null; posted_at: Date; text: string }>
+    Array<{
+      legacy_id: string;
+      author_id: string | null;
+      posted_at: Date;
+      text: string;
+      photo_hashes: string[] | null;
+    }>
   >`
-    SELECT legacy_id, author_id, posted_at, text FROM posts
+    SELECT legacy_id, author_id, posted_at, text, photo_hashes FROM posts
     WHERE posted_at > now() - make_interval(days => ${CLUSTER_LOOKBACK_DAYS}::int)
       -- Manual (landlord-authored) posts stay self-canonical: shingled into a
       -- Facebook cluster they could be re-keyed, which would orphan their
@@ -216,7 +233,15 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
   const uf = new UnionFind();
   const prints = new Map<
     string,
-    { at: number; author: string | null; grams: Set<string>; words: Set<string>; nums: Set<string> }
+    {
+      at: number;
+      author: string | null;
+      grams: Set<string>;
+      words: Set<string>;
+      nums: Set<string>;
+      dated: Set<string>;
+      photos: Set<string>;
+    }
   >();
   for (const row of rows) {
     const normalized = normalizeText(row.text);
@@ -229,6 +254,8 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
       // they are indistinguishable from a real number the fingerprint must
       // keep. See NUMERIC_DATE in similarity.ts.
       nums: numericFingerprint(normalizeText(stripNumericDates(row.text))),
+      dated: datedFingerprint(normalized),
+      photos: new Set(row.photo_hashes ?? []),
     });
   }
 
@@ -301,6 +328,11 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
         if (pa.author !== null && pa.author === pb.author && sameByNumbers(pa.nums, pb.nums)) {
           uf.union(a, b);
         }
+        // A translation with too few numbers for that rule, posted with the
+        // same photos.
+        if (pa.author !== null && pa.author === pb.author && sameByPhotos(pa, pb)) {
+          uf.union(a, b);
+        }
       }
     }
   }
@@ -327,7 +359,9 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
   }));
   await sql.begin(async (tx) => {
     await tx`
-      UPDATE posts p SET listing_group = v.grp
+      -- last_seen_at too: dataVersion() (the ETag) reads it, and a regrouping
+      -- moves nothing else it reads.
+      UPDATE posts p SET listing_group = v.grp, last_seen_at = now()
       -- Pass the array RAW. Bun already JSON-encodes a parameter bound to a
       -- ::jsonb cast, so JSON.stringify()-ing it first double-encodes: the
       -- value arrives as a jsonb *string* and Postgres answers "cannot call
