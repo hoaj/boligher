@@ -20,7 +20,7 @@ cp .env.example .env   # then fill in both keys
 | --- | --- |
 | `SITE_CLI_PROXY` | the Webshare rotating residential proxy pinned to Denmark, `http://user-DK-rotate:password@p.webshare.io:80` (https://dashboard.webshare.io → Endpoint Generator); Facebook walls a datacenter address, and an exit in another country each reading gets another language's scripts, which the Chrome cache then misses (about 4 MB a miss against 0.5 MB a warm reading) |
 | `FACEBOOK_GROUPS_BIN` | optional, the facebook-groups CLI binary from its releases; defaults to `facebook-groups` on the PATH, where `Dockerfile.worker` puts it. Each landlord's CLI has one too (`HEIMSTADEN_BIN`, …), built with `cd ../skills/heimstaden/cli && bun install && bun build.ts bun-darwin-arm64 ../bin/heimstaden` |
-| `APIFY_TOKEN` | only for the Apify spend on `/admin/forbrug`, from before the switch to the CLI |
+| `APIFY_TOKEN` | optional, reads no posts: only the old Apify spend on `/admin/forbrug`, from before December 2026 |
 | `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
 | `BOLIGHER_MODEL` | optional, defaults to `google/gemma-4-31B-it` |
 | `DATABASE_URL` | Railway Postgres; see `../AGENTS.md` for the local proxy |
@@ -38,13 +38,13 @@ bun run typecheck  # must pass before anything ships
 bun run test       # the app's tests; at the repo's root it runs the sources'
 ```
 
-`ingest` is what the worker runs daily at 05:00 UTC. Every stage is
+`ingest` is what the worker runs every hour. Every stage is
 independently re-runnable and idempotent: `extract` only calls the model for
 listings that are new, whose text changed, or whose `SCHEMA_VERSION` is behind —
 bump that constant in `src/schema.ts` to force a full re-extract of the corpus.
 
 Use `seed` and `rederive` while developing. Both are free; `ingest` uses the
-proxy (about 1.4 MB a group) and bills DeepInfra on every run.
+proxy (about 0.7 MB a group) and bills DeepInfra on every run.
 
 ## How deduplication works
 
@@ -112,6 +112,6 @@ with no re-extraction and no cron.
 ## Adding more groups
 
 Add URLs to `GROUP_URLS` in `src/config.ts`. Each group adds about 20 seconds and
-1.4 MB of proxy traffic to a cycle, plus a fraction of a cent per post for
+0.7 MB of proxy traffic to a cycle (`CADENCE.md` has what the plan has room for), plus a fraction of a cent per post for
 extraction. Try a new group first with `facebook-groups post list --group <url>`:
 the group must be public.

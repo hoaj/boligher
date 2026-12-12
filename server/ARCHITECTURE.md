@@ -2,7 +2,7 @@
 
 ## Overblik
 
-Opslagene læses siden 2026-12-06 med [facebook-groups CLI'en](https://github.com/hoaj/facebook-groups-plugin), ikke længere med Apify (PR #339). Apify-tal i `CADENCE.md` og `AGENTS.md` er historik.
+Opslagene læses med vores egen scraper, [facebook-groups CLI'en](https://github.com/hoaj/facebook-groups-plugin).
 
 ```
    facebook-groups CLI          RAILWAY PROJECT "boligher"
@@ -258,7 +258,7 @@ stadig caches aggressivt. LLM-kald sker kun for opslag, hvis `text_hash` eller `
 
 | Post | Estimat |
 |---|---|
-| Webshare residential proxy | ~0,5–0,8 MB pr. gruppelæsning, ~4 GB/md (5 GB-planen); se `CADENCE.md` |
+| Webshare residential proxy | ~0,7 MB pr. gruppelæsning, ~4,4 GB/md (5 GB-planen); se `CADENCE.md` |
 | LLM (gemma-4-31B-it) | ~$0.005 / opslag — kun nye |
 | Railway | Hobby-plan, ~$5/md + forbrug |
 | Bucket | Ubetydeligt ved dette volumen |
