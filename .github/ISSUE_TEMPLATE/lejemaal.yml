@@ -1,0 +1,36 @@
+# Opened from "Meld fejl på lejemål" on /opslag/:id, which fills in the title and
+# the `lejemaal` field by id. No labels here: a label may start an agent
+# (fixer/README.md), and anyone can open this issue.
+name: Meld fejl på lejemål / Report a listing
+description: Noget på et lejemål på boligher.dk er forkert / Something about a listing on boligher.dk is wrong
+title: "Fejl på lejemål: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Alle kan læse det, du skriver her. Skriv ikke telefonnumre, mailadresser eller andre personlige oplysninger.
+
+        *Everyone can read what you write here. Leave out phone numbers, email addresses and other personal details.*
+  - type: input
+    id: lejemaal
+    attributes:
+      label: Link til lejemålet / Link to the listing
+      placeholder: https://boligher.dk/opslag/…
+    validations:
+      required: true
+  - type: dropdown
+    id: fejl
+    attributes:
+      label: Hvad er der galt? / What is wrong?
+      options:
+        - Lejemålet findes ikke længere / The listing is gone
+        - En oplysning er forkert / One of the details is wrong
+        - Lejemålet vises flere gange / The listing is shown more than once
+        - Andet / Something else
+    validations:
+      required: true
+  - type: textarea
+    id: uddyb
+    attributes:
+      label: Uddyb / Tell us more
+      description: Hvilken oplysning er forkert, og hvad skulle der stå? / Which detail is wrong, and what should it say?
