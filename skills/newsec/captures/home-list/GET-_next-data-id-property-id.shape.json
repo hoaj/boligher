@@ -1,0 +1,399 @@
+{
+  "operation": "GET /_next/data/:id/property/:id",
+  "kind": "rest",
+  "effect": "read",
+  "resourceType": "fetch",
+  "host": "bolig.newsec.dk",
+  "method": "GET",
+  "path": "/_next/data/:id/property/:id",
+  "request": {
+    "headers": {
+      "accept": "*/*",
+      "cookie": null,
+      "purpose": null,
+      "referer": null,
+      "sec-ch-ua": null,
+      "sec-ch-ua-mobile": null,
+      "sec-ch-ua-platform": null,
+      "user-agent": null,
+      "x-nextjs-data": null
+    },
+    "query": {
+      "type": "object",
+      "fields": {
+        "id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "contentType": "application/json",
+      "headers": {
+        "age": null,
+        "cache-control": null,
+        "content-encoding": null,
+        "content-type": "application/json",
+        "date": null,
+        "etag": null,
+        "server": null,
+        "strict-transport-security": null,
+        "x-matched-path": null,
+        "x-vercel-cache": null,
+        "x-vercel-id": null
+      },
+      "body": {
+        "kind": "json",
+        "shape": {
+          "type": "object",
+          "fields": {
+            "pageProps": {
+              "type": "object",
+              "fields": {
+                "postData": {
+                  "type": "object",
+                  "fields": {
+                    "property": {
+                      "type": "object",
+                      "fields": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "object",
+                          "fields": {
+                            "da": {
+                              "type": "string"
+                            },
+                            "en": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "propertyCardString": {
+                          "type": "string"
+                        },
+                        "headingSection": {
+                          "type": "object",
+                          "fields": {
+                            "title": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "object",
+                              "fields": {
+                                "da": {
+                                  "type": "string"
+                                },
+                                "en": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "informationString": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "fields": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            },
+                            "zipCode": {
+                              "type": "string",
+                              "format": "numeric"
+                            },
+                            "region": {
+                              "type": "null"
+                            }
+                          }
+                        },
+                        "propertyGroupId": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "number"
+                        },
+                        "rooms": {
+                          "type": "number"
+                        },
+                        "rent": {
+                          "type": "number"
+                        },
+                        "availableFrom": {
+                          "type": "string",
+                          "format": "datetime"
+                        },
+                        "propertyType": {
+                          "type": "string"
+                        },
+                        "featuredImage": {
+                          "type": "object",
+                          "fields": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "index": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "images": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "description": {
+                                "type": "null"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "index": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "updated": {
+                          "type": "string",
+                          "format": "datetime"
+                        },
+                        "transactionStatus": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "object",
+                          "fields": {
+                            "address": {
+                              "type": "string"
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "zipCode": {
+                              "type": "string",
+                              "format": "numeric"
+                            },
+                            "country": {
+                              "type": "string"
+                            },
+                            "location": {
+                              "type": "object",
+                              "fields": {
+                                "lat": {
+                                  "type": "number"
+                                },
+                                "lng": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "infoSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "iconList": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "fields": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "union",
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    },
+                                    "icon": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              },
+                              "list": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "fields": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "union",
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "images": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "fields": {
+                                    "description": {
+                                      "type": "null"
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    },
+                                    "index": {
+                                      "type": "number"
+                                    }
+                                  }
+                                }
+                              },
+                              "map": {
+                                "type": "boolean"
+                              }
+                            },
+                            "optional": [
+                              "iconList",
+                              "images",
+                              "list",
+                              "map"
+                            ]
+                          }
+                        },
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "lang": {
+                  "type": "string"
+                }
+              }
+            },
+            "__N_SSG": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "htmlInJson": [
+        {
+          "path": "pageProps.postData.property.description.da",
+          "outline": [
+            {
+              "tag": "p",
+              "text": true,
+              "many": true,
+              "children": [
+                {
+                  "tag": "strong",
+                  "text": true
+                },
+                {
+                  "tag": "br",
+                  "many": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "pageProps.postData.property.description.en",
+          "outline": [
+            {
+              "tag": "p",
+              "text": true,
+              "many": true,
+              "children": [
+                {
+                  "tag": "strong",
+                  "text": true
+                },
+                {
+                  "tag": "br",
+                  "many": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "pageProps.postData.property.headingSection.description.da",
+          "outline": [
+            {
+              "tag": "p",
+              "text": true,
+              "many": true,
+              "children": [
+                {
+                  "tag": "strong",
+                  "text": true
+                },
+                {
+                  "tag": "br",
+                  "many": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "pageProps.postData.property.headingSection.description.en",
+          "outline": [
+            {
+              "tag": "p",
+              "text": true,
+              "many": true,
+              "children": [
+                {
+                  "tag": "strong",
+                  "text": true
+                },
+                {
+                  "tag": "br",
+                  "many": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seen": 3,
+  "aborted": 0,
+  "html": true
+}

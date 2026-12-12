@@ -2,15 +2,15 @@ import type { FacebookGroupPost } from "./types";
 
 /**
  * Reads a public Facebook group's newest posts with the facebook-groups CLI
- * (https://github.com/hoaj/facebook-groups-plugin): Google Chrome, signed out,
+ * (skills/facebook-groups): Google Chrome, signed out,
  * through the residential proxy in SITE_CLI_PROXY. Since CLI 0.2.0 a reading
  * goes on past Facebook's sign-in wall, page by page, back to `--since` (at most
  * LIMIT posts), and says in `reachedSince` whether it got there. Posts come
  * newest first, in the Apify facebook-groups-scraper item's shape that the rest
  * of boligher reads.
  *
- * Dockerfile.worker installs the CLI and Chrome; run locally with
- * FACEBOOK_GROUPS_BIN pointing at a downloaded binary.
+ * Dockerfile.worker builds the CLI and installs Chrome; run locally with
+ * FACEBOOK_GROUPS_BIN pointing at a binary you built (README.md).
  */
 const BIN = process.env.FACEBOOK_GROUPS_BIN ?? "facebook-groups";
 

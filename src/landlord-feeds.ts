@@ -5,10 +5,8 @@ import { textHash } from "./store";
 
 /**
  * Landlords' own lists of available homes ("ledige lejemål"), read with one CLI
- * each, made with site-cli-creator like the facebook-groups CLI:
- * https://github.com/hoaj/heimstaden-plugin, https://github.com/hoaj/kereby-plugin,
- * https://github.com/hoaj/letsstay-plugin, https://github.com/hoaj/balder-plugin,
- * https://github.com/hoaj/akf-plugin and https://github.com/hoaj/newsec-plugin.
+ * each, made with site-cli-creator like the facebook-groups CLI and beside it in
+ * skills/.
  *
  * A feed is structured data, not prose, so it skips the model the way a manual
  * listing does: each home becomes one posts row and one listings row whose
