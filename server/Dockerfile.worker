@@ -10,8 +10,7 @@ WORKDIR /app
 COPY server/package.json server/bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-# The sources' CLIs (skills/: facebook-groups and one per landlord), compiled
-# from this repo into one binary each. Their own Bun version: the app's is held
+# The landlords' CLIs (skills/), compiled from this repo into one binary each. Their own Bun version: the app's is held
 # back by its database code, and a compiled CLI carries its own runtime.
 FROM oven/bun:1.4.3-slim AS sources
 WORKDIR /skills
@@ -25,13 +24,19 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Google Chrome, which the facebook-groups CLI reads each group in
-# (src/facebook-groups.ts). Railway builds amd64.
+# Facebook posts come from the facebook-groups CLI (https://github.com/hoaj/facebook-groups-plugin:
+# its own repo, as hoaj/facebook-groups-apify uses it too), which reads each group
+# in Google Chrome (src/facebook-groups.ts). Pinned: a new release is a deliberate
+# bump, tried against a real cycle first. Railway builds amd64.
+ARG FACEBOOK_GROUPS_VERSION=0.2.0
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
  && apt-get install -y --no-install-recommends /tmp/chrome.deb \
  && rm /tmp/chrome.deb \
+ && curl -fsSL -o /usr/local/bin/facebook-groups \
+      "https://github.com/hoaj/facebook-groups-plugin/releases/download/v${FACEBOOK_GROUPS_VERSION}/facebook-groups-linux-x64" \
+ && chmod +x /usr/local/bin/facebook-groups \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=sources /out/ /usr/local/bin/

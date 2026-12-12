@@ -8,7 +8,7 @@ export default defineSite({
   plugin: "boligher",
   skill: "akf",
   repo: "hoaj/boligher",
-  version: "0.1.2",
+  version: "0.2.0",
   generatedWith: "0.35.1",
   origin: "https://akf.as",
   auth: "none" as Auth,

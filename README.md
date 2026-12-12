@@ -4,14 +4,14 @@
 
 | Folder | What |
 |---|---|
-| [`skills/`](skills) | the sources: one CLI per site, which also work as a plugin for coding agents (below) |
+| [`skills/`](skills) | the landlords: one CLI per site, which also work as a plugin for coding agents (below). Facebook groups are read with [facebook-groups-plugin](https://github.com/hoaj/facebook-groups-plugin), which has its own repo because others use it too |
 | [`server/`](server/README.md) | the website and the hourly worker that reads the sources |
 | [`AGENTS.md`](AGENTS.md) | what an agent must know before changing anything |
 | `scripts/`, `tests/`, `.*-plugin/` | the sources' build, release and checks |
 
 # The plugin
 
-List available rental homes from Danish landlords, and read the newest posts in public Facebook groups.
+List available rental homes from Danish landlords.
 
 A plugin for coding agents (Claude Code, Cursor, Codex, GitHub Copilot CLI). Each CLI skill in `skills/` wraps one site with a small compiled CLI that your agent runs for you. It notices when the site changes (Drift) and, once you agree, reports it here so it gets fixed.
 

@@ -1,8 +1,8 @@
 # The website and the worker
 
 Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
-(`../skills/facebook-groups`) and landlords' own lists of homes with one CLI each
-(the rest of `../skills/`), dedupes them, extracts a
+(https://github.com/hoaj/facebook-groups-plugin) and landlords' own lists of homes with one CLI each
+(`../skills/`), dedupes them, extracts a
 filterable schema with an LLM, and serves a Danish filtering site.
 
 Live at **https://boligher.dk**. Bun + TypeScript, Postgres and S3 on Railway.
@@ -19,7 +19,7 @@ cp .env.example .env   # then fill in both keys
 | Variable | Where from |
 | --- | --- |
 | `SITE_CLI_PROXY` | the Webshare rotating residential proxy pinned to Denmark, `http://user-DK-rotate:password@p.webshare.io:80` (https://dashboard.webshare.io → Endpoint Generator); Facebook walls a datacenter address, and an exit in another country each reading gets another language's scripts, which the Chrome cache then misses (about 4 MB a miss against 0.5 MB a warm reading) |
-| `FACEBOOK_GROUPS_BIN` | optional, the facebook-groups CLI binary (`cd ../skills/facebook-groups/cli && bun install && bun build.ts bun-darwin-arm64 ../bin/facebook-groups`); defaults to `facebook-groups` on the PATH, where `Dockerfile.worker` puts it. Each landlord's CLI has one too (`HEIMSTADEN_BIN`, …) |
+| `FACEBOOK_GROUPS_BIN` | optional, the facebook-groups CLI binary from its releases; defaults to `facebook-groups` on the PATH, where `Dockerfile.worker` puts it. Each landlord's CLI has one too (`HEIMSTADEN_BIN`, …), built with `cd ../skills/heimstaden/cli && bun install && bun build.ts bun-darwin-arm64 ../bin/heimstaden` |
 | `APIFY_TOKEN` | only for the Apify spend on `/admin/forbrug`, from before the switch to the CLI |
 | `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
 | `BOLIGHER_MODEL` | optional, defaults to `google/gemma-4-31B-it` |
