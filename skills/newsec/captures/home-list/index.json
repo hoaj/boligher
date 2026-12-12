@@ -1,0 +1,95 @@
+{
+  "task": "home-list",
+  "startPath": "/search",
+  "write": false,
+  "operations": [
+    {
+      "operation": "GET /search",
+      "kind": "rest",
+      "effect": "read",
+      "navigation": true,
+      "html": true,
+      "method": "GET",
+      "host": "bolig.newsec.dk",
+      "path": "/search",
+      "file": "GET-search.shape.json",
+      "pages": [
+        "/search"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "POST /api/residential-leasing/properties",
+      "kind": "rest",
+      "effect": "write",
+      "allowedRead": true,
+      "method": "POST",
+      "host": "bolig.newsec.dk",
+      "path": "/api/residential-leasing/properties",
+      "file": "POST-api-residential-leasing-properties.shape.json",
+      "pages": [
+        "/search"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /_next/data/:id/index.json",
+      "kind": "rest",
+      "effect": "read",
+      "method": "GET",
+      "host": "bolig.newsec.dk",
+      "path": "/_next/data/:id/index.json",
+      "file": "GET-_next-data-id-index.json.shape.json",
+      "pages": [
+        "/search"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /_next/data/:id/venteliste-til-lejebolig.json",
+      "kind": "rest",
+      "effect": "read",
+      "method": "GET",
+      "host": "bolig.newsec.dk",
+      "path": "/_next/data/:id/venteliste-til-lejebolig.json",
+      "file": "GET-_next-data-id-venteliste-til-lejebolig.json.shape.json",
+      "pages": [
+        "/search"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /_next/static/css/:id",
+      "kind": "rest",
+      "effect": "read",
+      "method": "GET",
+      "host": "bolig.newsec.dk",
+      "path": "/_next/static/css/:id",
+      "file": "GET-_next-static-css-id.shape.json",
+      "pages": [
+        "/search"
+      ],
+      "seen": 2,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /_next/data/:id/property/:id",
+      "kind": "rest",
+      "effect": "read",
+      "html": true,
+      "method": "GET",
+      "host": "bolig.newsec.dk",
+      "path": "/_next/data/:id/property/:id",
+      "file": "GET-_next-data-id-property-id.shape.json",
+      "pages": [
+        "/search"
+      ],
+      "seen": 3,
+      "aborted": 0
+    }
+  ]
+}

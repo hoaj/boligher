@@ -1,0 +1,1419 @@
+{
+  "operation": "GET /wp-admin/admin-ajax.php",
+  "kind": "rest",
+  "effect": "read",
+  "resourceType": "xhr",
+  "host": "letsstay.dk",
+  "method": "GET",
+  "path": "/wp-admin/admin-ajax.php",
+  "request": {
+    "headers": {
+      "accept": "*/*",
+      "cookie": null,
+      "referer": null,
+      "sec-ch-ua": null,
+      "sec-ch-ua-mobile": null,
+      "sec-ch-ua-platform": null,
+      "user-agent": null,
+      "x-requested-with": "XMLHttpRequest"
+    },
+    "query": {
+      "type": "object",
+      "fields": {
+        "wp_lang": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "_wpnonce": {
+          "type": "string"
+        },
+        "_wp_http_referer": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        },
+        "hide_grid": {
+          "type": "string"
+        },
+        "hide_table": {
+          "type": "string"
+        },
+        "hide_filter": {
+          "type": "string"
+        },
+        "e_id": {
+          "type": "string"
+        },
+        "p_id": {
+          "type": "string"
+        },
+        "status_id": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "dealings": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "string"
+        },
+        "form_id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "contentType": "text/html",
+      "headers": {
+        "cache-control": null,
+        "content-encoding": null,
+        "content-security-policy": null,
+        "content-type": "text/html",
+        "date": null,
+        "expires": null,
+        "referrer-policy": null,
+        "server": null,
+        "vary": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "x-nf-server": null,
+        "x-robots-tag": null
+      },
+      "body": {
+        "kind": "json",
+        "shape": {
+          "type": "object",
+          "fields": {
+            "data": {
+              "type": "object",
+              "fields": {
+                "units": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "fields": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "postcode": {
+                        "type": "string",
+                        "format": "numeric"
+                      },
+                      "area": {
+                        "type": "number"
+                      },
+                      "rooms": {
+                        "type": "number"
+                      },
+                      "price": {
+                        "type": "number"
+                      },
+                      "date": {
+                        "type": "number"
+                      },
+                      "group_id": {
+                        "type": "number"
+                      },
+                      "dealings": {
+                        "type": "number"
+                      },
+                      "type": {
+                        "type": "number"
+                      },
+                      "facilities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "propertyId": {
+                        "type": "number"
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "image_url": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "datetime"
+                      }
+                    }
+                  }
+                },
+                "units_data": {
+                  "type": "object",
+                  "fields": {
+                    "total": {
+                      "type": "number"
+                    },
+                    "min_rooms": {
+                      "type": "number"
+                    },
+                    "max_rooms": {
+                      "type": "number"
+                    },
+                    "min_sale_area": {
+                      "type": "null"
+                    },
+                    "max_sale_area": {
+                      "type": "null"
+                    },
+                    "min_sale_price": {
+                      "type": "null"
+                    },
+                    "max_sale_price": {
+                      "type": "null"
+                    },
+                    "min_rent_area": {
+                      "type": "string",
+                      "format": "numeric"
+                    },
+                    "max_rent_area": {
+                      "type": "string",
+                      "format": "numeric"
+                    },
+                    "min_rent_price": {
+                      "type": "number"
+                    },
+                    "max_rent_price": {
+                      "type": "number"
+                    },
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "fields": {
+                          "id": {
+                            "type": "number"
+                          },
+                          "title_dk": {
+                            "type": "string"
+                          },
+                          "title_en": {
+                            "type": "string"
+                          },
+                          "total": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "properties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "fields": {
+                          "id": {
+                            "type": "number"
+                          },
+                          "uid": {
+                            "type": "number"
+                          },
+                          "p_id": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "project_name": {
+                            "type": "string"
+                          },
+                          "project_domain": {
+                            "type": "string"
+                          },
+                          "area": {
+                            "type": "number"
+                          },
+                          "area_name_dk": {
+                            "type": "string"
+                          },
+                          "area_name_en": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "type": "string"
+                          },
+                          "address2": {
+                            "type": "string"
+                          },
+                          "street_name": {
+                            "type": "string"
+                          },
+                          "house_no": {
+                            "type": "string"
+                          },
+                          "zipcode": {
+                            "type": "number"
+                          },
+                          "zipcode_city": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "type": "string"
+                          },
+                          "geocode": {
+                            "type": "string"
+                          },
+                          "year_of_construction": {
+                            "type": "string"
+                          },
+                          "custom_property_id": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "description_dk": {
+                            "type": "string"
+                          },
+                          "description_en": {
+                            "type": "string"
+                          },
+                          "heading_dk": {
+                            "type": "string"
+                          },
+                          "heading_en": {
+                            "type": "string"
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "type": {
+                            "type": "number"
+                          },
+                          "property_type": {
+                            "type": "string"
+                          },
+                          "application": {
+                            "type": "string"
+                          },
+                          "total_area": {
+                            "type": "number"
+                          },
+                          "certification": {
+                            "type": "string"
+                          },
+                          "energy_label": {
+                            "type": "string"
+                          },
+                          "internal_note": {
+                            "type": "string"
+                          },
+                          "external_app_url": {
+                            "type": "string"
+                          },
+                          "external_app_linktext": {
+                            "type": "string"
+                          },
+                          "collection_name": {
+                            "type": "string"
+                          },
+                          "collection_master": {
+                            "type": "number"
+                          },
+                          "owner_1": {
+                            "type": "string"
+                          },
+                          "owner_id_1": {
+                            "type": "string"
+                          },
+                          "owner_2": {
+                            "type": "string"
+                          },
+                          "owner_id_2": {
+                            "type": "string"
+                          },
+                          "owner_3": {
+                            "type": "string"
+                          },
+                          "owner_id_3": {
+                            "type": "string"
+                          },
+                          "owner_4": {
+                            "type": "string"
+                          },
+                          "owner_id_4": {
+                            "type": "string"
+                          },
+                          "owner_5": {
+                            "type": "string"
+                          },
+                          "owner_id_5": {
+                            "type": "string"
+                          },
+                          "owner_6": {
+                            "type": "string"
+                          },
+                          "owner_id_6": {
+                            "type": "string"
+                          },
+                          "units_data": {
+                            "type": "object",
+                            "fields": {
+                              "total": {
+                                "type": "number"
+                              },
+                              "min_rooms": {
+                                "type": "number"
+                              },
+                              "max_rooms": {
+                                "type": "number"
+                              },
+                              "min_sale_area": {
+                                "type": "number"
+                              },
+                              "max_sale_area": {
+                                "type": "number"
+                              },
+                              "min_sale_price": {
+                                "type": "number"
+                              },
+                              "max_sale_price": {
+                                "type": "number"
+                              },
+                              "min_rent_area": {
+                                "type": "number"
+                              },
+                              "max_rent_area": {
+                                "type": "number"
+                              },
+                              "min_rent_price": {
+                                "type": "number"
+                              },
+                              "max_rent_price": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "images": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "fields": {
+                                "id": {
+                                  "type": "number"
+                                },
+                                "e_id": {
+                                  "type": "number"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "order": {
+                                  "type": "number"
+                                },
+                                "file_name": {
+                                  "type": "string"
+                                },
+                                "url_a": {
+                                  "type": "string"
+                                },
+                                "url_b": {
+                                  "type": "string"
+                                },
+                                "url_c": {
+                                  "type": "string"
+                                },
+                                "url_d": {
+                                  "type": "string"
+                                },
+                                "url_o": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "result": {
+                  "type": "string"
+                },
+                "side": {
+                  "type": "string"
+                }
+              }
+            },
+            "success": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "htmlInJson": [
+        {
+          "path": "data.units_data.properties[].description_dk",
+          "outline": [
+            {
+              "tag": "p",
+              "text": true,
+              "many": true,
+              "children": [
+                {
+                  "tag": "br"
+                },
+                {
+                  "tag": "strong",
+                  "text": true
+                },
+                {
+                  "tag": "span",
+                  "text": true,
+                  "children": [
+                    {
+                      "tag": "br"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "h1",
+              "children": [
+                {
+                  "tag": "br"
+                }
+              ]
+            },
+            {
+              "tag": "ul",
+              "children": [
+                {
+                  "tag": "li",
+                  "children": [
+                    {
+                      "tag": "p",
+                      "text": true
+                    }
+                  ],
+                  "many": true
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "text": true,
+              "children": [
+                {
+                  "tag": "br"
+                }
+              ],
+              "many": true
+            }
+          ]
+        },
+        {
+          "path": "data.units_data.properties[].description_en",
+          "outline": [
+            {
+              "tag": "div",
+              "text": true,
+              "children": [
+                {
+                  "tag": "span",
+                  "text": true
+                },
+                {
+                  "tag": "br"
+                }
+              ],
+              "many": true
+            }
+          ]
+        },
+        {
+          "path": "data.result",
+          "outline": [
+            {
+              "tag": "div",
+              "classes": [
+                "estatetool-units__grid"
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "classes": [
+                    "estatetool-grid",
+                    "estatetool-grid--units",
+                    "js-estl-units-grid"
+                  ],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "classes": [
+                        "estatetool-grid__item",
+                        "js-estl-units-grid-item"
+                      ],
+                      "attrs": [
+                        "data-id"
+                      ],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "classes": [
+                            "estatetool-unit-card"
+                          ],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "classes": [
+                                "estl-favorite-button"
+                              ],
+                              "children": [
+                                {
+                                  "tag": "a",
+                                  "classes": [
+                                    "js-estl-favorite-toggle"
+                                  ],
+                                  "attrs": [
+                                    "data-unit",
+                                    "href"
+                                  ],
+                                  "children": [
+                                    {
+                                      "tag": "svg",
+                                      "classes": [
+                                        "estatetool-icon"
+                                      ],
+                                      "many": true
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "div",
+                              "many": true,
+                              "children": [
+                                {
+                                  "tag": "img",
+                                  "classes": [
+                                    "estatetool-lozad"
+                                  ],
+                                  "attrs": [
+                                    "alt",
+                                    "data-src"
+                                  ],
+                                  "many": true
+                                },
+                                {
+                                  "tag": "span",
+                                  "text": true
+                                },
+                                {
+                                  "tag": "div",
+                                  "text": true,
+                                  "many": true,
+                                  "children": [
+                                    {
+                                      "tag": "div",
+                                      "text": true,
+                                      "many": true,
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "text": true,
+                                          "children": [
+                                            {
+                                              "tag": "svg",
+                                              "classes": [
+                                                "estatetool-icon"
+                                              ]
+                                            },
+                                            {
+                                              "tag": "sup",
+                                              "text": true
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "span",
+                                      "text": true
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "a",
+                              "attrs": [
+                                "href",
+                                "target"
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "many": true
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "classes": [
+                    "estatetool-grid-more"
+                  ],
+                  "children": [
+                    {
+                      "tag": "button",
+                      "classes": [
+                        "estatetool-button"
+                      ],
+                      "attrs": [
+                        "type"
+                      ],
+                      "text": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "classes": [
+                "estatetool-units__table"
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    {
+                      "tag": "table",
+                      "classes": [
+                        "estatetool-datatable",
+                        "estatetool-table"
+                      ],
+                      "attrs": [
+                        "data-order"
+                      ],
+                      "children": [
+                        {
+                          "tag": "thead",
+                          "children": [
+                            {
+                              "tag": "tr",
+                              "children": [
+                                {
+                                  "tag": "th",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "text": true
+                                    }
+                                  ],
+                                  "many": true
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "tbody",
+                          "children": [
+                            {
+                              "tag": "tr",
+                              "attrs": [
+                                "data-id"
+                              ],
+                              "children": [
+                                {
+                                  "tag": "td",
+                                  "attrs": [
+                                    "data-order"
+                                  ],
+                                  "text": true,
+                                  "many": true,
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "text": true,
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "classes": [
+                                            "td-right"
+                                          ],
+                                          "text": true,
+                                          "children": [
+                                            {
+                                              "tag": "sup",
+                                              "text": true
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "span",
+                                          "text": true
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "a",
+                                      "attrs": [
+                                        "href"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ],
+                              "many": true
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "classes": [
+                        "estatetool-table-more"
+                      ],
+                      "children": [
+                        {
+                          "tag": "button",
+                          "classes": [
+                            "estatetool-button"
+                          ],
+                          "attrs": [
+                            "type"
+                          ],
+                          "text": true
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "classes": [
+                        "estatetool-tablemob",
+                        "js-estl-units-tablemob"
+                      ],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": [
+                            "data-id"
+                          ],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "classes": [
+                                "estatetool-cardsm"
+                              ],
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "classes": [
+                                    "estatetool-cardsm__body"
+                                  ],
+                                  "children": [
+                                    {
+                                      "tag": "div",
+                                      "text": true,
+                                      "many": true,
+                                      "children": [
+                                        {
+                                          "tag": "div",
+                                          "text": true,
+                                          "many": true
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "div",
+                                  "children": [
+                                    {
+                                      "tag": "div",
+                                      "children": [
+                                        {
+                                          "tag": "div",
+                                          "classes": [
+                                            "estatetool-cardsm__info"
+                                          ],
+                                          "many": true,
+                                          "children": [
+                                            {
+                                              "tag": "svg",
+                                              "classes": [
+                                                "estatetool-icon"
+                                              ]
+                                            },
+                                            {
+                                              "tag": "span",
+                                              "text": true,
+                                              "children": [
+                                                {
+                                                  "tag": "sup",
+                                                  "text": true
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "span",
+                                      "text": true
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "a",
+                                  "attrs": [
+                                    "href"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "many": true
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "classes": [
+                            "estatetool-button"
+                          ],
+                          "attrs": [
+                            "type"
+                          ],
+                          "text": true
+                        }
+                      ]
+                    }
+                  ],
+                  "many": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "data.side",
+          "outline": [
+            {
+              "tag": "div",
+              "classes": [
+                "estl-units-map",
+                "js-estl-units-map"
+              ],
+              "attrs": [
+                "data-properties"
+              ],
+              "children": [
+                {
+                  "tag": "button",
+                  "classes": [
+                    "estatetool-button"
+                  ],
+                  "attrs": [
+                    "type"
+                  ],
+                  "text": true,
+                  "many": true
+                },
+                {
+                  "tag": "div",
+                  "classes": [
+                    "estl-units-map__wrapper"
+                  ],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "classes": [
+                        "estl-units-map__map"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "classes": [
+                "estatetool-filter",
+                "js-estl-units-filter"
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "text": true
+                    },
+                    {
+                      "tag": "button",
+                      "classes": [
+                        "estatetool-button",
+                        "estatetool-button--icon"
+                      ],
+                      "attrs": [
+                        "type"
+                      ],
+                      "children": [
+                        {
+                          "tag": "svg",
+                          "classes": [
+                            "estatetool-icon"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "button",
+                      "classes": [
+                        "estatetool-button"
+                      ],
+                      "attrs": [
+                        "disabled",
+                        "type"
+                      ],
+                      "text": true,
+                      "children": [
+                        {
+                          "tag": "span"
+                        }
+                      ],
+                      "many": true
+                    }
+                  ],
+                  "many": true
+                },
+                {
+                  "tag": "div",
+                  "classes": [
+                    "estatetool-filter__body"
+                  ],
+                  "children": [
+                    {
+                      "tag": "div",
+                      "classes": [
+                        "estatetool-field",
+                        "estatetool-field--reset"
+                      ],
+                      "children": [
+                        {
+                          "tag": "button",
+                          "classes": [
+                            "estatetool-button",
+                            "js-estl-units-reset"
+                          ],
+                          "attrs": [
+                            "disabled",
+                            "type"
+                          ],
+                          "text": true
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "classes": [
+                        "estatetool-field"
+                      ],
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attrs": [
+                            "data-form",
+                            "data-searchbox"
+                          ],
+                          "many": true,
+                          "children": [
+                            {
+                              "tag": "div",
+                              "classes": [
+                                "estatetool-field__title"
+                              ],
+                              "text": true
+                            },
+                            {
+                              "tag": "button",
+                              "classes": [
+                                "estatetool-button"
+                              ],
+                              "attrs": [
+                                "type"
+                              ],
+                              "children": [
+                                {
+                                  "tag": "span",
+                                  "text": true
+                                },
+                                {
+                                  "tag": "svg",
+                                  "classes": [
+                                    "estatetool-icon"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "div",
+                              "children": [
+                                {
+                                  "tag": "ul",
+                                  "children": [
+                                    {
+                                      "tag": "li",
+                                      "children": [
+                                        {
+                                          "tag": "div",
+                                          "classes": [
+                                            "estatetool-checkbox"
+                                          ],
+                                          "children": [
+                                            {
+                                              "tag": "label",
+                                              "children": [
+                                                {
+                                                  "tag": "input",
+                                                  "attrs": [
+                                                    "form",
+                                                    "type"
+                                                  ],
+                                                  "type": "checkbox"
+                                                },
+                                                {
+                                                  "tag": "span",
+                                                  "text": true
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "div",
+                                          "children": [
+                                            {
+                                              "tag": "svg",
+                                              "classes": [
+                                                "estatetool-icon"
+                                              ],
+                                              "many": true
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "ul",
+                                          "children": [
+                                            {
+                                              "tag": "li",
+                                              "many": true,
+                                              "children": [
+                                                {
+                                                  "tag": "div",
+                                                  "classes": [
+                                                    "estatetool-checkbox"
+                                                  ],
+                                                  "children": [
+                                                    {
+                                                      "tag": "label",
+                                                      "children": [
+                                                        {
+                                                          "tag": "input",
+                                                          "attrs": [
+                                                            "form",
+                                                            "type"
+                                                          ],
+                                                          "type": "checkbox"
+                                                        },
+                                                        {
+                                                          "tag": "span",
+                                                          "text": true
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "tag": "div",
+                                                  "children": [
+                                                    {
+                                                      "tag": "svg",
+                                                      "classes": [
+                                                        "estatetool-icon"
+                                                      ],
+                                                      "many": true
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "tag": "ul",
+                                                  "children": [
+                                                    {
+                                                      "tag": "li",
+                                                      "children": [
+                                                        {
+                                                          "tag": "div",
+                                                          "classes": [
+                                                            "estatetool-checkbox"
+                                                          ],
+                                                          "children": [
+                                                            {
+                                                              "tag": "label",
+                                                              "children": [
+                                                                {
+                                                                  "tag": "input",
+                                                                  "classes": [
+                                                                    "js-estl-units-change"
+                                                                  ],
+                                                                  "attrs": [
+                                                                    "data-estl-label",
+                                                                    "form",
+                                                                    "name",
+                                                                    "type",
+                                                                    "value"
+                                                                  ],
+                                                                  "type": "checkbox"
+                                                                },
+                                                                {
+                                                                  "tag": "span",
+                                                                  "text": true
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ],
+                                      "many": true
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "classes": [
+                            "estatetool-checkbox"
+                          ],
+                          "many": true,
+                          "children": [
+                            {
+                              "tag": "label",
+                              "children": [
+                                {
+                                  "tag": "input",
+                                  "classes": [
+                                    "js-estl-units-change"
+                                  ],
+                                  "attrs": [
+                                    "data-estl-label",
+                                    "form",
+                                    "name",
+                                    "type",
+                                    "value"
+                                  ],
+                                  "type": "checkbox"
+                                },
+                                {
+                                  "tag": "span",
+                                  "text": true,
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "text": true
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "classes": [
+                            "estatetool-range"
+                          ],
+                          "attrs": [
+                            "data-max",
+                            "data-min",
+                            "data-step"
+                          ],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "many": true,
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "text": true,
+                                  "many": true,
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "text": true
+                                    },
+                                    {
+                                      "tag": "sup",
+                                      "text": true
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "input",
+                              "classes": [
+                                "estatetool-range__min",
+                                "js-estl-units-change"
+                              ],
+                              "attrs": [
+                                "data-estl-suffix",
+                                "form",
+                                "name",
+                                "type",
+                                "value"
+                              ],
+                              "type": "hidden"
+                            },
+                            {
+                              "tag": "input",
+                              "classes": [
+                                "estatetool-range__max"
+                              ],
+                              "attrs": [
+                                "data-estl-suffix",
+                                "form",
+                                "name",
+                                "type",
+                                "value"
+                              ],
+                              "type": "hidden"
+                            }
+                          ]
+                        }
+                      ],
+                      "many": true
+                    },
+                    {
+                      "tag": "div",
+                      "children": [
+                        {
+                          "tag": "div",
+                          "classes": [
+                            "estatetool-field"
+                          ],
+                          "children": [
+                            {
+                              "tag": "div",
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "classes": [
+                                    "estatetool-field__title"
+                                  ],
+                                  "text": true
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "div",
+                              "classes": [
+                                "estatetool-range"
+                              ],
+                              "attrs": [
+                                "data-format",
+                                "data-max",
+                                "data-min",
+                                "data-step"
+                              ],
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "children": [
+                                    {
+                                      "tag": "div",
+                                      "text": true,
+                                      "many": true,
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "text": true
+                                        }
+                                      ]
+                                    }
+                                  ],
+                                  "many": true
+                                },
+                                {
+                                  "tag": "input",
+                                  "classes": [
+                                    "estatetool-range__min",
+                                    "js-estl-units-change"
+                                  ],
+                                  "attrs": [
+                                    "data-estl-suffix",
+                                    "form",
+                                    "name",
+                                    "type",
+                                    "value"
+                                  ],
+                                  "type": "hidden"
+                                },
+                                {
+                                  "tag": "input",
+                                  "classes": [
+                                    "estatetool-range__max"
+                                  ],
+                                  "attrs": [
+                                    "data-estl-suffix",
+                                    "form",
+                                    "name",
+                                    "type",
+                                    "value"
+                                  ],
+                                  "type": "hidden"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seen": 1,
+  "aborted": 0,
+  "html": true
+}

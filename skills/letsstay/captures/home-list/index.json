@@ -1,0 +1,52 @@
+{
+  "task": "home-list",
+  "startPath": "/find-bolig/",
+  "write": false,
+  "operations": [
+    {
+      "operation": "GET /find-bolig/",
+      "kind": "rest",
+      "effect": "read",
+      "navigation": true,
+      "html": true,
+      "method": "GET",
+      "host": "letsstay.dk",
+      "path": "/find-bolig/",
+      "file": "GET-find-bolig.shape.json",
+      "pages": [
+        "/find-bolig/"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /wp-admin/admin-ajax.php",
+      "kind": "rest",
+      "effect": "read",
+      "html": true,
+      "method": "GET",
+      "host": "letsstay.dk",
+      "path": "/wp-admin/admin-ajax.php",
+      "file": "GET-wp-admin-admin-ajax.php.shape.json",
+      "pages": [
+        "/find-bolig/"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /wp-content/uploads/:id/:id/logoanimation-sort.json",
+      "kind": "rest",
+      "effect": "read",
+      "method": "GET",
+      "host": "letsstay.dk",
+      "path": "/wp-content/uploads/:id/:id/logoanimation-sort.json",
+      "file": "GET-wp-content-uploads-id-id-logoanimation-sort.json.shape.json",
+      "pages": [
+        "/find-bolig/"
+      ],
+      "seen": 1,
+      "aborted": 0
+    }
+  ]
+}
