@@ -1,0 +1,81 @@
+{
+  "task": "home-list",
+  "startPath": "/lejeboliger",
+  "write": false,
+  "operations": [
+    {
+      "operation": "GET /lejeboliger",
+      "kind": "rest",
+      "effect": "read",
+      "navigation": true,
+      "html": true,
+      "method": "GET",
+      "host": "www.balder.dk",
+      "path": "/lejeboliger",
+      "file": "GET-lejeboliger.shape.json",
+      "pages": [
+        "/lejeboliger"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "POST /multi-search",
+      "kind": "rest",
+      "effect": "write",
+      "method": "POST",
+      "host": "api.balder.dk",
+      "path": "/multi-search",
+      "file": "api.balder.dk-POST-multi-search.shape.json",
+      "pages": [
+        "/lejeboliger"
+      ],
+      "seen": 1,
+      "aborted": 1
+    },
+    {
+      "operation": "POST /indexes/properties/search",
+      "kind": "rest",
+      "effect": "write",
+      "method": "POST",
+      "host": "api.balder.dk",
+      "path": "/indexes/properties/search",
+      "file": "api.balder.dk-POST-indexes-properties-search.shape.json",
+      "pages": [
+        "/lejeboliger"
+      ],
+      "seen": 3,
+      "aborted": 3
+    },
+    {
+      "operation": "GET /",
+      "kind": "rest",
+      "effect": "read",
+      "rsc": true,
+      "method": "GET",
+      "host": "www.balder.dk",
+      "path": "/",
+      "file": "GET-root.shape.json",
+      "pages": [
+        "/lejeboliger"
+      ],
+      "seen": 2,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /kontakt",
+      "kind": "rest",
+      "effect": "read",
+      "rsc": true,
+      "method": "GET",
+      "host": "www.balder.dk",
+      "path": "/kontakt",
+      "file": "GET-kontakt.shape.json",
+      "pages": [
+        "/lejeboliger"
+      ],
+      "seen": 2,
+      "aborted": 0
+    }
+  ]
+}

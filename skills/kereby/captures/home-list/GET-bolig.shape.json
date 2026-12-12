@@ -1,0 +1,2634 @@
+{
+  "operation": "GET /bolig/",
+  "kind": "rest",
+  "effect": "read",
+  "navigation": true,
+  "resourceType": "document",
+  "host": "kereby.dk",
+  "method": "GET",
+  "path": "/bolig/",
+  "request": {
+    "headers": {
+      "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+      "sec-ch-ua": null,
+      "sec-ch-ua-mobile": null,
+      "sec-ch-ua-platform": null,
+      "upgrade-insecure-requests": null,
+      "user-agent": null
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "contentType": "text/html",
+      "headers": {
+        "alt-svc": null,
+        "content-encoding": null,
+        "content-type": "text/html",
+        "date": null,
+        "link": null,
+        "server": null,
+        "vary": null,
+        "x-nf-server": null
+      },
+      "setCookies": [
+        "pll_language"
+      ],
+      "body": {
+        "kind": "html",
+        "outline": [
+          {
+            "tag": "html",
+            "classes": [
+              "no-js"
+            ],
+            "attrs": [
+              "lang"
+            ],
+            "children": [
+              {
+                "tag": "script",
+                "attrs": [
+                  "type"
+                ],
+                "type": "application/ld+json",
+                "json": {
+                  "type": "record",
+                  "values": {
+                    "type": "union",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "union",
+                          "anyOf": [
+                            {
+                              "type": "record",
+                              "values": {
+                                "type": "union",
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "record",
+                                    "values": {
+                                      "type": "union",
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "record",
+                                          "values": {
+                                            "type": "union",
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "number"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "record",
+                                            "values": {
+                                              "type": "union",
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "number"
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "record",
+                                      "values": {
+                                        "type": "union",
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "record",
+                                            "values": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "record",
+                        "values": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "many": true
+              },
+              {
+                "tag": "body",
+                "children": [
+                  {
+                    "tag": "header",
+                    "classes": [
+                      "SiteHeader"
+                    ],
+                    "attrs": [
+                      "role"
+                    ],
+                    "children": [
+                      {
+                        "tag": "div",
+                        "classes": [
+                          "SiteHeader-container"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "id": "hamburger",
+                            "classes": [
+                              "Hamburger"
+                            ],
+                            "children": [
+                              {
+                                "tag": "div",
+                                "classes": [
+                                  "Hamburger-box"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "classes": [
+                              "MainMenu"
+                            ],
+                            "children": [
+                              {
+                                "tag": "nav",
+                                "classes": [
+                                  "MainMenuNav"
+                                ],
+                                "children": [
+                                  {
+                                    "tag": "ul",
+                                    "id": ":id",
+                                    "classes": [
+                                      "MainMenuNav-list"
+                                    ],
+                                    "children": [
+                                      {
+                                        "tag": "li",
+                                        "id": ":id",
+                                        "classes": [
+                                          "menu-item"
+                                        ],
+                                        "many": true,
+                                        "children": [
+                                          {
+                                            "tag": "a",
+                                            "attrs": [
+                                              "aria-current",
+                                              "href",
+                                              "hreflang",
+                                              "lang"
+                                            ],
+                                            "text": true,
+                                            "children": [
+                                              {
+                                                "tag": "span",
+                                                "classes": [
+                                                  "pll-switcher-label"
+                                                ],
+                                                "text": true
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "ul",
+                                            "classes": [
+                                              "sub-menu"
+                                            ],
+                                            "children": [
+                                              {
+                                                "tag": "li",
+                                                "id": ":id",
+                                                "classes": [
+                                                  "menu-item",
+                                                  "menu-item-object-custom",
+                                                  "menu-item-type-custom"
+                                                ],
+                                                "many": true,
+                                                "children": [
+                                                  {
+                                                    "tag": "a",
+                                                    "attrs": [
+                                                      "href"
+                                                    ],
+                                                    "text": true
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "tag": "li",
+                                                "id": ":id",
+                                                "classes": [
+                                                  "menu-item",
+                                                  "menu-item-object-page"
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "tag": "a",
+                                                    "attrs": [
+                                                      "href"
+                                                    ],
+                                                    "text": true
+                                                  }
+                                                ],
+                                                "many": true
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "classes": [
+                              "HeaderLogo"
+                            ],
+                            "children": [
+                              {
+                                "tag": "a",
+                                "attrs": [
+                                  "href"
+                                ],
+                                "children": [
+                                  {
+                                    "tag": "img",
+                                    "classes": [
+                                      "HeaderLogo-image",
+                                      "HeaderLogo-image--white"
+                                    ],
+                                    "attrs": [
+                                      "alt",
+                                      "src"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "classes": [
+                      "elementor"
+                    ],
+                    "attrs": [
+                      "data-elementor-id",
+                      "data-elementor-post-type",
+                      "data-elementor-type"
+                    ],
+                    "children": [
+                      {
+                        "tag": "section",
+                        "classes": [
+                          "elementor-element",
+                          "elementor-section",
+                          "elementor-top-section"
+                        ],
+                        "attrs": [
+                          "data-e-type",
+                          "data-element_type",
+                          "data-id"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "classes": [
+                              "elementor-column-gap-no",
+                              "elementor-container"
+                            ],
+                            "children": [
+                              {
+                                "tag": "div",
+                                "classes": [
+                                  "elementor-column",
+                                  "elementor-element",
+                                  "elementor-top-column"
+                                ],
+                                "attrs": [
+                                  "data-e-type",
+                                  "data-element_type",
+                                  "data-id"
+                                ],
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "classes": [
+                                      "elementor-widget-wrap"
+                                    ],
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "classes": [
+                                          "elementor-element",
+                                          "elementor-widget"
+                                        ],
+                                        "attrs": [
+                                          "data-e-type",
+                                          "data-element_type",
+                                          "data-id",
+                                          "data-widget_type"
+                                        ],
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "classes": [
+                                                  "jorato-case-catalog"
+                                                ],
+                                                "attrs": [
+                                                  "data-jorato-bucket",
+                                                  "data-jorato-case-catalog",
+                                                  "data-jorato-default-sort",
+                                                  "data-jorato-desktop-columns",
+                                                  "data-jorato-limit",
+                                                  "data-jorato-map-enabled",
+                                                  "data-jorato-noun-plural",
+                                                  "data-jorato-noun-singular"
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "tag": "header",
+                                                    "classes": [
+                                                      "jorato-case-hero"
+                                                    ],
+                                                    "children": [
+                                                      {
+                                                        "tag": "div",
+                                                        "children": [
+                                                          {
+                                                            "tag": "h1",
+                                                            "classes": [
+                                                              "jorato-case-hero__title"
+                                                            ],
+                                                            "text": true
+                                                          },
+                                                          {
+                                                            "tag": "div",
+                                                            "classes": [
+                                                              "jorato-case-hero__info"
+                                                            ],
+                                                            "children": [
+                                                              {
+                                                                "tag": "p",
+                                                                "classes": [
+                                                                  "jorato-case-hero__count"
+                                                                ],
+                                                                "attrs": [
+                                                                  "data-jorato-count"
+                                                                ],
+                                                                "text": true,
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "strong",
+                                                                    "attrs": [
+                                                                      "data-jorato-count-value"
+                                                                    ],
+                                                                    "text": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "span",
+                                                                    "attrs": [
+                                                                      "data-jorato-count-noun"
+                                                                    ],
+                                                                    "text": true
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "tag": "div",
+                                                                "classes": [
+                                                                  "jorato-case-hero__nav"
+                                                                ],
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "jorato-case-hero__sort"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "label",
+                                                                        "attrs": [
+                                                                          "for"
+                                                                        ],
+                                                                        "text": true
+                                                                      },
+                                                                      {
+                                                                        "tag": "select",
+                                                                        "id": ":id",
+                                                                        "attrs": [
+                                                                          "data-jorato-sort"
+                                                                        ],
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "option",
+                                                                            "attrs": [
+                                                                              "selected",
+                                                                              "value"
+                                                                            ],
+                                                                            "text": true,
+                                                                            "many": true
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "jorato-case-hero__view"
+                                                                    ],
+                                                                    "attrs": [
+                                                                      "data-jorato-view-toggle"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "a",
+                                                                        "classes": [
+                                                                          "is-active"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "data-jorato-view",
+                                                                          "href",
+                                                                          "role"
+                                                                        ],
+                                                                        "text": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "img",
+                                                                            "attrs": [
+                                                                              "alt",
+                                                                              "decoding",
+                                                                              "height",
+                                                                              "src",
+                                                                              "width"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "a",
+                                                                        "attrs": [
+                                                                          "data-jorato-view",
+                                                                          "href",
+                                                                          "role"
+                                                                        ],
+                                                                        "text": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "img",
+                                                                            "attrs": [
+                                                                              "alt",
+                                                                              "decoding",
+                                                                              "height",
+                                                                              "src",
+                                                                              "width"
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "tag": "div",
+                                                    "children": [
+                                                      {
+                                                        "tag": "div",
+                                                        "attrs": [
+                                                          "aria-hidden",
+                                                          "data-jorato-filter-drawer"
+                                                        ],
+                                                        "children": [
+                                                          {
+                                                            "tag": "div",
+                                                            "children": [
+                                                              {
+                                                                "tag": "button",
+                                                                "attrs": [
+                                                                  "aria-label",
+                                                                  "data-jorato-filter-close",
+                                                                  "type"
+                                                                ],
+                                                                "text": true
+                                                              },
+                                                              {
+                                                                "tag": "p",
+                                                                "attrs": [
+                                                                  "data-jorato-drawer-count"
+                                                                ],
+                                                                "text": true,
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "strong",
+                                                                    "attrs": [
+                                                                      "data-jorato-count-value"
+                                                                    ],
+                                                                    "text": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "span",
+                                                                    "attrs": [
+                                                                      "data-jorato-count-noun"
+                                                                    ],
+                                                                    "text": true
+                                                                  }
+                                                                ],
+                                                                "many": true
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "tag": "form",
+                                                            "classes": [
+                                                              "jorato-case-filters"
+                                                            ],
+                                                            "attrs": [
+                                                              "action",
+                                                              "data-jorato-filters",
+                                                              "method",
+                                                              "onsubmit"
+                                                            ],
+                                                            "children": [
+                                                              {
+                                                                "tag": "div",
+                                                                "classes": [
+                                                                  "jorato-filters"
+                                                                ],
+                                                                "attrs": [
+                                                                  "data-jorato-filter-panel"
+                                                                ],
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "jorato-filter-group"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "label",
+                                                                        "classes": [
+                                                                          "jorato-filter-label"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "for"
+                                                                        ],
+                                                                        "text": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "span",
+                                                                            "text": true
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "classes": [
+                                                                          "jorato-filter-select"
+                                                                        ],
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "select",
+                                                                            "id": ":id",
+                                                                            "attrs": [
+                                                                              "data-jorato-filter-area"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "option",
+                                                                                "attrs": [
+                                                                                  "data-base-label",
+                                                                                  "selected",
+                                                                                  "value"
+                                                                                ],
+                                                                                "text": true,
+                                                                                "many": true
+                                                                              }
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "tag": "span",
+                                                                            "attrs": [
+                                                                              "aria-hidden"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "svg",
+                                                                                "attrs": [
+                                                                                  "fill",
+                                                                                  "focusable",
+                                                                                  "height",
+                                                                                  "viewbox",
+                                                                                  "width"
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "p",
+                                                                        "classes": [
+                                                                          "jorato-filter-label"
+                                                                        ],
+                                                                        "text": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "span",
+                                                                            "text": true
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "label",
+                                                                            "classes": [
+                                                                              "jorato-filter-checkbox"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "input",
+                                                                                "attrs": [
+                                                                                  "checked",
+                                                                                  "data-jorato-filter-rooms",
+                                                                                  "type",
+                                                                                  "value"
+                                                                                ],
+                                                                                "type": "checkbox"
+                                                                              },
+                                                                              {
+                                                                                "tag": "span",
+                                                                                "attrs": [
+                                                                                  "aria-hidden"
+                                                                                ],
+                                                                                "text": true,
+                                                                                "many": true,
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "svg",
+                                                                                    "attrs": [
+                                                                                      "fill",
+                                                                                      "focusable",
+                                                                                      "viewbox"
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ],
+                                                                            "many": true
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "classes": [
+                                                                          "jorato-range"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "data-connect",
+                                                                          "data-default",
+                                                                          "data-jorato-range",
+                                                                          "data-max",
+                                                                          "data-min",
+                                                                          "data-step",
+                                                                          "data-suffix"
+                                                                        ],
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "div",
+                                                                            "classes": [
+                                                                              "jorato-range__slider"
+                                                                            ],
+                                                                            "attrs": [
+                                                                              "data-jorato-range-slider"
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "tag": "div",
+                                                                            "classes": [
+                                                                              "jorato-range__minmax"
+                                                                            ],
+                                                                            "attrs": [
+                                                                              "aria-hidden"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "span",
+                                                                                "text": true,
+                                                                                "many": true
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "classes": [
+                                                                          "jorato-filter-pills"
+                                                                        ],
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "label",
+                                                                            "classes": [
+                                                                              "jorato-filter-pill"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "input",
+                                                                                "attrs": [
+                                                                                  "data-jorato-filter-req",
+                                                                                  "type",
+                                                                                  "value"
+                                                                                ],
+                                                                                "type": "checkbox"
+                                                                              },
+                                                                              {
+                                                                                "tag": "span",
+                                                                                "text": true
+                                                                              }
+                                                                            ],
+                                                                            "many": true
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ],
+                                                                    "many": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "button",
+                                                                    "classes": [
+                                                                      "jorato-filter-reset"
+                                                                    ],
+                                                                    "attrs": [
+                                                                      "data-jorato-filter-reset",
+                                                                      "type"
+                                                                    ],
+                                                                    "text": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "button",
+                                                                        "classes": [
+                                                                          "jorato-filter-reset"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "data-jorato-filter-reset",
+                                                                          "type"
+                                                                        ],
+                                                                        "text": true
+                                                                      },
+                                                                      {
+                                                                        "tag": "button",
+                                                                        "classes": [
+                                                                          "jorato-case-detail__cta"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "data-jorato-filter-close",
+                                                                          "type"
+                                                                        ],
+                                                                        "text": true
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "tag": "section",
+                                                        "classes": [
+                                                          "jorato-case-results"
+                                                        ],
+                                                        "attrs": [
+                                                          "aria-labelledby"
+                                                        ],
+                                                        "children": [
+                                                          {
+                                                            "tag": "h2",
+                                                            "id": ":id",
+                                                            "text": true
+                                                          },
+                                                          {
+                                                            "tag": "div",
+                                                            "attrs": [
+                                                              "data-jorato-results-stage"
+                                                            ],
+                                                            "children": [
+                                                              {
+                                                                "tag": "div",
+                                                                "classes": [
+                                                                  "jorato-case-map"
+                                                                ],
+                                                                "attrs": [
+                                                                  "aria-hidden",
+                                                                  "data-jorato-case-map"
+                                                                ],
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "jorato-case-map__frame"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "attrs": [
+                                                                          "aria-label",
+                                                                          "data-jorato-case-map-root",
+                                                                          "role"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "tag": "div",
+                                                                "classes": [
+                                                                  "jorato-case-grid"
+                                                                ],
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "jorato-case-grid__col"
+                                                                    ],
+                                                                    "attrs": [
+                                                                      "data-jorato-grid-col"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "article",
+                                                                        "classes": [
+                                                                          "jorato-case-card"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "data-card-id",
+                                                                          "data-jorato-card",
+                                                                          "data-lat",
+                                                                          "data-lng",
+                                                                          "data-rent",
+                                                                          "data-req",
+                                                                          "data-rooms",
+                                                                          "data-size",
+                                                                          "data-state",
+                                                                          "data-subclass",
+                                                                          "data-zip"
+                                                                        ],
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "div",
+                                                                            "classes": [
+                                                                              "jorato-case-card__link"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "header",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "div",
+                                                                                    "attrs": [
+                                                                                      "aria-hidden",
+                                                                                      "data-jorato-card-slider"
+                                                                                    ],
+                                                                                    "many": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "span",
+                                                                                        "text": true
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "div",
+                                                                                        "many": true,
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "tag": "div",
+                                                                                            "classes": [
+                                                                                              "jorato-case-card__slide"
+                                                                                            ],
+                                                                                            "many": true,
+                                                                                            "children": [
+                                                                                              {
+                                                                                                "tag": "img",
+                                                                                                "attrs": [
+                                                                                                  "alt",
+                                                                                                  "decoding",
+                                                                                                  "fetchpriority",
+                                                                                                  "loading",
+                                                                                                  "src"
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          },
+                                                                                          {
+                                                                                            "tag": "span",
+                                                                                            "classes": [
+                                                                                              "jorato-case-card__label"
+                                                                                            ],
+                                                                                            "text": true,
+                                                                                            "many": true
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "button",
+                                                                                        "classes": [
+                                                                                          "jorato-case-card__nav"
+                                                                                        ],
+                                                                                        "attrs": [
+                                                                                          "aria-label",
+                                                                                          "data-jorato-card-next",
+                                                                                          "data-jorato-card-prev",
+                                                                                          "type"
+                                                                                        ],
+                                                                                        "many": true,
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "tag": "svg",
+                                                                                            "attrs": [
+                                                                                              "aria-hidden",
+                                                                                              "fill",
+                                                                                              "focusable",
+                                                                                              "viewbox"
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "div",
+                                                                                        "classes": [
+                                                                                          "jorato-case-card__dots"
+                                                                                        ],
+                                                                                        "attrs": [
+                                                                                          "aria-hidden",
+                                                                                          "data-jorato-card-dots"
+                                                                                        ],
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "tag": "span",
+                                                                                            "classes": [
+                                                                                              "jorato-case-card__dot"
+                                                                                            ],
+                                                                                            "many": true
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "tag": "main",
+                                                                                "classes": [
+                                                                                  "jorato-case-card__main"
+                                                                                ],
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "text": true,
+                                                                                    "many": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "img",
+                                                                                        "attrs": [
+                                                                                          "alt",
+                                                                                          "decoding",
+                                                                                          "height",
+                                                                                          "loading",
+                                                                                          "src",
+                                                                                          "width"
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "span",
+                                                                                        "text": true
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "tag": "footer",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "classes": [
+                                                                                      "jorato-case-card__rent"
+                                                                                    ],
+                                                                                    "text": true
+                                                                                  },
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "classes": [
+                                                                                      "jorato-case-card__mid"
+                                                                                    ],
+                                                                                    "text": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "img",
+                                                                                        "attrs": [
+                                                                                          "alt",
+                                                                                          "decoding",
+                                                                                          "height",
+                                                                                          "loading",
+                                                                                          "src",
+                                                                                          "width"
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  },
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "classes": [
+                                                                                      "jorato-case-card__sqm"
+                                                                                    ],
+                                                                                    "text": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "img",
+                                                                                        "attrs": [
+                                                                                          "alt",
+                                                                                          "decoding",
+                                                                                          "height",
+                                                                                          "loading",
+                                                                                          "src",
+                                                                                          "width"
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "sup",
+                                                                                        "text": true
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          },
+                                                                          {
+                                                                            "tag": "a",
+                                                                            "classes": [
+                                                                              "jorato-case-card__link"
+                                                                            ],
+                                                                            "attrs": [
+                                                                              "href"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "header",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "div",
+                                                                                    "attrs": [
+                                                                                      "data-jorato-card-slider"
+                                                                                    ],
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "div",
+                                                                                        "many": true,
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "tag": "div",
+                                                                                            "classes": [
+                                                                                              "jorato-case-card__slide"
+                                                                                            ],
+                                                                                            "many": true,
+                                                                                            "children": [
+                                                                                              {
+                                                                                                "tag": "img",
+                                                                                                "attrs": [
+                                                                                                  "alt",
+                                                                                                  "decoding",
+                                                                                                  "fetchpriority",
+                                                                                                  "loading",
+                                                                                                  "src"
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          },
+                                                                                          {
+                                                                                            "tag": "span",
+                                                                                            "classes": [
+                                                                                              "jorato-case-card__label"
+                                                                                            ],
+                                                                                            "text": true,
+                                                                                            "many": true
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "button",
+                                                                                        "classes": [
+                                                                                          "jorato-case-card__nav"
+                                                                                        ],
+                                                                                        "attrs": [
+                                                                                          "aria-label",
+                                                                                          "data-jorato-card-next",
+                                                                                          "data-jorato-card-prev",
+                                                                                          "type"
+                                                                                        ],
+                                                                                        "many": true,
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "tag": "svg",
+                                                                                            "attrs": [
+                                                                                              "aria-hidden",
+                                                                                              "fill",
+                                                                                              "focusable",
+                                                                                              "viewbox"
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "div",
+                                                                                        "classes": [
+                                                                                          "jorato-case-card__dots"
+                                                                                        ],
+                                                                                        "attrs": [
+                                                                                          "aria-hidden",
+                                                                                          "data-jorato-card-dots"
+                                                                                        ],
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "tag": "span",
+                                                                                            "classes": [
+                                                                                              "jorato-case-card__dot"
+                                                                                            ],
+                                                                                            "many": true
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "tag": "main",
+                                                                                "classes": [
+                                                                                  "jorato-case-card__main"
+                                                                                ],
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "text": true,
+                                                                                    "many": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "img",
+                                                                                        "attrs": [
+                                                                                          "alt",
+                                                                                          "decoding",
+                                                                                          "height",
+                                                                                          "loading",
+                                                                                          "src",
+                                                                                          "width"
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "span",
+                                                                                        "text": true
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              },
+                                                                              {
+                                                                                "tag": "footer",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "classes": [
+                                                                                      "jorato-case-card__rent"
+                                                                                    ],
+                                                                                    "text": true
+                                                                                  },
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "classes": [
+                                                                                      "jorato-case-card__mid"
+                                                                                    ],
+                                                                                    "text": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "img",
+                                                                                        "attrs": [
+                                                                                          "alt",
+                                                                                          "decoding",
+                                                                                          "height",
+                                                                                          "loading",
+                                                                                          "src",
+                                                                                          "width"
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  },
+                                                                                  {
+                                                                                    "tag": "p",
+                                                                                    "classes": [
+                                                                                      "jorato-case-card__sqm"
+                                                                                    ],
+                                                                                    "text": true,
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "tag": "img",
+                                                                                        "attrs": [
+                                                                                          "alt",
+                                                                                          "decoding",
+                                                                                          "height",
+                                                                                          "loading",
+                                                                                          "src",
+                                                                                          "width"
+                                                                                        ]
+                                                                                      },
+                                                                                      {
+                                                                                        "tag": "sup",
+                                                                                        "text": true
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ],
+                                                                        "many": true
+                                                                      },
+                                                                      {
+                                                                        "tag": "a",
+                                                                        "classes": [
+                                                                          "jorato-case-promo"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "data-jorato-promo",
+                                                                          "href"
+                                                                        ],
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "h2",
+                                                                            "text": true
+                                                                          },
+                                                                          {
+                                                                            "tag": "p",
+                                                                            "classes": [
+                                                                              "jorato-case-promo__text"
+                                                                            ],
+                                                                            "text": true
+                                                                          },
+                                                                          {
+                                                                            "tag": "span",
+                                                                            "attrs": [
+                                                                              "aria-hidden"
+                                                                            ],
+                                                                            "children": [
+                                                                              {
+                                                                                "tag": "svg",
+                                                                                "attrs": [
+                                                                                  "fill",
+                                                                                  "focusable",
+                                                                                  "viewbox"
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ],
+                                                                    "many": true
+                                                                  }
+                                                                ]
+                                                              },
+                                                              {
+                                                                "tag": "div",
+                                                                "classes": [
+                                                                  "jorato-case-grid__empty"
+                                                                ],
+                                                                "attrs": [
+                                                                  "data-jorato-no-results",
+                                                                  "hidden"
+                                                                ],
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "h3",
+                                                                    "text": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "p",
+                                                                    "text": true
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "tag": "nav",
+                                                    "classes": [
+                                                      "jorato-case-mobile-nav"
+                                                    ],
+                                                    "attrs": [
+                                                      "aria-label"
+                                                    ],
+                                                    "children": [
+                                                      {
+                                                        "tag": "div",
+                                                        "children": [
+                                                          {
+                                                            "tag": "label",
+                                                            "attrs": [
+                                                              "for"
+                                                            ],
+                                                            "text": true
+                                                          },
+                                                          {
+                                                            "tag": "select",
+                                                            "id": ":id",
+                                                            "attrs": [
+                                                              "data-jorato-sort-mobile"
+                                                            ],
+                                                            "children": [
+                                                              {
+                                                                "tag": "option",
+                                                                "attrs": [
+                                                                  "selected",
+                                                                  "value"
+                                                                ],
+                                                                "text": true,
+                                                                "many": true
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "tag": "button",
+                                                        "attrs": [
+                                                          "aria-expanded",
+                                                          "data-icon-list",
+                                                          "data-icon-map",
+                                                          "data-jorato-filter-toggle",
+                                                          "data-jorato-mobile-view",
+                                                          "type"
+                                                        ],
+                                                        "text": true,
+                                                        "children": [
+                                                          {
+                                                            "tag": "img",
+                                                            "attrs": [
+                                                              "alt",
+                                                              "decoding",
+                                                              "height",
+                                                              "loading",
+                                                              "src",
+                                                              "width"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "tag": "span",
+                                                            "attrs": [
+                                                              "data-jorato-mobile-view-label"
+                                                            ],
+                                                            "text": true
+                                                          }
+                                                        ],
+                                                        "many": true
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "footer",
+                    "classes": [
+                      "SiteFooter"
+                    ],
+                    "children": [
+                      {
+                        "tag": "div",
+                        "classes": [
+                          "SiteFooter-container"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "classes": [
+                              "FooterLogo"
+                            ],
+                            "children": [
+                              {
+                                "tag": "a",
+                                "attrs": [
+                                  "href"
+                                ],
+                                "children": [
+                                  {
+                                    "tag": "img",
+                                    "attrs": [
+                                      "alt",
+                                      "src"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "classes": [
+                              "SiteFooter-content"
+                            ],
+                            "children": [
+                              {
+                                "tag": "div",
+                                "classes": [
+                                  "FooterContact"
+                                ],
+                                "children": [
+                                  {
+                                    "tag": "p",
+                                    "text": true,
+                                    "children": [
+                                      {
+                                        "tag": "br",
+                                        "many": true
+                                      },
+                                      {
+                                        "tag": "a",
+                                        "attrs": [
+                                          "href"
+                                        ],
+                                        "text": true
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "classes": [
+                                      "FooterContact-text"
+                                    ],
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "classes": [
+                                          "footer-socials"
+                                        ],
+                                        "children": [
+                                          {
+                                            "tag": "a",
+                                            "classes": [
+                                              "footer-socials__item"
+                                            ],
+                                            "attrs": [
+                                              "aria-label",
+                                              "href",
+                                              "rel",
+                                              "target"
+                                            ],
+                                            "children": [
+                                              {
+                                                "tag": "span",
+                                                "classes": [
+                                                  "footer-socials__icon"
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "tag": "svg",
+                                                    "id": "Layer_1",
+                                                    "attrs": [
+                                                      "fill",
+                                                      "height",
+                                                      "space",
+                                                      "version",
+                                                      "viewbox",
+                                                      "width",
+                                                      "xlink",
+                                                      "xmlns"
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ],
+                                            "many": true
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "classes": [
+                                          "footer-newsletter"
+                                        ],
+                                        "children": [
+                                          {
+                                            "tag": "button",
+                                            "classes": [
+                                              "footer-newsletter__btn",
+                                              "js-newsletter-open"
+                                            ],
+                                            "attrs": [
+                                              "type"
+                                            ],
+                                            "text": true
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "id": "newsletterModal",
+                                        "classes": [
+                                          "newsletter-modal"
+                                        ],
+                                        "attrs": [
+                                          "aria-hidden"
+                                        ],
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "classes": [
+                                              "js-newsletter-close"
+                                            ],
+                                            "attrs": [
+                                              "tabindex"
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "attrs": [
+                                              "aria-modal",
+                                              "role"
+                                            ],
+                                            "children": [
+                                              {
+                                                "tag": "button",
+                                                "classes": [
+                                                  "js-newsletter-close",
+                                                  "newsletter-modal__close"
+                                                ],
+                                                "attrs": [
+                                                  "aria-label",
+                                                  "type"
+                                                ],
+                                                "text": true
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "children": [
+                                                  {
+                                                    "tag": "div",
+                                                    "classes": [
+                                                      "elementor-element",
+                                                      "elementor-widget"
+                                                    ],
+                                                    "attrs": [
+                                                      "data-element_type",
+                                                      "data-id",
+                                                      "data-widget_type"
+                                                    ],
+                                                    "children": [
+                                                      {
+                                                        "tag": "div",
+                                                        "text": true,
+                                                        "children": [
+                                                          {
+                                                            "tag": "h2",
+                                                            "classes": [
+                                                              "elementor-heading-title",
+                                                              "elementor-size-default"
+                                                            ],
+                                                            "text": true
+                                                          }
+                                                        ]
+                                                      }
+                                                    ],
+                                                    "many": true
+                                                  }
+                                                ],
+                                                "many": true
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "id": "mc_embed_shell",
+                                                "children": [
+                                                  {
+                                                    "tag": "div",
+                                                    "id": "mc_embed_signup",
+                                                    "children": [
+                                                      {
+                                                        "tag": "form",
+                                                        "id": ":id",
+                                                        "classes": [
+                                                          "validate"
+                                                        ],
+                                                        "attrs": [
+                                                          "action",
+                                                          "method",
+                                                          "name",
+                                                          "target"
+                                                        ],
+                                                        "children": [
+                                                          {
+                                                            "tag": "div",
+                                                            "id": ":id",
+                                                            "children": [
+                                                              {
+                                                                "tag": "div",
+                                                                "classes": [
+                                                                  "cForm"
+                                                                ],
+                                                                "children": [
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "mc-field-group"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "label",
+                                                                        "attrs": [
+                                                                          "for"
+                                                                        ],
+                                                                        "text": true,
+                                                                        "children": [
+                                                                          {
+                                                                            "tag": "span",
+                                                                            "classes": [
+                                                                              "asterisk"
+                                                                            ],
+                                                                            "text": true
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "input",
+                                                                        "id": "mce-EMAIL",
+                                                                        "classes": [
+                                                                          "email",
+                                                                          "required"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "name",
+                                                                          "required",
+                                                                          "type",
+                                                                          "value"
+                                                                        ],
+                                                                        "type": "email"
+                                                                      },
+                                                                      {
+                                                                        "tag": "input",
+                                                                        "id": "mce-FNAME",
+                                                                        "classes": [
+                                                                          "text"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "name",
+                                                                          "type",
+                                                                          "value"
+                                                                        ],
+                                                                        "type": "text"
+                                                                      },
+                                                                      {
+                                                                        "tag": "input",
+                                                                        "id": "mce-LNAME",
+                                                                        "classes": [
+                                                                          "text"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "name",
+                                                                          "type",
+                                                                          "value"
+                                                                        ],
+                                                                        "type": "text"
+                                                                      }
+                                                                    ],
+                                                                    "many": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "attrs": [
+                                                                      "aria-hidden",
+                                                                      "hidden"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "input",
+                                                                        "attrs": [
+                                                                          "name",
+                                                                          "type",
+                                                                          "value"
+                                                                        ],
+                                                                        "type": "hidden"
+                                                                      },
+                                                                      {
+                                                                        "tag": "input",
+                                                                        "attrs": [
+                                                                          "name",
+                                                                          "tabindex",
+                                                                          "type",
+                                                                          "value"
+                                                                        ],
+                                                                        "type": "text"
+                                                                      }
+                                                                    ],
+                                                                    "many": true
+                                                                  },
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "id": "mce-responses",
+                                                                    "classes": [
+                                                                      "clear"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "id": "mce-error-response",
+                                                                        "classes": [
+                                                                          "response"
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "tag": "div",
+                                                                        "id": "mce-success-response",
+                                                                        "classes": [
+                                                                          "response"
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "tag": "div",
+                                                                    "classes": [
+                                                                      "clear"
+                                                                    ],
+                                                                    "children": [
+                                                                      {
+                                                                        "tag": "input",
+                                                                        "id": "mc-embedded-subscribe",
+                                                                        "classes": [
+                                                                          "button"
+                                                                        ],
+                                                                        "attrs": [
+                                                                          "name",
+                                                                          "type",
+                                                                          "value"
+                                                                        ],
+                                                                        "type": "submit"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "nav",
+                                "classes": [
+                                  "FooterMenu"
+                                ],
+                                "children": [
+                                  {
+                                    "tag": "ul",
+                                    "id": ":id",
+                                    "classes": [
+                                      "FooterMenu-list"
+                                    ],
+                                    "children": [
+                                      {
+                                        "tag": "li",
+                                        "id": ":id",
+                                        "classes": [
+                                          "menu-item"
+                                        ],
+                                        "many": true,
+                                        "children": [
+                                          {
+                                            "tag": "a",
+                                            "attrs": [
+                                              "aria-current",
+                                              "href",
+                                              "rel"
+                                            ],
+                                            "text": true
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "li",
+                                        "id": ":id",
+                                        "classes": [
+                                          "menu-item",
+                                          "menu-item-object-page"
+                                        ],
+                                        "many": true,
+                                        "children": [
+                                          {
+                                            "tag": "a",
+                                            "attrs": [
+                                              "href"
+                                            ],
+                                            "text": true
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "many": true
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "script",
+                    "id": ":id",
+                    "jsVars": {
+                      "elementorFrontendConfig": {
+                        "type": "object",
+                        "fields": {
+                          "environmentMode": {
+                            "type": "object",
+                            "fields": {
+                              "edit": {
+                                "type": "boolean"
+                              },
+                              "wpPreview": {
+                                "type": "boolean"
+                              },
+                              "isScriptDebug": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "i18n": {
+                            "type": "object",
+                            "fields": {
+                              "shareOnFacebook": {
+                                "type": "string"
+                              },
+                              "shareOnX": {
+                                "type": "string"
+                              },
+                              "pinIt": {
+                                "type": "string"
+                              },
+                              "download": {
+                                "type": "string"
+                              },
+                              "downloadImage": {
+                                "type": "string"
+                              },
+                              "fullscreen": {
+                                "type": "string"
+                              },
+                              "zoom": {
+                                "type": "string"
+                              },
+                              "share": {
+                                "type": "string"
+                              },
+                              "playVideo": {
+                                "type": "string"
+                              },
+                              "previous": {
+                                "type": "string"
+                              },
+                              "next": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              },
+                              "a11yCarouselPrevSlideMessage": {
+                                "type": "string"
+                              },
+                              "a11yCarouselNextSlideMessage": {
+                                "type": "string"
+                              },
+                              "a11yCarouselFirstSlideMessage": {
+                                "type": "string"
+                              },
+                              "a11yCarouselLastSlideMessage": {
+                                "type": "string"
+                              },
+                              "a11yCarouselPaginationBulletMessage": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "is_rtl": {
+                            "type": "boolean"
+                          },
+                          "breakpoints": {
+                            "type": "object",
+                            "fields": {
+                              "xs": {
+                                "type": "number"
+                              },
+                              "sm": {
+                                "type": "number"
+                              },
+                              "md": {
+                                "type": "number"
+                              },
+                              "lg": {
+                                "type": "number"
+                              },
+                              "xl": {
+                                "type": "number"
+                              },
+                              "xxl": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "responsive": {
+                            "type": "object",
+                            "fields": {
+                              "breakpoints": {
+                                "type": "object",
+                                "fields": {
+                                  "mobile": {
+                                    "type": "object",
+                                    "fields": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "default_value": {
+                                        "type": "number"
+                                      },
+                                      "direction": {
+                                        "type": "string"
+                                      },
+                                      "is_enabled": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "mobile_extra": {
+                                    "type": "object",
+                                    "fields": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "default_value": {
+                                        "type": "number"
+                                      },
+                                      "direction": {
+                                        "type": "string"
+                                      },
+                                      "is_enabled": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "tablet": {
+                                    "type": "object",
+                                    "fields": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "default_value": {
+                                        "type": "number"
+                                      },
+                                      "direction": {
+                                        "type": "string"
+                                      },
+                                      "is_enabled": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "tablet_extra": {
+                                    "type": "object",
+                                    "fields": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "default_value": {
+                                        "type": "number"
+                                      },
+                                      "direction": {
+                                        "type": "string"
+                                      },
+                                      "is_enabled": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "laptop": {
+                                    "type": "object",
+                                    "fields": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "default_value": {
+                                        "type": "number"
+                                      },
+                                      "direction": {
+                                        "type": "string"
+                                      },
+                                      "is_enabled": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  },
+                                  "widescreen": {
+                                    "type": "object",
+                                    "fields": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "default_value": {
+                                        "type": "number"
+                                      },
+                                      "direction": {
+                                        "type": "string"
+                                      },
+                                      "is_enabled": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "hasCustomBreakpoints": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "is_static": {
+                            "type": "boolean"
+                          },
+                          "experimentalFeatures": {
+                            "type": "object",
+                            "fields": {
+                              "additional_custom_breakpoints": {
+                                "type": "boolean"
+                              },
+                              "theme_builder_v2": {
+                                "type": "boolean"
+                              },
+                              "e_mcp_revision_snapshots": {
+                                "type": "boolean"
+                              },
+                              "import-export-customization": {
+                                "type": "boolean"
+                              },
+                              "e_pro_atomic_form": {
+                                "type": "boolean"
+                              },
+                              "e_pro_collection_loop": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "urls": {
+                            "type": "object",
+                            "fields": {
+                              "assets": {
+                                "type": "string"
+                              },
+                              "ajaxurl": {
+                                "type": "string"
+                              },
+                              "uploadUrl": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "nonces": {
+                            "type": "object",
+                            "fields": {
+                              "floatingButtonsClickTracking": {
+                                "type": "string"
+                              },
+                              "atomicFormsSendForm": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "swiperClass": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "type": "object",
+                            "fields": {
+                              "page": {
+                                "type": "array"
+                              },
+                              "editorPreferences": {
+                                "type": "array"
+                              }
+                            }
+                          },
+                          "kit": {
+                            "type": "object",
+                            "fields": {
+                              "global_image_lightbox": {
+                                "type": "string"
+                              },
+                              "active_breakpoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "lightbox_enable_counter": {
+                                "type": "string"
+                              },
+                              "lightbox_enable_fullscreen": {
+                                "type": "string"
+                              },
+                              "lightbox_enable_zoom": {
+                                "type": "string"
+                              },
+                              "lightbox_enable_share": {
+                                "type": "string"
+                              },
+                              "lightbox_title_src": {
+                                "type": "string"
+                              },
+                              "lightbox_description_src": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "post": {
+                            "type": "object",
+                            "fields": {
+                              "id": {
+                                "type": "number"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "excerpt": {
+                                "type": "string"
+                              },
+                              "featuredImage": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "joratoTemplatesCaseListMap": {
+                        "type": "object",
+                        "fields": {
+                          "accessToken": {
+                            "type": "string"
+                          },
+                          "defaultCenter": {
+                            "type": "object",
+                            "fields": {
+                              "lat": {
+                                "type": "number"
+                              },
+                              "lng": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "defaultZoom": {
+                            "type": "string",
+                            "format": "numeric"
+                          },
+                          "i18n": {
+                            "type": "object",
+                            "fields": {
+                              "viewListing": {
+                                "type": "string"
+                              },
+                              "viewCommercial": {
+                                "type": "string"
+                              },
+                              "viewParking": {
+                                "type": "string"
+                              },
+                              "reserved": {
+                                "type": "string"
+                              },
+                              "completed": {
+                                "type": "string"
+                              },
+                              "list": {
+                                "type": "string"
+                              },
+                              "map": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "consent_api": {
+                        "type": "object",
+                        "fields": {
+                          "consent_type": {
+                            "type": "string"
+                          },
+                          "waitfor_consent_hook": {
+                            "type": "string"
+                          },
+                          "cookie_expiration": {
+                            "type": "string",
+                            "format": "numeric"
+                          },
+                          "cookie_prefix": {
+                            "type": "string"
+                          },
+                          "services": {
+                            "type": "array"
+                          }
+                        }
+                      },
+                      "ElementorProFrontendConfig": {
+                        "type": "object",
+                        "fields": {
+                          "ajaxurl": {
+                            "type": "string"
+                          },
+                          "nonce": {
+                            "type": "string"
+                          },
+                          "urls": {
+                            "type": "object",
+                            "fields": {
+                              "assets": {
+                                "type": "string"
+                              },
+                              "rest": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "settings": {
+                            "type": "object",
+                            "fields": {
+                              "lazy_load_background_images": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "popup": {
+                            "type": "object",
+                            "fields": {
+                              "hasPopUps": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "shareButtonsNetworks": {
+                            "type": "object",
+                            "fields": {
+                              "facebook": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "twitter": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "linkedin": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "pinterest": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "reddit": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "vk": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "odnoklassniki": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "tumblr": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "digg": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "skype": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "stumbleupon": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "mix": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "telegram": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "pocket": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "xing": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "has_counter": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "whatsapp": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "email": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "print": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "x-twitter": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "threads": {
+                                "type": "object",
+                                "fields": {
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "facebook_sdk": {
+                            "type": "object",
+                            "fields": {
+                              "lang": {
+                                "type": "string"
+                              },
+                              "app_id": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "lottie": {
+                            "type": "object",
+                            "fields": {
+                              "defaultAnimationUrl": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "many": true,
+                    "jsVarsRepeated": [
+                      "joratoTemplatesCaseListMap"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "seen": 1,
+  "aborted": 0,
+  "html": true
+}
