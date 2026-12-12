@@ -50,7 +50,7 @@ export function mentions(postText: string): Amenity[] {
  * A PLAIN generateText, never a schema field. Probed on the real pair the day
  * this shipped: the proven prompt+schema answered 3 of 4 posts in 10-15 s,
  * while the same schema with one `amenities` enum array added answered 1 of 4
- * and timed out on three. That is the stall CLAUDE.md documents, reproduced —
+ * and timed out on three. That is the stall AGENTS.md documents, reproduced —
  * so the judgement rides its own unconstrained call, the way the opret chat's
  * reply already does.
  */

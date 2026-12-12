@@ -113,7 +113,7 @@ for (let from = since; from < until; ) {
 
 await sql`DELETE FROM events WHERE props->>'imported' = 'cloudflare'`;
 // Arrays go to ::jsonb raw — Bun encodes them; stringifying first
-// double-encodes (CLAUDE.md, "Pass arrays to ::jsonb raw").
+// double-encodes (AGENTS.md, "Pass arrays to ::jsonb raw").
 for (let i = 0; i < rows.length; i += 1000) {
   const batch = rows.slice(i, i + 1000);
   await sql`

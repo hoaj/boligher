@@ -158,7 +158,7 @@ export const CLOUDFLARE_ACCOUNT_ID = "951153eafd24861bdaa92f255f7d26e0";
 
 /**
  * Display names for the admin pages and the public /grupper list — the URL
- * stays the identity everywhere else (see the watermark trap in CLAUDE.md), so
+ * stays the identity everywhere else (see the watermark trap in AGENTS.md), so
  * renaming an entry here is free. An unmapped group falls back to its URL slug,
  * which is a bare number for half the list and unreadable to a visitor: every
  * configured group needs a name here before it reaches /grupper.

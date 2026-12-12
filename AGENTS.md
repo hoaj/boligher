@@ -1669,7 +1669,7 @@ scripts refuse to run unless `DATABASE_URL` contains `localhost`.
 |---|---|
 | Live site | https://boligher.dk |
 | Railway origin | https://web-production-14991.up.railway.app |
-| Repo | https://github.com/hoaj/boligher (private) |
+| Repo | https://github.com/hoaj/boligher (public: no real person's name, address or post in code, tests, commits, issues or pull requests) |
 | Design system | `design/` — canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071 |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
@@ -1690,7 +1690,7 @@ actually differs (see the `railway up` trap above; the wrong-tree failure looks
 exactly like success). Say which service you deployed, or say explicitly that
 none needed it.
 
-This holds for a background job too. A background session runs under a default
+**Claude Code only:** this holds for a background job too. A background session runs under a default
 rule that forbids merging and pushing to `main`; on this repo that default is
 lifted — merge the PR, delete the branch, remove the worktree and deploy
 without asking. Squash merges only, never a force push, and never a deploy of

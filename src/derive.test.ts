@@ -362,9 +362,9 @@ test("a placeholder contact is dropped, a real one is kept", () => {
   expect(contact("kollektivet@gmail.com", null)).toEqual(["kollektivet@gmail.com", null]);
   expect(contact(null, "+45 20 11 11 22")).toEqual([null, "+45 20 11 11 22"]);
   // Deliberately looser than the landlord form's looksLikeEmail(), which would
-  // delete this real pair of addresses one post gave.
-  expect(contact("mathildekjeldahl03@gmail.com, mikkeline9@gmail.com", null)).toEqual([
-    "mathildekjeldahl03@gmail.com, mikkeline9@gmail.com",
+  // delete a pair of addresses, as one post gave them.
+  expect(contact("anna@example.com, bo@example.com", null)).toEqual([
+    "anna@example.com, bo@example.com",
     null,
   ]);
 });
