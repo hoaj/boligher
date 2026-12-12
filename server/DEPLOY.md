@@ -79,20 +79,19 @@ railway environment edit --service-config web deploy.restartPolicyType "ON_FAILU
 railway environment edit --service-config web deploy.restartPolicyMaxRetries 10
 ```
 
-Worker — every two hours, on the odd UTC hours. Railway cron expressions are
+Worker — every hour. Railway cron expressions are
 five-field and always UTC; there is no timezone setting, so the local firing
 times shift with DST by design.
 
-**The schedule must contain `DAILY_JOBS_UTC_HOUR`.** `ingest.ts` gates mail and
+**The schedule must contain `DAILY_JOBS_UTC_HOUR`.** `ingest.ts` gates
 the photo prune on one hour, today 07. A schedule that does
-not fire in that hour stops both, silently — which is what `0 */2` would do
-to the old value 05, and what `0 7-22` would have done had the constant not moved
-with it. Change the window and the constant together, in that commit. If the
+not fire in that hour stops it, silently — which is what `0 */2` would do
+to the old value 05. Change the schedule and the constant together, in that commit. If the
 cadence ever drops below hourly the gate needs the minute too, because `*/30`
-hits both 07:00 and 07:30 and would mail twice. `CADENCE.md` has the rest.
+hits both 07:00 and 07:30 and would prune twice. `CADENCE.md` has the rest.
 
 ```sh
-railway environment edit --service-config worker deploy.cronSchedule "0 7-22 * * *"
+railway environment edit --service-config worker deploy.cronSchedule "0 * * * *"
 railway environment edit --service-config worker deploy.restartPolicyType "NEVER"
 ```
 
@@ -113,12 +112,12 @@ connection, so `src/jobs/ingest.ts` owns closing it.
 | `S3_ACCESS_KEY_ID` | yes | yes | reference `${{boligher-images.ACCESS_KEY_ID}}` |
 | `S3_SECRET_ACCESS_KEY` | yes | yes | reference `${{boligher-images.SECRET_ACCESS_KEY}}` |
 | `S3_BUCKET` | yes | yes | reference `${{boligher-images.BUCKET}}` |
-| `APIFY_TOKEN` | — | yes | **paste by hand** |
 | `DEEPINFRA_API_KEY` | — | yes | **paste by hand** |
 | `BOLIGHER_MODEL` | — | yes | literal `google/gemma-4-31B-it` |
 | `SITE_CLI_PROXY` | — | yes | **paste by hand**: the Webshare rotating residential proxy URL, pinned to Denmark (`user-DK-rotate`, see the README) |
 | `SITE_CLI_HOME` | — | yes | literal `/data/facebook-groups` |
 | `RAILWAY_RUN_UID` | — | yes | literal `0` |
+| `APIFY_TOKEN` | — | optional | reads no posts: only the old Apify spend on `/admin/forbrug`, from before December 2026 |
 
 The worker has a volume, `worker-volume`, mounted at `/data`
 (`railway volume add -m /data`; with `-p`, `-s`, `-e` as ids, since names make
@@ -131,12 +130,12 @@ root to write to it; Chrome runs as root without its sandbox, as Playwright
 starts it anyway.
 
 Shared by both: `DATABASE_URL` plus the four `S3_*`. Worker-only:
-`APIFY_TOKEN`, `DEEPINFRA_API_KEY`, `BOLIGHER_MODEL`. The web service reads
+`SITE_CLI_PROXY`, `DEEPINFRA_API_KEY`, `BOLIGHER_MODEL`. The web service reads
 images out of the bucket to serve `/img/:hash`, which is why it needs the S3
 credentials but none of the ingest secrets.
 
-**Only `APIFY_TOKEN` and `DEEPINFRA_API_KEY` are pasted values** — they are
-third-party keys Railway has no reference for. Everything else resolves inside
+**Only `SITE_CLI_PROXY` and `DEEPINFRA_API_KEY` are pasted values** — they are
+third-party credentials Railway has no reference for. Everything else resolves inside
 Railway, so credentials are never copied into shell history and a bucket
 credential reset propagates without touching either service.
 
@@ -157,11 +156,11 @@ done
 
 # Worker only
 railway variable set BOLIGHER_MODEL="google/gemma-4-31B-it" --service worker
-printf "%s" "$APIFY_TOKEN"       | railway variable set APIFY_TOKEN       --stdin --service worker
+printf "%s" "$SITE_CLI_PROXY"    | railway variable set SITE_CLI_PROXY    --stdin --service worker
 printf "%s" "$DEEPINFRA_API_KEY" | railway variable set DEEPINFRA_API_KEY --stdin --service worker
 ```
 
-Export the two secrets into the shell first (`export APIFY_TOKEN=...`, or source
+Export the two secrets into the shell first (`export SITE_CLI_PROXY=...`, or source
 the local `.env`) so they never appear as literal arguments. Verify:
 
 ```sh
@@ -564,5 +563,4 @@ Note the credential is `user.accessToken` in `~/.railway/config.json`; the
 Current live values: worker `0 * * * *` / `NEVER` (since 2026-12-07; it was
 `0 7-22 * * *`, see `inDayWindow` in `src/jobs/ingest.ts`), web healthcheck
 `/health`. The worker moved off `0 5 * * *` on 2026-08-15, when the fetch window
-stopped overlapping by six hours — see `CADENCE.md` for why more cycles came out
-cheaper than one.
+stopped overlapping by six hours; `CADENCE.md` has what a cycle costs.
