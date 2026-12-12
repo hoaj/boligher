@@ -2328,7 +2328,9 @@ async function handle(request: Request): Promise<Response> {
     return json({ ok: true }, request, noStore);
   }
 
-  // "Der er noget galt med det her opslag", from the bottom of /opslag/:id.
+  // A report on a lejemål. The page links to a GitHub issue instead since
+  // 2026-12-12; this stays because an admin can only hide a listing that has a
+  // report (/api/admin/rapporter/:id/skjul).
   // Unauthenticated on purpose: the person who can see that a room is gone is
   // rarely the person with an account. Above the global guard because it is a
   // POST.

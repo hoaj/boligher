@@ -463,43 +463,13 @@
 
   /* The lowest-weight control on the page — it sits under the opslag itself,
      where a reader who has just read what is wrong is looking — but quiet is
-     not the same as small: the summary is a 44px target with the shared focus
-     ring, and <details> brings the open/close state, the keyboard and the aria
-     for free. */
-  .report { margin: 0; }
-  .report > summary {
-    display: inline-flex; align-items: center;
+     not the same as small: the link is a 44px target. */
+  .report {
+    display: inline-flex; align-items: center; width: fit-content;
     min-height: 44px;
     color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
-    cursor: pointer;
   }
-  .report > summary:hover { color: var(--ink); }
-  .report form { display: grid; gap: 12px; max-width: 34rem; margin: 2px 0 8px; }
-  /* An author display beats the UA's [hidden] rule by origin, so the receipt
-     would otherwise print under a form that is still standing there. */
-  .report form[hidden] { display: none; }
-  .report fieldset { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
-  .report legend { padding: 0; }
-  /* A radio is 20px of hit area on its own; the row gives the label the rest. */
-  .report fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); }
-  .report input[type="radio"] { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
-  .report .note-label { display: grid; gap: 4px; }
-  .report textarea {
-    width: 100%; padding: 8px 10px;
-    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-    background: var(--panel); color: var(--ink); font: inherit; font-size: 14px;
-    resize: vertical;
-  }
-  .report button {
-    justify-self: start;
-    min-height: 44px; padding: 0 18px;
-    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-    background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
-  }
-  .report button:hover { border-color: var(--accent); color: var(--accent); }
-  .report button[disabled] { opacity: 0.6; cursor: default; }
-  .report-msg { margin: 0 0 8px; }
-  .report-msg.bad { color: var(--warn); }
+  .report:hover { color: var(--ink); }
 
   /* The owner's private preview of a hidden listing — quiet, but unmissable. */
   .owner-note {
@@ -868,15 +838,8 @@ const T = {
     provFacebook: "Vi henter opslaget automatisk fra en offentlig boliggruppe på Facebook, og en sprogmodel læser det igennem. Modellen kan tage fejl. Tallene ovenfor er modellens læsning af teksten, ikke udlejerens ord.",
 
     /* --- rapportér --- */
-    reportSummary: "Er der noget galt med lejemålet?",
-    reportLegend: "Hvad er der galt?",
-    reasonGone: "Lejemålet findes ikke længere",
-    reasonWrong: "En oplysning er forkert",
-    reportNoteLabel: "Uddyb (valgfrit)",
-    reportNoteWrong: "Hvilken oplysning er forkert?",
-    reportSend: "Send",
-    reportFailed: "Vi kunne ikke sende rapporten. Prøv igen.",
-    reportThanks: "Tak. Vi kigger på lejemålet. Du hører ikke fra os.",
+    reportLink: "Meld fejl på lejemål",
+    reportTitle: "Fejl på lejemål: {title}",
   },
   en: {
     navView: "View",
@@ -1049,15 +1012,8 @@ const T = {
     provLandlord: "We fetch the home automatically from {landlord}'s own list of available homes and update it every hour. Always check the details with {landlord} before you apply.",
     provFacebook: "We fetch the post automatically from a public housing group on Facebook, and a language model reads it. The model can get things wrong. The figures above are the model's reading of the text, not the landlord's own words.",
 
-    reportSummary: "Is something wrong with this listing?",
-    reportLegend: "What is wrong?",
-    reasonGone: "The listing is no longer there",
-    reasonWrong: "One of the details is wrong",
-    reportNoteLabel: "Tell us more (optional)",
-    reportNoteWrong: "Which detail is wrong?",
-    reportSend: "Send",
-    reportFailed: "We could not send the report. Try again.",
-    reportThanks: "Thanks. We will look at the listing. You will not hear back.",
+    reportLink: "Report an error in this listing",
+    reportTitle: "Error in listing: {title}",
   },
 };
 
@@ -1786,110 +1742,20 @@ function aiFacts(l, d) {
 }
 
 /**
- * The fixed things a visitor may report. The values are the server's allowlist
- * (REPORT_REASONS in src/web/server.ts) and the wording lives only in the
- * dictionary. Fixed choices rather than free text alone, because the admin list
- * groups and counts by them — the textarea is where everything else goes.
- * "gone" is about the LEJEMÅL, not the Facebook post: the visitor reports that
- * the home is no longer on offer, whether it was scraped or posted here.
+ * The quiet way to say something is wrong: a GitHub issue on the public repo,
+ * with the listing's address filled in. `lejemaal` is the field's id in
+ * .github/ISSUE_TEMPLATE/lejemaal.yml.
  */
-const REPORT_REASONS = [
-  ["gone", "reasonGone"],
-  // One option for everything else, with the textarea to say what: three
-  // separate ones for price, size and område asked the reader to file the fault
-  // before describing it. The server's allowlist keeps the older values, so
-  // reports already filed under them still render in /admin.
-  ["other", "reasonWrong"],
-];
-
-/**
- * The quiet way to say something is wrong. <details> rather than a hand-rolled
- * panel: the open state, the keyboard and the aria are the browser's job, and
- * the form underneath is plain HTML validation — the radio group is required,
- * so the native message does the nagging. No login: the person who can see that
- * a room is gone is rarely the person with an account.
- */
-function reportBox(id) {
-  const box = el("details", "report");
-  box.append(el("summary", null, t("reportSummary")));
-
-  const form = document.createElement("form");
-  const fieldset = document.createElement("fieldset");
-  fieldset.append(el("legend", null, t("reportLegend")));
-  REPORT_REASONS.forEach(([value, label], i) => {
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = "reason";
-    radio.value = value;
-    // One radio carrying `required` is what the browser checks for the whole
-    // group, so nothing here has to validate the choice itself.
-    if (i === 0) radio.required = true;
-    const row = el("label");
-    row.append(radio, t(label));
-    fieldset.append(row);
-  });
-  form.append(fieldset);
-
-  const noteLabel = el("label", "note-label");
-  const noteText = el("span", null, t("reportNoteLabel"));
-  noteLabel.append(noteText);
-  const note = document.createElement("textarea");
-  note.rows = 3;
-  // The server trims to the same 500; saying so here saves a rejected send.
-  note.maxLength = 500;
-  noteLabel.append(note);
-  form.append(noteLabel);
-
-  // One of the two reasons carries no information on its own: "en oplysning er
-  // forkert" is every wrong figure at once, and the five typed reasons it
-  // replaced at least named one. So that choice makes the free text the report
-  // and requires it, while "findes ikke længere" stays a one-tap report —
-  // there is nothing a reader could add to it. The label swaps with the state
-  // rather than standing there saying "(valgfrit)" about a required field; the
-  // browser does the nagging from `required` alone.
-  fieldset.addEventListener("change", () => {
-    const needsNote = form.reason.value === "other";
-    note.required = needsNote;
-    noteText.textContent = t(needsNote ? "reportNoteWrong" : "reportNoteLabel");
-  });
-
-  const submit = el("button", null, t("reportSend"));
-  submit.type = "submit";
-  form.append(submit);
-
-  // In the DOM from the start, so a screen reader announces the receipt as a
-  // change inside a live region rather than as markup it may never revisit.
-  const msg = el("p", "report-msg");
-  msg.setAttribute("role", "status");
-  msg.tabIndex = -1;
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    submit.disabled = true;
-    msg.className = "report-msg";
-    msg.textContent = "";
-    try {
-      const res = await fetch("/api/rapport", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id, reason: form.reason.value, note: note.value }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || t("reportFailed"));
-      form.hidden = true;
-      // No promise of an answer: nobody writes back, and saying so is kinder
-      // than leaving the reader waiting for a mail.
-      msg.textContent = t("reportThanks");
-      msg.focus();
-    } catch (error) {
-      submit.disabled = false;
-      msg.className = "report-msg bad";
-      msg.textContent = String(error.message ?? error);
-    }
-  });
-
-  box.append(form, msg);
-  return box;
+function reportLink(l) {
+  const a = el("a", "report", t("reportLink"));
+  a.href = `https://github.com/hoaj/boligher/issues/new?${new URLSearchParams({
+    template: "lejemaal.yml",
+    title: t("reportTitle", { title: l.derived?.title ?? l.id }),
+    lejemaal: `https://boligher.dk/opslag/${l.id}`,
+  })}`;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
 }
 
 function render(l) {
@@ -1991,7 +1857,7 @@ function render(l) {
   // figure against is the text, and this is where they are once they have read
   // it. Between the two it also cut the way from the key figures to the one
   // outward door.
-  main.append(reportBox(l.id));
+  main.append(reportLink(l));
 
   // One heading over the table whatever the source. It used to read "Læst af AI
   // · tjek altid mod opslaget" over a scraped opslag — a caveat the provenance
