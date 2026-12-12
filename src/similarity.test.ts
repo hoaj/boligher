@@ -6,6 +6,7 @@ import {
   jaccard,
   numericFingerprint,
   sameByNumbers,
+  sameByPhotos,
   sameSet,
   stripNumericDates,
   wordSet,
@@ -146,5 +147,43 @@ group("sameByNumbers", () => {
       Depositum: 29.800 kr. Forudbetalt leje: 14.900 kr. Parkering: 1.100 kr. pr. måned.`);
     expect(other.size).toBeGreaterThanOrEqual(8);
     expect(sameByNumbers(nums(NORDHAVN_DA), other)).toBe(false);
+  });
+});
+
+// The Frederiksberg case, 2026-12-12: posts 10166501290923653 and
+// 4165728646895164, one flat in Danish and English with the same five photos.
+// Excerpted down to the lines that carry numbers.
+const FREDERIKSBERG_DA = `Frederiksberg, 1. januar til 30. april. Fra 3. sal kigger du ud over boldbanerne.
+  4 måneders fremleje: 1. januar til 30. april 2027. 111 m², 4 værelser, 3. sal.
+  18.300 kr./md. inkl. varme, internet og tv. Depositum 36.600 kr.`;
+
+const FREDERIKSBERG_EN = `Frederiksberg, 1 January to 30 April. From the 3rd floor you look out over football fields.
+  4-month sublet: 1 January to 30 April 2027. 111 m², 4 rooms, 3rd floor.
+  DKK 18,300/month incl. heating, internet & TV. Deposit DKK 36,600.`;
+
+group("sameByPhotos", () => {
+  const post = (text: string, ...photos: string[]) => ({ nums: nums(text), photos: new Set(photos) });
+
+  test("a translation with too few numbers merges on its photos", () => {
+    expect(sameByNumbers(nums(FREDERIKSBERG_DA), nums(FREDERIKSBERG_EN))).toBe(false);
+    expect(
+      sameByPhotos(post(FREDERIKSBERG_DA, "a", "b", "c"), post(FREDERIKSBERG_EN, "a", "b", "c")),
+    ).toBe(true);
+  });
+
+  // The Nordhavn studio let twice: same photos, another rent.
+  test("the same photos at another rent stay two offers", () => {
+    const jan = post("Studio, 27 m², 10.750 kr. pr. måned", "a", "b", "c");
+    const dec = post("Studio, 27 m², 9.922 kr. pr. måned", "a", "b", "c");
+    expect(sameByPhotos(jan, dec)).toBe(false);
+  });
+
+  test("one shared photo out of many is not the same home", () => {
+    const text = "Værelse, 9.000 kr. pr. måned";
+    expect(sameByPhotos(post(text, "kitchen", "a", "b"), post(text, "kitchen", "c", "d"))).toBe(false);
+  });
+
+  test("posts without photos never match", () => {
+    expect(sameByPhotos(post(FREDERIKSBERG_DA), post(FREDERIKSBERG_EN))).toBe(false);
   });
 });

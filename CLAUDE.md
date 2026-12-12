@@ -946,6 +946,18 @@ is not. A wrong merge here deletes nothing — both `posts` rows survive and onl
 share a `listing_group` — but it hides one home behind another, which is why
 the floor is a measured count and not a taste.
 
+**Under eight numbers, the same photos decide.** The Frederiksberg flat
+(2026-12-12) was posted in Danish and English with five identical photos and
+only six numbers, so `sameByNumbers()` passed on it. `sameByPhotos()` merges one
+author's posts when at least half their photos are byte-identical AND the
+numbers are equal. Photos alone would be wrong: of the four same-author pairs
+sharing a photo on the site that day, three were separate offers (another
+period, another rent, another room). Two things it needs: ingest stores photos
+before it clusters, and the hashes live in `posts.photo_hashes`, because
+`pruneStaleImages()` deletes the `images` rows after a week and the cluster
+would split again that night. Photos Facebook re-encoded hash differently and
+are not caught.
+
 One consequence to know: the merged cluster extracts its **newest** copy, so a
 Danish listing whose English translation was posted last is served in English.
 That is the newest-copy rule working as designed, not a clustering bug; a

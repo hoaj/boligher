@@ -187,3 +187,24 @@ export function sameByNumbers(a: Set<string>, b: Set<string>): boolean {
   if (Math.min(a.size, b.size) < FINGERPRINT_MIN_SIZE) return false;
   return jaccard(a, b) >= FINGERPRINT_THRESHOLD;
 }
+
+/**
+ * The same photos on two posts by one author, with the same numbers in the
+ * text. The Frederiksberg case, 2026-12-12: a flat posted in Danish and in
+ * English three minutes apart, five identical photos, but only six distinct
+ * numbers — under sameByNumbers' floor, which has to stay where it is. The
+ * photos say it is one home, so the numbers need no minimum count here.
+ *
+ * The photos alone are not enough. Of the four same-author pairs sharing a
+ * photo on the site that day, three were separate offers: one studio let for
+ * two different periods, another at two rents, and a flatshare's two rooms.
+ * Their numbers differ, and that is what keeps them apart.
+ */
+const PHOTO_THRESHOLD = 0.5;
+
+export function sameByPhotos(
+  a: { photos: Set<string>; nums: Set<string> },
+  b: { photos: Set<string>; nums: Set<string> },
+): boolean {
+  return jaccard(a.photos, b.photos) >= PHOTO_THRESHOLD && sameSet(a.nums, b.nums);
+}
