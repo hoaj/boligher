@@ -4,7 +4,7 @@
 
 | Folder | What |
 |---|---|
-| [`skills/`](skills) | the landlords: one CLI per site, which also work as a plugin for coding agents (below). Facebook groups are read with [facebook-groups-plugin](https://github.com/hoaj/facebook-groups-plugin), which has its own repo because others use it too |
+| [`skills/`](skills) | the landlords: one CLI per site, which also work as a plugin for coding agents (below). Facebook groups are read with our own scraper, [facebook-groups-plugin](https://github.com/hoaj/facebook-groups-plugin), which has its own repo because others use it too |
 | [`server/`](server/README.md) | the website and the hourly worker that reads the sources |
 | [`AGENTS.md`](AGENTS.md) | what an agent must know before changing anything |
 | `scripts/`, `tests/`, `.*-plugin/` | the sources' build, release and checks |

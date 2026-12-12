@@ -1,7 +1,7 @@
 # boligher — notes for an agent picking this up cold
 
-Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
-(https://github.com/hoaj/facebook-groups-plugin), dedupes them, extracts a
+Reads Facebook housing posts for greater Copenhagen with our own scraper, the
+facebook-groups CLI (https://github.com/hoaj/facebook-groups-plugin), dedupes them, extracts a
 filterable schema with an LLM, and serves a Danish filtering site.
 Bun + TypeScript, Postgres, S3, all on Railway. Read `server/ARCHITECTURE.md` for
 the shape and `server/DEPLOY.md` for the infrastructure.
@@ -1402,7 +1402,9 @@ any period the page offers, the clamp is a no-op forever. The price itself is
 real posts since 2026-08-21, so a price computed from it alone underpays every
 quiet group. Leave the run fee out and a group that fetches three posts a day
 looks half price, because at twelve cycles the fee is the larger half of its
-bill.
+bill. **Both constants are Apify's old prices.** Since 2026-12-06 our own scraper
+reads the groups and no post has a price, so for days after that the two ratios
+are not what a group costs: proxy traffic is (`CADENCE.md`).
 
 ## Adding a data point to a post
 
@@ -1547,13 +1549,8 @@ Every model call is real money, and so is every group reading (proxy traffic).
   posts pick it up automatically, and a specific listing is re-extracted by
   deleting its `listings` row and running `bun run extract` (a deleted row is
   pending again).
-- **Don't re-scrape to test.** `data/posts-*.json` holds already-purchased posts;
-  `bun run seed` loads them. Until 2026-12-06 the posts came from Apify, which
-  billed $0.005 per post plus $0.001 per run — verified to the cent against the
-  invoice, Aug 2026. The $0.002 date-filter
-  add-on stopped being charged when the account moved FREE to BRONZE on
-  2026-08-12; `ACTOR_USD_PER_POST` said 0.007 until then and `/admin/forbrug`
-  overstated by 40%. **Importing `src/jobs/ingest.ts` used to start a paid run**
+- **Don't re-scrape to test.** `data/posts-*.json` holds posts read earlier;
+  `bun run seed` loads them. **Importing `src/jobs/ingest.ts` used to start a real run**
   — the entry point is now behind `import.meta.main` like every other job.
 - **How often the cron may fire is a budget question, not a taste question.**
   Every cycle spends proxy traffic from the Webshare plan's gigabytes.
@@ -1563,7 +1560,7 @@ Every model call is real money, and so is every group reading (proxy traffic).
   `extraction_failures` has a 7-day cooldown so a post the model cannot parse is
   not re-paid for every night.
 
-**There is no prompt caching to switch on, and the LLM is not the bill.** Asked
+**There is no prompt caching to switch on, and it would save little.** Asked
 and measured 2026-08-29. `SYSTEM_PROMPT` is 5,163 tokens — 87% of a typical
 extraction's input, identical on every call — so caching looks like the obvious
 win. It is not available: DeepInfra's caching is automatic where supported, and
@@ -1577,8 +1574,7 @@ there a batch API with a discount, and putting several posts in one call is
 already ruled out by the prompt+schema stall above.
 
 What the whole question is worth: DeepInfra ran $1.45 → $3.23 over 19 days,
-about **$2.85/month**, against Apify's **$26.49** of a $29 cap in the same
-period. Perfect caching would save ~$1.35/month. Do not shorten `SYSTEM_PROMPT`
+about **$2.85/month**. Perfect caching would save ~$1.35/month. Do not shorten `SYSTEM_PROMPT`
 for it and do not move to a cached model outside the Gemma family — Danish
 accuracy is the bottleneck, and none of the cheap cached models (GLM, DeepSeek,
 Qwen flash tiers) has a published Danish evaluation at all.
@@ -1665,7 +1661,7 @@ facebook and manual — and production has whatever it has today.
 brew services start postgresql@14   # or pg_ctl -D /opt/homebrew/var/postgresql@14 start
 createdb boligher_dev
 export DATABASE_URL="postgresql://$USER@localhost:5432/boligher_dev"
-bun run seed                        # schema + the purchased posts in data/
+bun run seed                        # schema + the stored posts in data/
 bun run scripts/fixtures.ts         # ~39 synthetic listings, zero model calls
 bun run scripts/devuser.ts          # prints a session cookie to paste in
 SESSION_SECRET=devsecret… bun --hot src/web/server.ts
@@ -1858,9 +1854,7 @@ that cost an hour each to rediscover:
 
 - Group identity is a URL in `src/config.ts` while watermarks key on the same
   URL in `ingest_state`. Renaming a group orphans its watermark and cold-starts
-  it. Since `COLD_START_LIMIT` that costs $0.05 rather than $1.50, but it now
-  *loses* the group's recent backlog instead of re-buying it: only the newest 10
-  posts come back. A stable group id would be the fix.
+  it: one reading of the last 14 days, at most the newest 100 posts. A stable group id would be the fix.
 - `clusterListings()` re-shingles the whole 120-day window every run. Sub-second
   today, but it grows with the archive.
 - `contact_method` is extracted and stored and **still nothing reads it**, now
