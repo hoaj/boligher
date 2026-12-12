@@ -793,7 +793,7 @@ services is what charges: the worker's digest skips an account without a paid
 date and the web service refuses to turn a bell on without one; off, the bell
 is free, which is what local development wants. And a deployed container
 refuses to run on a `sk_test_` key at all, so the live site can never sell
-through a sandbox. Both are written up in `CLAUDE.md`.
+through a sandbox. Both are written up in `AGENTS.md`.
 
 **Three widths, and only one of them is a real difference.** The account's
 `main` is a 560px column centred at every width, so the upgrade page is the

@@ -310,11 +310,9 @@ async function main(runStarted: Date): Promise<void> {
     console.error(`[purge] ${describe(error)}`);
   }
 
-  const { groups } = await clusterListings();
-  console.log(`[cluster] ${groups} distinct listings`);
-
   // Images are fetched before extraction because the CDN URLs expire in days;
   // an extraction failure can be retried tomorrow, a missed image cannot.
+  // And before clustering, which compares the photos of one author's posts.
   const needImages = await postsNeedingImages(freshPosts.map((p) => p.legacyId).filter(Boolean) as string[]);
   let storedImages = 0;
   await mapLimit(freshPosts, 4, async (post) => {
@@ -326,6 +324,9 @@ async function main(runStarted: Date): Promise<void> {
     }
   });
   console.log(`[images] ${storedImages} stored`);
+
+  const { groups } = await clusterListings();
+  console.log(`[cluster] ${groups} distinct listings`);
 
   const { ok, failed } = await extractPending();
 

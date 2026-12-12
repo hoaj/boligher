@@ -7,7 +7,7 @@ import { textHash } from "./store";
  * Read models for /admin/indhentning. Groups come from config joined with
  * their latest outcome in ingest_state; run history comes from ingest_runs.
  * A state row whose URL left the config is still reported — that is the
- * orphaned-watermark trap from CLAUDE.md made visible.
+ * orphaned-watermark trap from AGENTS.md made visible.
  */
 
 export type GroupStatus = {

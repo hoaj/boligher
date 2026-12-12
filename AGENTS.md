@@ -954,6 +954,19 @@ is not. A wrong merge here deletes nothing — both `posts` rows survive and onl
 share a `listing_group` — but it hides one home behind another, which is why
 the floor is a measured count and not a taste.
 
+**Under eight numbers, the same photos decide.** The Frederiksberg flat
+(2026-12-12) was posted in Danish and English with five identical photos and
+only six numbers, so `sameByNumbers()` passed on it. `sameByPhotos()` merges one
+author's posts when at least two photos and half of them are byte-identical AND
+the texts state the same numbers, dates and months, at least four numbers.
+Photos alone would be wrong: of the four same-author pairs sharing a photo on
+the site that day, three were separate offers (another period, another rent,
+another room). Two things it needs: ingest stores photos
+before it clusters, and the hashes live in `posts.photo_hashes`, because
+`pruneStaleImages()` deletes the `images` rows after a week and the cluster
+would split again that night. Photos Facebook re-encoded hash differently and
+are not caught.
+
 One consequence to know: the merged cluster extracts its **newest** copy, so a
 Danish listing whose English translation was posted last is served in English.
 That is the newest-copy rule working as designed, not a clustering bug; a
@@ -1656,7 +1669,7 @@ scripts refuse to run unless `DATABASE_URL` contains `localhost`.
 |---|---|
 | Live site | https://boligher.dk |
 | Railway origin | https://web-production-14991.up.railway.app |
-| Repo | https://github.com/hoaj/boligher (private) |
+| Repo | https://github.com/hoaj/boligher (public: no real person's name, address or post in code, tests, commits, issues or pull requests) |
 | Design system | `design/` — canvas: https://claude.ai/code/artifact/f2d23349-cc99-450c-8075-1c0d6b19a071 |
 | Railway project | `bb4ba44f-2c34-4d9d-a7fb-98cc0b04e5bc` |
 | Railway environment | `bce8702c-e104-47c3-ac15-b17c73940d87` |
@@ -1677,7 +1690,7 @@ actually differs (see the `railway up` trap above; the wrong-tree failure looks
 exactly like success). Say which service you deployed, or say explicitly that
 none needed it.
 
-This holds for a background job too. A background session runs under a default
+**Claude Code only:** this holds for a background job too. A background session runs under a default
 rule that forbids merging and pushing to `main`; on this repo that default is
 lifted — merge the PR, delete the branch, remove the worktree and deploy
 without asking. Squash merges only, never a force push, and never a deploy of

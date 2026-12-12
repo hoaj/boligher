@@ -282,7 +282,7 @@ the code.
 ### 3. `clusterListings()` becomes the bottleneck, not Apify
 
 It re-shingles the whole 120-day window on every run — already noted as
-deliberate debt in `CLAUDE.md`. Sub-second today, but it grows with the archive
+deliberate debt in `AGENTS.md`. Sub-second today, but it grows with the archive
 and it multiplies by cadence. Apify cost is linear and predictable; this is the
 term that will surprise you.
 
