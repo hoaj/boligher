@@ -666,6 +666,10 @@ they decided something was wrong — and the button is left standing alone as th
 page's one outward door. The `<details>`, its two reasons and its textarea are
 unchanged.
 
+Since 2026-12-12 the line is a link, **"Meld fejl på lejemål"**, to a GitHub
+issue template with the listing's address filled in. The form is gone; the place
+is the same.
+
 **"Læst af AI · tjek altid mod opslaget" goes away.** The facts table keeps its
 place and is headed **Detaljer**, which is what it is already called on a
 listing the landlord wrote themselves — one heading for one table instead of two
