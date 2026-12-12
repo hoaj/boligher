@@ -151,16 +151,15 @@ group("sameByNumbers", () => {
   });
 });
 
-// The Frederiksberg case, 2026-12-12: posts 10166501290923653 and
-// 4165728646895164, one flat in Danish and English with the same five photos.
-// Excerpted down to the lines that carry numbers.
-const FREDERIKSBERG_DA = `Frederiksberg, 1. januar til 30. april. Fra 3. sal kigger du ud over boldbanerne.
-  4 måneders fremleje: 1. januar til 30. april 2027. 111 m², 4 værelser, 3. sal.
-  18.300 kr./md. inkl. varme, internet og tv. Depositum 36.600 kr.`;
+// One flat in Danish and English with the same photos and under eight numbers,
+// the shape of the Frederiksberg case of 2026-12-12. The figures are made up.
+const SUBLET_DA = `Amager, 1. januar til 30. april. Fra 2. sal kigger du ud over parken.
+  4 måneders fremleje: 1. januar til 30. april 2027. 93 m², 4 værelser, 2. sal.
+  16.400 kr./md. inkl. varme, internet og tv. Depositum 32.800 kr.`;
 
-const FREDERIKSBERG_EN = `Frederiksberg, 1 January to 30 April. From the 3rd floor you look out over football fields.
-  4-month sublet: 1 January to 30 April 2027. 111 m², 4 rooms, 3rd floor.
-  DKK 18,300/month incl. heating, internet & TV. Deposit DKK 36,600.`;
+const SUBLET_EN = `Amager, 1 January to 30 April. From the 2nd floor you look out over the park.
+  4-month sublet: 1 January to 30 April 2027. 93 m², 4 rooms, 2nd floor.
+  DKK 16,400/month incl. heating, internet & TV. Deposit DKK 32,800.`;
 
 group("sameByPhotos", () => {
   const post = (text: string, ...photos: string[]) => ({
@@ -170,21 +169,21 @@ group("sameByPhotos", () => {
   });
 
   test("a translation with too few numbers merges on its photos", () => {
-    expect(sameByNumbers(nums(FREDERIKSBERG_DA), nums(FREDERIKSBERG_EN))).toBe(false);
+    expect(sameByNumbers(nums(SUBLET_DA), nums(SUBLET_EN))).toBe(false);
     expect(
-      sameByPhotos(post(FREDERIKSBERG_DA, "a", "b", "c"), post(FREDERIKSBERG_EN, "a", "b", "c")),
+      sameByPhotos(post(SUBLET_DA, "a", "b", "c"), post(SUBLET_EN, "a", "b", "c")),
     ).toBe(true);
   });
 
   // The Nordhavn studio let twice: same photos, another rent.
   test("the same photos at another rent stay two offers", () => {
-    const other = FREDERIKSBERG_EN.replace("18,300", "16,900");
-    expect(sameByPhotos(post(FREDERIKSBERG_DA, "a", "b"), post(other, "a", "b"))).toBe(false);
+    const other = SUBLET_EN.replace("16,400", "15,100");
+    expect(sameByPhotos(post(SUBLET_DA, "a", "b"), post(other, "a", "b"))).toBe(false);
   });
 
   test("another period at the same rent stays another offer", () => {
-    const may = FREDERIKSBERG_EN.replaceAll("January", "May").replaceAll("April", "August");
-    expect(sameByPhotos(post(FREDERIKSBERG_DA, "a", "b"), post(may, "a", "b"))).toBe(false);
+    const may = SUBLET_EN.replaceAll("January", "May").replaceAll("April", "August");
+    expect(sameByPhotos(post(SUBLET_DA, "a", "b"), post(may, "a", "b"))).toBe(false);
   });
 
   test("Danish and English month names read alike", () => {
@@ -198,16 +197,16 @@ group("sameByPhotos", () => {
   });
 
   test("a single shared photo can be a picture of the building", () => {
-    expect(sameByPhotos(post(FREDERIKSBERG_DA, "a"), post(FREDERIKSBERG_EN, "a"))).toBe(false);
+    expect(sameByPhotos(post(SUBLET_DA, "a"), post(SUBLET_EN, "a"))).toBe(false);
   });
 
   test("one shared photo out of many is not the same home", () => {
     expect(
-      sameByPhotos(post(FREDERIKSBERG_DA, "a", "b", "c"), post(FREDERIKSBERG_EN, "a", "d", "e")),
+      sameByPhotos(post(SUBLET_DA, "a", "b", "c"), post(SUBLET_EN, "a", "d", "e")),
     ).toBe(false);
   });
 
   test("posts without photos never match", () => {
-    expect(sameByPhotos(post(FREDERIKSBERG_DA), post(FREDERIKSBERG_EN))).toBe(false);
+    expect(sameByPhotos(post(SUBLET_DA), post(SUBLET_EN))).toBe(false);
   });
 });

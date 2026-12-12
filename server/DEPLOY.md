@@ -54,15 +54,15 @@ Neither Dockerfile is named `Dockerfile`, so without this step the build has no
 file to use and fails loudly rather than quietly falling back to Railpack.
 
 ```sh
-railway environment edit --service-config web    build.dockerfilePath "Dockerfile.web"
-railway environment edit --service-config worker build.dockerfilePath "Dockerfile.worker"
+railway environment edit --service-config web    build.dockerfilePath "server/Dockerfile.web"
+railway environment edit --service-config worker build.dockerfilePath "server/Dockerfile.worker"
 ```
 
 Equivalent fallback on older CLIs, using the Railway-recognised build variable:
 
 ```sh
-railway variable set RAILWAY_DOCKERFILE_PATH=Dockerfile.web    --service web
-railway variable set RAILWAY_DOCKERFILE_PATH=Dockerfile.worker --service worker
+railway variable set RAILWAY_DOCKERFILE_PATH=server/Dockerfile.web    --service web
+railway variable set RAILWAY_DOCKERFILE_PATH=server/Dockerfile.worker --service worker
 ```
 
 ## 3. Per-service deploy settings
@@ -192,6 +192,9 @@ Login and mail (OAuth clients, Resend, `ADMIN_EMAIL`) have their own variables
 and their own third-party setup — §8.
 
 ## 5. First deploy
+
+Run `railway up` from the repo's root, never from `server/`: both images are built
+from the root, since the worker's needs `skills/` too.
 
 `railway up` uploads the working tree, not a git ref — uncommitted changes ship.
 `.dockerignore` keeps `node_modules`, the legacy SQLite files, the scraped JSON

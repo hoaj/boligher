@@ -1,6 +1,6 @@
 # Every hour, after the ingest cron's run (at :00) has had time to finish, asks boligher.dk/api/health/ingest
-# (src/pipeline-health.ts) whether the pipeline is broken. When it is,
-# opens an issue labelled pipeline-crash, and that issue starts the fixer routine (fixer/README.md). When it is
+# (server/src/pipeline-health.ts) whether the pipeline is broken. When it is,
+# opens an issue labelled pipeline-crash, and that issue starts the fixer routine (server/fixer/README.md). When it is
 # healthy again, closes the issue. One issue per incident: nothing new is opened while one is open, and a break
 # within six hours of a close reopens that issue instead (a reopen starts no fixer).
 name: pipeline-watch
@@ -79,7 +79,7 @@ jobs:
               gh issue comment "$recent" --body "Broken again: $REASON ($RUN_URL)"
             else
               gh issue create --label pipeline-crash --title "Pipeline broken: $REASON" \
-                --body "$(printf 'pipeline-watch found the ingest pipeline broken.\n\n%s\n\nSeen by %s. The fixer routine (fixer/README.md) starts on this issue; this workflow closes it once a run is healthy again.' "$REASON" "$RUN_URL")"
+                --body "$(printf 'pipeline-watch found the ingest pipeline broken.\n\n%s\n\nSeen by %s. The fixer routine (server/fixer/README.md) starts on this issue; this workflow closes it once a run is healthy again.' "$REASON" "$RUN_URL")"
             fi
           elif [ "$STATE" = healthy ] && [ -n "$open" ]; then
             gh issue comment "$open" --body "Healthy again: $REASON ($RUN_URL)"
