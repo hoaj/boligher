@@ -54,16 +54,19 @@ jobs:
             fi
           done
       - name: Test
-        run: bun run test:sources
+        run: bun run test
       # against main whatever the base: a pull request on top of another one may be moved to main without a new run
       - name: Browser tests
         run: bun scripts/browser-tests.ts origin/main .github/workflows/ci.yml
 
-  # The app, on the Bun its images run (Dockerfile.web, Dockerfile.worker).
+  # The website and the worker, on the Bun their images run (server/Dockerfile.*).
   app:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2

@@ -1,0 +1,33 @@
+{
+  "name": "boligher",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "seed": "bun run src/jobs/seed.ts",
+    "ingest": "bun run src/jobs/ingest.ts",
+    "extract": "bun run src/jobs/extract.ts",
+    "dev": "bun --hot src/web/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "rederive": "bun run src/jobs/rederive.ts",
+    "golden": "bun run scripts/golden.ts",
+    "reimage": "bun run src/jobs/reimage.ts",
+    "notify": "bun run src/jobs/notify.ts",
+    "checklinks": "bun run src/jobs/checklinks.ts",
+    "beskeder-smoke": "bun run scripts/beskeder-smoke.ts",
+    "coarsen-check": "bun run scripts/coarsen.ts",
+    "facets-check": "bun run scripts/facets.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.28",
+    "ai": "^7.0.58",
+    "sharp": "^0.35.3",
+    "zod": "^4.4.3"
+  }
+}

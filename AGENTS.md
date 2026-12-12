@@ -3,8 +3,15 @@
 Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
 (`skills/facebook-groups`), dedupes them, extracts a
 filterable schema with an LLM, and serves a Danish filtering site.
-Bun + TypeScript, Postgres, S3, all on Railway. Read `ARCHITECTURE.md` for the
-shape and `DEPLOY.md` for the infrastructure.
+Bun + TypeScript, Postgres, S3, all on Railway. Read `server/ARCHITECTURE.md` for
+the shape and `server/DEPLOY.md` for the infrastructure.
+
+**Two folders:** `skills/` holds the sources, one CLI each, and `server/` the
+website and the worker, with everything that is theirs. A path in this file is
+from `server/` unless it starts with `skills/` or `.github/`, and `bun run …` is
+run there. Only `railway up` runs from the repo's root. `package.json`,
+`scripts/`, `tests/` and the `.*-plugin` folders at the root belong to the
+sources.
 
 This file is the stuff you cannot see from the code, and that costs real money
 or hours to rediscover. Everything below was learned by getting it wrong.
@@ -108,7 +115,7 @@ The project link sits on the repo root and `up` climbs to it, so the deploy
 builds whatever the shared checkout happens to hold — and reports SUCCESS.
 Passing a PATH argument does not help: the directory name becomes a prefix
 inside the archive and the build dies with "couldn't locate the dockerfile at
-path Dockerfile.web". Deploy a worktree by extracting `git archive HEAD` into a
+path server/Dockerfile.web". Deploy a worktree by extracting `git archive HEAD` into a
 temp dir and running `railway up -p <project> -e <environment>` from there;
 hash-compare the served file afterwards, because the wrong-tree failure mode
 looks exactly like success.
@@ -405,12 +412,12 @@ with text regexes.
 `facebook-groups` and one per landlord, made with
 [site-cli-creator](https://github.com/hoaj/site-cli-creator) (`add-skill` for a
 new one, `fix` for Drift). They have their own dependencies, their own Bun
-(1.4.3, the app is held at 1.2.13) and their own tests (`bun run test:sources`;
-`bun run test` is the app's). `Dockerfile.worker` compiles every folder in
+(1.4.3, the app is held at 1.2.13) and their own tests (`bun run test` at the
+root; in `server/` it runs the app's). `Dockerfile.worker` compiles every folder in
 `skills/` into a binary on the PATH, which the app starts as a process and
 never imports: so a source change reaches production with a worker deploy, not
-with a release. A change under `skills/` still needs `bun run bump`, which CI
-checks; the app's files need none (`UNVERSIONED` in `scripts/versions.ts`). A
+with a release. A change under `skills/` still needs `bun run bump` at the root, which
+CI checks; `server/` needs none (`UNVERSIONED` in the root's `scripts/versions.ts`). A
 landlord becomes a feed in `FEEDS` (`src/landlord-feeds.ts`). The daily
 `drift-check` runs each source's `check` against its site and opens an issue
 labelled `drift` or `bug`.

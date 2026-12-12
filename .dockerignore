@@ -4,13 +4,11 @@
 
 # Legacy local store and scraped fixtures — megabytes of build context that the
 # deployed services never read.
-data/*.sqlite*
-data/*.json
+server/data
 
 # Secrets live in Railway variables, never baked into a layer.
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
 
 .git
 .gitignore

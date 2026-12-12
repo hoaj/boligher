@@ -1,5 +1,5 @@
-# The weekly judge's pull requests (judge/README.md, branches claude/judge-*) may change only the text of
-# SYSTEM_PROMPT in src/prompt.ts. pull_request_target runs main's copy of this file on a checkout of main, and
+# The weekly judge's pull requests (server/judge/README.md, branches claude/judge-*) may change only the text of
+# SYSTEM_PROMPT in server/src/prompt.ts. pull_request_target runs main's copy of this file on a checkout of main, and
 # the pull request is only read with git, never run: so it cannot change what checks it. The judge merges only
 # when this check is green.
 name: judge-gate
@@ -25,4 +25,4 @@ jobs:
       - name: Only SYSTEM_PROMPT's text
         run: |
           git fetch -q origin "pull/${{ github.event.pull_request.number }}/head:judged"
-          bun run scripts/judge-gate.ts origin/main judged
+          bun run server/scripts/judge-gate.ts origin/main judged

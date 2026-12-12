@@ -1,16 +1,16 @@
 /**
- * What a pull request of the weekly judge (judge/README.md) may change: the
- * text of SYSTEM_PROMPT in src/prompt.ts, and nothing else — not the schema,
+ * What a pull request of the weekly judge (server/judge/README.md) may change: the
+ * text of SYSTEM_PROMPT in server/src/prompt.ts, and nothing else — not the schema,
  * not buildUserPrompt, not another file. A prompt fix needs no SCHEMA_VERSION
  * bump (AGENTS.md, "Cost discipline"), so the version may not move either.
  * .github/workflows/judge-gate.yml runs main's copy of this on every
  * claude/judge-* pull request.
  *
- *   bun run scripts/judge-gate.ts <base-ref> [<head-ref>, default HEAD]
+ *   bun run server/scripts/judge-gate.ts <base-ref> [<head-ref>, default HEAD]
  *
  * prints what is wrong, and exits 1 when anything is.
  */
-const FILE = "src/prompt.ts";
+const FILE = "server/src/prompt.ts";
 const START = "export const SYSTEM_PROMPT = `";
 
 /** At most this many of the prompt's lines may go, and this many come: one rule's worth, not a rewrite. */
@@ -77,7 +77,7 @@ export function problems(changed: string[], before: string, after: string): stri
 if (import.meta.main) {
   const [base, head = "HEAD"] = process.argv.slice(2);
   if (!base) {
-    console.error("usage: bun run scripts/judge-gate.ts <base-ref> [<head-ref>]");
+    console.error("usage: bun run server/scripts/judge-gate.ts <base-ref> [<head-ref>]");
     process.exit(2);
   }
   const git = (...args: string[]) => {
