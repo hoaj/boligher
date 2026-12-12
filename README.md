@@ -6,7 +6,7 @@ Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
 filterable schema with an LLM, and serves a Danish filtering site.
 
 Live at **https://boligher.dk**. Bun + TypeScript, Postgres and S3 on Railway.
-`ARCHITECTURE.md` has the shape, `DEPLOY.md` the infrastructure, `CLAUDE.md` the
+`ARCHITECTURE.md` has the shape, `DEPLOY.md` the infrastructure, `AGENTS.md` the
 traps that cost money or hours.
 
 ## Setup
@@ -23,7 +23,7 @@ cp .env.example .env   # then fill in both keys
 | `APIFY_TOKEN` | only for the Apify spend on `/admin/forbrug`, from before the switch to the CLI |
 | `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
 | `BOLIGHER_MODEL` | optional, defaults to `google/gemma-4-31B-it` |
-| `DATABASE_URL` | Railway Postgres; see `CLAUDE.md` for the local proxy |
+| `DATABASE_URL` | Railway Postgres; see `AGENTS.md` for the local proxy |
 | `S3_*` | `railway bucket credentials --bucket boligher-images --json` |
 
 ## The pipeline

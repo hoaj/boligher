@@ -55,7 +55,7 @@ const GAP_MS = 1_500;
  * stay welcome at. A day late is not a defect worth the traffic.
  *
  * Tune from the `[links]` line, which prints what each run found. Anyone
- * restoring the young band should read the cadence note in CLAUDE.md first.
+ * restoring the young band should read the cadence note in AGENTS.md first.
  */
 const CHECK_INTERVAL = "24 hours";
 

@@ -474,8 +474,8 @@ export function repairRestrictions<T extends ExtractedListing>(listing: T, postT
  * The test is the loosest that can only ever reject a non-contact: an address
  * has an @, a number has a digit. Reaching for a stricter reading is the
  * mistake here — `looksLikeEmail()` from the landlord form rejects
- * "mathildekjeldahl03@gmail.com, mikkeline9@gmail.com", a real pair of
- * addresses one post gave, and deleting a contact the post did state is worse
+ * "anna@example.com, bo@example.com", the shape one post gave its two
+ * addresses in, and deleting a contact the post did state is worse
  * than the chip being cured. Verified against all 216: exactly the 4 go.
  *
  * Free corpus-wide — a rederive re-checks it with no model call.
@@ -597,7 +597,7 @@ const WHOLE_HOME_LET = new RegExp(
  * Two prompt attempts were measured on the real prompt+schema pair and neither
  * shipped: the clause reads 7 of 7 correctly but pushed four of seven calls
  * past the 90 s timeout, and rewritten to sit inside an existing section it
- * scored 4/4 and then 0/4 on the same four posts. That is the trap CLAUDE.md
+ * scored 4/4 and then 0/4 on the same four posts. That is the trap AGENTS.md
  * documents about varying either half of the proven pair, so the correction is
  * made here instead — free, deterministic, and it reaches the stored corpus
  * through `bun run rederive` rather than only the posts bought from now on.

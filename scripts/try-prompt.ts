@@ -12,7 +12,7 @@ import { listingSchema } from "../src/schema";
  * Writes nothing: no database, no listings row.
  *
  * One attempt per post, with the production timeout and no retry, so a prompt
- * that pushes the structured call off its fast path (CLAUDE.md, "Structured
+ * that pushes the structured call off its fast path (AGENTS.md, "Structured
  * calls are only fast on the proven prompt+schema pair") shows as failures and
  * slow times rather than being retried away.
  *

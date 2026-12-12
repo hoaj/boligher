@@ -147,7 +147,7 @@ let healthCache: { at: number; body: Health } | null = null;
  * 'self' everywhere, data:/blob: for images, frame-ancestors none.
  *
  * ponytail: script/style keep 'unsafe-inline' — the no-build, edge-cached,
- * all-inline design (CLAUDE.md) has no place to hang a per-request nonce, and
+ * all-inline design (AGENTS.md) has no place to hang a per-request nonce, and
  * the XSS surface is already textContent-only. Upgrade path if that changes:
  * template a nonce into the shell and drop 'unsafe-inline' from script-src.
  */

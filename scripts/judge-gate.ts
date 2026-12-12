@@ -2,7 +2,7 @@
  * What a pull request of the weekly judge (judge/README.md) may change: the
  * text of SYSTEM_PROMPT in src/prompt.ts, and nothing else — not the schema,
  * not buildUserPrompt, not another file. A prompt fix needs no SCHEMA_VERSION
- * bump (CLAUDE.md, "Cost discipline"), so the version may not move either.
+ * bump (AGENTS.md, "Cost discipline"), so the version may not move either.
  * .github/workflows/judge-gate.yml runs main's copy of this on every
  * claude/judge-* pull request.
  *
