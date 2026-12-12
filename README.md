@@ -1,117 +1,102 @@
 # boligher
 
-Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
-(`skills/facebook-groups`) and landlords' own lists of homes with one CLI each
-(the rest of `skills/`), dedupes them, extracts a
-filterable schema with an LLM, and serves a Danish filtering site.
+[boligher.dk](https://boligher.dk) gathers rental homes in greater Copenhagen, from Facebook groups and from landlords' own lists, on one page you can filter.
 
-Live at **https://boligher.dk**. Bun + TypeScript, Postgres and S3 on Railway.
-`ARCHITECTURE.md` has the shape, `DEPLOY.md` the infrastructure, `AGENTS.md` the
-traps that cost money or hours.
+| Folder | What |
+|---|---|
+| [`skills/`](skills) | the sources: one CLI per site, which also work as a plugin for coding agents (below) |
+| [`server/`](server/README.md) | the website and the hourly worker that reads the sources |
+| [`AGENTS.md`](AGENTS.md) | what an agent must know before changing anything |
+| `scripts/`, `tests/`, `.*-plugin/` | the sources' build, release and checks |
 
-## Setup
+# The plugin
 
-```sh
-bun install
-cp .env.example .env   # then fill in both keys
+List available rental homes from Danish landlords, and read the newest posts in public Facebook groups.
+
+A plugin for coding agents (Claude Code, Cursor, Codex, GitHub Copilot CLI). Each CLI skill in `skills/` wraps one site with a small compiled CLI that your agent runs for you. It notices when the site changes (Drift) and, once you agree, reports it here so it gets fixed.
+
+**Maintainer:** [@hoaj](https://github.com/hoaj). Generated with [site-cli-creator](https://github.com/hoaj/site-cli-creator).
+
+## Requirements
+
+- `curl`, which macOS, Linux and Git Bash on Windows already have. The CLI binaries download over HTTPS from this repo's public releases, with no GitHub account.
+- [GitHub CLI](https://cli.github.com), logged in (`gh auth login`), only to report a problem with the Feedback skill, or to install from [`hoaj/boligher`](https://github.com/hoaj/boligher) if it is private (then you also need read access).
+- [Google Chrome](https://www.google.com/chrome/), for CLI skills that sign in to a site, have write commands, or send requests from or read the site's pages in Chrome. The skill tells you when it needs it.
+- macOS (Apple silicon or Intel), Linux (x64 or arm64) or Windows x64. On Windows the install step runs in Git Bash.
+
+## Install
+
+This repo is its own plugin marketplace, named `boligher`: add the marketplace, then install the plugin from it.
+
+### Claude Code
+
+```
+/plugin marketplace add hoaj/boligher
+/plugin install boligher@boligher
 ```
 
-| Variable | Where from |
-| --- | --- |
-| `SITE_CLI_PROXY` | the Webshare rotating residential proxy pinned to Denmark, `http://user-DK-rotate:password@p.webshare.io:80` (https://dashboard.webshare.io → Endpoint Generator); Facebook walls a datacenter address, and an exit in another country each reading gets another language's scripts, which the Chrome cache then misses (about 4 MB a miss against 0.5 MB a warm reading) |
-| `FACEBOOK_GROUPS_BIN` | optional, the facebook-groups CLI binary (`cd skills/facebook-groups/cli && bun install && bun build.ts bun-darwin-arm64 ../bin/facebook-groups`); defaults to `facebook-groups` on the PATH, where `Dockerfile.worker` puts it. Each landlord's CLI has one too (`HEIMSTADEN_BIN`, …) |
-| `APIFY_TOKEN` | only for the Apify spend on `/admin/forbrug`, from before the switch to the CLI |
-| `DEEPINFRA_API_KEY` | https://deepinfra.com/dash/api_keys |
-| `BOLIGHER_MODEL` | optional, defaults to `google/gemma-4-31B-it` |
-| `DATABASE_URL` | Railway Postgres; see `AGENTS.md` for the local proxy |
-| `S3_*` | `railway bucket credentials --bucket boligher-images --json` |
+### Cursor
 
-## The pipeline
+Settings → Plugins → Add marketplace → `hoaj/boligher`, then install **boligher**.
 
-```sh
-bun run ingest     # the whole cron job: fetch → dedupe → images → extract
-bun run extract    # extraction only, for rows still pending
-bun run rederive   # recompute derived from stored extractions — no API calls
-bun run seed       # load data/posts-*.json into Postgres — no Facebook reading
-bun run dev        # http://localhost:4173
-bun run typecheck  # must pass before anything ships
-bun run test       # the app's tests; test:sources runs those of skills/
+### Codex
+
+```
+codex plugin marketplace add hoaj/boligher
+codex plugin install boligher
 ```
 
-`ingest` is what the worker runs daily at 05:00 UTC. Every stage is
-independently re-runnable and idempotent: `extract` only calls the model for
-listings that are new, whose text changed, or whose `SCHEMA_VERSION` is behind —
-bump that constant in `src/schema.ts` to force a full re-extract of the corpus.
+### GitHub Copilot CLI
 
-Use `seed` and `rederive` while developing. Both are free; `ingest` uses the
-proxy (about 1.4 MB a group) and bills DeepInfra on every run.
-
-## How deduplication works
-
-One room reaches the feed several times: the original post, reshares of it by
-housemates, and bumps months later. Three layers handle it:
-
-1. **`resolveText`** (`src/dedup.ts`) — a reshare's body lives in
-   `sharedPost.text`, and a *bump* carries both a one-line wrapper and the
-   original listing. Both are kept, wrapper first, because updated deadlines get
-   announced in the wrapper.
-2. **`content_hash`** — exact match on normalized text (casing, emoji,
-   punctuation and whitespace stripped). Texts under 100 characters are never
-   hashed together, so two people posting "Kom og bo med os" stay separate.
-3. **`clusterListings`** (`src/store.ts`, with the shingle/Jaccard helpers in
-   `src/similarity.ts`) — 5-word shingles + Jaccard ≥ 0.6 over a 60-day
-   window, unioned. This is what catches lightly-edited reposts:
-   the three copies of the Småland room differ by a typo and a changed viewing
-   time, so they are 98.8% similar rather than identical.
-
-Each cluster is named after its **earliest** post — the author who actually has
-the room — and the UI shows `slået op 3×`.
-
-## Bumped vs listed
-
-`posts.posted_at` is when a post hit the feed; `posts.listed_at` is when the
-listing was originally written. For a bump those differ by weeks — the Placebo
-listing in the sample was written 2026-06-28 and bumped 2026-08-07. Sorting and
-"days ago" use `listed_at`, so a 40-day-old room can't masquerade as new.
-
-## Extraction
-
-One call per *listing* (not per post), `generateObject` against a Zod schema in
-`src/schema.ts`, with the prompt in `src/prompt.ts`. The model never does
-arithmetic: it reports parts (`deposit.months`, `monthly_extras[]`,
-`rent.covers`) and `src/derive.ts` computes totals, resolves an ambiguous rent
-scope by kr/m² plausibility, and flags outliers.
-
-Failures land in the `extraction_failures` table with the error text rather than
-disappearing:
-
-```sh
-bun -e 'import{sql}from"./src/db/pg";console.log(await sql`SELECT * FROM extraction_failures`)'
+```
+copilot plugin marketplace add hoaj/boligher
+copilot plugin install boligher@boligher
 ```
 
-A post the model cannot parse has a 7-day cooldown, so a permanently unparseable
-listing is not re-paid for every night.
+There is no setup step. The first time your agent uses a CLI skill, it runs that skill's `install.sh`, which downloads the binary matching the skill's version into the skill's `bin/` folder. Skills that need a login open Chrome once for you to sign in.
 
-## Filtering
+### Any MCP client (Claude Desktop, Cursor, …)
 
-`in_scope` gates the UI to actual Copenhagen-area room/home offers — the boat
-sailing to Tenerife, the Djursland commune and pure bumps are extracted but
-excluded, and remain inspectable in the `listings` table.
+Every CLI skill's binary is also an MCP server: `skills/<skill>/bin/<skill> mcp` serves the same Tasks as tools over stdio, with the same login, Drift checks and dry runs for writes. Clone this repo, get the binary once with `bash skills/<skill>/install.sh`, then add it to your client:
 
-Every numeric and date filter has an **"include unknown"** escape hatch, on by
-default. With LLM extraction "unstated" is the most common value for half these
-fields; without the toggle, setting a max rent silently deletes every listing
-whose price the model couldn't read. The inverse exists as an explicit opt-in:
-a quality gate that keeps only listings stating a price, a housing form and an
-area.
+```json
+{ "mcpServers": { "<skill>": { "command": "/path/to/boligher/skills/<skill>/bin/<skill>", "args": ["mcp"] } } }
+```
 
-Expiry is never stored — `expires_on` holds the deadline as a value and the
-query compares it to today, so a listing lapses the morning its deadline passes
-with no re-extraction and no cron.
+Claude Code: `claude mcp add <skill> -- /path/to/boligher/skills/<skill>/bin/<skill> mcp` (the plugin above is the better fit there: it also brings the skills' guidance). Your session stays on your machine, in the same state dir the CLI uses.
 
-## Adding more groups
+### Remote mode (claude.ai and the phone)
 
-Add URLs to `GROUP_URLS` in `src/config.ts`. Each group adds about 20 seconds and
-1.4 MB of proxy traffic to a cycle, plus a fraction of a cent per post for
-extraction. Try a new group first with `facebook-groups post list --group <url>`:
-the group must be public.
+To use a CLI skill from claude.ai or your phone, it has to run on a server you control. Ask your agent to deploy it: the `boligher-deploy` skill walks through Railway, one server per CLI skill. You choose an Owner password that signs your clients in (the skill can generate one), give the server your Session on its Setup page (`/setup`), and add the server's `/mcp` address as a custom connector. It is for your own account only. A connector added in claude.ai also shows up in Claude Code; if you run the CLI skill's local `mcp` there too, turn the claude.ai one off with `/mcp`, or all claude.ai connectors with `"disableClaudeAiConnectors": true` in `~/.claude/settings.json`.
+
+## Update
+
+Update the plugin in your agent's plugin manager (Claude Code: `/plugin update boligher`). A new version lands in a new folder, so the agent downloads the matching binary on first use. Right after a release, the binary can take a few minutes to build; `install.sh` says so when it is not there yet.
+
+## Report a problem
+
+Ask your agent to "report this". The `boligher-feedback` skill drafts a GitHub issue on `hoaj/boligher` from the CLI's error output (shapes and type names, never your data), shows it to you, and files it only when you say yes. It also files requests for things the plugin cannot do yet.
+
+To check whether the site changed or the problem is on your side, ask your agent to run the skill's `check` command.
+
+## Maintaining
+
+Changes are made with the site-cli-creator generator (`add-skill`, `add-task`, `fix`). Every change to what is released bumps the version (`bun run bump <patch|minor|major>`); merging it to `main` builds and publishes the release.
+
+### Daily drift check
+
+`.github/workflows/drift-check.yml` runs every CLI skill's read-only `check` against its site each morning (and on demand: `gh workflow run drift-check.yml`), with the released binary. Drift opens an issue titled with its Fingerprint and labelled `drift`, the same issue a user's report would file, for `fix`; a failing check opens a `bug`, and an expired CI session a `ci-session` issue.
+
+Every CLI skill is in it unless its `site.ts` says `dailyCheck: false` (the answer you gave when it was added; change it there and bump to change it). A skill with a login is checked only with a CI session stored as the secret `SESSION_<PLUGIN>_<SKILL>` (upper case, `-` as `_`), which `drift-check.yml` passes to the check by name (`add-skill` writes the line; a login skill without one turns the run red); until then it is skipped with a notice. Make it with a sign-in of its own, never a copy of your own `session.json` (the two would share a refresh token, and whichever renews first spends the other's):
+
+```sh
+(cd skills/<skill> && export SITE_CLI_HOME="$(mktemp -d)" && bin/<skill> login && gh secret set SESSION_<PLUGIN>_<SKILL> --repo hoaj/boligher < "$SITE_CLI_HOME/session.json"; rm -rf "$SITE_CLI_HOME")
+```
+
+A site whose sign-in lasts only hours, or that rotates its refresh token on every renewal, needs this again when the check opens a `ci-session` issue.
+
+A CI login with several accounts is checked for the one in the secret `ACCOUNT_<PLUGIN>_<SKILL>` (an id as `--account` takes it); without it, `check` stops at the account choice and the run opens a `check: … (input)` issue.
+
+A site that shows signed-out visitors its sign-in page now and then (`signInWall` in `site.ts`) is only in the run's summary on such a day; when the check has seen that page on every run for a day, it opens a `check: … (sign-in-wall)` issue: the site may now want a sign-in for that content.
+
+A run that could not check a skill at all (no released binary to install, a crash) is red, so GitHub tells you. GitHub turns a scheduled workflow off after 60 days with no activity in the repo; turn it back on with `gh workflow enable drift-check.yml --repo hoaj/boligher`.

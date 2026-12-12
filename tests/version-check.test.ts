@@ -117,17 +117,17 @@ test("a PR that changes only what is not released needs no bump", () => {
   expect(r).toEqual({ ok: true, message: "only what no release holds changed (UNVERSIONED in scripts/versions.ts): version 0.2.0 needs no bump" });
 });
 
-// README.md is left out: it is the app's, unlike the Starter code's.
+// README.md is left out: it is the website's too, unlike the Starter code's.
 test("one other file, or one that only looks alike, needs the bump", () => {
   for (const file of ["skills/a/cli/src/day.ts", "skills/a/cli/src/tests/x.ts", "skills/a/tests/x.ts", "skills/a/SKILL.md", ".github/workflows/release.yml", ".github/workflows/shop-release.yml", ".github/plugin/plugin.json", ".github/workflows.yml", "testsuite/x.ts", "scripts.ts", "scripts/versions.ts"]) {
     expect([file, passes(["tests/x.test.ts", file])]).toEqual([file, false]);
   }
 });
 
-test("the app is not released; a look-alike or a source's own README is", () => {
-  expect(passes(["src/web/server.ts", "public/index.html", "README.md", "Dockerfile.worker", "package.json", "judge/prompt.md"])).toBe(true);
-  for (const file of ["source/x.ts", "skills/a/README.md", "skills/a/Dockerfile", "README.md.bak", "generated.json"]) {
-    expect([file, passes(["src/web/server.ts", file])]).toEqual([file, false]);
+test("the website is not released; a look-alike or a source's own README is", () => {
+  expect(passes(["server/src/web/server.ts", "server/public/index.html", "README.md", "AGENTS.md", "server/judge/prompt.md"])).toBe(true);
+  for (const file of ["serverless/x.ts", "skills/a/README.md", "skills/a/Dockerfile", "README.md.bak", "generated.json"]) {
+    expect([file, passes(["server/src/web/server.ts", file])]).toEqual([file, false]);
   }
 });
 

@@ -2,7 +2,7 @@
 name: heimstaden
 description: Use when the user or a job wants Heimstaden's available rental homes in Denmark (ledige lejeboliger on https://www.heimstaden.dk): address, postcode, monthly rent, size, rooms, move-in date, link, photo and viewing time. Reserved and let homes are left out. Read only, no login.
 ---
-<!-- version: 0.1.0 -->
+<!-- version: 0.1.1 -->
 
 # heimstaden
 

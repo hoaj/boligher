@@ -7,7 +7,7 @@ export default defineSite({
   plugin: "boligher",
   skill: "balder",
   repo: "hoaj/boligher",
-  version: "0.1.0",
+  version: "0.1.1",
   generatedWith: "0.35.1",
   origin: "https://www.balder.dk",
   auth: "none" as Auth,

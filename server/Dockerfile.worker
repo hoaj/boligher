@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# Built from the repo's root (the worker needs skills/ too).
 
 # Keep in lockstep with Dockerfile.web — the two services share one lockfile and
 # one src tree, so a version skew between them would be a silent trap.
@@ -6,7 +7,7 @@ ARG BUN_VERSION=1.2.13
 
 FROM oven/bun:${BUN_VERSION}-slim AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
+COPY server/package.json server/bun.lock ./
 RUN bun install --frozen-lockfile --production
 
 # The sources' CLIs (skills/: facebook-groups and one per landlord), compiled
@@ -35,8 +36,8 @@ RUN apt-get update \
 
 COPY --from=sources /out/ /usr/local/bin/
 COPY --from=deps --chown=bun:bun /app/node_modules ./node_modules
-COPY --chown=bun:bun package.json bun.lock tsconfig.json ./
-COPY --chown=bun:bun src ./src
+COPY --chown=bun:bun server/package.json server/bun.lock server/tsconfig.json ./
+COPY --chown=bun:bun server/src ./src
 
 USER bun
 

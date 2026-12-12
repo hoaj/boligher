@@ -2,7 +2,7 @@
 name: letsstay
 description: Use when the user or a job wants Lets Stay's available rental homes in Denmark (https://letsstay.dk/find-bolig/): address, postcode, city, type, rooms, size, monthly rent, move-in date, the property's description, coordinates, photo and link. Let homes are left out. Read only, no login.
 ---
-<!-- version: 0.1.0 -->
+<!-- version: 0.1.1 -->
 
 # letsstay
 

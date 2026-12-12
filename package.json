@@ -1,36 +1,13 @@
 {
-  "name": "boligher",
-  "type": "module",
+  "name": "boligher-plugin",
   "private": true,
+  "type": "module",
   "scripts": {
-    "seed": "bun run src/jobs/seed.ts",
-    "ingest": "bun run src/jobs/ingest.ts",
-    "extract": "bun run src/jobs/extract.ts",
-    "dev": "bun --hot src/web/server.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test ./src ./scripts",
-    "test:sources": "SITE_CLI_SKIP_BROWSER=1 bun test --parallel=3 ./tests ./skills",
     "bump": "bun scripts/bump.ts",
-    "version-check": "bun scripts/version-check.ts",
-    "rederive": "bun run src/jobs/rederive.ts",
-    "golden": "bun run scripts/golden.ts",
-    "reimage": "bun run src/jobs/reimage.ts",
-    "notify": "bun run src/jobs/notify.ts",
-    "checklinks": "bun run src/jobs/checklinks.ts",
-    "beskeder-smoke": "bun run scripts/beskeder-smoke.ts",
-    "coarsen-check": "bun run scripts/coarsen.ts",
-    "facets-check": "bun run scripts/facets.ts"
+    "test": "SITE_CLI_SKIP_BROWSER=1 bun test --parallel=3 ./tests ./skills",
+    "version-check": "bun scripts/version-check.ts"
   },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
-  },
-  "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.28",
-    "ai": "^7.0.58",
-    "sharp": "^0.35.3",
-    "zod": "^4.4.3"
+    "@types/bun": "^1.4.2"
   }
 }
