@@ -2,7 +2,7 @@
 
 ## Overblik
 
-Opslagene læses siden 2026-12-06 med [facebook-groups CLI'en](skills/facebook-groups), ikke længere med Apify (PR #339). Apify-tal i `CADENCE.md` og `CLAUDE.md` er historik.
+Opslagene læses siden 2026-12-06 med [facebook-groups CLI'en](skills/facebook-groups), ikke længere med Apify (PR #339). Apify-tal i `CADENCE.md` og `AGENTS.md` er historik.
 
 ```
    facebook-groups CLI          RAILWAY PROJECT "boligher"
@@ -248,7 +248,7 @@ kollegium; en seniorbolig gemmes ikke, for boligher kan ikke vise aldersgrænsen
 | `/img/:hash` | `max-age=31536000, immutable` — indholdsadresseret |
 | `/api/listings` | `ETag` af nyeste tidsstempel + rækketal for `listings`, `images`, `posts` og `user_listings`, plus dagens dato og filtrene; `304` ved match |
 | `/api/facets` | `max-age=300` — tællinger må gerne være 5 min gamle |
-| `/` | `max-age=60`, CSS inlinet i shellen; kun `tokens.css` hentes separat (med `?v=`-cache-bust, se `CLAUDE.md`) |
+| `/` | `max-age=60`, CSS inlinet i shellen; kun `tokens.css` hentes separat (med `?v=`-cache-bust, se `AGENTS.md`) |
 
 Skrabede data ændrer sig én gang i døgnet; udlejer-opslag og moderation kan
 ændre sig når som helst, men de indgår i samme ETag-grundlag, så alt kan

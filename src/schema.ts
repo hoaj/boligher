@@ -255,7 +255,7 @@ export const listingSchema = z.object({
  * Probed on the real pair the day it shipped: SYSTEM_PROMPT + buildUserPrompt +
  * listingSchema answered 3 of 4 posts in 10-15 s, while the same schema with one
  * `amenities` enum array added answered 1 of 4 and timed out on the other three.
- * That is the constrained-decoding stall CLAUDE.md documents, reproduced. The
+ * That is the constrained-decoding stall AGENTS.md documents, reproduced. The
  * field is filled by its own unconstrained call instead — see judgeAmenities()
  * in src/amenities.ts — which is why the type is written by hand here rather
  * than inferred.

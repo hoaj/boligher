@@ -438,7 +438,7 @@ are registered. A missing URI fails on Google's own consent screen with
 
 Facebook does not assert that the email it returns is verified, and the code
 treats it accordingly — stored, never trusted, never used for account
-linking. The rule is in `CLAUDE.md` and `src/auth.ts`; do not loosen it here
+linking. The rule is in `AGENTS.md` and `src/auth.ts`; do not loosen it here
 to save a verification mail.
 
 ### Resend
@@ -521,7 +521,7 @@ Bumping Bun: change `ARG BUN_VERSION` in **both** `Dockerfile.web` and
 `Dockerfile.worker`, match it locally with `bun upgrade`, then redeploy both.
 The pin is `1.2.13` and is **not** just "the version we happened to build on" —
 1.2.23 serialises a JS array bound to a `::jsonb` parameter differently and
-breaks every batch write in production while passing locally. `CLAUDE.md`
+breaks every batch write in production while passing locally. `AGENTS.md`
 has the detail. Do not bump without running `bun run ingest` against a real
 database first.
 
