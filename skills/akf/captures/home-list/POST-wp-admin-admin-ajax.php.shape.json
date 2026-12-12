@@ -1,0 +1,200 @@
+{
+  "operation": "POST /wp-admin/admin-ajax.php",
+  "kind": "rest",
+  "effect": "write",
+  "allowedRead": true,
+  "resourceType": "fetch",
+  "host": "akf.as",
+  "method": "POST",
+  "path": "/wp-admin/admin-ajax.php",
+  "request": {
+    "headers": {
+      "accept": "*/*",
+      "content-type": "multipart/form-data",
+      "origin": null,
+      "referer": null,
+      "sec-ch-ua": null,
+      "sec-ch-ua-mobile": null,
+      "sec-ch-ua-platform": null,
+      "user-agent": null
+    },
+    "body": {
+      "kind": "multipart"
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "contentType": "application/json",
+      "headers": {
+        "access-control-allow-credentials": null,
+        "access-control-allow-origin": null,
+        "alt-svc": null,
+        "cache-control": null,
+        "content-encoding": null,
+        "content-length": null,
+        "content-security-policy": null,
+        "content-type": "application/json",
+        "date": null,
+        "expires": null,
+        "referrer-policy": null,
+        "server": null,
+        "vary": null,
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "x-robots-tag": null,
+        "x-xss-protection": null
+      },
+      "body": {
+        "kind": "json",
+        "shape": {
+          "type": "object",
+          "fields": {
+            "success": {
+              "type": "boolean"
+            },
+            "data": {
+              "type": "object",
+              "fields": {
+                "total_count": {
+                  "type": "number"
+                },
+                "page": {
+                  "type": "number"
+                },
+                "total_pages": {
+                  "type": "number"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "fields": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "permalink": {
+                        "type": "string"
+                      },
+                      "image": {
+                        "type": "string"
+                      },
+                      "images": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "price": {
+                        "type": "number"
+                      },
+                      "price_formatted": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "number"
+                      },
+                      "rooms": {
+                        "type": "number"
+                      },
+                      "floor": {
+                        "type": "string",
+                        "format": "numeric"
+                      },
+                      "available_from": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "property_type": {
+                        "type": "string"
+                      },
+                      "city": {
+                        "type": "string"
+                      },
+                      "postal_code": {
+                        "type": "string",
+                        "format": "numeric"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "building_id": {
+                        "type": "number"
+                      },
+                      "building_title": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "bounds_fallback": {
+                  "type": "boolean"
+                },
+                "filters_fallback": {
+                  "type": "boolean"
+                },
+                "markers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "fields": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lng": {
+                        "type": "number"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "permalink": {
+                        "type": "string"
+                      },
+                      "image": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "property_count": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "nonce": {
+                  "type": "string"
+                }
+              },
+              "optional": [
+                "bounds_fallback",
+                "filters_fallback",
+                "markers",
+                "mode",
+                "nonce",
+                "page",
+                "results",
+                "total_count",
+                "total_pages"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "seen": 2,
+  "aborted": 0
+}

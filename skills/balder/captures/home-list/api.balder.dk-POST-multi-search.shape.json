@@ -1,0 +1,51 @@
+{
+  "operation": "POST /multi-search",
+  "kind": "rest",
+  "effect": "write",
+  "resourceType": "fetch",
+  "host": "api.balder.dk",
+  "method": "POST",
+  "path": "/multi-search",
+  "request": {
+    "headers": {
+      "accept": "*/*",
+      "authorization": null,
+      "content-type": "application/json",
+      "origin": null,
+      "referer": null,
+      "sec-ch-ua": null,
+      "sec-ch-ua-mobile": null,
+      "sec-ch-ua-platform": null,
+      "user-agent": null,
+      "x-meilisearch-client": null
+    },
+    "body": {
+      "kind": "json",
+      "shape": {
+        "type": "object",
+        "fields": {
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": {
+                "indexUid": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "number"
+                },
+                "offset": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "responses": [],
+  "seen": 1,
+  "aborted": 1
+}

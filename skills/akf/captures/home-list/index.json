@@ -1,0 +1,52 @@
+{
+  "task": "home-list",
+  "startPath": "/boliglejemaal",
+  "write": false,
+  "operations": [
+    {
+      "operation": "GET /boliglejemaal",
+      "kind": "rest",
+      "effect": "read",
+      "navigation": true,
+      "html": true,
+      "method": "GET",
+      "host": "akf.as",
+      "path": "/boliglejemaal",
+      "file": "GET-boliglejemaal.shape.json",
+      "pages": [
+        "/boliglejemaal"
+      ],
+      "seen": 1,
+      "aborted": 0
+    },
+    {
+      "operation": "POST /wp-admin/admin-ajax.php",
+      "kind": "rest",
+      "effect": "write",
+      "allowedRead": true,
+      "method": "POST",
+      "host": "akf.as",
+      "path": "/wp-admin/admin-ajax.php",
+      "file": "POST-wp-admin-admin-ajax.php.shape.json",
+      "pages": [
+        "/boliglejemaal"
+      ],
+      "seen": 2,
+      "aborted": 0
+    },
+    {
+      "operation": "GET /g/collect",
+      "kind": "rest",
+      "effect": "read",
+      "method": "GET",
+      "host": "ss.akf.as",
+      "path": "/g/collect",
+      "file": "ss.akf.as-GET-g-collect.shape.json",
+      "pages": [
+        "/boliglejemaal"
+      ],
+      "seen": 2,
+      "aborted": 0
+    }
+  ]
+}

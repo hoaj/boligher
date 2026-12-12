@@ -1,7 +1,7 @@
 # boligher — notes for an agent picking this up cold
 
 Reads Facebook housing posts for greater Copenhagen with the facebook-groups CLI
-(https://github.com/hoaj/facebook-groups-plugin), dedupes them, extracts a
+(`skills/facebook-groups`), dedupes them, extracts a
 filterable schema with an LLM, and serves a Danish filtering site.
 Bun + TypeScript, Postgres, S3, all on Railway. Read `ARCHITECTURE.md` for the
 shape and `DEPLOY.md` for the infrastructure.
@@ -401,16 +401,24 @@ own structured data, clustering re-keys their post into a Facebook cluster and
 orphans its `user_listings` row, or rederive clobbers their explicit boligtype
 with text regexes.
 
+**The sources live in `skills/`, one CLI each, and are a plugin of their own.**
+`facebook-groups` and one per landlord, made with
+[site-cli-creator](https://github.com/hoaj/site-cli-creator) (`add-skill` for a
+new one, `fix` for Drift). They have their own dependencies, their own Bun
+(1.4.3, the app is held at 1.2.13) and their own tests (`bun run test:sources`;
+`bun run test` is the app's). `Dockerfile.worker` compiles every folder in
+`skills/` into a binary on the PATH, which the app starts as a process and
+never imports: so a source change reaches production with a worker deploy, not
+with a release. A change under `skills/` still needs `bun run bump`, which CI
+checks; the app's files need none (`UNVERSIONED` in `scripts/versions.ts`). A
+landlord becomes a feed in `FEEDS` (`src/landlord-feeds.ts`). The daily
+`drift-check` runs each source's `check` against its site and opens an issue
+labelled `drift` or `bug`.
+
 **A third kind of row: landlord feeds (`source = 'heimstaden' | 'kereby' |
 'letsstay' | 'balder' | 'akf' | 'newsec'`, `model = 'feed'`,
-`src/landlord-feeds.ts`).** One CLI per landlord, each its own repo:
-[heimstaden-plugin](https://github.com/hoaj/heimstaden-plugin),
-[kereby-plugin](https://github.com/hoaj/kereby-plugin),
-[letsstay-plugin](https://github.com/hoaj/letsstay-plugin),
-[balder-plugin](https://github.com/hoaj/balder-plugin),
-[akf-plugin](https://github.com/hoaj/akf-plugin) and
-[newsec-plugin](https://github.com/hoaj/newsec-plugin). Built from the
-landlord's list, like a manual row skips the model, and synced every hour by
+`src/landlord-feeds.ts`).** One CLI per landlord, in
+`skills/`, like facebook-groups. Built from the landlord's list, like a manual row skips the model, and synced every hour by
 `syncFeed()`.
 Every source gate is now one of three questions, and a new feed must answer
 all of them the way these do: *only Facebook* (extraction, clustering,
