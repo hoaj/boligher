@@ -57,6 +57,9 @@ export async function migrate(): Promise<void> {
       )`;
 
     await tx`CREATE INDEX IF NOT EXISTS idx_posts_hash ON posts(content_hash)`;
+    // The post's photo hashes, kept after the photos are pruned: clusterListings()
+    // fills and reads it.
+    await tx`ALTER TABLE posts ADD COLUMN IF NOT EXISTS photo_hashes jsonb`;
     await tx`CREATE INDEX IF NOT EXISTS idx_posts_group ON posts(listing_group)`;
     await tx`CREATE INDEX IF NOT EXISTS idx_posts_posted ON posts(posted_at DESC)`;
     // /admin/indhentning runs one correlated scan over posts per ingest_runs
