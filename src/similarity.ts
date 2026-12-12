@@ -189,22 +189,45 @@ export function sameByNumbers(a: Set<string>, b: Set<string>): boolean {
 }
 
 /**
- * The same photos on two posts by one author, with the same numbers in the
- * text. The Frederiksberg case, 2026-12-12: a flat posted in Danish and in
- * English three minutes apart, five identical photos, but only six distinct
- * numbers — under sameByNumbers' floor, which has to stay where it is. The
- * photos say it is one home, so the numbers need no minimum count here.
+ * Every number in the text plus the months it names, "maj" and "May" alike. The
+ * dates numericFingerprint() excuses count here: one flat let in January and
+ * again in May is two offers, whatever the photos say.
+ */
+export function datedFingerprint(normalized: string): Set<string> {
+  const out = new Set<string>();
+  for (const token of normalized.split(" ")) {
+    for (const digits of token.match(/\d+/g) ?? []) out.add(digits);
+    if (MONTHS.has(token)) out.add(token.slice(0, 3).replace("maj", "may").replace("okt", "oct"));
+  }
+  return out;
+}
+
+/**
+ * The same photos on two posts by one author, with the same numbers and dates
+ * in the text. The Frederiksberg case, 2026-12-12: a flat posted in Danish and
+ * in English three minutes apart, five identical photos, but only six distinct
+ * numbers — under sameByNumbers' floor, which has to stay where it is.
  *
  * The photos alone are not enough. Of the four same-author pairs sharing a
  * photo on the site that day, three were separate offers: one studio let for
  * two different periods, another at two rents, and a flatshare's two rooms.
- * Their numbers differ, and that is what keeps them apart.
+ * So the text has to agree completely, on enough numbers to say which home it
+ * is (two rooms in one flat are photographed alike and may state no number at
+ * all), and one shared photo, which can be an agency's picture of the
+ * building, does not count.
  */
 const PHOTO_THRESHOLD = 0.5;
+const MIN_SHARED_PHOTOS = 2;
+const PHOTO_MIN_NUMBERS = 4;
 
-export function sameByPhotos(
-  a: { photos: Set<string>; nums: Set<string> },
-  b: { photos: Set<string>; nums: Set<string> },
-): boolean {
-  return jaccard(a.photos, b.photos) >= PHOTO_THRESHOLD && sameSet(a.nums, b.nums);
+export interface PhotoPrint {
+  photos: Set<string>;
+  nums: Set<string>;
+  dated: Set<string>;
+}
+
+export function sameByPhotos(a: PhotoPrint, b: PhotoPrint): boolean {
+  if (a.nums.size < PHOTO_MIN_NUMBERS || !sameSet(a.dated, b.dated)) return false;
+  const shared = [...a.photos].filter((hash) => b.photos.has(hash)).length;
+  return shared >= MIN_SHARED_PHOTOS && jaccard(a.photos, b.photos) >= PHOTO_THRESHOLD;
 }

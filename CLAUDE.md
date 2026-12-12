@@ -957,10 +957,11 @@ the floor is a measured count and not a taste.
 **Under eight numbers, the same photos decide.** The Frederiksberg flat
 (2026-12-12) was posted in Danish and English with five identical photos and
 only six numbers, so `sameByNumbers()` passed on it. `sameByPhotos()` merges one
-author's posts when at least half their photos are byte-identical AND the
-numbers are equal. Photos alone would be wrong: of the four same-author pairs
-sharing a photo on the site that day, three were separate offers (another
-period, another rent, another room). Two things it needs: ingest stores photos
+author's posts when at least two photos and half of them are byte-identical AND
+the texts state the same numbers, dates and months, at least four numbers.
+Photos alone would be wrong: of the four same-author pairs sharing a photo on
+the site that day, three were separate offers (another period, another rent,
+another room). Two things it needs: ingest stores photos
 before it clusters, and the hashes live in `posts.photo_hashes`, because
 `pruneStaleImages()` deletes the `images` rows after a week and the cluster
 would split again that night. Photos Facebook re-encoded hash differently and

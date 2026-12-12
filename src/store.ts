@@ -7,6 +7,7 @@ import {
   SIMILARITY_THRESHOLD,
   UnionFind,
   containedRewrite,
+  datedFingerprint,
   jaccard,
   numericFingerprint,
   sameByNumbers,
@@ -238,6 +239,7 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
       grams: Set<string>;
       words: Set<string>;
       nums: Set<string>;
+      dated: Set<string>;
       photos: Set<string>;
     }
   >();
@@ -252,6 +254,7 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
       // they are indistinguishable from a real number the fingerprint must
       // keep. See NUMERIC_DATE in similarity.ts.
       nums: numericFingerprint(normalizeText(stripNumericDates(row.text))),
+      dated: datedFingerprint(normalized),
       photos: new Set(row.photo_hashes ?? []),
     });
   }
@@ -356,7 +359,9 @@ export async function clusterListings(): Promise<{ posts: number; groups: number
   }));
   await sql.begin(async (tx) => {
     await tx`
-      UPDATE posts p SET listing_group = v.grp
+      -- last_seen_at too: dataVersion() (the ETag) reads it, and a regrouping
+      -- moves nothing else it reads.
+      UPDATE posts p SET listing_group = v.grp, last_seen_at = now()
       -- Pass the array RAW. Bun already JSON-encodes a parameter bound to a
       -- ::jsonb cast, so JSON.stringify()-ing it first double-encodes: the
       -- value arrives as a jsonb *string* and Postgres answers "cannot call
