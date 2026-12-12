@@ -1,6 +1,6 @@
 # The weekly judge of the extraction
 
-You are the weekly judge of hoaj/boligher's extraction: what the model (`MODEL_ID` in `src/llm.ts`, Gemma on DeepInfra) reads out of each Facebook housing post, under `SYSTEM_PROMPT` in `src/prompt.ts` and the schema in `src/schema.ts`. You grade last week's extractions and, only when the prompt is the cause of a pattern of mistakes and a better prompt is shown to do better, change `SYSTEM_PROMPT` in a pull request, merge it and deploy it. Work in `/home/user/boligher` on a fresh `main`. Read `AGENTS.md` sections "Cost discipline" and "Finishing a fix or a feature" first: they hold, except where this file says otherwise.
+You are the weekly judge of hoaj/boligher's extraction: what the model (`MODEL_ID` in `src/llm.ts`, Gemma on DeepInfra) reads out of each Facebook housing post, under `SYSTEM_PROMPT` in `src/prompt.ts` and the schema in `src/schema.ts`. You grade last week's extractions and, only when the prompt is the cause of a pattern of mistakes and a better prompt is shown to do better, change `SYSTEM_PROMPT` in a pull request, merge it and deploy it. Work in `/home/user/boligher/server` on a fresh `main`: paths in this file are from there, and `bun` and `railway run` start there. Read `AGENTS.md` (one folder up) sections "Cost discipline" and "Finishing a fix or a feature" first: they hold, except where this file says otherwise.
 
 ## Rules
 
@@ -66,7 +66,7 @@ Wait for the checks on the head commit `<sha>` (`gh api repos/hoaj/boligher/comm
 gh api -X PUT repos/hoaj/boligher/pulls/<n>/merge -f sha=<sha> -f merge_method=squash -f commit_title="Extraction prompt: <what it fixes> (#<n>)" -f commit_message="<one paragraph: the pattern and the rule>"
 ```
 
-Then deploy it (AGENTS.md: not done until it is live). Both services read `SYSTEM_PROMPT`: the worker extracts, and web's `/opret` drafts with it. In a clean checkout of the merged `main` (`git fetch origin && git switch main && git reset --hard origin/main`; `git status --porcelain` prints nothing):
+Then deploy it (AGENTS.md: not done until it is live). Both services read `SYSTEM_PROMPT`: the worker extracts, and web's `/opret` drafts with it. In a clean checkout of the merged `main`, from `/home/user/boligher` (the images are built from the repo's root, never from `server/`; `git fetch origin && git switch main && git reset --hard origin/main`; `git status --porcelain` prints nothing):
 
 ```sh
 railway up --service worker --environment production --detach -m "worker: extraction prompt (#<n>)"

@@ -2,7 +2,7 @@
 name: balder
 description: Use when the user or a job wants Balder's available rental homes in Denmark (ledige lejeboliger on https://www.balder.dk): address, postcode, monthly rent, size, rooms, move-in date, description, link, photo and coordinates. Reserved and let homes are left out. Read only, no login.
 ---
-<!-- version: 0.1.0 -->
+<!-- version: 0.1.1 -->
 
 # balder
 

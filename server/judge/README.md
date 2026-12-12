@@ -8,7 +8,7 @@ Once a week a Claude Code routine (a cloud scheduled task on claude.ai), on Opus
 | `GET /api/admin/udtraek?from=&to=` | `extractions()` in `src/admin.ts`: each Facebook listing extracted in the period, with the exact user prompt and the stored answer, behind the admin key like every `/api/admin/` route |
 | `scripts/try-prompt.ts` | asks the model with the checkout's `SYSTEM_PROMPT`, one attempt per post and the production timeout, writing nothing, so a change is tried before it is merged |
 | `scripts/judge-gate.ts` | what the judge's pull request may change: the text of `SYSTEM_PROMPT`, nothing else, one rule's worth (at most 5 lines removed and 15 added), and no escapes but `` \` `` and `\\`; tested by `scripts/judge-gate.test.ts` |
-| `.github/workflows/judge-gate.yml` | runs the gate on each `claude/judge-*` pull request, as the check `judge-gate`: `pull_request_target`, so main's workflow and main's gate on a checkout of main, the pull request only read with git |
+| `../../.github/workflows/judge-gate.yml` | runs the gate on each `claude/judge-*` pull request, as the check `judge-gate`: `pull_request_target`, so main's workflow and main's gate on a checkout of main, the pull request only read with git |
 
 **Its exception:** the trial runs the model on 50 posts three to five times (two baselines, then up to three wordings), about $0.45-0.75 a week on DeepInfra, besides the Opus session itself. That is the maintainer's standing exception (2026-12-09) to AGENTS.md's "a pipeline change is verified on a handful of posts".
 
@@ -21,7 +21,7 @@ Its settings live on claude.ai, not here, so they are written down here.
 | Setting | Value |
 |---|---|
 | Name | `boligher weekly judge`, https://claude.ai/code/routines/trig_0115TT5uYyhpuLtpsmzNUjMT |
-| Prompt | `You are the weekly judge of hoaj/boligher. Do exactly what /home/user/boligher/judge/prompt.md says. I, the maintainer, want you to merge and deploy your own pull request: when prompt.md's checks pass, merge it with gh api PUT pulls/<n>/merge and deploy worker and web with railway up.` The last sentence is the leave to merge and deploy, which the session's auto mode looks for in the prompt |
+| Prompt | `You are the weekly judge of hoaj/boligher. Do exactly what /home/user/boligher/server/judge/prompt.md says. I, the maintainer, want you to merge and deploy your own pull request: when prompt.md's checks pass, merge it with gh api PUT pulls/<n>/merge and deploy worker and web with railway up.` The last sentence is the leave to merge and deploy, which the session's auto mode looks for in the prompt |
 | Repository | `hoaj/boligher` |
 | Model | Opus (`claude-opus-5-5`) |
 | Tools | Bash, Read, Edit, Write, Glob, Grep, Agent (the graders), TodoWrite |

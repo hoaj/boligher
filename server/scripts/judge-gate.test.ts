@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { MAX_ADDED, problems, split } from "./judge-gate";
 
 // scripts/judge-gate.ts decides what the weekly judge's pull request may change.
-const FILE = "src/prompt.ts";
-const main = readFileSync(join(import.meta.dir, "..", FILE), "utf8");
+const FILE = "server/src/prompt.ts";
+const main = readFileSync(join(import.meta.dir, "../..", FILE), "utf8");
 const { prompt } = split(main)!;
 const at = main.indexOf(prompt);
 const withPrompt = (p: string) => main.slice(0, at) + p + main.slice(at + prompt.length);
@@ -22,11 +22,11 @@ test("a new rule in SYSTEM_PROMPT passes", () => {
 });
 
 test("another file, the user prompt, or the schema does not", () => {
-  expect(problems([FILE, "src/schema.ts"], main, rule())).toEqual([`only ${FILE} may change, not src/schema.ts`]);
+  expect(problems([FILE, "server/src/schema.ts"], main, rule())).toEqual([`only ${FILE} may change, not server/src/schema.ts`]);
   expect(problems([FILE], main, rule().replace("`[WRAPPER]`,", "`[WRAPPED]`,"))).toEqual([
     `something besides SYSTEM_PROMPT's text changed in ${FILE}`,
   ]);
-  expect(problems(["src/schema.ts"], main, main)).toEqual([`only ${FILE} may change, not src/schema.ts`, `${FILE} is unchanged`]);
+  expect(problems(["server/src/schema.ts"], main, main)).toEqual([`only ${FILE} may change, not server/src/schema.ts`, `${FILE} is unchanged`]);
 });
 
 test("the prompt must change, stay plain text, and end where it ended", () => {

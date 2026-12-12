@@ -11,10 +11,9 @@ export const MANIFESTS = [SOURCE, ".cursor-plugin/plugin.json", ".codex-plugin/p
  * release workflow, whose Bun compiles the binaries. A plugin adds its own (a website beside the skills).
  */
 export const UNVERSIONED = ["tests/**", "scripts/**", "skills/*/cli/tests/**", ".github/workflows/*ci.yml", ".github/workflows/*drift-check.yml",
-  // the app: everything that is not a source
-  "src/**", "public/**", "design/**", "data/**", "judge/**", "fixer/**", "*.md", "LICENSE", ".agents/skills/**", ".claude/**",
-  "package.json", "bun.lock", "tsconfig.json", "skills-lock.json", "railway.json", "Dockerfile.*", ".dockerignore", ".gitignore", ".env.example",
-  ".github/workflows/judge-gate.yml", ".github/workflows/pipeline-watch.yml", ".github/workflows/strip-attribution.yml"];
+  // the website, and what is about the repo
+  "server/**", "AGENTS.md", "README.md", ".claude/**", ".agents/skills/**", "skills-lock.json", ".dockerignore", ".gitignore",
+  ".github/workflows/judge-gate.yml", ".github/workflows/pipeline-watch.yml", ".github/workflows/strip-attribution.yml", ".github/ISSUE_TEMPLATE/**"];
 const unversioned = UNVERSIONED.map((g) => new Bun.Glob(g));
 
 /**
