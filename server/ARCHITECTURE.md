@@ -2,7 +2,7 @@
 
 ## Overblik
 
-Opslagene læses siden 2026-12-06 med [facebook-groups CLI'en](../skills/facebook-groups), ikke længere med Apify (PR #339). Apify-tal i `CADENCE.md` og `AGENTS.md` er historik.
+Opslagene læses siden 2026-12-06 med [facebook-groups CLI'en](https://github.com/hoaj/facebook-groups-plugin), ikke længere med Apify (PR #339). Apify-tal i `CADENCE.md` og `AGENTS.md` er historik.
 
 ```
    facebook-groups CLI          RAILWAY PROJECT "boligher"
@@ -228,7 +228,7 @@ hånden. En godkendelse skal buste cachen samme minut, ikke ved næste ingest.
 
 Heimstaden, Kereby, Lets Stay, Balder, AKF og Newsec viser deres ledige
 lejemål på deres egne sider. De læses hver time med hver sin CLI, lavet med
-site-cli-creator ligesom facebook-groups og samlet i [`skills/`](../skills), og `syncFeed()` i
+site-cli-creator ligesom facebook-groups, men samlet i [`skills/`](../skills), og `syncFeed()` i
 `src/landlord-feeds.ts` gør de gemte rækker lig med listen: nye boliger
 indsættes, ændrede skrives om, og en bolig der er væk fra listen får
 `deleted_at` og forsvinder fra siden. Dataene er strukturerede, så de går

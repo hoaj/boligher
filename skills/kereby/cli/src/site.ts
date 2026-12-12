@@ -7,7 +7,7 @@ export default defineSite({
   plugin: "boligher",
   skill: "kereby",
   repo: "hoaj/boligher",
-  version: "0.1.2",
+  version: "0.2.0",
   generatedWith: "0.35.1",
   origin: "https://kereby.dk",
   auth: "none" as Auth,
