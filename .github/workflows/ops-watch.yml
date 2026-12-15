@@ -5,7 +5,7 @@
 #   out, or its latest pull request run from a branch of this repo ended in startup_failure (the workflow itself is
 #   broken; a red check on a pull request is not).
 #   Closed when the next such run succeeds.
-# - "Deploy failed: …": boligher.dk/api/health/deploy (server/src/deploy-health.ts) says a service's last Railway
+# - "Deploy failed" (the reason in its body): boligher.dk/api/health/deploy (server/src/deploy-health.ts) says a service's last Railway
 #   deploy failed. Closed when a later deploy of it gets through.
 # Nothing new is opened while one is open, and a break within six hours of a close reopens that issue instead (a reopen
 # starts no fixer), as in pipeline-watch.
@@ -35,15 +35,15 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set +e  # one failed call must not end the check of everything else
-          # incident PREFIX TITLE STATE DETAIL CLOSES: the one ops-failure issue whose title is PREFIX or starts with "PREFIX:".
+          # Every ops-failure issue, read once: each title below is looked at once a run.
+          issues=$(gh issue list --label ops-failure --state all --limit 200 --json number,title,state,closedAt) || exit 1
+          since=$(date -u -d '-6 hours' +%FT%TZ)
+          # incident TITLE STATE DETAIL CLOSES: the one ops-failure issue with this title.
           incident() {
-            local prefix=$1 title=$2 state=$3 detail=$4 closes=$5 open recent since
-            open=$(gh issue list --label ops-failure --state open --json number,title \
-              | jq -r --arg p "$prefix" 'map(select(.title == $p or (.title | startswith($p + ":")))) | .[0].number // empty')
+            local title=$1 state=$2 detail=$3 closes=$4 open recent
+            open=$(jq -r --arg t "$title" 'map(select(.title == $t and .state == "OPEN")) | .[0].number // empty' <<<"$issues")
             if [ "$state" = broken ] && [ -z "$open" ]; then
-              since=$(date -u -d '-6 hours' +%FT%TZ)
-              recent=$(gh issue list --label ops-failure --state closed --json number,title,closedAt \
-                | jq -r --arg p "$prefix" --arg s "$since" 'map(select((.title == $p or (.title | startswith($p + ":"))) and .closedAt > $s)) | .[0].number // empty')
+              recent=$(jq -r --arg t "$title" --arg s "$since" 'map(select(.title == $t and .state == "CLOSED" and .closedAt > $s)) | .[0].number // empty' <<<"$issues")
               if [ -n "$recent" ]; then
                 gh issue reopen "$recent"
                 gh issue comment "$recent" --body "Broken again: $detail ($RUN_URL)"
@@ -60,26 +60,25 @@ jobs:
           # Each workflow on main, from its latest completed runs on main outside pull requests, and its latest pull
           # request run from a branch of this repo (a fork's pull request cannot start the fixer). A failed API call
           # makes that one workflow unsure, not the whole check.
+          runs='[.workflow_runs[] | {event, conclusion, created_at, html_url, repo: .head_repository.full_name}]'
           on_main=$(gh api "repos/$GH_REPO/contents/.github/workflows?ref=main" --jq '.[].path') || on_main=""
           gh api "repos/$GH_REPO/actions/workflows" \
             --jq '.workflows[] | select(.state == "active") | [.id, .name, .path] | @tsv' |
           while IFS=$'\t' read -r id name path; do
-            [ "$name" = ops-watch ] && continue
             grep -qxF "$path" <<<"$on_main" || continue
-            own=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?branch=main&status=completed&per_page=20" --jq '[.workflow_runs[] | {event, conclusion, created_at, html_url, repo: .head_repository.full_name}]') &&
-            pr=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?event=pull_request&status=completed&per_page=10" --jq '[.workflow_runs[] | {event, conclusion, created_at, html_url, repo: .head_repository.full_name}]') &&
+            own=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?branch=main&status=completed&per_page=20" --jq "$runs") &&
+            pr=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?event=pull_request&status=completed&per_page=10" --jq "$runs") &&
             verdict=$(jq -rn --argjson own "$own" --argjson pr "$pr" --arg repo "$GH_REPO" '
               def bad: .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "startup_failure";
               def settled: .conclusion != "cancelled" and .conclusion != "skipped" and .conclusion != "action_required";
-              ($own | map(select(.event != "pull_request" and .event != "pull_request_target" and settled)) | .[0]) as $o
+              ($own | map(select(.event != "pull_request" and settled)) | .[0]) as $o
               | ($pr | map(select(.repo == $repo and settled)) | .[0]) as $p
               | if $o != null and ($o | bad) then "broken\t\($o.conclusion) on its \($o.event) run of \($o.created_at), \($o.html_url)"
                 elif $p != null and $p.conclusion == "startup_failure" then "broken\tstartup_failure on its \($p.event) run of \($p.created_at), \($p.html_url)"
-                elif $o != null or $p != null then "healthy\tits latest run of \(([$o, $p] | map(select(. != null)) | max_by(.created_at)).created_at) went through"
+                elif $o != null or $p != null then "healthy\tits latest run went through"
                 else "unsure\tno completed run" end') || verdict=$'unsure\tthe GitHub API did not answer'
             echo "$name: $verdict"
-            incident "Workflow failing: $name" "Workflow failing: $name" "${verdict%%$'\t'*}" \
-              "workflow $name: ${verdict#*$'\t'}" "the workflow's next run succeeds"
+            incident "Workflow failing: $name" "${verdict%%$'\t'*}" "workflow $name: ${verdict#*$'\t'}" "the workflow's next run succeeds"
           done
 
           # Cloudflare answers GitHub's runners 403 (pipeline-watch.yml), so the Railway origin is asked when it refuses.
@@ -90,7 +89,7 @@ jobs:
             state=$(jq -r .state health.json 2>/dev/null || true)
             reason=$(jq -r .reason health.json 2>/dev/null | tr -d '\n' | cut -c1-200)
             case "$state" in broken|healthy) ;; *) state=unsure ;; esac
-            incident "Deploy failed" "Deploy failed: $reason" "$state" "$reason" "a later deploy of it gets through"
+            incident "Deploy failed" "$state" "$reason" "a later deploy of it gets through"
           else
             echo "boligher.dk did not answer /api/health/deploy; pipeline-watch reports a site that is down"
           fi

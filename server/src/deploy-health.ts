@@ -13,21 +13,15 @@
  */
 import type { Health } from "./pipeline-health";
 
-export type DeployEvent = { service: string; status: string; at: string };
-
-/**
- * The events that settle whether a service's last deploy got through. All the
- * others are ignored, above all a crash or a finished cron run: they come from
- * the deployment still running, the old one when a new one failed, and must not
- * clear that failure.
- */
-const DEPLOYED = new Set(["deployed", "success"]);
+export type DeployEvent = { service: string; status: "failed" | "deployed"; at: string };
 
 /**
  * A Railway webhook payload's production deployment event that failed or got
- * through, or null for any other. The status is the type's suffix ("Deployment.failed" -> "failed"):
- * Railway's documented example carries a `details.status` that contradicts its
- * own type, so the type is the one to trust.
+ * through, or null for any other: above all a crash or a finished cron run,
+ * which come from the deployment still running, the old one when a new one
+ * failed, and must not clear that failure. Read off the type's suffix
+ * ("Deployment.failed"): Railway's documented example carries a
+ * `details.status` that contradicts its own type.
  */
 export function deployEvent(payload: unknown, now: number): DeployEvent | null {
   const p = payload as any;
@@ -39,14 +33,14 @@ export function deployEvent(payload: unknown, now: number): DeployEvent | null {
   const at = typeof p?.timestamp === "string" && !Number.isNaN(Date.parse(p.timestamp))
     ? new Date(p.timestamp).toISOString()
     : new Date(now).toISOString();
-  const status = type.slice("Deployment.".length).toLowerCase();
-  if (!status.includes("fail") && !DEPLOYED.has(status)) return null;
-  return { service, status, at };
+  const suffix = type.slice("Deployment.".length).toLowerCase();
+  const status = suffix.includes("fail") ? "failed" : suffix === "deployed" || suffix === "success" ? "deployed" : null;
+  return status && { service, status, at };
 }
 
 /** Broken while any service's latest event is a failed deploy; a later deploy that got through clears it. */
 export function deployHealth(latest: DeployEvent[]): Health {
-  const failed = latest.filter((e) => e.status.includes("fail")).sort((a, b) => a.service.localeCompare(b.service));
+  const failed = latest.filter((e) => e.status === "failed").sort((a, b) => a.service.localeCompare(b.service));
   if (failed.length) {
     return { state: "broken", reason: failed.map((e) => `the last deploy of ${e.service} failed (${e.at})`).join("; ") };
   }

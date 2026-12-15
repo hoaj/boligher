@@ -6,7 +6,7 @@ import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
 import { health, type Health } from "../pipeline-health";
-import { deployEvent, deployHealth, type DeployEvent } from "../deploy-health";
+import { deployEvent, deployHealth } from "../deploy-health";
 import { extractions, groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
 import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS, MAIL_PAYWALL, MAIL_PRICE_DKK } from "../config";
 import {
@@ -139,8 +139,6 @@ const noStore = { "cache-control": "no-store" };
 
 /** /api/health/ingest's last answer; see there. */
 let healthCache: { at: number; body: Health } | null = null;
-/** /api/health/deploy's last answer; see there. */
-let deployHealthCache: { at: number; body: Health } | null = null;
 
 /**
  * Set on every response in one place (see the fetch wrapper), so a new route
@@ -1198,14 +1196,9 @@ async function handle(request: Request): Promise<Response> {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
     }
-    if (!deployHealthCache || Date.now() - deployHealthCache.at > 60_000) {
-      const rows = await sql<Array<{ service: string; status: string; at: Date }>>`SELECT service, status, at FROM deploy_status`;
-      deployHealthCache = {
-        at: Date.now(),
-        body: deployHealth(rows.map((r) => ({ service: r.service, status: r.status, at: r.at.toISOString() }))),
-      };
-    }
-    return json(deployHealthCache.body, request, noStore);
+    // No cache: a row a service, read once an hour.
+    const rows = await sql<Array<{ service: string; status: "failed" | "deployed"; at: Date }>>`SELECT service, status, at FROM deploy_status`;
+    return json(deployHealth(rows.map((r) => ({ ...r, at: r.at.toISOString() }))), request, noStore);
   }
 
   // Railway's deployment events (DEPLOY.md, "Deploy webhook"). Railway signs
@@ -1220,20 +1213,15 @@ async function handle(request: Request): Promise<Response> {
     if (!sameSecret(request.headers.get("x-webhook-secret") ?? "", secret)) {
       return new Response("forbidden", { status: 403 });
     }
-    let payload: any;
-    try {
-      payload = await request.json();
-    } catch {
-      return new Response("bad json", { status: 400 });
-    }
-    const event: DeployEvent | null = deployEvent(payload, Date.now());
-    console.log(`[railway] ${String(payload?.type)} ${String(payload?.resource?.service?.name)} ${String(payload?.resource?.environment?.name)}`);
+    const payload: any = await jsonBody(request);
+    if (!payload) return new Response("bad json", { status: 400 });
+    const event = deployEvent(payload, Date.now());
+    console.log(`[railway] ${String(payload.type)} ${String(payload.resource?.service?.name)} ${String(payload.resource?.environment?.name)}`);
     if (event) {
       await sql`
         INSERT INTO deploy_status (service, status, at) VALUES (${event.service}, ${event.status}, ${event.at})
         ON CONFLICT (service) DO UPDATE SET status = EXCLUDED.status, at = EXCLUDED.at
         WHERE deploy_status.at <= EXCLUDED.at`;
-      deployHealthCache = null;
     }
     return new Response(null, { status: 204 });
   }
