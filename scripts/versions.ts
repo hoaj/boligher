@@ -13,7 +13,7 @@ export const MANIFESTS = [SOURCE, ".cursor-plugin/plugin.json", ".codex-plugin/p
 export const UNVERSIONED = ["tests/**", "scripts/**", "skills/*/cli/tests/**", ".github/workflows/*ci.yml", ".github/workflows/*drift-check.yml",
   // the website, and what is about the repo
   "server/**", "AGENTS.md", "README.md", ".claude/**", ".agents/skills/**", "skills-lock.json", ".dockerignore", ".gitignore",
-  ".github/workflows/judge-gate.yml", ".github/workflows/pipeline-watch.yml", ".github/workflows/strip-attribution.yml", ".github/ISSUE_TEMPLATE/**"];
+  ".github/workflows/judge-gate.yml", ".github/workflows/pipeline-watch.yml", ".github/workflows/ops-watch.yml", ".github/workflows/strip-attribution.yml", ".github/ISSUE_TEMPLATE/**"];
 const unversioned = UNVERSIONED.map((g) => new Bun.Glob(g));
 
 /**

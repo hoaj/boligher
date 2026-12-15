@@ -2,7 +2,7 @@
 name: kereby
 description: Use when the user or a job wants Kereby's available rental homes in Copenhagen (https://kereby.dk/bolig/): address, postcode, city, title, rooms, size, monthly rent, coordinates, photo and link. Reserved and let homes are left out. Read only, no login.
 ---
-<!-- version: 0.2.0 -->
+<!-- version: 0.2.1 -->
 
 # kereby
 
