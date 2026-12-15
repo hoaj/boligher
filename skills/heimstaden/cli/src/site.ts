@@ -7,7 +7,7 @@ export default defineSite({
   plugin: "boligher",
   skill: "heimstaden",
   repo: "hoaj/boligher",
-  version: "0.2.0",
+  version: "0.2.1",
   generatedWith: "0.35.1",
   origin: "https://www.heimstaden.dk",
   auth: "none" as Auth,

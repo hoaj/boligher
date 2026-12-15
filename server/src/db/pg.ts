@@ -587,5 +587,15 @@ export async function migrate(): Promise<void> {
         lang       text NOT NULL,
         created_at timestamptz NOT NULL DEFAULT now()
       )`;
+
+    // Each production service's latest Railway deployment event, from the
+    // webhook; see src/deploy-health.ts. One row a service, only ever moved to
+    // a newer event: Railway does not deliver them in order.
+    await tx`
+      CREATE TABLE IF NOT EXISTS deploy_status (
+        service text PRIMARY KEY,
+        status  text NOT NULL,
+        at      timestamptz NOT NULL
+      )`;
   });
 }
