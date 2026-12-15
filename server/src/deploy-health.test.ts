@@ -39,8 +39,11 @@ test("a service whose latest event failed is broken, and named", () => {
   expect(h.reason).toBe("the last deploy of worker failed (2026-12-15T15:50:00.000Z)");
 });
 
-test("a crash is pipeline-watch's, not a failed deploy", () => {
-  expect(deployHealth([{ service: "worker", status: "crashed", at: "2026-12-15T15:50:00.000Z" }]).state).toBe("healthy");
+test("only a failed or a finished deploy is kept: a crash, a build or a cron run of the old deployment must not clear a failure", () => {
+  for (const type of ["Deployment.crashed", "Deployment.building", "Deployment.completed", "Deployment.removed"]) {
+    expect(deployEvent(payload(type), NOW)).toBeNull();
+  }
+  expect(deployEvent(payload("Deployment.deployed"), NOW)?.status).toBe("deployed");
 });
 
 test("no events is healthy", () => {

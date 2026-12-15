@@ -1,8 +1,9 @@
 # Every hour, finds what broke outside the ingest pipeline (that is pipeline-watch's) and opens an issue labelled
 # ops-failure for it, which starts the fixer routine (server/fixer/README.md); closes the issue once it is fine again.
 # Two kinds, one issue each per incident:
-# - "Workflow failing: <name>": the latest run of a workflow outside pull requests failed or timed out, or its latest
-#   pull request run ended in startup_failure (the workflow itself is broken; a red check on a pull request is not).
+# - "Workflow failing: <name>": the latest run on main of a workflow on main, outside pull requests, failed or timed
+#   out, or its latest pull request run from a branch of this repo ended in startup_failure (the workflow itself is
+#   broken; a red check on a pull request is not).
 #   Closed when the next such run succeeds.
 # - "Deploy failed: …": boligher.dk/api/health/deploy (server/src/deploy-health.ts) says a service's last Railway
 #   deploy failed. Closed when a later deploy of it gets through.
@@ -33,6 +34,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          set +e  # one failed call must not end the check of everything else
           # incident PREFIX TITLE STATE DETAIL CLOSES: the one ops-failure issue whose title is PREFIX or starts with "PREFIX:".
           incident() {
             local prefix=$1 title=$2 state=$3 detail=$4 closes=$5 open recent since
@@ -55,20 +57,26 @@ jobs:
             fi
           }
 
-          # Each workflow's verdict from its latest completed runs, newest first.
+          # Each workflow on main, from its latest completed runs on main outside pull requests, and its latest pull
+          # request run from a branch of this repo (a fork's pull request cannot start the fixer). A failed API call
+          # makes that one workflow unsure, not the whole check.
+          on_main=$(gh api "repos/$GH_REPO/contents/.github/workflows?ref=main" --jq '.[].path') || on_main=""
           gh api "repos/$GH_REPO/actions/workflows" \
-            --jq '.workflows[] | select(.path | startswith(".github/workflows/")) | [.id, .name] | @tsv' |
-          while IFS=$'\t' read -r id name; do
+            --jq '.workflows[] | select(.state == "active") | [.id, .name, .path] | @tsv' |
+          while IFS=$'\t' read -r id name path; do
             [ "$name" = ops-watch ] && continue
-            verdict=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?status=completed&per_page=30" --jq '.workflow_runs' | jq -r '
-              def pr: .event == "pull_request" or .event == "pull_request_target";
+            grep -qxF "$path" <<<"$on_main" || continue
+            own=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?branch=main&status=completed&per_page=20" --jq '[.workflow_runs[] | {event, conclusion, created_at, html_url, repo: .head_repository.full_name}]') &&
+            pr=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?event=pull_request&status=completed&per_page=10" --jq '[.workflow_runs[] | {event, conclusion, created_at, html_url, repo: .head_repository.full_name}]') &&
+            verdict=$(jq -rn --argjson own "$own" --argjson pr "$pr" --arg repo "$GH_REPO" '
               def bad: .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "startup_failure";
-              (map(select((pr | not) and .conclusion != "cancelled" and .conclusion != "skipped")) | .[0]) as $own
-              | (map(select(pr)) | .[0]) as $pr
-              | if $own != null and ($own | bad) then "broken\t\($own.conclusion) on its \($own.event) run of \($own.created_at), \($own.html_url)"
-                elif $pr != null and $pr.conclusion == "startup_failure" then "broken\tstartup_failure on its \($pr.event) run of \($pr.created_at), \($pr.html_url)"
-                elif $own != null or $pr != null then "healthy\tits latest run of \(([$own, $pr] | map(select(. != null)) | max_by(.created_at)).created_at) went through"
-                else "unsure\tno completed run" end')
+              def settled: .conclusion != "cancelled" and .conclusion != "skipped" and .conclusion != "action_required";
+              ($own | map(select(.event != "pull_request" and .event != "pull_request_target" and settled)) | .[0]) as $o
+              | ($pr | map(select(.repo == $repo and settled)) | .[0]) as $p
+              | if $o != null and ($o | bad) then "broken\t\($o.conclusion) on its \($o.event) run of \($o.created_at), \($o.html_url)"
+                elif $p != null and $p.conclusion == "startup_failure" then "broken\tstartup_failure on its \($p.event) run of \($p.created_at), \($p.html_url)"
+                elif $o != null or $p != null then "healthy\tits latest run of \(([$o, $p] | map(select(. != null)) | max_by(.created_at)).created_at) went through"
+                else "unsure\tno completed run" end') || verdict=$'unsure\tthe GitHub API did not answer'
             echo "$name: $verdict"
             incident "Workflow failing: $name" "Workflow failing: $name" "${verdict%%$'\t'*}" \
               "workflow $name: ${verdict#*$'\t'}" "the workflow's next run succeeds"
