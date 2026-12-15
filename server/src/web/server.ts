@@ -6,6 +6,7 @@ import { migrate, sql } from "../db/pg";
 import { MAX_IMAGES_PER_POST, MAX_IMAGE_BYTES, detectFormat, getImage, putImage, type DownloadedImage } from "../images";
 import { collectUsage, usagePayload } from "../usage";
 import { health, type Health } from "../pipeline-health";
+import { deployEvent, deployHealth, type DeployEvent } from "../deploy-health";
 import { extractions, groupDaily, groupPeriod, groupStatuses, ingestRuns, latestFxRate, nameFor, userOverview } from "../admin";
 import { ACTOR_USD_PER_POST, ACTOR_USD_PER_RUN, GROUP_URLS, MAIL_PAYWALL, MAIL_PRICE_DKK } from "../config";
 import {
@@ -138,6 +139,8 @@ const noStore = { "cache-control": "no-store" };
 
 /** /api/health/ingest's last answer; see there. */
 let healthCache: { at: number; body: Health } | null = null;
+/** /api/health/deploy's last answer; see there. */
+let deployHealthCache: { at: number; body: Health } | null = null;
 
 /**
  * Set on every response in one place (see the fetch wrapper), so a new route
@@ -384,7 +387,10 @@ function htmlResponse(body: string, request: Request, cacheControl: string): Res
 function adminKeyOk(url: URL, request: Request): boolean {
   const expected = process.env.BOLIGHER_ADMIN_KEY;
   if (!expected) return false;
-  const given = request.headers.get("x-admin-key") ?? url.searchParams.get("key") ?? "";
+  return sameSecret(request.headers.get("x-admin-key") ?? url.searchParams.get("key") ?? "", expected);
+}
+
+function sameSecret(given: string, expected: string): boolean {
   const a = sha256Hex(given);
   const b = sha256Hex(expected);
   let mismatch = 0;
@@ -1185,6 +1191,51 @@ async function handle(request: Request): Promise<Response> {
       healthCache = { at: Date.now(), body: health(await ingestRuns(from, to), Date.now()) };
     }
     return json(healthCache.body, request, noStore);
+  }
+
+  // Whether a deploy failed, for ops-watch (src/deploy-health.ts): public, so a verdict only.
+  if (url.pathname === "/api/health/deploy") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "GET, HEAD" }, 405);
+    }
+    if (!deployHealthCache || Date.now() - deployHealthCache.at > 60_000) {
+      const rows = await sql<Array<{ service: string; status: string; at: Date }>>`SELECT service, status, at FROM deploy_status`;
+      deployHealthCache = {
+        at: Date.now(),
+        body: deployHealth(rows.map((r) => ({ service: r.service, status: r.status, at: r.at.toISOString() }))),
+      };
+    }
+    return json(deployHealthCache.body, request, noStore);
+  }
+
+  // Railway's deployment events (DEPLOY.md, "Deploy webhook"). Railway signs
+  // nothing, so the header it is configured to send is the authentication.
+  // Every accepted request gets 204, the ignored kinds too, so Railway never retries one.
+  if (url.pathname === "/api/hooks/railway") {
+    if (request.method !== "POST") {
+      return json({ error: t(lang, "methodNotAllowed") }, request, { allow: "POST" }, 405);
+    }
+    const secret = process.env.DEPLOY_WEBHOOK_SECRET;
+    if (!secret) return new Response("not configured", { status: 503 });
+    if (!sameSecret(request.headers.get("x-webhook-secret") ?? "", secret)) {
+      return new Response("forbidden", { status: 403 });
+    }
+    let payload: any;
+    try {
+      payload = await request.json();
+    } catch {
+      return new Response("bad json", { status: 400 });
+    }
+    const event: DeployEvent | null = deployEvent(payload, Date.now());
+    console.log(`[railway] ${String(payload?.type)} ${String(payload?.resource?.service?.name)} ${String(payload?.resource?.environment?.name)}`);
+    if (event) {
+      await sql`
+        INSERT INTO deploy_status (service, status, at) VALUES (${event.service}, ${event.status}, ${event.at})
+        ON CONFLICT (service) DO UPDATE SET status = EXCLUDED.status, at = EXCLUDED.at
+        WHERE deploy_status.at <= EXCLUDED.at`;
+      deployHealthCache = null;
+    }
+    return new Response(null, { status: 204 });
   }
 
   // Everything under /api/admin/ shares the one key gate, so a future admin

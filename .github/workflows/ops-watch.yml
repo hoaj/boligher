@@ -1,0 +1,88 @@
+# Every hour, finds what broke outside the ingest pipeline (that is pipeline-watch's) and opens an issue labelled
+# ops-failure for it, which starts the fixer routine (server/fixer/README.md); closes the issue once it is fine again.
+# Two kinds, one issue each per incident:
+# - "Workflow failing: <name>": the latest run of a workflow outside pull requests failed or timed out, or its latest
+#   pull request run ended in startup_failure (the workflow itself is broken; a red check on a pull request is not).
+#   Closed when the next such run succeeds.
+# - "Deploy failed: …": boligher.dk/api/health/deploy (server/src/deploy-health.ts) says a service's last Railway
+#   deploy failed. Closed when a later deploy of it gets through.
+# Nothing new is opened while one is open, and a break within six hours of a close reopens that issue instead (a reopen
+# starts no fixer), as in pipeline-watch.
+name: ops-watch
+
+on:
+  schedule:
+    - cron: "40 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: ops-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open, reopen or close the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # incident PREFIX TITLE STATE DETAIL CLOSES: the one ops-failure issue whose title is PREFIX or starts with "PREFIX:".
+          incident() {
+            local prefix=$1 title=$2 state=$3 detail=$4 closes=$5 open recent since
+            open=$(gh issue list --label ops-failure --state open --json number,title \
+              | jq -r --arg p "$prefix" 'map(select(.title == $p or (.title | startswith($p + ":")))) | .[0].number // empty')
+            if [ "$state" = broken ] && [ -z "$open" ]; then
+              since=$(date -u -d '-6 hours' +%FT%TZ)
+              recent=$(gh issue list --label ops-failure --state closed --json number,title,closedAt \
+                | jq -r --arg p "$prefix" --arg s "$since" 'map(select((.title == $p or (.title | startswith($p + ":"))) and .closedAt > $s)) | .[0].number // empty')
+              if [ -n "$recent" ]; then
+                gh issue reopen "$recent"
+                gh issue comment "$recent" --body "Broken again: $detail ($RUN_URL)"
+              else
+                gh issue create --label ops-failure --title "$title" \
+                  --body "$(printf 'ops-watch found %s\n\nSeen by %s. The fixer routine (server/fixer/README.md) starts on this issue; ops-watch closes it once %s.' "$detail" "$RUN_URL" "$closes")"
+              fi
+            elif [ "$state" = healthy ] && [ -n "$open" ]; then
+              gh issue comment "$open" --body "Fine again: $detail ($RUN_URL)"
+              gh issue close "$open"
+            fi
+          }
+
+          # Each workflow's verdict from its latest completed runs, newest first.
+          gh api "repos/$GH_REPO/actions/workflows" \
+            --jq '.workflows[] | select(.path | startswith(".github/workflows/")) | [.id, .name] | @tsv' |
+          while IFS=$'\t' read -r id name; do
+            [ "$name" = ops-watch ] && continue
+            verdict=$(gh api "repos/$GH_REPO/actions/workflows/$id/runs?status=completed&per_page=30" --jq '.workflow_runs' | jq -r '
+              def pr: .event == "pull_request" or .event == "pull_request_target";
+              def bad: .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "startup_failure";
+              (map(select((pr | not) and .conclusion != "cancelled" and .conclusion != "skipped")) | .[0]) as $own
+              | (map(select(pr)) | .[0]) as $pr
+              | if $own != null and ($own | bad) then "broken\t\($own.conclusion) on its \($own.event) run of \($own.created_at), \($own.html_url)"
+                elif $pr != null and $pr.conclusion == "startup_failure" then "broken\tstartup_failure on its \($pr.event) run of \($pr.created_at), \($pr.html_url)"
+                elif $own != null or $pr != null then "healthy\tits latest run of \(([$own, $pr] | map(select(. != null)) | max_by(.created_at)).created_at) went through"
+                else "unsure\tno completed run" end')
+            echo "$name: $verdict"
+            incident "Workflow failing: $name" "Workflow failing: $name" "${verdict%%$'\t'*}" \
+              "workflow $name: ${verdict#*$'\t'}" "the workflow's next run succeeds"
+          done
+
+          # Cloudflare answers GitHub's runners 403 (pipeline-watch.yml), so the Railway origin is asked when it refuses.
+          # A site that answers neither is pipeline-watch's to report.
+          read_health() { curl -fsS --retry 3 --retry-all-errors --max-time 30 "$1/api/health/deploy" -o health.json; }
+          if read_health https://boligher.dk || read_health https://web-production-14991.up.railway.app; then
+            cat health.json; echo
+            state=$(jq -r .state health.json 2>/dev/null || true)
+            reason=$(jq -r .reason health.json 2>/dev/null | tr -d '\n' | cut -c1-200)
+            case "$state" in broken|healthy) ;; *) state=unsure ;; esac
+            incident "Deploy failed" "Deploy failed: $reason" "$state" "$reason" "a later deploy of it gets through"
+          else
+            echo "boligher.dk did not answer /api/health/deploy; pipeline-watch reports a site that is down"
+          fi
