@@ -68,7 +68,7 @@ Wait for the next run to finish (the cron starts one every hour at :00; check `/
 
 ## 6. A workflow or a deploy (`ops-failure`)
 
-The issue's title says which: `Workflow failing: <name>` or `Deploy failed: <reason>`; its body links what `ops-watch` saw. Comment on the issue with what you found, before you change anything.
+The issue's title says which: `Workflow failing: <name>` or `Deploy failed`; its body says what `ops-watch` saw and links it. Comment on the issue with what you found, before you change anything.
 
 **A workflow.** Read the run the body links: `gh api repos/hoaj/boligher/actions/runs/<id>/jobs`, then the failed job's log with `gh api repos/hoaj/boligher/actions/jobs/<job-id>/logs`. A `startup_failure` has no jobs and no log: its reason is the annotation on the run's public page (`curl -fsSL https://github.com/hoaj/boligher/actions/runs/<id>`), usually a workflow file that does not parse, or a GitHub setting or policy (the restriction on `pull_request_target` was one, #387). Then:
 
