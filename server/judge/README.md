@@ -8,7 +8,7 @@ Once a week a Claude Code routine (a cloud scheduled task on claude.ai), on Opus
 | `GET /api/admin/udtraek?from=&to=` | `extractions()` in `src/admin.ts`: each Facebook listing extracted in the period, with the exact user prompt and the stored answer, behind the admin key like every `/api/admin/` route |
 | `scripts/try-prompt.ts` | asks the model with the checkout's `SYSTEM_PROMPT`, one attempt per post and the production timeout, writing nothing, so a change is tried before it is merged |
 | `scripts/judge-gate.ts` | what the judge's pull request may change: the text of `SYSTEM_PROMPT`, nothing else, one rule's worth (at most 5 lines removed and 15 added), and no escapes but `` \` `` and `\\`; tested by `scripts/judge-gate.test.ts` |
-| `../../.github/workflows/judge-gate.yml` | runs the gate on each `claude/judge-*` pull request, as the check `judge-gate`: `pull_request_target`, so main's workflow and main's gate on a checkout of main, the pull request only read with git |
+| `../../.github/workflows/judge-gate.yml` | runs the gate on each `claude/judge-*` pull request, as the check `judge-gate`: `pull_request` on a checkout of main, so main's gate runs and the pull request is only read with git; the gate fails a pull request that touches this workflow (GitHub blocks `pull_request_target` on public repositories) |
 
 **Its exception:** the trial runs the model on 50 posts three to five times (two baselines, then up to three wordings), about $0.45-0.75 a week on DeepInfra, besides the Opus session itself. That is the maintainer's standing exception (2026-12-09) to AGENTS.md's "a pipeline change is verified on a handful of posts".
 
