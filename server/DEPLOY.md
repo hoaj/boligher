@@ -117,6 +117,7 @@ connection, so `src/jobs/ingest.ts` owns closing it.
 | `SITE_CLI_PROXY` | — | yes | **paste by hand**: the Webshare rotating residential proxy URL, pinned to Denmark (`user-DK-rotate`, see the README) |
 | `SITE_CLI_HOME` | — | yes | literal `/data/facebook-groups` |
 | `RAILWAY_RUN_UID` | — | yes | literal `0` |
+| `DEPLOY_WEBHOOK_SECRET` | yes | — | a random string, also the `X-Webhook-Secret` header of the deploy webhook (below) |
 | `APIFY_TOKEN` | — | optional | reads no posts: only the old Apify spend on `/admin/forbrug`, from before December 2026 |
 
 The worker has a volume, `worker-volume`, mounted at `/data`
@@ -501,6 +502,21 @@ landlord listing waits in the moderation queue for a human:
 ```sh
 printf "%s" "$DEEPINFRA_API_KEY" | railway variable set DEEPINFRA_API_KEY --stdin --service web
 ```
+
+## Deploy webhook
+
+Railway posts every deployment event of the project to web's `/api/hooks/railway`, so a failed deploy
+opens an `ops-failure` issue for the fixer (`fixer/README.md`, `src/deploy-health.ts`). Set it up once,
+in the project's Settings, Webhooks:
+
+- URL: `https://web-production-14991.up.railway.app/api/hooks/railway`, the Railway origin and not
+  boligher.dk, whose Cloudflare may refuse a caller that is not a browser.
+- Events: deployment status changes.
+- Header: `X-Webhook-Secret` with the value of web's `DEPLOY_WEBHOOK_SECRET`. Railway signs nothing,
+  so without the header the hook answers 403.
+
+"Test Webhook" must then log `[railway] …` in web's logs. Railway delivers on a best-effort basis: a lost
+failure is caught by nobody, and a lost success leaves the issue open until the next deploy of that service.
 
 ## Operating notes
 
