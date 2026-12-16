@@ -2554,8 +2554,11 @@ async function handle(request: Request): Promise<Response> {
   // The rent map's figures: every shown quarter, area and boligtype at once —
   // a few kB, and the page switches between them without asking again.
   if (url.pathname === "/api/lejekort") {
-    const version = await cachedDataVersion();
-    const etag = `"${version}-lk1"`;
+    // The worker places addresses after everything that moves the data
+    // version, so the count of placed ones is part of the key.
+    const [placed] = await sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM geocodes WHERE lat IS NOT NULL`;
+    const version = `${await cachedDataVersion()}-${placed?.n ?? 0}`;
+    const etag = `"${version}-lk2"`;
     const headers = { etag, "cache-control": "public, max-age=0, must-revalidate" };
     if (matchesEtag(request.headers.get("if-none-match"), etag)) {
       return new Response(null, { status: 304, headers });

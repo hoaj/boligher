@@ -48,7 +48,9 @@ export async function geocodePending(): Promise<{ looked: number; found: number;
     const response = await fetch(url, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
     if (response.status === 403 || response.status === 429) break;
     if (!response.ok) continue;
-    const [hit] = (await response.json()) as Array<{ lat: string; lon: string }>;
+    const body = (await response.json()) as unknown;
+    if (!Array.isArray(body)) continue;
+    const hit = body[0] as { lat: string; lon: string } | undefined;
     looked++;
     if (hit) found++;
     await sql`

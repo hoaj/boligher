@@ -25,6 +25,11 @@ describe("addressQuery", () => {
     expect(addressQuery("Nørrebro", "København")).toBeNull();
     expect(addressQuery("3. tv", "København")).toBeNull();
     expect(addressQuery("Hovedgaden 4", "Ballerup")).toBeNull();
+    expect(addressQuery("Amager 2 vær", "København")).toBeNull();
+    expect(addressQuery("Nordvest nær 4 minutter fra metro", "København")).toBeNull();
+  });
+  test("St. in a street name is the street, not a floor", () => {
+    expect(addressQuery("St. Kongensgade 40", "København")).toBe("St. Kongensgade 40, København, Danmark");
     expect(addressQuery(null, "København")).toBeNull();
   });
 });
@@ -86,15 +91,27 @@ describe("rentMap", () => {
       ...filler,
     ];
     const map = rentMap(rows, coords, geo);
-    const vest = map.areas["2026K4"]!["Vest"]!;
+    const vest = map.kvarterer["2026K4"]!["Vest"]!;
     expect(vest.lejlighed).toEqual({ n: 5, med: 300, lo: 200, hi: 400, a: 2 });
-    expect(map.areas["2026K4"]!["Øst"]!.lejlighed.n).toBe(0);
-    const nb = map.areas["2026K4"]!["Nørrebro"]!;
+    expect(map.kvarterer["2026K4"]!["Øst"]!.lejlighed.n).toBe(0);
+    const nb = map.bydele["2026K4"]!["Nørrebro"]!;
     expect(nb.lejlighed.n).toBe(5);
     expect(nb.vaerelse.n).toBe(1);
     expect(nb.vaerelse.med).toBeNull();
     expect(nb.alle.n).toBe(6);
     expect(map.city["2026K4"]!.alle.n).toBe(6 + MIN_QUARTER);
+  });
+
+  test("a kvarter named like its bydel is counted once in each", () => {
+    const shared: Geo = { ...geo, l3: [{ ...geo.l3[0]!, id: "Nørrebro" }, geo.l3[1]!] };
+    const rows = [
+      ...Array.from({ length: 6 }, () => row({ neighborhood_raw: "Jagtvej 1" })),
+      ...Array.from({ length: 6 }, () => row({})),
+      ...filler,
+    ];
+    const map = rentMap(rows, coords, shared);
+    expect(map.bydele["2026K4"]!["Nørrebro"]!.alle.n).toBe(12);
+    expect(map.kvarterer["2026K4"]!["Nørrebro"]!.alle.n).toBe(6);
   });
 
   test("outside København and Frederiksberg counts nowhere", () => {

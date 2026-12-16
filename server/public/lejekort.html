@@ -660,7 +660,7 @@
   /* The state lives in the address, so a view can be shared: ?kvartal=2026K4&type=vaerelse&bydel=Valby */
   const params = new URLSearchParams(location.search);
   const busiest = (q, type) =>
-    geo.l2.reduce((best, a) => ((data.areas[q][a.id][type].n > data.areas[q][best.id][type].n) ? a : best), geo.l2[0]).id;
+    geo.l2.reduce((best, a) => ((data.bydele[q][a.id][type].n > data.bydele[q][best.id][type].n) ? a : best), geo.l2[0]).id;
   const state = {
     q: QS.includes(params.get("kvartal")) ? params.get("kvartal") : QS[QS.length - 1],
     type: TYPES.includes(params.get("type")) ? params.get("type") : "lejlighed",
@@ -685,14 +685,16 @@
     return [(b[0] + b[2]) / 2 - w / 2, (b[1] + b[3]) / 2 - h / 2, w, h];
   }
 
-  const stats = (id) => data.areas[state.q][id];
+  // Bydele and kvarterer are two tables: Bispebjerg is the name of both.
+  const stats = (id) => data.bydele[state.q][id];
+  const kstats = (id) => data.kvarterer[state.q][id];
   const colour = (v) => RAMP[data.breaks[state.type].filter((b) => v >= b).length];
 
-  function chg(id) {
+  function chg(id, level = "bydele") {
     const i = QS.indexOf(state.q);
     if (i < 1 || state.type === "alle") return "";
-    const prevStats = id === "city" ? data.city[QS[i - 1]] : data.areas[QS[i - 1]][id];
-    const nowStats = id === "city" ? data.city[state.q] : data.areas[state.q][id];
+    const prevStats = id === "city" ? data.city[QS[i - 1]] : data[level][QS[i - 1]][id];
+    const nowStats = id === "city" ? data.city[state.q] : data[level][state.q][id];
     const a = nowStats[state.type].med, b = prevStats[state.type].med;
     if (a == null || b == null) return "";
     const p = Math.round((a / b - 1) * 100);
@@ -701,7 +703,7 @@
 
   /** One area as the maps draw it: its own colour, or its bydel's, hatched, or grey. */
   function look(a, kvarter, pid) {
-    const st = stats(a.id)[state.type];
+    const st = (kvarter ? kstats : stats)(a.id)[state.type];
     if (st.med != null) return { st, fb: null, fill: colour(st.med), hatch: "" };
     const parent = kvarter ? stats(a.parent)[state.type] : null;
     if (parent && parent.med != null) return { st, fb: parent, fill: colour(parent.med), hatch: `url(#${pid}-fb)` };
@@ -791,9 +793,9 @@
   function renderPanel(list) {
     const sel = list.find((x) => x.a.id === state.sel);
     const area = sel ? sel.a : L2.get(state.focus);
-    const all = stats(area.id), st = all[state.type], noun = t(`noun${KEY[state.type]}`);
+    const all = sel ? kstats(area.id) : stats(area.id), st = all[state.type], noun = t(`noun${KEY[state.type]}`);
     const i = QS.indexOf(state.q);
-    const change = chg(area.id);
+    const change = chg(area.id, sel ? "kvarterer" : "bydele");
     const chgLine = state.type === "alle" && i > 0 ? `<p class="chg quiet">${esc(t("chgMix"))}</p>`
       : change ? `<p class="chg">${esc(t("chgSince", { chg: change, q: qLabel(QS[i - 1]) }))}</p>` : "";
     let sub;
@@ -828,7 +830,7 @@
       const n = st.a ? t("nFromAddr", { n: fmt(st.n), a: st.a, addr: addrWord(st.a) }) : fmt(st.n);
       return `<tr class="${a.id === state.sel ? "on" : ""}"><td><button type="button" class="nm" data-kind="kvarter" data-id="${esc(a.id)}">${esc(a.name)}</button></td>` +
         `<td class="r med">${esc(t("perSqmShort", { v: fmt(st.med) }))}</td>` +
-        (showChg ? `<td class="r">${esc(chg(a.id) || "–")}</td>` : "") +
+        (showChg ? `<td class="r">${esc(chg(a.id, "kvarterer") || "–")}</td>` : "") +
         `<td class="r muted">${fmt(st.lo)}–${fmt(st.hi)}</td><td class="r">${esc(n)}</td></tr>`;
     }).join("");
     document.querySelector("#tableCard .scroll").hidden = !withMed.length;

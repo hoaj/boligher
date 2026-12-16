@@ -52,14 +52,17 @@ const CITY_KOMMUNER = new Set(["København", "Frederiksberg"]);
  * byer.
  */
 const STREET = /^\s*(?:[A-Za-z]+:\s*)?([A-ZÆØÅa-zæøåé.' -]{3,}?\s\d{1,3}[A-Za-z]?)\b/;
-const NOT_STREET = /\b(st|tv|th|sal)\b/i;
+const NOT_STREET = /\b(tv|th|sal)\b/i;
+/** "Amager 2 vær", "Nordvest nær 4 minutter": a number that counts something, not a house. */
+const NOT_HOUSE = /^\s*(vær|v\.|rum|min|m2|m²|kvm|km|etage|sal)/i;
 const POSTCODE = /\b([12]\d{3})\b/;
 
 /** Søgestrengen til geokodning, eller null når teksten ikke er en adresse i byen. */
 export function addressQuery(raw: string | null | undefined, kommune: string | null | undefined): string | null {
   if (!raw || !kommune || !CITY_KOMMUNER.has(kommune)) return null;
-  const match = STREET.exec(raw.split(",")[0]!);
-  if (!match || NOT_STREET.test(match[1]!)) return null;
+  const first = raw.split(",")[0]!;
+  const match = STREET.exec(first);
+  if (!match || NOT_STREET.test(match[1]!) || NOT_HOUSE.test(first.slice(match.index + match[0].length))) return null;
   const postcode = POSTCODE.exec(raw);
   return `${match[1]!.trim()}${postcode ? `, ${postcode[1]}` : ""}, ${kommune}, Danmark`;
 }
@@ -192,8 +195,12 @@ export interface RentMap {
   quarters: string[];
   /** København og Frederiksberg samlet, pr. kvartal. */
   city: Record<string, Stats>;
-  /** Pr. kvartal: område-id → tal. Bydele og kvarterer i ét opslag; id'erne er geometriens. */
-  areas: Record<string, Record<string, Stats>>;
+  /**
+   * Pr. kvartal: område-id → tal, bydele og kvarterer hver for sig. Id'erne er
+   * geometriens, og de to niveauer deler navne: Bispebjerg er både bydel og kvarter.
+   */
+  bydele: Record<string, Record<string, Stats>>;
+  kvarterer: Record<string, Record<string, Stats>>;
   /** Fire grænser pr. type: fem farvetrin, fælles for alle kvartaler. */
   breaks: Record<MapType, number[]>;
 }
@@ -239,8 +246,8 @@ export function rentMap(rows: MapRow[], coords: Map<string, [number, number]>, g
     }
     for (const t of type ? (["alle", type] as const) : (["alle"] as const)) {
       put(`${row.quarter}|city|${t}`, row.rent_per_sqm, null);
-      if (bydel) put(`${row.quarter}|${bydel}|${t}`, row.rent_per_sqm, null);
-      if (kvarter) put(`${row.quarter}|${kvarter}|${t}`, row.rent_per_sqm, query);
+      if (bydel) put(`${row.quarter}|bydel:${bydel}|${t}`, row.rent_per_sqm, null);
+      if (kvarter) put(`${row.quarter}|kvarter:${kvarter}|${t}`, row.rent_per_sqm, query);
     }
   }
 
@@ -254,23 +261,23 @@ export function rentMap(rows: MapRow[], coords: Map<string, [number, number]>, g
     ) as Stats;
 
   const city: RentMap["city"] = {};
-  const areas: RentMap["areas"] = {};
+  const bydele: RentMap["bydele"] = {};
+  const kvarterer: RentMap["kvarterer"] = {};
   for (const q of quarters) {
     city[q] = statsFor(q, "city", false);
-    areas[q] = {};
-    for (const a of geo.l2) areas[q]![a.id] = statsFor(q, a.id, false);
-    for (const a of geo.l3) areas[q]![a.id] = statsFor(q, a.id, true);
+    bydele[q] = Object.fromEntries(geo.l2.map((a) => [a.id, statsFor(q, `bydel:${a.id}`, false)]));
+    kvarterer[q] = Object.fromEntries(geo.l3.map((a) => [a.id, statsFor(q, `kvarter:${a.id}`, true)]));
   }
 
   const breaks = Object.fromEntries(
     MAP_TYPES.map((t) => {
       const medians = quarters.flatMap((q) =>
-        Object.values(areas[q]!).map((s) => s[t].med).filter((m): m is number => m !== null),
+        [...Object.values(bydele[q]!), ...Object.values(kvarterer[q]!)].map((s) => s[t].med).filter((m): m is number => m !== null),
       );
       const values = quarters.flatMap((q) => buckets.get(`${q}|city|${t}`)?.values ?? []);
       return [t, breaksFor(medians, values)];
     }),
   ) as Record<MapType, number[]>;
 
-  return { quarters, city, areas, breaks };
+  return { quarters, city, bydele, kvarterer, breaks };
 }
