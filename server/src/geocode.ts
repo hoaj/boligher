@@ -33,11 +33,12 @@ export async function geocodePending(): Promise<{ looked: number; found: number;
   );
 
   const until = Date.now() + BUDGET_MS;
+  let asked = 0;
   let looked = 0;
   let found = 0;
   for (const query of todo.slice(0, PER_CYCLE)) {
     if (Date.now() > until) break;
-    if (looked) await Bun.sleep(GAP_MS);
+    if (asked++) await Bun.sleep(GAP_MS);
     const url = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({
       q: query,
       format: "jsonv2",
