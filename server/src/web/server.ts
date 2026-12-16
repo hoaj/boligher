@@ -79,6 +79,7 @@ import {
   unreadCount,
 } from "../messages";
 import { moderateCreated, moderateEdited } from "../moderate";
+import { rentMap, type Geo, type RentMap } from "../lejekort";
 import {
   AREA_UNKNOWN,
   DEFAULT_FILTERS,
@@ -94,6 +95,8 @@ import {
   priceSeries,
   queryListings,
   relaxCounts,
+  geocodedPoints,
+  rentMapRows,
   rentMedians,
   serializeFilters,
   type Filters,
@@ -258,6 +261,21 @@ async function historySource(): Promise<RentHistory> {
   if (historyCache?.version === version) return historyCache.history;
   historyCache = { version, history: await rentMedians() };
   return historyCache.history;
+}
+
+/**
+ * The rent map's figures (/api/lejekort), once per data version like the
+ * archive above. The geometry is the same file the page draws.
+ */
+let rentMapCache: { version: string; map: RentMap } | null = null;
+let rentMapGeo: Geo | null = null;
+
+async function rentMapSource(version: string): Promise<RentMap> {
+  if (rentMapCache?.version === version) return rentMapCache.map;
+  rentMapGeo ??= (await Bun.file(`${PUBLIC_DIR}/lejekort-geo.json`).json()) as Geo;
+  const [rows, points] = await Promise.all([rentMapRows(), geocodedPoints()]);
+  rentMapCache = { version, map: rentMap(rows, points, rentMapGeo) };
+  return rentMapCache.map;
 }
 
 /**
@@ -2473,7 +2491,7 @@ async function handle(request: Request): Promise<Response> {
   // page itself bounces a logged-out visitor to /konto?login=1&next=. Gating
   // the HTML would only move the same redirect one layer down and cost a
   // session lookup on a static file.
-  for (const page of ["konto", "opret", "privatliv", "handelsbetingelser", "grupper", "beskeder"]) {
+  for (const page of ["konto", "opret", "privatliv", "handelsbetingelser", "grupper", "beskeder", "lejekort"]) {
     if (url.pathname === `/${page}`) {
       const shell = await serveStatic(`/${page}.html`, "public, max-age=60", request);
       if (shell) return shell;
@@ -2531,6 +2549,19 @@ async function handle(request: Request): Promise<Response> {
       return new Response(null, { status: 304, headers });
     }
     return json(await priceSeries(filters, range), request, headers);
+  }
+
+  // The rent map's figures: every shown quarter, area and boligtype at once —
+  // a few kB, and the page switches between them without asking again.
+  if (url.pathname === "/api/lejekort") {
+    const version = await cachedDataVersion();
+    const etag = `"${version}-lk1"`;
+    const headers = { etag, "cache-control": "public, max-age=0, must-revalidate" };
+    if (matchesEtag(request.headers.get("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Copenhagen" }).format(new Date());
+    return json({ today, ...(await rentMapSource(version)) }, request, headers);
   }
 
   // One listing, for the detail page. Not scope-filtered — see listingById().
