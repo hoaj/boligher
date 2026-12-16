@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Median husleje pr. m² i Københavns bydele og kvarterer og på Frederiksberg, kvartal for kvartal, ud fra boligopslagene på boligher.">
+<title>Husleje pr. m² i København · boligher</title>
+
+<!-- Delt som link: uden disse viser Messenger og resten den bare adresse.
+     Billedet er public/og.png, 1200x630, sidens eget mærke og palette. Det
+     ligger som en fil frem for at blive tegnet per lejemål, fordi opslags-
+     siden hentes af browseren og en crawler derfor ikke ser et eneste
+     lejemål i HTML'en. Absolutte adresser, for en crawler slår intet
+     relativt op. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="boligher">
+<meta property="og:locale" content="da_DK">
+<meta property="og:url" content="https://boligher.dk/lejekort">
+<meta property="og:title" content="Husleje pr. m² i København">
+<meta property="og:description" content="Median husleje pr. m² i Københavns bydele og kvarterer og på Frederiksberg, kvartal for kvartal, ud fra boligopslagene på boligher.">
+<meta property="og:image" content="https://boligher.dk/og.png?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="boligher">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo.svg?v=hus2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Temavalget, før stylesheetet: sat efter det, maler hver indlæsning siden
+     i OS-temaet først og skifter så. /konto skriver værdien. -->
+<script>try{const t=localStorage.getItem("boligher-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch{}</script>
+<!-- Sproget, før maling og i samme form som temaet ovenfor. Rækkefølgen er
+     ?lang= → localStorage → brugerens lang fra /api/me → navigator.language →
+     dansk; de to sidste led kan et head-script se, det tredje kan det ikke, så
+     siden spejler brugerens valg i localStorage og rammer det herfra. -->
+<script>try{const q=new URLSearchParams(location.search).get("lang"),p=q==="da"||q==="en"?q:null,s=localStorage.getItem("boligher-lang");document.documentElement.lang=p??(s==="da"||s==="en"?s:(navigator.language||"").toLowerCase().startsWith("en")?"en":"da");if(p)localStorage.setItem("boligher-lang",p)}catch{}</script>
+<!-- Same version string as index.html — bump both together. -->
+<link rel="stylesheet" href="/tokens.css?v=kbhgroen7">
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap;
+    padding: 12px clamp(16px, 3vw, 28px);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { color: inherit; text-decoration: none; }
+  /* Mark and name, one link, same as index.html. The two green syllables are
+     the name read as a sentence — bo … her — and the mark's dot is that same
+     "her" drawn. The link itself is the .wordmark here, where index.html wraps
+     it in an h1, so the layout and the type live in one rule. */
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 2px;
+    font-size: 19px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .wordmark .mark { flex: none; width: 24px; height: 24px; }
+  /* <i> for brevity in a string repeated on six pages; the element carries no
+     emphasis, only the colour, which is why it is reset. */
+  .wordmark i { color: var(--accent); font-style: normal; }
+  /* The same four destinations as index.html, in the same two clusters: what
+     the site shows, left of the rule; what the visitor owns, right of it. They
+     are the whole header on every page, so the visitor never has to learn where
+     a thing moved to. A page-local copy rather than a shared token — moving it
+     into tokens.css would cost a ?v= bump on all nine pages for a rule that
+     four of them share. */
+  /* ONE cluster: what the site shows (Lejemål, Prisudvikling), then .nav-sep,
+     then what the visitor owns. The auto margin gathers the row's slack ahead
+     of it, so it lands at the right end; below 861px the whole cluster is the
+     burger's popover and the same order becomes the same rows. It used to be
+     two devices, and the first was a segmented pair whose lit half only ever
+     meant anything on the front page — here both halves stood unlit, a control
+     drawn as a state it could not be. */
+  .user-nav { display: flex; align-items: center; gap: 8px; }
+  /* The hairline between what the site shows and what the visitor owns. Its own
+     node rather than a border on the first account item, because it has to lie
+     down when the cluster becomes the popover — one node, two shapes. */
+  .nav-sep { flex: none; width: 1px; height: 20px; background: var(--line); }
+  /* The cluster carries the popover attribute at every width, because the
+     attribute is markup and cannot be media-queried — but above 860px it is
+     just a box in the header, so every one of the UA's [popover] declarations
+     has to be undone here. That sheet sets `position: fixed; inset: 0; margin:
+     auto; width/height: fit-content; border: solid; background: Canvas;
+     overflow: auto` on the element itself and only `display: none` on the
+     closed state, so an author display:flex beats the display half alone and
+     the closed cluster comes back as a bordered box floating in the middle of
+     the page. The narrow :popover-open rule puts back what the menu needs. */
+  #userNav {
+    display: flex;
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    /* The auto margin gathers the row's slack ahead of the cluster, so it
+       lands at the right end. It has to be in THIS rule and not on
+       .user-nav: the `margin: 0` it replaces is what undoes the UA popover
+       sheet, and an id shorthand beats a class longhand wherever it stands. */
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+  }
+  .user-nav a {
+    display: inline-flex; align-items: center; height: 32px; padding: 3px 10px;
+    white-space: nowrap;
+    font-size: 13px; color: var(--muted); text-decoration: none;
+  }
+  .user-nav a:hover { color: var(--ink); }
+  /* The one glyph in a chrome made of words, because below 860px no word fits
+     beside the mark and the view switch. 44 wide against the row's 32 tall: the
+     one header control a thumb has to find rather than an eye. */
+  .burger {
+    display: none;
+    align-items: center; justify-content: center;
+    min-width: 44px; height: 44px; margin-block: -6px; padding: 0;
+    border: 0; background: none; color: var(--muted);
+    font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
+  }
+  .burger:hover,
+  .burger[aria-expanded="true"] { color: var(--ink); }
+  /* The same 860px index.html uses, so the burger appears at one width across
+     the site rather than at two. */
+  @media (max-width: 860px) {
+    /* One row at every phone width: the mark, the view switch, the burger. The
+       band the account cluster used to take cost 42px of every phone viewport.
+       popover, not a hand-rolled menu — the platform brings Escape,
+       light-dismiss and focus-return, and the top layer keeps the open panel
+       out of the header's own box. */
+    .burger { display: inline-flex; margin-left: auto; }
+    /* The letters used to go sr-only here and the middle of the row was the
+       view switch — the site's name was missing on the screen most people read
+       it on. With the switch inside the menu the row is the mark, the name and
+       the burger, so the name comes back and the three-column grid that centred
+       the switch goes with it. */
+    /* .user-nav's own display:flex is an author rule and beats the UA's
+       [popover] hide by origin, so the hide is restated here. */
+    #userNav:not(:popover-open) { display: none; }
+    /* Without the popover API both :popover-open rules drop and the cluster
+       keeps rendering inline, so the burger must not be a live control with
+       nothing behind it. */
+    @supports not selector(:popover-open) {
+      .burger { display: none; }
+    }
+    /* Fixed rather than anchor-positioned: anchor() is not everywhere yet, and
+       the header is sticky at top 0, so this is always 6px under its bottom
+       edge. Every declaration also overrides the UA's own :popover-open block,
+       which would otherwise centre it in the viewport behind a system border. */
+    /* The hairline lies down: same node, same token, one axis over. */
+    .nav-sep { width: auto; height: 1px; margin: 5px 8px; }
+    #userNav:popover-open {
+      display: grid;
+      position: fixed;
+      inset: auto;
+      top: calc(var(--header-h) + 6px);
+      right: clamp(16px, 3vw, 28px);
+      width: auto; height: auto; min-width: 210px;
+      gap: 0; margin: 0; padding: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      color: var(--ink);
+      overflow: visible;
+      box-shadow: var(--shadow);
+    }
+    /* One row shape, 44px thumb targets: the header's 32px band is a row's
+       height and has no business inside a dropdown. */
+    .site-header #userNav a {
+      width: 100%; height: 44px;
+      justify-content: flex-start;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--ink);
+    }
+    .site-header #userNav a:hover { background: var(--accent-soft); color: var(--accent); }
+    /* A check, not the underline the same attribute draws above 861px: a 2px
+       line under a 44px row reads as a divider between rows, and the soft
+       background is what hover already means in here. The glyph is text in the
+       page's own font, the same material as the burger. */
+    .site-header #userNav [aria-current="page"] {
+      box-shadow: none;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .site-header #userNav [aria-current="page"]::after {
+      content: "\2713";
+      margin-left: auto;
+      padding-left: 10px;
+    }
+
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  main {
+    display: flex; flex-direction: column; gap: 20px;
+    max-width: 1240px; margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 24px) 72px;
+  }
+  main:focus { outline: none; }
+  [hidden] { display: none !important; }
+  a { color: var(--accent); }
+  h1 {
+    margin: 0;
+    font-size: clamp(22px, 4vw, 26px); line-height: 1.2; font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  h2 { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; }
+  .lead { margin: 4px 0 0; font-size: 15px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+  .hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .cap {
+    margin: 0;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* The map's own two greys: the land around the city, and an area with too
+     few opslag. Fixed rather than tokens because the five greens are fixed too:
+     the ramp has to read the same in both themes. */
+  :root { --map-ctx: #e4e6e2; --map-none: #f1f2ee; --map-none-line: #c9ccc5; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --map-ctx: #353835; --map-none: #2e302e; --map-none-line: #4d514c; }
+  }
+  :root[data-theme="dark"] { --map-ctx: #353835; --map-none: #2e302e; --map-none-line: #4d514c; }
+
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
+  .top .intro { flex: 1 1 320px; min-width: 0; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .qbar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .qsel { min-width: 0; }
+  @media (max-width: 560px) {
+    .controls, .qbar { width: 100%; }
+    .qsel { flex: 1 1 auto; }
+    .qbar label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  .qbar label { margin-right: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .qsel {
+    min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600;
+  }
+  .step {
+    width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .step:disabled { color: var(--faint); border-color: var(--line); cursor: default; }
+  .types { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+    background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .pill span { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pill[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .pill[aria-pressed="true"] span { color: var(--accent); }
+  button:focus-visible, select:focus-visible, path:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .ov { padding: 16px 16px 14px; }
+  .ov .hint { margin: 2px 0 8px; }
+  .detail { flex: 999 1 600px; min-width: 0; padding: 16px 20px 18px; }
+  .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+  .map { display: block; width: 100%; height: auto; aspect-ratio: 880 / 640; }
+  .map .ctx { fill: var(--map-ctx); stroke: var(--panel); }
+  .map .ctx.go, .map .area { cursor: pointer; }
+  .map .area, .map .ctx { stroke: var(--panel); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .map .sel { fill: none; stroke: var(--ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .map .frame { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .map text { pointer-events: none; font-weight: 700; paint-order: stroke; stroke-linejoin: round; }
+  .mapwrap { position: relative; }
+  .empty {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(420px, 90%); margin: 0; padding: 16px 18px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel); box-shadow: var(--shadow);
+    font-size: 14px; line-height: 1.5; text-align: center;
+  }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+
+  .panel { min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .panel .name { margin: 4px 0 0; overflow-wrap: anywhere; }
+  .big { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chg { margin: 6px 0 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chg.quiet { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .note { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn); font-size: 13px; line-height: 1.5; }
+  .bytype { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .bt-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .bt-row b { font-weight: 600; }
+  .bt-row .muted { color: var(--muted); }
+  .bar { height: 8px; margin-top: 4px; border-radius: 4px; background: var(--map-none); }
+  .bar i { display: block; height: 8px; border-radius: 4px; background: var(--accent); }
+
+  .tablecard { padding: 16px 0 4px; }
+  .tablecard h2 { margin: 0 20px 8px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; min-width: 600px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  th { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); }
+  td { padding: 4px 14px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th.r, td.r { text-align: right; white-space: nowrap; }
+  td.med { font-weight: 600; }
+  td.muted { color: var(--muted); }
+  tr.on td { background: var(--accent-soft); }
+  .nm {
+    min-height: 40px; padding: 0; border: 0; background: none;
+    color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .nm:hover { color: var(--accent); text-decoration: underline; }
+  .few { margin: 12px 20px 10px; }
+  .status { padding: 24px 20px; }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#main" data-t="skipToContent">Spring til indholdet</a>
+
+<header class="site-header">
+  <!-- The mark and the name, in that order and inside one link. The frame is a
+       real SVG now rather than a border plus a ::before sliver faking a gap in
+       it: a house whose dot is the "her" in the name, and the same green the
+       two syllables take. Currentcolor is not used — the mark is accent in both
+       schemes and the letters are ink, which is the whole two-colour idea. -->
+  <a class="brand wordmark" href="/">
+    <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+      <path d="M16 3.5 4.5 12.4v14.3a1.8 1.8 0 0 0 1.8 1.8h19.4a1.8 1.8 0 0 0 1.8-1.8V12.4Z"
+            stroke="var(--accent)" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="16" cy="17.6" r="3.2" fill="var(--accent)"/>
+    </svg><span class="wm-text"><i>bo</i>lig<i>her</i></span>
+  </a>
+  <p class="tagline" data-t="tagline">Lejemål fra Facebook-opslag samlet ét sted</p>
+  <button type="button" class="burger" id="burger" popovertarget="userNav"
+          aria-controls="userNav" aria-expanded="false" aria-label="Menu">☰</button>
+  <!-- ONE cluster: the two views, then the hairline, then what the visitor
+       owns. Below 861px it is the burger's popover and the same order becomes
+       the same rows; the current destination carries aria-current, the one
+       spelling all seven pages use for "you are here". -->
+  <nav class="user-nav" id="userNav" popover aria-label="Menu">
+    <a href="/" data-t="navListings">Lejemål</a>
+    <a href="/?view=priser" data-t="navPrices">Prisudvikling</a>
+    <span class="nav-sep" aria-hidden="true"></span>
+    <a href="/opret" data-t="navCreate">Opret lejemål</a>
+    <a href="/beskeder" id="navMessages"><span data-t="navMessages">Beskeder</span><span class="nav-count" id="navUnread"></span></a>
+    <a href="/konto" data-t="navAccount">Konto</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="top">
+    <div class="intro">
+      <h1 data-t="pageTitle">Husleje pr. m² i København</h1>
+      <p class="lead" data-t="lede">Median husleje pr. m² om måneden i Københavns bydele og kvarterer og på Frederiksberg, kvartal for kvartal.</p>
+    </div>
+    <div class="controls">
+      <div class="qbar" role="group" aria-labelledby="qLabel">
+        <label for="q" id="qLabel" data-t="quarter">Kvartal</label>
+        <button type="button" class="step" id="qPrev" data-t-label="prevQuarter" aria-label="Forrige kvartal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <select id="q" class="qsel"></select>
+        <button type="button" class="step" id="qNext" data-t-label="nextQuarter" aria-label="Næste kvartal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="types" id="types" role="group" data-t-label="dwellingType" aria-label="Boligtype"></div>
+    </div>
+  </div>
+
+  <p class="card status hint" id="status" role="status" data-t="loading">Henter tallene …</p>
+
+  <div class="grid" id="content" hidden>
+    <div class="side">
+      <section class="card ov">
+        <p class="cap" data-t="wholeCity">Hele byen</p>
+        <p class="hint" data-t="ovHint">Vælg en bydel for at se dens kvarterer. Den stiplede ramme er udsnittet på det store kort.</p>
+        <svg class="map" id="ov" viewBox="0 0 880 640" role="group"></svg>
+      </section>
+      <aside class="card panel" id="panel" aria-live="polite"></aside>
+    </div>
+    <section class="card detail">
+      <div class="detail-head">
+        <h2 id="detailTitle"></h2>
+        <span class="hint" id="detailMed"></span>
+      </div>
+      <div class="mapwrap">
+        <svg class="map" id="detail" role="group"></svg>
+        <p class="empty" id="empty" hidden></p>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+  </div>
+
+  <section class="card tablecard" id="tableCard" hidden>
+    <h2 id="tableTitle"></h2>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th scope="col" style="width: 32%;" data-t="colArea">Område</th>
+          <th scope="col" class="r" style="width: 15%;" data-t="colMedian">Median pr. m²</th>
+          <th scope="col" class="r" style="width: 13%;" id="colChange" data-t="colChange">Ændring</th>
+          <th scope="col" class="r" style="width: 17%;" data-t="colRange">Midterste halvdel</th>
+          <th scope="col" class="r" style="width: 23%;" data-t="colN">Opslag</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="hint few" id="few" hidden></p>
+  </section>
+
+  <p class="hint" id="source" hidden></p>
+</main>
+
+<script type="module">
+  /**
+   * Ordbogen, i samme form som grupper.html: t("key") slår op i det valgte
+   * sprog, falder tilbage til dansk og derefter til nøglen selv. Områdernes
+   * navne er data (public/lejekort-geo.json) og oversættes ikke.
+   */
+  const T = {
+    da: {
+      navListings: "Lejemål",
+      navPrices: "Prisudvikling",
+      navCreate: "Opret lejemål",
+      navAccount: "Konto",
+      navMessages: "Beskeder",
+      tagline: "Lejemål fra Facebook-opslag samlet ét sted",
+      navMenu: "Menu",
+      skipToContent: "Spring til indholdet",
+      docTitle: "Husleje pr. m² i København",
+      pageTitle: "Husleje pr. m² i København",
+      lede: "Median husleje pr. m² om måneden i Københavns bydele og kvarterer og på Frederiksberg, kvartal for kvartal.",
+      quarter: "Kvartal",
+      prevQuarter: "Forrige kvartal",
+      nextQuarter: "Næste kvartal",
+      dwellingType: "Boligtype",
+      loading: "Henter tallene …",
+      loadFailed: "Kortet kunne ikke hentes. Prøv at genindlæse siden.",
+      wholeCity: "Hele byen",
+      ovHint: "Vælg en bydel for at se dens kvarterer. Den stiplede ramme er udsnittet på det store kort.",
+      ovLabel: "Oversigt over bydelene; {name} er valgt",
+      detailLabel: "Kvartererne i {name}",
+      detailTitle: "Kvartererne i {name}",
+      detailMed: "Bydelen samlet: {v}",
+      tooFew: "for få opslag",
+      typeAlle: "Alle",
+      typeVaerelse: "Værelser",
+      typeLejlighed: "Lejligheder",
+      typeHus: "Huse",
+      nounAlle: "alle boliger",
+      nounVaerelse: "værelser",
+      nounLejlighed: "lejligheder",
+      nounHus: "huse",
+      kindBydel: "Bydel",
+      kindKvarter: "Kvarter",
+      perSqm: "{v} kr./m²",
+      perSqmShort: "{v} kr.",
+      none: "for få",
+      bigTooFew: "For få opslag",
+      subNone: "Ingen opslag, {noun}.",
+      subRange: "Midterste halvdel {lo}–{hi} kr. · ",
+      subN: "{n} opslag med m², {noun}",
+      subNAddr: "{n} opslag fra {a} {addr}, {noun}",
+      addr1: "adresse",
+      addrN: "adresser",
+      subNeed: ". Et tal kræver mindst 5.",
+      chgSince: "{chg} siden {q}",
+      chgMix: "Ændringen vises pr. boligtype: blandingen af værelser og lejligheder skifter fra kvartal til kvartal.",
+      fbNone: "Ingen opslag her har en adresse, så kortet viser bydelens {v} kr./m² skraveret.",
+      fbFew: "Kun {n} opslag her har en adresse, så kortet viser bydelens {v} kr./m² skraveret.",
+      byType: "Pr. boligtype",
+      nOpslag: "{n} opslag",
+      legendUnit: "kr. pr. m² om måneden",
+      legendUnder: "under {v}",
+      legendNone: "under 5 opslag",
+      legendFb: "viser bydelens tal",
+      legendSame: "Samme skala i alle kvartaler.",
+      empty: "Ingen {noun} med tal her endnu: {n} opslag med m² i hele byen, og intet kvarter når 5. Prøv en anden boligtype eller bydel.",
+      tableTitle: "Kvarterer i {name} efter median, {noun}, {q}",
+      colArea: "Område",
+      colMedian: "Median pr. m²",
+      colChange: "Ændring",
+      colRange: "Midterste halvdel",
+      colN: "Opslag",
+      nFromAddr: "{n} fra {a} {addr}",
+      fewMore: "Desuden {n} {areas} med under 5 opslag.",
+      fewOnly: "{n} {areas} med under 5 opslag.",
+      area1: "kvarter",
+      areaN: "kvarterer",
+      qLabel: "{n}. kvt. {y}",
+      source: "Kilde: alle opslag på boligher med husleje og m², også dem der er udløbet, dateret efter første opslag: {counts} i København og Frederiksberg. Kvartaler med under 100 opslag er ikke med. Tallet er medianen; et område får først farve fra 5 opslag, og et værelses pris regnes pr. m² af værelset. Kvartererne bygger kun på opslag med gade og husnummer; Frederiksbergs 8 områder er kommunens karrédistrikter.",
+      sourceCount: "{n} i {q}",
+      and: "og",
+    },
+    en: {
+      navListings: "Listings",
+      navPrices: "Price trend",
+      navCreate: "Post a listing",
+      navAccount: "Account",
+      navMessages: "Messages",
+      tagline: "Rentals from Facebook posts, all in one place",
+      navMenu: "Menu",
+      skipToContent: "Skip to content",
+      docTitle: "Rent per m² in Copenhagen",
+      pageTitle: "Rent per m² in Copenhagen",
+      lede: "Median monthly rent per m² in Copenhagen's districts and neighbourhoods and in Frederiksberg, quarter by quarter.",
+      quarter: "Quarter",
+      prevQuarter: "Previous quarter",
+      nextQuarter: "Next quarter",
+      dwellingType: "Type of home",
+      loading: "Loading the figures …",
+      loadFailed: "The map could not be loaded. Try reloading the page.",
+      wholeCity: "The whole city",
+      ovHint: "Pick a district to see its neighbourhoods. The dashed frame is the section shown on the large map.",
+      ovLabel: "Overview of the districts; {name} is selected",
+      detailLabel: "The neighbourhoods of {name}",
+      detailTitle: "The neighbourhoods of {name}",
+      detailMed: "District as a whole: {v}",
+      tooFew: "too few listings",
+      typeAlle: "All",
+      typeVaerelse: "Rooms",
+      typeLejlighed: "Flats",
+      typeHus: "Houses",
+      nounAlle: "all homes",
+      nounVaerelse: "rooms",
+      nounLejlighed: "flats",
+      nounHus: "houses",
+      kindBydel: "District",
+      kindKvarter: "Neighbourhood",
+      perSqm: "{v} kr./m²",
+      perSqmShort: "{v} kr.",
+      none: "too few",
+      bigTooFew: "Too few listings",
+      subNone: "No listings, {noun}.",
+      subRange: "Middle half {lo}–{hi} kr. · ",
+      subN: "{n} listings with m², {noun}",
+      subNAddr: "{n} listings from {a} {addr}, {noun}",
+      addr1: "address",
+      addrN: "addresses",
+      subNeed: ". A figure needs at least 5.",
+      chgSince: "{chg} since {q}",
+      chgMix: "Change is shown per type of home: the mix of rooms and flats shifts from quarter to quarter.",
+      fbNone: "No listing here has an address, so the map shows the district's {v} kr./m², hatched.",
+      fbFew: "Only {n} listings here have an address, so the map shows the district's {v} kr./m², hatched.",
+      byType: "By type of home",
+      nOpslag: "{n} listings",
+      legendUnit: "kr. per m² per month",
+      legendUnder: "under {v}",
+      legendNone: "under 5 listings",
+      legendFb: "shows the district's figure",
+      legendSame: "Same scale in every quarter.",
+      empty: "No {noun} with a figure here yet: {n} listings with m² in the whole city, and no neighbourhood reaches 5. Try another type of home or district.",
+      tableTitle: "Neighbourhoods in {name} by median, {noun}, {q}",
+      colArea: "Area",
+      colMedian: "Median per m²",
+      colChange: "Change",
+      colRange: "Middle half",
+      colN: "Listings",
+      nFromAddr: "{n} from {a} {addr}",
+      fewMore: "Also {n} {areas} with under 5 listings.",
+      fewOnly: "{n} {areas} with under 5 listings.",
+      area1: "neighbourhood",
+      areaN: "neighbourhoods",
+      qLabel: "Q{n} {y}",
+      source: "Source: every listing on boligher with rent and m², expired ones included, dated by their first post: {counts} in Copenhagen and Frederiksberg. Quarters with under 100 listings are left out. The figure is the median; an area gets a colour from 5 listings, and a room's rent is per m² of the room. Neighbourhoods only count listings with a street and number; Frederiksberg's 8 areas are the municipality's block districts.",
+      sourceCount: "{n} in {q}",
+      and: "and",
+    },
+  };
+
+  const LANG = document.documentElement.lang === "en" ? "en" : "da";
+  const t = (key, vars) => {
+    const template = T[LANG]?.[key] ?? T.da[key] ?? key;
+    if (!vars) return template;
+    return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+  };
+  const nf = new Intl.NumberFormat(LANG === "en" ? "en-GB" : "da-DK", { maximumFractionDigits: 0 });
+
+  function paintChrome() {
+    document.title = `${t("docTitle")} · boligher`;
+    for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+    for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));
+    document.getElementById("burger").setAttribute("aria-label", t("navMenu"));
+  }
+  paintChrome();
+
+  const burger = document.getElementById("burger");
+  const userNav = document.getElementById("userNav");
+  userNav.addEventListener("toggle", (event) => {
+    burger.setAttribute("aria-expanded", String(event.newState === "open"));
+  });
+  const siteHeader = document.querySelector(".site-header");
+  new ResizeObserver(() => {
+    const height = Math.round(siteHeader.getBoundingClientRect().height);
+    if (height) document.documentElement.style.setProperty("--header-h", height + "px");
+  }).observe(siteHeader);
+
+  /* ---- The map ----------------------------------------------------------- */
+
+  const RAMP = ["#e6efe8", "#bcd5c4", "#86b398", "#3d7a5a", "#1f4a36"];
+  const TYPES = ["alle", "vaerelse", "lejlighed", "hus"];
+  const KEY = { alle: "Alle", vaerelse: "Vaerelse", lejlighed: "Lejlighed", hus: "Hus" };
+  const W = 880, H = 640;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const fmt = (v) => nf.format(v);
+  const statusEl = document.getElementById("status");
+
+  let geo, data;
+  try {
+    const [g, d] = await Promise.all([
+      fetch("/lejekort-geo.json?v=1").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+      fetch("/api/lejekort").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+    ]);
+    geo = g;
+    data = d;
+  } catch {
+    statusEl.textContent = t("loadFailed");
+    throw new Error("lejekort: load failed");
+  }
+  if (!data.quarters.length) {
+    statusEl.textContent = t("loadFailed");
+    throw new Error("lejekort: no quarters");
+  }
+
+  const L2 = new Map(geo.l2.map((a) => [a.id, a]));
+  const QS = data.quarters;
+
+  /** "2026K4" → "4. kvt. 2026", and its months: "okt.–dec.", or "okt.–16. dec." while it runs. */
+  const monthFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", { month: "short", timeZone: "UTC" });
+  const dayMonthFmt = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "short", timeZone: "UTC" });
+  const qLabel = (q) => t("qLabel", { n: q.slice(5), y: q.slice(0, 4) });
+  function qSpan(q) {
+    const y = Number(q.slice(0, 4)), first = (Number(q.slice(5)) - 1) * 3;
+    const from = monthFmt.format(new Date(Date.UTC(y, first, 1)));
+    const end = new Date(Date.UTC(y, first + 3, 0));
+    const today = new Date(`${data.today}T00:00:00Z`);
+    const to = today < end ? dayMonthFmt.format(today) : monthFmt.format(end);
+    return `${from}–${to}`;
+  }
+
+  /* The state lives in the address, so a view can be shared: ?kvartal=2026K4&type=vaerelse&bydel=Valby */
+  const params = new URLSearchParams(location.search);
+  const busiest = (q, type) =>
+    geo.l2.reduce((best, a) => ((data.bydele[q][a.id][type].n > data.bydele[q][best.id][type].n) ? a : best), geo.l2[0]).id;
+  const state = {
+    q: QS.includes(params.get("kvartal")) ? params.get("kvartal") : QS[QS.length - 1],
+    type: TYPES.includes(params.get("type")) ? params.get("type") : "lejlighed",
+    focus: null,
+    sel: null,
+  };
+  state.focus = L2.has(params.get("bydel")) ? params.get("bydel") : busiest(state.q, state.type);
+
+  function set(patch) {
+    Object.assign(state, patch);
+    const p = new URLSearchParams(location.search);
+    p.set("kvartal", state.q);
+    p.set("type", state.type);
+    p.set("bydel", state.focus);
+    history.replaceState(null, "", `${location.pathname}?${p}`);
+    render();
+  }
+
+  function fitBB(b, pad) {
+    let w = b[2] - b[0] + 2 * pad, h = b[3] - b[1] + 2 * pad;
+    if (w / h > W / H) h = (w * H) / W; else w = (h * W) / H;
+    return [(b[0] + b[2]) / 2 - w / 2, (b[1] + b[3]) / 2 - h / 2, w, h];
+  }
+
+  // Bydele and kvarterer are two tables: Bispebjerg is the name of both.
+  const stats = (id) => data.bydele[state.q][id];
+  const kstats = (id) => data.kvarterer[state.q][id];
+  const colour = (v) => RAMP[data.breaks[state.type].filter((b) => v >= b).length];
+
+  function chg(id, level = "bydele") {
+    const i = QS.indexOf(state.q);
+    if (i < 1 || state.type === "alle") return "";
+    const prevStats = id === "city" ? data.city[QS[i - 1]] : data[level][QS[i - 1]][id];
+    const nowStats = id === "city" ? data.city[state.q] : data[level][state.q][id];
+    const a = nowStats[state.type].med, b = prevStats[state.type].med;
+    if (a == null || b == null) return "";
+    const p = Math.round((a / b - 1) * 100);
+    return (p > 0 ? "+" : p < 0 ? "−" : "±") + Math.abs(p) + " %";
+  }
+
+  /** One area as the maps draw it: its own colour, or its bydel's, hatched, or grey. */
+  function look(a, kvarter, pid) {
+    const st = (kvarter ? kstats : stats)(a.id)[state.type];
+    if (st.med != null) return { st, fb: null, fill: colour(st.med), hatch: "" };
+    const parent = kvarter ? stats(a.parent)[state.type] : null;
+    if (parent && parent.med != null) return { st, fb: parent, fill: colour(parent.med), hatch: `url(#${pid}-fb)` };
+    return { st, fb: null, fill: "var(--map-none)", hatch: `url(#${pid}-none)` };
+  }
+
+  function patterns(pid, k) {
+    const hp = (7 * k).toFixed(2), hw = (2.2 * k).toFixed(2);
+    return `<defs>
+      <pattern id="${pid}-none" patternUnits="userSpaceOnUse" width="${hp}" height="${hp}" patternTransform="rotate(45)"><rect width="${hp}" height="${hp}" style="fill: var(--map-none)"/><line x1="0" y1="0" x2="0" y2="${hp}" style="stroke: var(--map-none-line)" stroke-width="${hw}"/></pattern>
+      <pattern id="${pid}-fb" patternUnits="userSpaceOnUse" width="${hp}" height="${hp}" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${hp}" stroke="#ffffff" stroke-opacity="0.5" stroke-width="${hw}"/></pattern>
+    </defs>`;
+  }
+
+  /** An area a keyboard can reach: a focusable path that answers Enter and Space like a button. */
+  const areaPath = (a, l, kind, label) =>
+    `<path class="area" d="${a.d}" fill="${l.fill}" data-kind="${kind}" data-id="${esc(a.id)}" tabindex="0" role="button" aria-label="${esc(label)}"/>` +
+    (l.hatch ? `<path d="${a.d}" fill="${l.hatch}" pointer-events="none"/>` : "");
+
+  const valueText = (st) => (st.med != null ? t("perSqm", { v: fmt(st.med) }) : t("tooFew"));
+
+  function renderOverview() {
+    const focus = L2.get(state.focus);
+    const svg = document.getElementById("ov");
+    const parts = [patterns("ov", 1)];
+    for (const d of geo.ctx) parts.push(`<path class="ctx" d="${d}"/>`);
+    for (const a of geo.l2) parts.push(areaPath(a, look(a, false, "ov"), "bydel", `${a.name}: ${valueText(stats(a.id)[state.type])}`));
+    parts.push(`<path class="sel" d="${focus.d}"/>`);
+    const f = fitBB(focus.bb, 24);
+    parts.push(`<rect class="frame" x="${f[0].toFixed(1)}" y="${f[1].toFixed(1)}" width="${f[2].toFixed(1)}" height="${f[3].toFixed(1)}"/>`);
+    svg.innerHTML = parts.join("");
+    svg.setAttribute("aria-label", t("ovLabel", { name: focus.name }));
+  }
+
+  function renderDetail() {
+    const focus = L2.get(state.focus);
+    const svg = document.getElementById("detail");
+    // Labels are drawn in map units; on a phone-wide map they would shrink to
+    // a few pixels, so they grow back toward their desktop size there.
+    const boost = Math.min(2, Math.max(1, 560 / (svg.clientWidth || 560)));
+    const vb = fitBB(focus.bb, 24), k = vb[2] / W, lk = k * boost;
+    svg.setAttribute("viewBox", vb.map((v) => v.toFixed(2)).join(" "));
+    svg.setAttribute("aria-label", t("detailLabel", { name: focus.name }));
+    const parts = [patterns("m", k)];
+    for (const d of geo.ctx) parts.push(`<path class="ctx" d="${d}"/>`);
+    for (const a of geo.l2) if (a.id !== focus.id) parts.push(`<path class="ctx go" d="${a.d}" data-kind="bydel" data-id="${esc(a.id)}"/>`);
+    const list = geo.l3.filter((a) => a.parent === focus.id).map((a) => ({ a, l: look(a, true, "m") }));
+    for (const { a, l } of list) parts.push(areaPath(a, l, "kvarter", `${a.name}: ${valueText(l.st)}`));
+    const sel = list.find((x) => x.a.id === state.sel);
+    if (sel) parts.push(`<path class="sel" d="${sel.a.d}"/>`);
+    for (const { a, l } of list) {
+      if (l.st.med == null) continue;
+      const dark = RAMP.indexOf(l.fill) >= 3;
+      parts.push(`<text x="${a.c[0]}" y="${(a.c[1] + 5 * lk).toFixed(2)}" text-anchor="middle" font-size="${(15 * lk).toFixed(2)}" fill="${dark ? "#ffffff" : "#1c1e1c"}" stroke="${dark ? "#1f4a36" : "#ffffff"}" stroke-width="${(3.5 * lk).toFixed(2)}">${l.st.med}</text>`);
+    }
+    svg.innerHTML = parts.join("");
+
+    document.getElementById("detailTitle").textContent = t("detailTitle", { name: focus.name });
+    const fst = stats(focus.id)[state.type];
+    document.getElementById("detailMed").textContent = t("detailMed", { v: fst.med != null ? t("perSqm", { v: fmt(fst.med) }) : t("tooFew") });
+
+    const empty = document.getElementById("empty");
+    const anyColour = list.some(({ l }) => l.st.med != null || l.fb);
+    empty.hidden = anyColour;
+    if (!anyColour) empty.textContent = t("empty", { noun: t(`noun${KEY[state.type]}`), n: fmt(data.city[state.q][state.type].n) });
+    return list;
+  }
+
+  function renderLegend() {
+    const br = data.breaks[state.type];
+    const hatch = (bg, line) => `<svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="3" style="fill: ${bg}"/><path d="M-2 4L4 -2M-2 10L10 -2M2 14L14 2M8 14L14 8" style="stroke: ${line}" stroke-width="1.5"/></svg>`;
+    const steps = br.length
+      ? RAMP.map((c, i) => {
+          const label = i === 0 ? t("legendUnder", { v: br[0] }) : i === br.length ? `${br[i - 1]}+` : `${br[i - 1]}–${br[i] - 1}`;
+          return `<span><span class="sw" style="background: ${c}"></span>${esc(label)}</span>`;
+        }).join("")
+      : "";
+    document.getElementById("legend").innerHTML =
+      `<b>${esc(t("legendUnit"))}</b>${steps}` +
+      `<span>${hatch("var(--map-none)", "var(--map-none-line)")}${esc(t("legendNone"))}</span>` +
+      `<span>${hatch("#86b398", "#ffffff")}${esc(t("legendFb"))}</span>` +
+      `<span>${esc(t("legendSame"))}</span>`;
+  }
+
+  function addrWord(a) { return a === 1 ? t("addr1") : t("addrN"); }
+
+  function renderPanel(list) {
+    const sel = list.find((x) => x.a.id === state.sel);
+    const area = sel ? sel.a : L2.get(state.focus);
+    const all = sel ? kstats(area.id) : stats(area.id), st = all[state.type], noun = t(`noun${KEY[state.type]}`);
+    const i = QS.indexOf(state.q);
+    const change = chg(area.id, sel ? "kvarterer" : "bydele");
+    const chgLine = state.type === "alle" && i > 0 ? `<p class="chg quiet">${esc(t("chgMix"))}</p>`
+      : change ? `<p class="chg">${esc(t("chgSince", { chg: change, q: qLabel(QS[i - 1]) }))}</p>` : "";
+    let sub;
+    if (st.n === 0) sub = t("subNone", { noun });
+    else {
+      sub = (st.med != null ? t("subRange", { lo: fmt(st.lo), hi: fmt(st.hi) }) : "") +
+        (st.a ? t("subNAddr", { n: fmt(st.n), a: st.a, addr: addrWord(st.a), noun }) : t("subN", { n: fmt(st.n), noun })) +
+        (st.med != null ? "" : t("subNeed"));
+    }
+    const fb = sel?.l.fb;
+    const note = fb ? `<p class="note">${esc(st.n === 0 ? t("fbNone", { v: fmt(fb.med) }) : t("fbFew", { n: st.n, v: fmt(fb.med) }))}</p>` : "";
+    const rows = ["vaerelse", "lejlighed", "hus"].map((type) => {
+      const r = all[type];
+      return `<div><div class="bt-row"><b>${esc(t(`type${KEY[type]}`))}</b><span class="num">${esc(r.med != null ? t("perSqm", { v: fmt(r.med) }) : t("none"))} <span class="muted">· ${esc(t("nOpslag", { n: fmt(r.n) }))}</span></span></div>` +
+        `<div class="bar"><i style="width: ${r.med != null ? Math.min(100, r.med / 7) : 0}%"></i></div></div>`;
+    }).join("");
+    document.getElementById("panel").innerHTML =
+      `<div><p class="cap">${esc(t(sel ? "kindKvarter" : "kindBydel"))} · ${esc(qLabel(state.q))}</p><h2 class="name">${esc(area.name)}</h2></div>` +
+      `<div><div class="big">${esc(st.med != null ? t("perSqm", { v: fmt(st.med) }) : t("bigTooFew"))}</div><p class="sub">${esc(sub)}</p>${chgLine}${note}</div>` +
+      `<div class="bytype"><p class="cap">${esc(t("byType"))}</p>${rows}</div>`;
+  }
+
+  function renderTable(list) {
+    const noun = t(`noun${KEY[state.type]}`);
+    const focus = L2.get(state.focus);
+    document.getElementById("tableTitle").textContent = t("tableTitle", { name: focus.name, noun, q: qLabel(state.q) });
+    const showChg = state.type !== "alle";
+    document.getElementById("colChange").hidden = !showChg;
+    const withMed = list.filter((x) => x.l.st.med != null).sort((x, y) => y.l.st.med - x.l.st.med || y.l.st.n - x.l.st.n);
+    document.getElementById("rows").innerHTML = withMed.map(({ a, l }) => {
+      const st = l.st;
+      const n = st.a ? t("nFromAddr", { n: fmt(st.n), a: st.a, addr: addrWord(st.a) }) : fmt(st.n);
+      return `<tr class="${a.id === state.sel ? "on" : ""}"><td><button type="button" class="nm" data-kind="kvarter" data-id="${esc(a.id)}">${esc(a.name)}</button></td>` +
+        `<td class="r med">${esc(t("perSqmShort", { v: fmt(st.med) }))}</td>` +
+        (showChg ? `<td class="r">${esc(chg(a.id, "kvarterer") || "–")}</td>` : "") +
+        `<td class="r muted">${fmt(st.lo)}–${fmt(st.hi)}</td><td class="r">${esc(n)}</td></tr>`;
+    }).join("");
+    document.querySelector("#tableCard .scroll").hidden = !withMed.length;
+    const few = list.length - withMed.length;
+    const fewEl = document.getElementById("few");
+    fewEl.hidden = few === 0;
+    if (few) fewEl.textContent = t(withMed.length ? "fewMore" : "fewOnly", { n: few, areas: few === 1 ? t("area1") : t("areaN") });
+    document.getElementById("tableCard").hidden = false;
+  }
+
+  function renderControls() {
+    const select = document.getElementById("q");
+    if (select.options.length !== QS.length) {
+      select.innerHTML = QS.map((q) => `<option value="${q}">${esc(`${qLabel(q)} (${qSpan(q)})`)}</option>`).join("");
+    }
+    select.value = state.q;
+    const i = QS.indexOf(state.q);
+    document.getElementById("qPrev").disabled = i === 0;
+    document.getElementById("qNext").disabled = i === QS.length - 1;
+    // Built once and then only updated, so a keyboard user's focus stays on the pill they pressed.
+    const types = document.getElementById("types");
+    if (!types.children.length) {
+      types.innerHTML = TYPES.map((type) => `<button type="button" class="pill" data-type="${type}">${esc(t(`type${KEY[type]}`))} <span></span></button>`).join("");
+    }
+    for (const btn of types.children) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.type === state.type));
+      btn.querySelector("span").textContent = fmt(data.city[state.q][btn.dataset.type].n);
+    }
+  }
+
+  function renderSource() {
+    const counts = QS.map((q) => t("sourceCount", { n: fmt(data.city[q].alle.n), q: qLabel(q) }));
+    const joined = counts.length > 1 ? `${counts.slice(0, -1).join(", ")} ${t("and")} ${counts.at(-1)}` : counts[0];
+    const el = document.getElementById("source");
+    el.textContent = t("source", { counts: joined });
+    el.hidden = false;
+  }
+
+  function render() {
+    renderControls();
+    renderOverview();
+    const list = renderDetail();
+    renderLegend();
+    renderPanel(list);
+    renderTable(list);
+  }
+
+  /* One listener per surface: the maps and the table are rebuilt on every change. */
+  function pick(target) {
+    const el = target.closest("[data-kind]");
+    if (!el) return false;
+    if (el.dataset.kind === "bydel") set({ focus: el.dataset.id, sel: null });
+    else set({ sel: state.sel === el.dataset.id ? null : el.dataset.id });
+    return true;
+  }
+  for (const id of ["ov", "detail", "rows"]) {
+    const node = document.getElementById(id);
+    node.addEventListener("click", (event) => pick(event.target));
+    node.addEventListener("keydown", (event) => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.matches("path[data-kind]")) {
+        event.preventDefault();
+        const { kind, id: areaId } = event.target.dataset;
+        pick(event.target);
+        // The map was redrawn under the focus; put it back on the same area.
+        document.querySelector(`#${id} path[data-kind="${kind}"][data-id="${CSS.escape(areaId)}"]`)?.focus();
+      }
+    });
+  }
+  document.getElementById("types").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-type]");
+    if (btn) set({ type: btn.dataset.type });
+  });
+  document.getElementById("q").addEventListener("change", (event) => set({ q: event.target.value }));
+  document.getElementById("qPrev").addEventListener("click", () => set({ q: QS[Math.max(0, QS.indexOf(state.q) - 1)] }));
+  document.getElementById("qNext").addEventListener("click", () => set({ q: QS[Math.min(QS.length - 1, QS.indexOf(state.q) + 1)] }));
+
+  statusEl.hidden = true;
+  document.getElementById("content").hidden = false;
+  renderSource();
+  set({});
+</script>
+<!-- Cookie- og lagringsbeskeden. Én fælles fil frem for en kopi per side:
+     teksten er juridisk, og seks kopier er seks steder den kan drive fra
+     hinanden. ?v= fordi Cloudflare cacher den i kanten. -->
+<!-- The behaviour log: this page's view, and nothing that names you. See public/track.js. -->
+<script type="module" src="/track.js?v=t2"></script>
+<script type="module" src="/cookies.js?v=ck7"></script>
+<script src="/beacon.js?v=b1" defer></script>
+</body>
+</html>

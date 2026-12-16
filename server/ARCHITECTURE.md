@@ -241,6 +241,14 @@ Kortet viser udlejerens eget mærke i samme cirkel som Facebooks f: et bogstav
 hus, AKF's kasse, Newsecs hjørne). En studiebolig eller ungdomsbolig er et
 kollegium; en seniorbolig gemmes ikke, for boligher kan ikke vise aldersgrænsen.
 
+## Lejekortet
+
+`/lejekort` viser median husleje pr. m² pr. kvartal i Københavns bydele og kvarterer og Frederiksbergs otte karrédistrikter. Tallene kommer fra `/api/lejekort`, regnet i `src/lejekort.ts` på samme rækker og porte som Prisudvikling og cachet pr. dataversion. Kortet er `public/lejekort-geo.json`, som siden tegner og serveren tæller i, så et opslag lander i det kvarter, man ser det i.
+
+En bydel læses fra området i opslaget. Et kvarter kræver en adresse: worker'en slår gade og husnummer op i OpenStreetMaps Nominatim efter digest-mailene (`src/geocode.ts`), højst 100 nye adresser pr. kørsel og ét kald i sekundet, og gemmer svaret i `geocodes`, også når adressen ikke findes. Dataforsyningens adresse-API kræver nu en nøgle. Et kvartal er med fra 100 opslag i København og Frederiksberg, og et område får et tal fra 5.
+
+Geometrien er hentet fra Københavns Kommunes kortserver (`k101:bydel`, `k101:kvarter`, `k101:frberg_karre` på wfs-kbhkort.kk.dk) og kommunegrænserne fra OpenStreetMap, projiceret til 880×640. Den laves ikke om af koden; skal den laves om, skal både flader og `proj` i filen laves om sammen.
+
 ## Caching
 
 | Lag | Politik |

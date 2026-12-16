@@ -729,6 +729,7 @@ ${monthRows}
 </table></div>
 ${notes.map((n) => `<p class="hint">${escapeHtml(n)}</p>`).join("\n")}
 ${kinds.map((k) => breakdown(k, L("historyByArea", { label: k.label }), L("rentsArea"), k.areas, areaName)).join("\n")}
+<p class="hint"><a href="${escapeHtml(withLang("/lejekort", lang))}">${escapeHtml(L("historyMapLink"))}</a></p>
 ${kinds.map((k) => breakdown(k, L("historyByOwner", { label: k.label }), L("rentsOwner"), k.sources, ownerName)).join("\n")}
 ${thin.map((n) => `<p class="hint">${escapeHtml(n)}</p>`).join("\n")}
 <dl class="history-faq">
@@ -839,6 +840,7 @@ export function sitemapXml(counts: Map<string, number>): string {
   const urls = [
     ...pairs.flatMap((p) => [entry(p, alternates(p)), entry(withLang(p, "en"), alternates(p))]),
     entry("/grupper"),
+    entry("/lejekort"),
   ].join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -877,6 +879,7 @@ export function llmsTxt(counts: Map<string, number>): string {
     "",
     "## Søgning",
     "",
+    `- [Lejekort](${PUBLIC_ORIGIN}/lejekort): median husleje pr. m² pr. kvartal på et kort over Københavns bydele og kvarterer og Frederiksberg, for værelser, lejligheder og huse; tallene som JSON på ${PUBLIC_ORIGIN}/api/lejekort`,
     `- [Forsiden med filtre](${PUBLIC_ORIGIN}/): filtrér på pris, størrelse, område, boligtype, møblering, lejeperiode og indflytning. Filtrene står i adressen, fx ${PUBLIC_ORIGIN}/?form=vaerelse&neighborhood=N%C3%B8rrebro&rentMax=6000`,
     `- [Facebook-grupperne](${PUBLIC_ORIGIN}/grupper): hvilke grupper boligher læser`,
     "",

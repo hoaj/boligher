@@ -597,5 +597,15 @@ export async function migrate(): Promise<void> {
         status  text NOT NULL,
         at      timestamptz NOT NULL
       )`;
+
+    // Street addresses the rent map has looked up; see src/geocode.ts. A NULL
+    // lat is Nominatim's "not found", kept so the address is not asked again.
+    await tx`
+      CREATE TABLE IF NOT EXISTS geocodes (
+        query        text PRIMARY KEY,
+        lat          double precision,
+        lon          double precision,
+        looked_up_at timestamptz NOT NULL DEFAULT now()
+      )`;
   });
 }

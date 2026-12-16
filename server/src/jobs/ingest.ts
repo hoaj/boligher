@@ -9,6 +9,7 @@ import { pruneEvents } from "../events-db";
 import { collectUsage } from "../usage";
 import { checkLinks } from "./checklinks";
 import { runNotify } from "./notify";
+import { geocodePending } from "../geocode";
 import {
   beginIngestRun,
   clusterListings,
@@ -374,6 +375,17 @@ async function main(runStarted: Date): Promise<void> {
     );
   } catch (error) {
     console.error(`[notify] ${describe(error)}`);
+  }
+
+  // Coordinates for the rent map's kvarterer (/lejekort), after the digests so
+  // up to two minutes of polite Nominatim calls never hold a mail back.
+  // Isolated like the blocks above: a geocoder being down only leaves a few
+  // listings out of the kvarter figures until the next cycle.
+  try {
+    const geo = await geocodePending();
+    if (geo.looked || geo.left) console.log(`[geocode] ${geo.found} of ${geo.looked} found, ${geo.left} left`);
+  } catch (error) {
+    console.error(`[geocode] ${describe(error)}`);
   }
 
   // Housekeeping that belongs to the day, not to the cycle. The cron fires

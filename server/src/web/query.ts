@@ -3,6 +3,7 @@ import { FRESH_DAYS, SOURCES } from "../config";
 import { kommuneFor } from "../derive";
 import { sha256Hex } from "../runner";
 import { NEIGHBORHOODS } from "../schema";
+import type { MapRow } from "../lejekort";
 
 export interface Filters {
   neighborhoods: string[];
@@ -1124,6 +1125,37 @@ export async function rentMedians(): Promise<{ today: string; rows: MedianRow[] 
   ]);
   // A lejemål with no område is in the total and nowhere else.
   return { today: clock!.today, rows: rows.filter((row) => row.axis === "all" || row.key !== null) };
+}
+
+/**
+ * The rent map's rows (/lejekort): every priced lejemål with m², dated by
+ * OBSERVED_ON into its quarter — the price view's rows and the same gates, so
+ * the two pages count the same lejemål. The areas are worked out in
+ * src/lejekort.ts, which also needs the address the kvarter is read from.
+ */
+export async function rentMapRows(): Promise<MapRow[]> {
+  const params: unknown[] = [];
+  const bind = (value: unknown) => `$${params.push(value)}`;
+  const where = listingWhere(DEFAULT_FILTERS, bind, { currentOnly: false });
+  return sql.unsafe<MapRow[]>(
+    `SELECT to_char(${OBSERVED_ON}, 'YYYY"K"Q') AS quarter,
+            l.record_type, l.dwelling, l.neighborhood,
+            l.derived->>'kommune' AS kommune,
+            (l.derived->>'rent_per_sqm')::float8 AS rent_per_sqm,
+            l.data->>'neighborhood_raw' AS neighborhood_raw
+     FROM listings l
+     JOIN posts canon ON canon.legacy_id = l.listing_group AND canon.listing_group = l.listing_group
+     LEFT JOIN user_listings ul ON ul.listing_group = l.listing_group
+     WHERE ${where.join(" AND ")} AND l.derived->>'rent_per_sqm' IS NOT NULL`,
+    params,
+  );
+}
+
+/** Every address the worker has placed; see src/geocode.ts. */
+export async function geocodedPoints(): Promise<Map<string, [number, number]>> {
+  const rows = await sql<Array<{ query: string; lat: number; lon: number }>>`
+    SELECT query, lat, lon FROM geocodes WHERE lat IS NOT NULL`;
+  return new Map(rows.map((r) => [r.query, [r.lat, r.lon]]));
 }
 
 /** A copy the reader can be sent to: a scraped post or a fed home with a real address. */
