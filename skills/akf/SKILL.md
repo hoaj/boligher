@@ -1,8 +1,8 @@
 ---
 name: akf
-description: Use when the user or a job wants AKF's available rental homes in Denmark (https://akf.as/boliglejemaal): address, postcode, city, building, type, rooms, size, monthly rent, move-in date, whether pets are allowed, coordinates, photo and link. Reserved and let homes are left out. Read only, no login.
+description: "Use when the user or a job wants AKF's available rental homes in Denmark (https://akf.as/boliglejemaal): address, postcode, city, building, type, rooms, size, monthly rent, move-in date, whether pets are allowed, coordinates, photo and link. Reserved and let homes are left out. Read only, no login."
 ---
-<!-- version: 0.2.1 -->
+<!-- version: 0.2.2 -->
 
 # akf
 
