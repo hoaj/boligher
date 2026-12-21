@@ -1,8 +1,8 @@
 ---
 name: newsec
-description: Use when the user or a job wants Newsec's available rental homes in Denmark (https://bolig.newsec.dk/search): address, postcode, city, type, title, rooms, size, monthly rent, move-in date, pets, coordinates, photo and link. Reserved and let homes are left out. Read only, no login.
+description: "Use when the user or a job wants Newsec's available rental homes in Denmark (https://bolig.newsec.dk/search): address, postcode, city, type, title, rooms, size, monthly rent, move-in date, pets, coordinates, photo and link. Reserved and let homes are left out. Read only, no login."
 ---
-<!-- version: 0.2.1 -->
+<!-- version: 0.2.2 -->
 
 # newsec
 
