@@ -1,6 +1,6 @@
 # The weekly judge
 
-Once a week a Claude Code routine (a cloud scheduled task on claude.ai), on Opus, grades last week's extractions: what the model answered for each Facebook post, against what `SYSTEM_PROMPT` and the schema say. When the prompt causes a pattern of mistakes, it writes a better rule, shows on posts it did not tune on that the model then does better (and is no slower), merges the change and deploys worker and web. Each week it comments on the open issue labelled `analysis-judge`. What it does is `prompt.md`; the routine's own prompt only points there. It is the same design as hoaj/cph-activities' `server/judge`.
+Once a week a Claude Code routine (a cloud scheduled task on claude.ai), on Opus, grades last week's extractions: what the model answered for each Facebook post, against what `SYSTEM_PROMPT` and the schema say. When the prompt causes a pattern of mistakes, it writes a better rule, shows on posts it did not tune on that the model then does better (and is no slower), merges the change and deploys worker and web. Each week it comments on the open issue labelled `analysis-judge`. What it does is `prompt.md`; the routine's own prompt only points there. It is the same design as hoaj/hvaskerder' `server/judge`.
 
 | Piece | What it does |
 |---|---|
@@ -25,7 +25,7 @@ Its settings live on claude.ai, not here, so they are written down here.
 | Repository | `hoaj/boligher` |
 | Model | Opus (`claude-opus-5-5`) |
 | Tools | Bash, Read, Edit, Write, Glob, Grep, Agent (the graders), TodoWrite |
-| Schedule | Mondays at 07:13 Copenhagen time (an hour after cph-activities' judge) |
+| Schedule | Mondays at 07:13 Copenhagen time (an hour after hvaskerder' judge) |
 | Connectors | none |
 | Environment | its own, `boligher judge` (`env_01Bx8NwiEhFa6NrdzaHzctLD`): network access **Limited** to `boligher.dk`, `backboard.railway.com`, `railway.com`, `api.deepinfra.com`, `github.com`, `api.github.com` and `*.githubusercontent.com`, package managers on; setup script `npm install -g @railway/cli`; two **network secrets**, which the proxy adds to each request so the session never holds them: host `boligher.dk`, header `x-admin-key`, no prefix, the web service's `BOLIGHER_ADMIN_KEY`; host `backboard.railway.com`, header `Project-Access-Token`, no prefix, a project token of `boligher` (environment `production`). Variables `BOLIGHER_ADMIN_KEY=proxy-injected` and `RAILWAY_TOKEN=proxy-injected` only make the tools send those headers |
 
