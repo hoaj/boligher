@@ -33,6 +33,7 @@
     const res = await plain(input, init);
     if (res.status !== 403 || res.headers.get("cf-mitigated") !== "challenge") return res;
     await prove();
-    return plain(input, init);
+    // a timeout that ran out while Turnstile worked would end the second asking at once
+    return plain(input, init?.signal?.aborted ? { ...init, signal: undefined } : init);
   };
 })();
