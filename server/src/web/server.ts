@@ -164,7 +164,9 @@ const SECURITY_HEADERS: Record<string, string> = {
     // adds. Drop either entry and the statistics die silently, leaving one
     // console error as the only trace. The beacon POSTs its measurements to
     // cloudflareinsights.com/cdn-cgi/rum, hence connect-src.
-    "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; " +
+    // Turnstile, for a request Cloudflare challenges (public/clearance.js).
+    "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com; " +
+    "frame-src https://challenges.cloudflare.com; " +
     "style-src 'self' 'unsafe-inline'; " +
     "img-src 'self' data: blob:; " +
     "font-src 'self'; " +
@@ -1181,6 +1183,9 @@ async function stripeWebhook(request: Request, lang: Lang): Promise<Response> {
   return json({ received: true }, request, noStore);
 }
 
+/** What answers without x-hoaj-key (see handle). */
+const SITE_KEY_FREE = new Set(["/health", "/api/health/ingest", "/api/health/deploy", "/api/hooks/railway", "/api/stripe/webhook"]);
+
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
   // TLS ends at the proxy, so absolute redirects and OAuth redirect URIs
@@ -1193,6 +1198,16 @@ async function handle(request: Request): Promise<Response> {
   // whole rule, and it costs no extra query, because a signed-in choice can
   // only be known once currentUser() has run anyway.
   let lang = acceptLang(request.headers.get("accept-language"));
+
+  // Cloudflare adds HOAJ_SITE_KEY as x-hoaj-key to every request it passes on,
+  // so the Railway address is no way around its rules against scraping
+  // (DEPLOY.md, "Scraping"). Railway's healthcheck and deploy webhook come
+  // straight to that address, and the health verdicts and Stripe's webhook stay
+  // open. Unset, nothing is checked.
+  const siteKey = process.env.HOAJ_SITE_KEY;
+  if (siteKey && !SITE_KEY_FREE.has(url.pathname) && !sameSecret(request.headers.get("x-hoaj-key") ?? "", siteKey)) {
+    return new Response(null, { status: 403 });
+  }
 
   // The pipeline's health for pipeline-watch (fixer/README.md): public, and so
   // only a verdict, never a run's error text.
