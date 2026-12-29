@@ -118,6 +118,7 @@ connection, so `src/jobs/ingest.ts` owns closing it.
 | `SITE_CLI_HOME` | — | yes | literal `/data/facebook-groups` |
 | `RAILWAY_RUN_UID` | — | yes | literal `0` |
 | `DEPLOY_WEBHOOK_SECRET` | yes | — | a random string, also the `X-Webhook-Secret` header of the deploy webhook (below) |
+| `HOAJ_SITE_KEY` | yes | — | **paste by hand**: the same key as in Cloudflare's rules (Scraping, below) |
 | `APIFY_TOKEN` | — | optional | reads no posts: only the old Apify spend on `/admin/forbrug`, from before December 2026 |
 
 The worker has a volume, `worker-volume`, mounted at `/data`
@@ -517,6 +518,27 @@ in the project's Settings, Webhooks:
 
 "Test Webhook" must then log `[railway] …` in web's logs. Railway delivers on a best-effort basis: a lost
 failure is caught by nobody, and a lost success leaves the issue open until the next deploy of that service.
+
+## Scraping
+
+The listings may be read by search engines and AI assistants, but not taken by someone's script again and
+again (the owner's wish, 2026-12-29). Cloudflare, on the zone boligher.dk:
+
+- **Challenge:** `/api/listings`, `/api/listing/*`, `/api/facets`, `/api/prices` and `/api/grupper` answer a
+  script that is not a verified bot (Googlebot, Bingbot and the AI assistants Cloudflare verifies) a
+  challenge, 403 with `cf-mitigated: challenge`. The page's `public/clearance.js` then runs Turnstile (widget
+  "boligher.dk API pre-clearance", pre-clearance level managed), which gives the browser Cloudflare's
+  `cf_clearance` cookie, and asks again. The pages, `/api/lejekort` (named in llms.txt) and everything behind
+  a login are not challenged.
+- **Rate limit:** more than 60 requests in 10 seconds to `/api/` or `/opslag/` from one address that is not a
+  verified bot is blocked for 10 seconds (the Free plan's one rule).
+- **Bot Fight Mode is off:** on the Free plan nothing can skip it, and it answered GitHub's runners 403.
+- **The owner's own scripts, agents and routines** send `x-hoaj-key: $HOAJ_SITE_KEY` and skip both (the first
+  custom rule). The key is in the Mac's Keychain (`hoaj-site-key`, exported in `~/.zshrc`), the repository's
+  Actions secrets and the cloud environment `boligher judge`.
+- **The Railway address:** Cloudflare adds the same header to every request it passes on (a late transform
+  rule), and web refuses one without it (`HOAJ_SITE_KEY`), so the Railway address is no way around the rules.
+  `/health`, `/api/health/*` and the two webhooks stay open (`SITE_KEY_FREE` in `src/web/server.ts`).
 
 ## Operating notes
 

@@ -24,7 +24,7 @@ A Facebook post's number is its boligher id (`posts.legacy_id`), so
 `https://boligher.dk/opslag/<N>`, and
 
 ```sh
-curl -s https://boligher.dk/api/listing/<N>
+curl -s -H "x-hoaj-key: $HOAJ_SITE_KEY" https://boligher.dk/api/listing/<N>
 ```
 
 answers the listing as JSON, or 404 when the post was never collected or is
